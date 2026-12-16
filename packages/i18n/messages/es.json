@@ -686,7 +686,35 @@
     },
     "loadMore": "Cargar más",
     "end": "Estás al día.",
-    "refreshed": "Tu feed se actualizó con las publicaciones más recientes."
+    "refreshed": "Tu feed se actualizó con las publicaciones más recientes.",
+    "filters": {
+      "label": "Ordenar y filtrar",
+      "sort": "Ordenar",
+      "sorts": {
+        "ranked": "Lo mejor para ti",
+        "recent": "Más recientes",
+        "popular": "Más populares"
+      },
+      "type": "Tipo",
+      "allTypes": "Todos los tipos",
+      "language": "Idioma",
+      "myLanguages": "Mis idiomas",
+      "clear": "Quitar filtros",
+      "emptyTitle": "Ninguna publicación coincide con estos filtros",
+      "emptyBody": "Prueba otro tipo o idioma, o quita los filtros.",
+      "kinds": {
+        "text": "Texto",
+        "photo": "Foto",
+        "video": "Vídeo",
+        "story": "Historia",
+        "attraction_recommendation": "Lugar para visitar",
+        "restaurant_recommendation": "Lugar para comer",
+        "review": "Reseña",
+        "tip": "Consejo",
+        "itinerary_summary": "Itinerario",
+        "experience": "Momento"
+      }
+    }
   },
   "post": {
     "visibility": {

@@ -56,6 +56,10 @@ export interface FeedQuery extends CursorQuery {
   near?: string | null;
   radius_km?: number | null;
   sort?: 'ranked' | 'recent' | 'popular';
+  /** Post kinds to include (contract `category`, comma-separated). */
+  category?: PostKind[];
+  /** BCP 47 content languages; omitted = the user's `content_languages` preference. */
+  language?: string[];
 }
 
 /**
@@ -161,7 +165,14 @@ export function createApi(c: ApiClient) {
 
     feed: {
       get: (query: FeedQuery, signal?: AbortSignal) =>
-        c.request<FeedPage>({ method: 'GET', path: '/v1/feed', query: { ...query }, signal, cache: 'no-store' }),
+        c.request<FeedPage>({
+          method: 'GET',
+          path: '/v1/feed',
+          // The contract uses form style without explode for arrays: `category=tip,review`.
+          query: { ...query, category: query.category?.length ? query.category.join(',') : undefined, language: query.language?.length ? query.language.join(',') : undefined },
+          signal,
+          cache: 'no-store',
+        }),
       /** FEED-007: hide a post, mark it not interesting, or see less from its author. Idempotent (204). */
       feedback: (postId: UUID, kind: FeedFeedbackKind) =>
         c.request<void>({ method: 'POST', path: '/v1/feed/feedback', body: { post_id: postId, kind } }),

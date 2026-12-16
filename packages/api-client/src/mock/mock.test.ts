@@ -253,6 +253,21 @@ describe('mock platform — social and privacy', () => {
     await expectApiError(api.feed.get({ tab: 'nearby' }), 422, 'validation_failed');
   });
 
+  it('sorts and filters the feed by kind and base language (contract GET /v1/feed)', async () => {
+    const { api } = await signIn(platform, 'noah');
+    const recent = (await api.feed.get({ tab: 'for_you', limit: 50, sort: 'recent' })).data;
+    const times = recent.map((p) => Date.parse(p.published_at));
+    expect(times).toEqual([...times].sort((x, y) => y - x));
+    const popular = (await api.feed.get({ tab: 'for_you', limit: 50, sort: 'popular' })).data;
+    const score = (p: (typeof popular)[number]) => p.counts.reactions + 2 * p.counts.comments;
+    expect(popular.map(score)).toEqual([...popular.map(score)].sort((x, y) => y - x));
+    const tips = (await api.feed.get({ tab: 'for_you', limit: 50, category: ['tip'] })).data;
+    expect(tips.every((p) => p.kind === 'tip')).toBe(true);
+    const portuguese = (await api.feed.get({ tab: 'for_you', limit: 50, language: ['pt-BR'] })).data;
+    expect(portuguese.every((p) => p.language.startsWith('pt'))).toBe(true);
+    await expectApiError(api.feed.get({ tab: 'for_you', category: ['nope' as never] }), 422, 'validation_failed');
+  });
+
   it('paginates with opaque cursors bound to the query', async () => {
     const { api } = await signIn(platform, 'noah');
     const first = await api.feed.get({ tab: 'for_you', limit: 5 });

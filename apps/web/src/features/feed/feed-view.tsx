@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Compass, LocateFixed, MapPin, RefreshCw, X } from 'lucide-react';
+import { Compass, LocateFixed, MapPin, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
 import { isApiError, type FeedQuery } from '@travelbuddy/api-client';
-import { FEED_RADII_KM, FEED_TABS, type FeedTab } from '@travelbuddy/domain-types';
+import { FEED_RADII_KM, FEED_TABS, POST_KINDS, type FeedTab, type PostKind } from '@travelbuddy/domain-types';
 import { FEED_TAB_SLUGS, feedTabFromSlug } from '@travelbuddy/validation';
 import { Alert, Button, EmptyState, NativeSelect, Skeleton, cn } from '@travelbuddy/ui';
 import { DestinationSearch } from '@/components/destination-search';
@@ -20,6 +20,19 @@ import { getFeedLocationPreference } from './location-preference';
 import { PostCard } from './post-card';
 import { useDeviceLocation } from './use-device-location';
 
+const FEED_SORTS = ['ranked', 'recent', 'popular'] as const;
+type FeedSort = (typeof FEED_SORTS)[number];
+/** Content languages offered as a filter; labels come from Intl.DisplayNames in the viewer's locale. */
+const FILTER_LANGUAGES = ['en', 'es', 'pt', 'fr', 'de', 'it', 'ja'] as const;
+
+function languageName(locale: string, code: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /**
  * Location-based social feed (brief §10). Relevance comes from the selected destination or the
  * device's current (rounded, request-scoped) position — never nationality or IP address.
@@ -32,6 +45,15 @@ export function FeedView() {
   const search = useSearchParams();
   const tab = feedTabFromSlug(search.get('tab'));
   const destinationId = search.get('d');
+  // Sort and filters live in the URL so a filtered feed can be shared or reloaded (?sort=&type=&lang=).
+  const sortParam = search.get('sort');
+  const sort: FeedSort = (FEED_SORTS as readonly string[]).includes(sortParam ?? '') ? (sortParam as FeedSort) : 'ranked';
+  const typeParam = search.get('type');
+  const kind = (POST_KINDS as readonly string[]).includes(typeParam ?? '') ? (typeParam as PostKind) : null;
+  const langParam = search.get('lang');
+  const language = (FILTER_LANGUAGES as readonly string[]).includes(langParam ?? '') ? langParam : null;
+  const filtered = sort !== 'ranked' || kind !== null || language !== null;
+  const locale = useLocale();
   const [radius, setRadius] = useState<number>(10);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState(false);
@@ -51,6 +73,12 @@ export function FeedView() {
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
+  const clearFilters = () => {
+    const params = new URLSearchParams(search.toString());
+    for (const key of ['sort', 'type', 'lang']) params.delete(key);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const useNear = tab === 'nearby' || (tab === 'for_you' && !destinationId && location.near !== null);
   const query: Omit<FeedQuery, 'cursor'> = useMemo(
@@ -59,8 +87,11 @@ export function FeedView() {
       destination_id: tab === 'for_you' || tab === 'destinations' ? destinationId : null,
       near: useNear ? location.near : null,
       radius_km: tab === 'nearby' ? radius : null,
+      ...(sort !== 'ranked' ? { sort } : {}),
+      ...(kind ? { category: [kind] } : {}),
+      ...(language ? { language: [language] } : {}),
     }),
-    [tab, destinationId, useNear, location.near, radius],
+    [tab, destinationId, useNear, location.near, radius, sort, kind, language],
   );
 
   const feed = useInfiniteQuery({
@@ -195,6 +226,48 @@ export function FeedView() {
         </section>
       ) : null}
 
+      <section aria-label={t('filters.label')} className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+        <SlidersHorizontal className="mb-2.5 hidden size-4 text-muted-foreground sm:block" aria-hidden="true" />
+        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+          {t('filters.sort')}
+          <NativeSelect className="h-9 w-full sm:w-auto" value={sort} onChange={(e) => setParam('sort', e.target.value === 'ranked' ? null : e.target.value)}>
+            {FEED_SORTS.map((s) => (
+              <option key={s} value={s}>
+                {t(`filters.sorts.${s}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+          {t('filters.type')}
+          <NativeSelect className="h-9 w-full sm:w-auto" value={kind ?? ''} onChange={(e) => setParam('type', e.target.value || null)}>
+            <option value="">{t('filters.allTypes')}</option>
+            {POST_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`filters.kinds.${k}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+          {t('filters.language')}
+          <NativeSelect className="h-9 w-full sm:w-auto" value={language ?? ''} onChange={(e) => setParam('lang', e.target.value || null)}>
+            <option value="">{t('filters.myLanguages')}</option>
+            {FILTER_LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {languageName(locale, l)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        {filtered ? (
+          <Button size="sm" variant="ghost" onClick={clearFilters}>
+            <X aria-hidden="true" />
+            {t('filters.clear')}
+          </Button>
+        ) : null}
+      </section>
+
       <Composer defaultDestination={context?.destination ?? viewer.browseDestination ?? null} />
 
       {tab === 'nearby' && !location.near ? (
@@ -226,6 +299,17 @@ export function FeedView() {
             {t('error.retry')}
           </Button>
         </Alert>
+      ) : posts.length === 0 && filtered ? (
+        <EmptyState
+          icon={<SlidersHorizontal />}
+          title={t('filters.emptyTitle')}
+          description={t('filters.emptyBody')}
+          action={
+            <Button variant="secondary" onClick={clearFilters}>
+              {t('filters.clear')}
+            </Button>
+          }
+        />
       ) : posts.length === 0 ? (
         <EmptyState
           icon={<Compass />}

@@ -115,6 +115,23 @@ test('hiding a post from the feed keeps it hidden after a reload', async ({ page
   await expect(page.locator(`article[aria-labelledby="${labelId}"]`)).toHaveCount(0);
 });
 
+test('sorting and filtering the feed is kept in the URL and can be cleared', async ({ page }) => {
+  await signInAs(page, /Amelia Clarke/);
+  await expect(page.getByRole('article').first()).toBeVisible();
+  const filters = page.getByRole('region', { name: 'Sort and filter' });
+  await filters.getByLabel('Sort').selectOption('recent');
+  await expect(page).toHaveURL(/[?&]sort=recent/);
+  await expect(page.getByRole('article').first()).toBeVisible();
+
+  // A combination with no posts shows the filtered empty state, which offers to clear the filters.
+  await filters.getByLabel('Type').selectOption('itinerary_summary');
+  await filters.getByLabel('Language').selectOption('ja');
+  await expect(page.getByText('No posts match these filters')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).first().click();
+  await expect(page).not.toHaveURL(/sort=|type=|lang=/);
+  await expect(page.getByRole('article').first()).toBeVisible();
+});
+
 test('reacting to a post is optimistic and persisted', async ({ page }) => {
   await signInAs(page, /Noah Fischer/);
   const first = page.getByRole('article').first();

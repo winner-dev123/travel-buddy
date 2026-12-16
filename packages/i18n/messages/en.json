@@ -686,7 +686,35 @@
     },
     "loadMore": "Load more",
     "end": "You’re all caught up.",
-    "refreshed": "Your feed was refreshed with the latest posts."
+    "refreshed": "Your feed was refreshed with the latest posts.",
+    "filters": {
+      "label": "Sort and filter",
+      "sort": "Sort",
+      "sorts": {
+        "ranked": "Best for you",
+        "recent": "Most recent",
+        "popular": "Most popular"
+      },
+      "type": "Type",
+      "allTypes": "All types",
+      "language": "Language",
+      "myLanguages": "My languages",
+      "clear": "Clear filters",
+      "emptyTitle": "No posts match these filters",
+      "emptyBody": "Try another type or language, or clear the filters.",
+      "kinds": {
+        "text": "Text",
+        "photo": "Photo",
+        "video": "Video",
+        "story": "Story",
+        "attraction_recommendation": "Place to visit",
+        "restaurant_recommendation": "Place to eat",
+        "review": "Review",
+        "tip": "Tip",
+        "itinerary_summary": "Itinerary",
+        "experience": "Moment"
+      }
+    }
   },
   "post": {
     "visibility": {

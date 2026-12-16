@@ -719,11 +719,26 @@ export function buildRouter(): Router<Handler> {
       const seeLess = db.feedSeeLess.has(`${user.id}:${p.authorId}`) ? 5 : 0;
       return Math.log1p(c.reactions + 2 * c.comments) * 1.2 + interest - ageDays - seeLess;
     };
-    const ranked = candidates
-      .map((p) => ({ p, s: score(p) }))
+    // Filters and sort (contract GET /v1/feed). Languages match on the base subtag, as the platform does.
+    // Unlike the platform, an omitted `language` means all languages here (mock personas have no preference).
+    const sort = ctx.query('sort') ?? 'ranked';
+    if (!['ranked', 'recent', 'popular'].includes(sort)) throw validation('sort', 'invalid', 'Unknown sort.');
+    const categories = listParam(ctx.query('category'));
+    const badKind = categories.find((k) => !(POST_KINDS as readonly string[]).includes(k));
+    if (badKind) throw validation('category', 'invalid', `Unknown post kind: ${badKind}.`);
+    const languages = listParam(ctx.query('language')).map((l) => l.split('-')[0]!.toLowerCase());
+    const filtered = candidates
+      .filter((p) => categories.length === 0 || categories.includes(p.kind))
+      .filter((p) => languages.length === 0 || languages.includes(p.language.split('-')[0]!.toLowerCase()));
+    const popularity = (p: PostRecord) => {
+      const c = db.counts(p, user);
+      return c.reactions + 2 * c.comments;
+    };
+    const ranked = filtered
+      .map((p) => ({ p, s: sort === 'recent' ? p.createdAt : sort === 'popular' ? popularity(p) : score(p) }))
       .sort((a, b) => b.s - a.s || b.p.createdAt - a.p.createdAt)
       .map(({ p }) => db.post(p, user, ctx.locale));
-    const fp = `feed:${user.id}:${tab}:${destId ?? ''}:${near ? `${roundCoordinate(near.lat)},${roundCoordinate(near.lng)}` : ''}:${radius}`;
+    const fp = `feed:${user.id}:${tab}:${destId ?? ''}:${near ? `${roundCoordinate(near.lat)},${roundCoordinate(near.lng)}` : ''}:${radius}:${sort}:${categories.join(',')}:${languages.join(',')}`;
     const page = paginate(ranked, ctx, fp, 10);
     return ok({
       data: page.data,
