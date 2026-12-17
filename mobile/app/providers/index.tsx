@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -49,12 +50,16 @@ function Providers() {
         }}
       />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
-        <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-          {t('providers.intro')}
-        </Text>
+        <View style={[styles.head, { gap: theme.spacing[3] }]}>
+          <Text style={[theme.typography.body, styles.fill, { color: theme.colors.textSecondary }]}>
+            {t('providers.intro')}
+          </Text>
+          <Ionicons name="shield-checkmark-outline" size={30} color={theme.colors.primary} />
+        </View>
         <View style={styles.chips}>
           <Chip
             label={t('providers.filterAll')}
+            icon="apps-outline"
             selected={kind === null}
             onPress={() => setKind(null)}
             testID="providers-kind-all"
@@ -63,6 +68,7 @@ function Providers() {
             <Chip
               key={value}
               label={t(`providers.kindPlural.${value}`)}
+              icon={value === 'guide' ? 'person-outline' : 'business-outline'}
               selected={kind === value}
               onPress={() => setKind(value)}
               testID={`providers-kind-${value}`}
@@ -95,4 +101,5 @@ function Providers() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  head: { flexDirection: 'row', alignItems: 'center' },
 });

@@ -70,7 +70,8 @@ export function VerifiedBadge() {
   );
 }
 
-/** A provider in a list: logo, name, kind and town, rating, reply time. */
+/** A provider in a list: ringed logo, serif name with the verified mark, town, tagline, rating
+ * and reply time (design package, Local guides). */
 export function ProviderCard({
   provider,
   onPress,
@@ -90,8 +91,8 @@ export function ProviderCard({
         styles.card,
         {
           backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.divider,
-          borderRadius: theme.radii.md,
+          borderColor: theme.colors.borderAccent,
+          borderRadius: theme.radii.lg,
           padding: theme.spacing[3],
           gap: theme.spacing[3],
           opacity: pressed ? 0.85 : 1,
@@ -99,20 +100,47 @@ export function ProviderCard({
       ]}
       testID={`provider-${provider.id}`}
     >
-      <ProviderLogo provider={provider} />
-      <View style={[styles.fill, { gap: 2 }]}>
-        <Text
-          style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}
-          numberOfLines={1}
-        >
-          {provider.display_name}
-        </Text>
-        <Text
-          style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
-          numberOfLines={1}
-        >
-          {[t(`providers.kind.${provider.kind}`), where].filter(Boolean).join(' · ')}
-        </Text>
+      <Avatar
+        user={{
+          id: provider.id,
+          handle: provider.slug,
+          display_name: provider.display_name,
+          avatar: provider.logo,
+        }}
+        size={64}
+        ring
+      />
+      <View style={[styles.fill, { gap: 3 }]}>
+        <View style={[styles.row, styles.between]}>
+          <Text
+            style={[theme.typography.title2, styles.fill, { color: theme.colors.textPrimary }]}
+            numberOfLines={1}
+          >
+            {provider.display_name}
+          </Text>
+          {provider.verified_at ? (
+            <Ionicons
+              name="shield-checkmark"
+              size={18}
+              color={theme.colors.primary}
+              accessibilityLabel={t('providers.verified')}
+            />
+          ) : null}
+        </View>
+        <View style={styles.row}>
+          <Ionicons
+            name={provider.kind === 'company' ? 'business-outline' : 'person-outline'}
+            size={13}
+            color={theme.colors.primary}
+            accessible={false}
+          />
+          <Text
+            style={[theme.typography.caption, styles.fill, { color: theme.colors.textSecondary }]}
+            numberOfLines={1}
+          >
+            {[t(`providers.kind.${provider.kind}`), where].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
         {provider.tagline ? (
           <Text
             style={[theme.typography.caption, { color: theme.colors.textPrimary }]}
@@ -132,12 +160,7 @@ export function ProviderCard({
           ) : null}
         </View>
       </View>
-      <Ionicons
-        name="chevron-forward"
-        size={18}
-        color={theme.colors.textSecondary}
-        accessible={false}
-      />
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.primary} accessible={false} />
     </Pressable>
   );
 }
@@ -282,6 +305,7 @@ export function SafetyTips() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  between: { justifyContent: 'space-between', gap: 8 },
   card: { flexDirection: 'row', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth },
   box: { borderWidth: StyleSheet.hairlineWidth },
   pill: { paddingHorizontal: 10, paddingVertical: 2 },

@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,7 @@ export default function GuideScreen() {
       edges={['bottom']}
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
-      <Stack.Screen options={{ headerShown: true, title: data?.title ?? t('guides.title') }} />
+      <Stack.Screen options={{ headerShown: true, title: t('guides.title') }} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
         {locked ? <Notice tone="info">{t('guides.locked')}</Notice> : null}
         {locked &&
@@ -65,21 +66,52 @@ export default function GuideScreen() {
         {guide.data?.offline ? <Notice tone="info">{t('offline.offlineCopy')}</Notice> : null}
         {data ? (
           <>
+            <View style={styles.line}>
+              <Text style={[theme.typography.overline, { color: theme.colors.primary }]}>
+                {t('guides.cityGuide', { place: data.destination.name }).toUpperCase()}
+              </Text>
+              {data.tier === 'premium' ? (
+                <View
+                  style={[
+                    styles.badge,
+                    {
+                      borderColor: theme.colors.primary,
+                      backgroundColor: theme.colors.primaryMuted,
+                    },
+                  ]}
+                >
+                  <Ionicons name="diamond-outline" size={12} color={theme.colors.primary} />
+                  <Text style={[theme.typography.caption, { color: theme.colors.onPrimaryMuted }]}>
+                    {t('guides.premium')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Text
               accessibilityRole="header"
-              style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
+              style={[theme.typography.title1, { color: theme.colors.primary }]}
             >
               {data.title}
             </Text>
+            <View style={[styles.rule, { backgroundColor: theme.colors.primary }]} />
             <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
               {data.summary}
             </Text>
             {data.sections.map((section) => (
               <Section key={section.id} section={section} />
             ))}
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              {t('guides.attribution', { source: data.attribution ?? data.content_license })}
-            </Text>
+            <View style={styles.line}>
+              <Ionicons name="server-outline" size={14} color={theme.colors.textSecondary} />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.shrink,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {t('guides.attribution', { source: data.attribution ?? data.content_license })}
+              </Text>
+            </View>
           </>
         ) : null}
       </ScrollView>
@@ -94,7 +126,7 @@ function Section({ section }: { section: GuideSection }) {
     <View style={{ gap: theme.spacing[2] }} testID={`guide-section-${section.id}`}>
       <Text
         accessibilityRole="header"
-        style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
+        style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
       >
         {section.heading}
       </Text>
@@ -109,8 +141,20 @@ function Section({ section }: { section: GuideSection }) {
         </Text>
       ))}
       {(section.faq_items ?? []).map((item) => (
-        <View key={item.question} style={{ gap: theme.spacing[1] }}>
-          <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+        <View
+          key={item.question}
+          style={[
+            styles.faq,
+            {
+              gap: theme.spacing[1],
+              padding: theme.spacing[3],
+              borderRadius: theme.radii.md,
+              borderColor: theme.colors.borderAccent,
+              backgroundColor: theme.colors.surface,
+            },
+          ]}
+        >
+          <Text style={[theme.typography.bodyStrong, { color: theme.colors.primary }]}>
             {item.question}
           </Text>
           <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
@@ -124,4 +168,17 @@ function Section({ section }: { section: GuideSection }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  rule: { width: 40, height: 2, borderRadius: 1 },
+  faq: { borderWidth: 1 },
 });

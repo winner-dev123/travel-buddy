@@ -897,7 +897,8 @@
     "premium": "Premium guide",
     "locked": "This guide is part of Premium.",
     "missing": "This guide isn't available.",
-    "attribution": "Source: {{source}}"
+    "attribution": "Source: {{source}}",
+    "cityGuide": "{{place}} city guide"
   },
   "challenges": {
     "title": "Challenge",

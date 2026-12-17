@@ -897,7 +897,8 @@
     "premium": "Premium-Reiseführer",
     "locked": "Dieser Reiseführer ist Teil von Premium.",
     "missing": "Dieser Reiseführer ist nicht verfügbar.",
-    "attribution": "Quelle: {{source}}"
+    "attribution": "Quelle: {{source}}",
+    "cityGuide": "Stadtführer {{place}}"
   },
   "challenges": {
     "title": "Challenge",

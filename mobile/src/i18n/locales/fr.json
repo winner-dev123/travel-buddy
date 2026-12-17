@@ -912,7 +912,8 @@
     "premium": "Guide Premium",
     "locked": "Ce guide fait partie de Premium.",
     "missing": "Ce guide n'est pas disponible.",
-    "attribution": "Source : {{source}}"
+    "attribution": "Source : {{source}}",
+    "cityGuide": "Guide de {{place}}"
   },
   "challenges": {
     "title": "Défi",
