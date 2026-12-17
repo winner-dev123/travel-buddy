@@ -452,7 +452,8 @@
       "denied": "As notificações do Travel Buddy estão desativadas. Você pode ativá-las nas configurações do celular.",
       "openSettings": "Abrir configurações",
       "done": "As notificações estão ativadas."
-    }
+    },
+    "caughtUp": "Você está em dia"
   },
   "user": {
     "notFound": "Este perfil não está disponível.",

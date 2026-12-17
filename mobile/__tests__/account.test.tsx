@@ -346,7 +346,10 @@ describe('notifications', () => {
     expect(await screen.findByText('Bo reacted to your post.')).toBeTruthy();
     // Unread shows as a dot and is said aloud, not left to colour alone.
     expect(screen.getByTestId('notification-unread-n1')).toBeTruthy();
-    expect(screen.getByLabelText('Unread. New reaction. Bo reacted to your post.')).toBeTruthy();
+    expect(
+      screen.getByLabelText(/^Unread\. New reaction\. Bo reacted to your post\. \S/),
+    ).toBeTruthy();
+    expect(screen.getByTestId('notifications-caught-up')).toHaveTextContent(/caught up/);
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/notifications/read', { body: { all: true } }),
     );

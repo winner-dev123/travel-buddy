@@ -445,7 +445,8 @@
       "denied": "Benachrichtigungen für Travel Buddy sind aus. Du kannst sie in den Einstellungen des Telefons einschalten.",
       "openSettings": "Einstellungen öffnen",
       "done": "Benachrichtigungen sind an."
-    }
+    },
+    "caughtUp": "Du bist auf dem neuesten Stand"
   },
   "user": {
     "notFound": "Dieses Profil ist nicht verfügbar.",

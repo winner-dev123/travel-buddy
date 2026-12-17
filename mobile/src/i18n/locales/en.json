@@ -445,7 +445,8 @@
       "denied": "Notifications are off for Travel Buddy. You can turn them on in your phone's settings.",
       "openSettings": "Open settings",
       "done": "Notifications are on."
-    }
+    },
+    "caughtUp": "You're all caught up"
   },
   "user": {
     "notFound": "This profile isn't available.",

@@ -452,7 +452,8 @@
       "denied": "Les notifications de Travel Buddy sont désactivées. Vous pouvez les activer dans les réglages du téléphone.",
       "openSettings": "Ouvrir les réglages",
       "done": "Les notifications sont activées."
-    }
+    },
+    "caughtUp": "Vous êtes à jour"
   },
   "user": {
     "notFound": "Ce profil n'est pas disponible.",
