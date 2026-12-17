@@ -883,7 +883,10 @@
     "shared": "Geteilte Reise",
     "aiPlan": "KI-Plan",
     "days_one": "{{count}} Tag",
-    "days_other": "{{count}} Tage"
+    "days_other": "{{count}} Tage",
+    "durationHM": "{{h}} Std. {{m}} Min.",
+    "durationH": "{{h}} Std.",
+    "durationM": "{{m}} Min."
   },
   "guides": {
     "title": "Reiseführer",
@@ -1106,7 +1109,7 @@
     "error": "Dein Abo konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
   },
   "tripEditor": {
-    "add": "+ Zu diesem Tag hinzufügen",
+    "add": "Zu diesem Tag hinzufügen",
     "edit": "Bearbeiten",
     "editA11y": "{{title}} bearbeiten",
     "newItem": "Neuer Eintrag",

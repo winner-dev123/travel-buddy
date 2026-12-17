@@ -883,7 +883,10 @@
     "shared": "Shared trip",
     "aiPlan": "AI plan",
     "days_one": "{{count}} day",
-    "days_other": "{{count}} days"
+    "days_other": "{{count}} days",
+    "durationHM": "{{h}} h {{m}} min",
+    "durationH": "{{h}} h",
+    "durationM": "{{m}} min"
   },
   "guides": {
     "title": "Guides",
@@ -1106,7 +1109,7 @@
     "error": "We couldn't load your subscription. Check your connection and try again."
   },
   "tripEditor": {
-    "add": "+ Add to this day",
+    "add": "Add to this day",
     "edit": "Edit",
     "editA11y": "Edit {{title}}",
     "newItem": "New item",

@@ -1,12 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
+import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
 import { listConnections } from '@/features/account/api';
 import {
@@ -21,6 +24,7 @@ import {
   type TripVisibility,
   unshareTrip,
 } from '@/features/explore/api';
+import { Avatar } from '@/features/feed/PostCard';
 import { newEdit } from '@/features/trips/editor';
 import { ItemEditor } from '@/features/trips/ItemEditor';
 import { type TripEditor, useTripEditor } from '@/features/trips/useTripEditor';
@@ -28,10 +32,21 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 const VISIBILITIES: readonly TripVisibility[] = ['private', 'connections', 'public'];
 
+/** A calendar day ('2026-05-24') in the reader's words: "Sat, 24 May" or "24 May 2026". */
+function formatDay(iso: string, locale: string, weekday: boolean): string {
+  const [year = 1970, month = 1, day = 1] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(
+    locale,
+    weekday
+      ? { weekday: 'long', day: 'numeric', month: 'long' }
+      : { day: 'numeric', month: 'short', year: 'numeric' },
+  );
+}
+
 /** SCR-104 Trip detail: days and their items, offline-first editing (TRIP-004), sharing
  * (TRIP-005), replanning. */
 export default function TripScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = useQuery({
@@ -78,41 +93,90 @@ export default function TripScreen() {
           <>
             <Text
               accessibilityRole="header"
-              style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
+              style={[theme.typography.title1, { color: theme.colors.primary }]}
             >
               {data.title}
             </Text>
-            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-              {t('trips.dates', { start: data.start_date, end: data.end_date })}
-            </Text>
+            <View style={styles.line}>
+              <Ionicons name="location-outline" size={16} color={theme.colors.primary} />
+              <Text
+                style={[
+                  theme.typography.body,
+                  styles.shrink,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {[
+                  data.destinations.map((entry) => entry.destination.name).join(' · '),
+                  t('trips.dates', {
+                    start: formatDay(data.start_date, i18n.language, false),
+                    end: formatDay(data.end_date, i18n.language, false),
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
             {canEdit ? <EditorStatusLine editor={editor} /> : null}
             {(view ?? data).days.map((day) => (
-              <View key={day.id} style={{ gap: theme.spacing[1] }}>
-                <Text
+              <View key={day.id} style={{ gap: theme.spacing[3] }}>
+                <View
+                  accessible
                   accessibilityRole="header"
-                  style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
+                  style={[
+                    styles.dayHeader,
+                    { borderTopColor: theme.colors.divider, paddingTop: theme.spacing[3] },
+                  ]}
                 >
-                  {t('planner.day', { number: day.day_index + 1, date: day.date ?? '' })}
-                </Text>
+                  <View style={[styles.dayRing, { borderColor: theme.colors.primary }]}>
+                    <Text style={[theme.typography.title2, { color: theme.colors.primary }]}>
+                      {day.day_index + 1}
+                    </Text>
+                  </View>
+                  <View style={styles.shrink}>
+                    <Text style={[theme.typography.title2, { color: theme.colors.textPrimary }]}>
+                      {t('trips.dayShort', { number: day.day_index + 1 })}
+                    </Text>
+                    {day.date ? (
+                      <Text
+                        style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                      >
+                        {formatDay(day.date, i18n.language, true)}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
                 {day.items.length === 0 ? (
                   <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
                     {t('trips.freeDay')}
                   </Text>
                 ) : null}
-                {day.items.map((item) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    onEdit={canEdit ? () => setEditing({ dayId: day.id, item }) : undefined}
-                  />
-                ))}
+                <View>
+                  {day.items.map((item, index) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      last={index === day.items.length - 1}
+                      onEdit={canEdit ? () => setEditing({ dayId: day.id, item }) : undefined}
+                    />
+                  ))}
+                </View>
                 {canEdit ? (
                   <Pressable
                     onPress={() => setEditing({ dayId: day.id })}
                     accessibilityRole="button"
-                    style={styles.add}
+                    style={({ pressed }) => [
+                      styles.add,
+                      {
+                        borderColor: theme.colors.borderStrong,
+                        backgroundColor: theme.colors.primaryMuted,
+                        borderRadius: theme.radii.md,
+                        opacity: pressed ? 0.8 : 1,
+                      },
+                    ]}
                     testID={`trip-add-item-${day.day_index}`}
                   >
+                    <Ionicons name="add" size={18} color={theme.colors.primary} />
                     <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
                       {t('tripEditor.add')}
                     </Text>
@@ -197,18 +261,6 @@ function Sharing({ trip }: { trip: Trip }) {
         : null;
   const shared = new Set(trip.collaborators.map((c) => c.user.id));
   const candidates = (connections.data?.data ?? []).filter((c) => !shared.has(c.user.id));
-  const chip = (selected: boolean) => [
-    styles.chip,
-    {
-      borderColor: selected ? theme.colors.primary : theme.colors.divider,
-      backgroundColor: selected ? theme.colors.primary : 'transparent',
-    },
-  ];
-  const chipText = (selected: boolean) => [
-    theme.typography.label,
-    { color: selected ? theme.colors.onPrimary : theme.colors.textPrimary },
-  ];
-
   if (!owner) {
     return trip.collaborators.some((c) => c.user.id === meId) ? (
       <Button
@@ -224,41 +276,40 @@ function Sharing({ trip }: { trip: Trip }) {
     <View style={{ gap: theme.spacing[2] }} testID="trip-sharing">
       <Text
         accessibilityRole="header"
-        style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
+        style={[
+          theme.typography.overline,
+          styles.section,
+          { color: theme.colors.primary, borderTopColor: theme.colors.divider },
+        ]}
       >
-        {t('trips.shareTitle')}
+        {t('trips.shareTitle').toUpperCase()}
       </Text>
       <View style={styles.chips}>
         {VISIBILITIES.map((value) => (
-          <Pressable
+          <Chip
             key={value}
+            label={t(`trips.visibility.${value}`)}
+            selected={trip.visibility === value}
             onPress={() => visibility.mutate(value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: trip.visibility === value }}
-            style={chip(trip.visibility === value)}
             testID={`trip-visibility-${value}`}
-          >
-            <Text style={chipText(trip.visibility === value)}>
-              {t(`trips.visibility.${value}`)}
-            </Text>
-          </Pressable>
+          />
         ))}
       </View>
       {trip.collaborators.map(({ user, role }) => (
         <View key={user.id} style={styles.row} testID={`trip-collaborator-${user.id}`}>
+          <Avatar user={user} size={36} ring />
           <Text style={[styles.fill, theme.typography.body, { color: theme.colors.textPrimary }]}>
             {user.display_name}
           </Text>
-          <Pressable
+          <Chip
+            label={t(`trips.roles.${role}`)}
+            selected={role === 'editor'}
+            tone="quiet"
             onPress={() =>
               share.mutate({ userId: user.id, role: role === 'editor' ? 'viewer' : 'editor' })
             }
-            accessibilityRole="button"
-            style={chip(role === 'editor')}
             testID={`trip-role-${user.id}`}
-          >
-            <Text style={chipText(role === 'editor')}>{t(`trips.roles.${role}`)}</Text>
-          </Pressable>
+          />
           <Pressable
             onPress={() => remove.mutate(user.id)}
             accessibilityRole="button"
@@ -278,17 +329,16 @@ function Sharing({ trip }: { trip: Trip }) {
       ) : null}
       {candidates.map(({ user }) => (
         <View key={user.id} style={styles.row}>
+          <Avatar user={user} size={36} />
           <Text style={[styles.fill, theme.typography.body, { color: theme.colors.textPrimary }]}>
             {user.display_name}
           </Text>
-          <Pressable
+          <Chip
+            label={t('trips.add')}
+            icon="add"
             onPress={() => share.mutate({ userId: user.id, role: 'viewer' })}
-            accessibilityRole="button"
-            style={chip(false)}
             testID={`trip-add-${user.id}`}
-          >
-            <Text style={chipText(false)}>{t('trips.add')}</Text>
-          </Pressable>
+          />
         </View>
       ))}
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -333,9 +383,13 @@ function Replan({ trip }: { trip: Trip }) {
     <View style={{ gap: theme.spacing[2] }} testID="trip-replan">
       <Text
         accessibilityRole="header"
-        style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
+        style={[
+          theme.typography.overline,
+          styles.section,
+          { color: theme.colors.primary, borderTopColor: theme.colors.divider },
+        ]}
       >
-        {t('trips.replanTitle')}
+        {t('trips.replanTitle').toUpperCase()}
       </Text>
       {!premium ? (
         <Notice tone="info">{t('trips.replanPremium')}</Notice>
@@ -356,8 +410,10 @@ function Replan({ trip }: { trip: Trip }) {
             {trip.days.map((day) => {
               const selected = days.includes(day.day_index);
               return (
-                <Pressable
+                <Chip
                   key={day.id}
+                  label={t('trips.dayShort', { number: day.day_index + 1 })}
+                  selected={selected}
                   onPress={() =>
                     setDays((current) =>
                       selected
@@ -365,32 +421,15 @@ function Replan({ trip }: { trip: Trip }) {
                         : [...current, day.day_index].sort((a, b) => a - b),
                     )
                   }
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: selected ? theme.colors.primary : theme.colors.divider,
-                      backgroundColor: selected ? theme.colors.primary : 'transparent',
-                    },
-                  ]}
                   testID={`trip-replan-day-${day.day_index}`}
-                >
-                  <Text
-                    style={[
-                      theme.typography.label,
-                      { color: selected ? theme.colors.onPrimary : theme.colors.textPrimary },
-                    ]}
-                  >
-                    {t('trips.dayShort', { number: day.day_index + 1 })}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>
           {error ? <Notice tone="error">{error}</Notice> : null}
           <Button
             label={t('trips.replanSubmit')}
+            icon="sparkles"
             onPress={() => replan.mutate()}
             disabled={instruction.trim().length < 3}
             busy={replan.isPending}
@@ -442,57 +481,139 @@ function EditorStatusLine({ editor }: { editor: TripEditor }) {
   );
 }
 
-function ItemRow({ item, onEdit }: { item: TripItem; onEdit?: () => void }) {
+function duration(minutes: number, t: TFunction): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours && rest) return t('trips.durationHM', { h: hours, m: rest });
+  return hours ? t('trips.durationH', { h: hours }) : t('trips.durationM', { m: rest });
+}
+
+/** One stop on the day's timeline: its time on a gold rail, then a card with kind, title,
+ * place and length. */
+function ItemRow({ item, last, onEdit }: { item: TripItem; last: boolean; onEdit?: () => void }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
-  const details = [
-    item.place?.name ?? (item.unverified ? t('planner.unverified') : null),
-    item.origin === 'ai' ? t('trips.aiSuggested') : null,
-  ].filter(Boolean);
+  const where = item.place?.name ?? (item.unverified ? t('planner.unverified') : null);
   return (
-    <View style={[styles.row, styles.itemRow, { borderBottomColor: theme.colors.divider }]}>
-      <Pressable
-        disabled={!item.place}
-        onPress={() =>
-          item.place && router.push({ pathname: '/places/[id]', params: { id: item.place.id } })
-        }
-        accessibilityRole={item.place ? 'link' : undefined}
-        style={[styles.item, styles.fill]}
-        testID={`trip-item-${item.id}`}
-      >
-        <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
-          {[item.start_time, item.title].filter(Boolean).join(' · ')}
+    <View style={styles.row}>
+      <View style={styles.rail}>
+        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+          {item.start_time ?? ''}
         </Text>
-        {details.length ? (
-          <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-            {details.join(' · ')}
-          </Text>
-        ) : null}
-      </Pressable>
-      {onEdit ? (
+        <View style={[styles.railDot, { backgroundColor: theme.colors.primary }]} />
+        {last ? null : (
+          <View style={[styles.railLine, { backgroundColor: theme.colors.borderStrong }]} />
+        )}
+      </View>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.borderAccent,
+            borderRadius: theme.radii.md,
+            marginBottom: last ? 0 : theme.spacing[2],
+          },
+        ]}
+      >
         <Pressable
-          onPress={onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={t('tripEditor.editA11y', { title: item.title })}
-          hitSlop={8}
-          testID={`trip-edit-item-${item.id}`}
+          disabled={!item.place}
+          onPress={() =>
+            item.place && router.push({ pathname: '/places/[id]', params: { id: item.place.id } })
+          }
+          accessibilityRole={item.place ? 'link' : undefined}
+          style={[styles.item, styles.fill]}
+          testID={`trip-item-${item.id}`}
         >
-          <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
-            {t('tripEditor.edit')}
+          <Text style={[theme.typography.overline, { color: theme.colors.primary }]}>
+            {t(`tripEditor.kinds.${item.kind}`).toUpperCase()}
           </Text>
+          <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+            {item.title}
+          </Text>
+          {where ? (
+            <View style={styles.line}>
+              <Ionicons name="location-outline" size={14} color={theme.colors.textSecondary} />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  styles.shrink,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {where}
+              </Text>
+            </View>
+          ) : null}
+          {item.duration_minutes ? (
+            <View style={styles.line}>
+              <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {duration(item.duration_minutes, t)}
+              </Text>
+            </View>
+          ) : null}
+          {item.origin === 'ai' ? (
+            <View style={styles.line}>
+              <Ionicons name="sparkles-outline" size={14} color={theme.colors.primary} />
+              <Text style={[theme.typography.caption, { color: theme.colors.onPrimaryMuted }]}>
+                {t('trips.aiSuggested')}
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
-      ) : null}
+        {onEdit ? (
+          <Pressable
+            onPress={onEdit}
+            accessibilityRole="button"
+            accessibilityLabel={t('tripEditor.editA11y', { title: item.title })}
+            hitSlop={8}
+            style={styles.more}
+            testID={`trip-edit-item-${item.id}`}
+          >
+            <Ionicons name="ellipsis-vertical" size={18} color={theme.colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  item: { paddingVertical: 8, gap: 2 },
-  itemRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-  add: { paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  dayRing: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rail: { width: 48, alignItems: 'center', gap: 4, paddingTop: 12 },
+  railDot: { width: 8, height: 8, borderRadius: 4 },
+  railLine: { flex: 1, width: 1 },
+  card: { flex: 1, flexDirection: 'row', borderWidth: 1, padding: 12, gap: 8 },
+  item: { gap: 4 },
+  more: { paddingTop: 2 },
+  add: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    paddingVertical: 12,
+  },
+  section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 16 },
 });

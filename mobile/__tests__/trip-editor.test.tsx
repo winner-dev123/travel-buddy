@@ -242,7 +242,8 @@ describe('trip editor', () => {
       },
       idempotencyKey: 'key-1',
     });
-    expect(await screen.findByText('09:30 · Tram 28')).toBeTruthy();
+    expect(await screen.findByText('Tram 28')).toBeTruthy();
+    expect(screen.getByText('09:30')).toBeTruthy();
     await waitFor(() => expect(fs.mockFiles.has(EDITS)).toBe(false)); // nothing left to send
   });
 

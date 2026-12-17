@@ -898,7 +898,10 @@
     "aiPlan": "Plano com IA",
     "days_one": "{{count}} dia",
     "days_many": "{{count}} de dias",
-    "days_other": "{{count}} dias"
+    "days_other": "{{count}} dias",
+    "durationHM": "{{h}} h {{m}} min",
+    "durationH": "{{h}} h",
+    "durationM": "{{m}} min"
   },
   "guides": {
     "title": "Guias",
@@ -1126,7 +1129,7 @@
     "error": "Não conseguimos carregar sua assinatura. Verifique sua conexão e tente de novo."
   },
   "tripEditor": {
-    "add": "+ Adicionar a este dia",
+    "add": "Adicionar a este dia",
     "edit": "Editar",
     "editA11y": "Editar {{title}}",
     "newItem": "Novo item",

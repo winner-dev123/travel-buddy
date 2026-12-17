@@ -537,7 +537,8 @@ describe('trips', () => {
 
     mockParams = { id: 't1' };
     await renderUi(<TripScreen />);
-    expect(await screen.findByText('Belém Tower · AI suggestion')).toBeTruthy();
+    expect(await screen.findByText('Belém Tower')).toBeTruthy();
+    expect(screen.getByText('AI suggestion')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('trip-item-i1'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/places/[id]',

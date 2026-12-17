@@ -898,7 +898,10 @@
     "aiPlan": "Plan IA",
     "days_one": "{{count}} jour",
     "days_many": "{{count}} de jours",
-    "days_other": "{{count}} jours"
+    "days_other": "{{count}} jours",
+    "durationHM": "{{h}} h {{m}} min",
+    "durationH": "{{h}} h",
+    "durationM": "{{m}} min"
   },
   "guides": {
     "title": "Guides",
@@ -1126,7 +1129,7 @@
     "error": "Impossible de charger votre abonnement. Vérifiez votre connexion et réessayez."
   },
   "tripEditor": {
-    "add": "+ Ajouter à ce jour",
+    "add": "Ajouter à ce jour",
     "edit": "Modifier",
     "editA11y": "Modifier {{title}}",
     "newItem": "Nouvel élément",
