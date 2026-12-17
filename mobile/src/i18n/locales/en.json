@@ -508,7 +508,15 @@
     "connections": "Your connections",
     "noConnections": "Connect with travellers from their profiles.",
     "accept": "Accept",
-    "decline": "Decline"
+    "decline": "Decline",
+    "pillars": {
+      "safe": "Safe & private",
+      "safeBody": "Your privacy first",
+      "match": "Smart match",
+      "matchBody": "Shared interests",
+      "near": "Meet nearby",
+      "nearBody": "Approximate locations"
+    }
   },
   "discovery": {
     "consentTitle": "Traveler discovery",

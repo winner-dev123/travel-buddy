@@ -524,6 +524,32 @@ export default function ChatScreen() {
             data?.kind === 'provider' && data.counterpart
               ? `${data.counterpart.display_name} · ${data.title ?? ''}`
               : (data?.title ?? data?.counterpart?.display_name ?? t('messages.chatTitle')),
+          // The person (or group) beside the name, as in the design package.
+          headerTitle: ({ children }) => (
+            <View style={styles.headerTitle} testID="chat-header">
+              <Avatar
+                user={
+                  data?.counterpart ??
+                  (data?.title
+                    ? { id: data.id, handle: '', display_name: data.title, avatar: null }
+                    : null)
+                }
+                size={32}
+                ring
+              />
+              <Text
+                numberOfLines={1}
+                accessibilityRole="header"
+                style={[
+                  theme.typography.bodyStrong,
+                  styles.fill,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                {children}
+              </Text>
+            </View>
+          ),
           headerRight: () => (
             <Pressable
               onPress={() => router.push('/settings/chat')}
@@ -532,7 +558,7 @@ export default function ChatScreen() {
               hitSlop={10}
               testID="chat-settings"
             >
-              <Ionicons name="color-palette-outline" size={22} color={theme.colors.textPrimary} />
+              <Ionicons name="color-palette-outline" size={22} color={theme.colors.primary} />
             </Pressable>
           ),
         }}
@@ -791,7 +817,12 @@ export default function ChatScreen() {
                   style={[
                     styles.bubble,
                     mine ? styles.mine : styles.theirs,
-                    { backgroundColor: mine ? theme.colors.primary : theme.colors.surface },
+                    mine
+                      ? { backgroundColor: theme.colors.primary }
+                      : {
+                          backgroundColor: theme.colors.surfaceRaised,
+                          borderColor: theme.colors.borderAccent,
+                        },
                   ]}
                   testID={`message-${item.id}`}
                 >
@@ -1074,11 +1105,13 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 230 },
   clip: { overflow: 'hidden' },
   center: { textAlign: 'center' },
-  bubble: { maxWidth: '80%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  mine: { alignSelf: 'flex-end' },
-  theirs: { alignSelf: 'flex-start' },
+  bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, gap: 2 },
+  // A small corner on the sender's side, like a speech tail (design package).
+  mine: { alignSelf: 'flex-end', borderBottomRightRadius: 6 },
+  theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 6, borderWidth: 1 },
   mineColumn: { alignItems: 'flex-end', gap: 3 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   composer: { borderTopWidth: StyleSheet.hairlineWidth, gap: 8 },

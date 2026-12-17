@@ -71,7 +71,7 @@ function TravelerRow({ card, onOpen }: { card: TravelerCard; onOpen: () => void 
         styles.card,
         {
           backgroundColor: theme.colors.background,
-          borderColor: theme.colors.divider,
+          borderColor: theme.colors.borderAccent,
           borderRadius: theme.radii.lg,
           padding: theme.spacing[3],
           gap: theme.spacing[2],
@@ -446,7 +446,7 @@ export function DiscoverSection() {
             styles.section,
             {
               backgroundColor: theme.colors.surface,
-              borderColor: theme.colors.divider,
+              borderColor: theme.colors.borderAccent,
               borderRadius: theme.radii.lg,
               padding: theme.spacing[4],
               gap: theme.spacing[3],
@@ -563,7 +563,7 @@ export function DiscoverSection() {
           styles.section,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.divider,
+            borderColor: theme.colors.borderAccent,
             borderRadius: theme.radii.lg,
             padding: theme.spacing[4],
             gap: theme.spacing[3],

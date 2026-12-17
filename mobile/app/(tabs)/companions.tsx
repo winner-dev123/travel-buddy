@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,12 @@ import {
 import { Avatar } from '@/features/feed/PostCard';
 import type { UserSummary } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+
+const PILLARS = [
+  ['shield-checkmark-outline', 'safe'],
+  ['sparkles-outline', 'match'],
+  ['navigate-outline', 'near'],
+] as const;
 
 /**
  * SCR-060 Companions: connection requests and connections now; opt-in traveler discovery and
@@ -126,7 +133,7 @@ function Companions() {
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}>
-        <ScreenTitle title={t('companions.title')} />
+        <ScreenTitle eyebrow={t('common.appName')} title={t('companions.title')} />
         {signedIn ? (
           <DiscoverSection />
         ) : (
@@ -143,6 +150,31 @@ function Companions() {
           </View>
         ) : (
           <>
+            {/* What companion discovery promises (design package): three small tiles. */}
+            <View style={[styles.actions, { gap: theme.spacing[2] }]} testID="companions-pillars">
+              {PILLARS.map(([icon, key]) => (
+                <View
+                  key={key}
+                  style={[
+                    styles.pillar,
+                    {
+                      borderColor: theme.colors.borderAccent,
+                      backgroundColor: theme.colors.surface,
+                      borderRadius: theme.radii.md,
+                      padding: theme.spacing[3],
+                    },
+                  ]}
+                >
+                  <Ionicons name={icon} size={22} color={theme.colors.primary} />
+                  <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+                    {t(`companions.pillars.${key}`)}
+                  </Text>
+                  <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                    {t(`companions.pillars.${key}Body`)}
+                  </Text>
+                </View>
+              ))}
+            </View>
             <Button
               label={t('groups.title')}
               variant="secondary"
@@ -236,4 +268,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   actions: { flexDirection: 'row', gap: 8 },
+  pillar: { flex: 1, borderWidth: 1, gap: 4 },
 });

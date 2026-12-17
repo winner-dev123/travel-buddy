@@ -6,6 +6,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -19,6 +20,7 @@ import { ServerFeature } from '@/features/flags/serverFlags';
 import { Notice } from '@/components/Form';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { Avatar } from '@/features/feed/PostCard';
+import { timeAgo } from '@/features/feed/time';
 import {
   listConversations,
   messageKeys,
@@ -76,6 +78,14 @@ function Inbox() {
     queryFn: () => listConversations(getApiClient()),
     refetchInterval: POLL_INBOX_MS,
   });
+  const conversations = inbox.data?.data ?? [];
+  const nameOf = (item: Conversation) =>
+    item.title ?? item.counterpart?.display_name ?? t('messages.deletedUser');
+  const faceOf = (item: Conversation) =>
+    item.counterpart ??
+    (item.title ? { id: item.id, handle: '', display_name: item.title, avatar: null } : null);
+  const open = (item: Conversation) =>
+    router.push({ pathname: '/chat/[id]', params: { id: item.id } });
 
   return (
     <SafeAreaView
@@ -83,7 +93,7 @@ function Inbox() {
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
       <FlatList<Conversation>
-        data={inbox.data?.data ?? []}
+        data={conversations}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[2] }}
         refreshControl={
@@ -96,8 +106,47 @@ function Inbox() {
           />
         }
         ListHeaderComponent={
-          <View style={{ paddingBottom: theme.spacing[3] }}>
-            <ScreenTitle title={t('messages.title')} />
+          <View style={{ paddingBottom: theme.spacing[3], gap: theme.spacing[4] }}>
+            <ScreenTitle eyebrow={t('common.appName')} title={t('messages.title')} />
+            {conversations.length > 1 ? (
+              // The most recent chats as a row of faces (design package), unread ones badged.
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: theme.spacing[4] }}
+                testID="messages-recent"
+              >
+                {conversations.slice(0, 10).map((item) => (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => open(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={nameOf(item)}
+                    style={styles.face}
+                    testID={`messages-recent-${item.id}`}
+                  >
+                    <View>
+                      <Avatar user={faceOf(item)} size={56} ring />
+                      {item.unread_count ? (
+                        <View style={[styles.faceBadge, { backgroundColor: theme.colors.primary }]}>
+                          <Text
+                            style={[theme.typography.caption, { color: theme.colors.onPrimary }]}
+                          >
+                            {item.unread_count > 9 ? '9+' : item.unread_count}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={[theme.typography.caption, { color: theme.colors.textPrimary }]}
+                    >
+                      {nameOf(item).split(' ')[0]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
           </View>
         }
         ListEmptyComponent={
@@ -115,16 +164,11 @@ function Inbox() {
           )
         }
         renderItem={({ item }) => {
-          const name = item.title ?? item.counterpart?.display_name ?? t('messages.deletedUser');
-          const when = item.last_message_at
-            ? new Date(item.last_message_at).toLocaleDateString(i18n.language, {
-                month: 'short',
-                day: 'numeric',
-              })
-            : '';
+          const name = nameOf(item);
+          const when = item.last_message_at ? timeAgo(item.last_message_at, t, i18n.language) : '';
           return (
             <Pressable
-              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
+              onPress={() => open(item)}
               accessibilityRole="button"
               accessibilityLabel={
                 item.unread_count
@@ -134,14 +178,7 @@ function Inbox() {
               style={[styles.row, { borderBottomColor: theme.colors.divider }]}
               testID={`conversation-${item.id}`}
             >
-              <Avatar
-                user={
-                  item.counterpart ??
-                  (item.title
-                    ? { id: item.id, handle: '', display_name: item.title, avatar: null }
-                    : null)
-                }
-              />
+              <Avatar user={faceOf(item)} size={48} ring={item.unread_count > 0} />
               <View style={styles.fill}>
                 <View style={styles.top}>
                   <Text
@@ -188,6 +225,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  face: { width: 64, alignItems: 'center', gap: 6 },
+  faceBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     minWidth: 22,
     height: 22,

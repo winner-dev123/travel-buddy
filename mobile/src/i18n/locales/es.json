@@ -515,7 +515,15 @@
     "connections": "Tus conexiones",
     "noConnections": "Conecta con viajeros desde sus perfiles.",
     "accept": "Aceptar",
-    "decline": "Rechazar"
+    "decline": "Rechazar",
+    "pillars": {
+      "safe": "Seguro y privado",
+      "safeBody": "Tu privacidad primero",
+      "match": "Afinidad",
+      "matchBody": "Intereses en común",
+      "near": "Cerca de ti",
+      "nearBody": "Ubicación aproximada"
+    }
   },
   "discovery": {
     "consentTitle": "Descubrir viajeros",

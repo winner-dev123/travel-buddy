@@ -58,13 +58,17 @@ export function Composer({
       accessibilityLabel={t('messages.sendPhoto')}
       accessibilityState={{ disabled: photoBusy, busy: photoBusy }}
       hitSlop={6}
-      style={({ pressed }) => [styles.round, { opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [
+        styles.round,
+        styles.outlined,
+        { borderColor: theme.colors.borderStrong, opacity: pressed ? 0.6 : 1 },
+      ]}
       testID="chat-photo"
     >
       {photoBusy ? (
         <ActivityIndicator color={theme.colors.primary} />
       ) : (
-        <Ionicons name="camera-outline" size={24} color={theme.colors.primary} />
+        <Ionicons name="camera-outline" size={22} color={theme.colors.primary} />
       )}
     </Pressable>
   );
@@ -105,7 +109,7 @@ export function Composer({
       <Ionicons
         name={trayOpen ? 'happy' : 'happy-outline'}
         size={24}
-        color={trayOpen ? theme.colors.primary : theme.colors.textSecondary}
+        color={theme.colors.primary}
       />
     </Pressable>
   ) : null;
@@ -146,7 +150,7 @@ export function Composer({
       testID="chat-send"
     >
       <Ionicons
-        name="send"
+        name="paper-plane"
         size={20}
         color={canSend ? theme.colors.onPrimary : theme.colors.textSecondary}
       />
@@ -182,4 +186,5 @@ const styles = StyleSheet.create({
   trayButton: { width: 34, height: BUTTON - 2, alignItems: 'center', justifyContent: 'center' },
   round: { width: BUTTON, height: BUTTON, alignItems: 'center', justifyContent: 'center' },
   send: { borderRadius: BUTTON / 2 },
+  outlined: { borderRadius: BUTTON / 2, borderWidth: 1 },
 });

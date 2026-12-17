@@ -508,7 +508,15 @@
     "connections": "Deine Kontakte",
     "noConnections": "Verbinde dich über Profile mit Reisenden.",
     "accept": "Annehmen",
-    "decline": "Ablehnen"
+    "decline": "Ablehnen",
+    "pillars": {
+      "safe": "Sicher & privat",
+      "safeBody": "Deine Privatsphäre zuerst",
+      "match": "Passende Leute",
+      "matchBody": "Gemeinsame Interessen",
+      "near": "In der Nähe",
+      "nearBody": "Ungefähre Standorte"
+    }
   },
   "discovery": {
     "consentTitle": "Reisende entdecken",

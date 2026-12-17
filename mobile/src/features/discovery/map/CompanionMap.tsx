@@ -178,7 +178,7 @@ export function CompanionMap({
         {
           height,
           borderRadius: theme.radii.xl,
-          borderColor: theme.colors.divider,
+          borderColor: theme.colors.borderAccent,
           backgroundColor: theme.colors.background,
         },
       ]}
@@ -216,6 +216,6 @@ export function CompanionMap({
 }
 
 const styles = StyleSheet.create({
-  frame: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  frame: { overflow: 'hidden', borderWidth: 1 },
   web: { flex: 1 },
 });
