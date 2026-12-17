@@ -57,3 +57,20 @@ jest.mock('react-native-webview', () => {
   });
   return { __esModule: true, default: WebView, WebView, mockInjected: injected };
 });
+
+// expo-video has no native player under Jest: the hook returns a stub player and the view is a
+// View that keeps its props.
+jest.mock('expo-video', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const mockPlayer = { muted: false, loop: true, play: jest.fn(), pause: jest.fn() };
+  return {
+    __esModule: true,
+    useVideoPlayer: jest.fn((_source: unknown, setup?: (player: typeof mockPlayer) => void) => {
+      setup?.(mockPlayer);
+      return mockPlayer;
+    }),
+    VideoView: (props: Record<string, unknown>) =>
+      React.createElement(View, { ...props, testID: 'video-view' }),
+  };
+});

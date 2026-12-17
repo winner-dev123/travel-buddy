@@ -32,3 +32,16 @@ needs its code in the API catalog (`Gift` in `backend/app/modules/messaging/doma
 sources are in `src/effects/` (64 × 64 view box); each PNG is rendered at 96 × 96 px (sharp,
 `density` 108, compression level 9). A new effect also needs its code in the API
 (`GiftEffect` in `backend/app/modules/messaging/domain.py`) and in `GIFT_EFFECTS`.
+
+## Opening clips
+
+`opening/` holds the clip that leads each effect (`petals.mp4`, `splash.mp4`, `confetti.mp4`,
+`hearts.mp4`): a gold gift box opening on pure black, from the owner's Travel Buddy design
+package (`GiftAnimations_24`: `254mH`, `Mrl3v`, `PLJ2T`, `PlaF7`). They belong to the project.
+Each is the first five seconds of the package clip, scaled to 360 × 360 px, without audio,
+cover art or metadata:
+
+```sh
+ffmpeg -i <clip>.mp4 -map 0:v:0 -t 5 -an -vf "scale=360:360:flags=lanczos,format=yuv420p" \
+  -c:v libx264 -profile:v main -preset slow -crf 27 -movflags +faststart -map_metadata -1 <effect>.mp4
+```

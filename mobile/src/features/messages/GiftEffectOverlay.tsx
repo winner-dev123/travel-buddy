@@ -1,3 +1,4 @@
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { memo, useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -26,12 +27,35 @@ const HEARTS: ImageSourcePropType[] = [
 const CONFETTI = ['#F5C451', '#FF6B6B', '#2EC4B6', '#9B5DE5', '#4CC9F0', '#F15BB5', '#FFFFFF'];
 const RIPPLE = 'rgba(140, 210, 255, 0.9)';
 
-/** How long each effect plays, in ms. */
-export const GIFT_EFFECT_DURATION: Record<GiftEffect, number> = {
+/** The gold box opening that leads each effect: clips from the owner's design package, cut to
+ * five seconds at 360 px without sound. They are shot on pure black, so the stage is black too. */
+const OPENINGS: Record<GiftEffect, number> = {
+  petals: require('../../../assets/gifts/opening/petals.mp4') as number,
+  splash: require('../../../assets/gifts/opening/splash.mp4') as number,
+  confetti: require('../../../assets/gifts/opening/confetti.mp4') as number,
+  hearts: require('../../../assets/gifts/opening/hearts.mp4') as number,
+};
+const STAGE = '#000000';
+/** How long the opening clip shows, and its fade in and out, in ms. */
+export const OPENING_MS = 5000;
+const FADE_MS = 450;
+/** The particles start as the lid lifts. */
+export const PARTICLES_AT_MS = 1500;
+
+/** How long each effect's particles fall, in ms. */
+const PARTICLE_MS: Record<GiftEffect, number> = {
   petals: 4200,
   splash: 2800,
   confetti: 3600,
   hearts: 3600,
+};
+
+/** How long each effect plays in all (opening and particles), in ms. */
+export const GIFT_EFFECT_DURATION: Record<GiftEffect, number> = {
+  petals: Math.max(OPENING_MS, PARTICLES_AT_MS + PARTICLE_MS.petals),
+  splash: Math.max(OPENING_MS, PARTICLES_AT_MS + PARTICLE_MS.splash),
+  confetti: Math.max(OPENING_MS, PARTICLES_AT_MS + PARTICLE_MS.confetti),
+  hearts: Math.max(OPENING_MS, PARTICLES_AT_MS + PARTICLE_MS.hearts),
 };
 
 // Keyframes per particle: one shared clock drives every particle through its own sampled path.
@@ -302,8 +326,8 @@ export interface GiftEffectOverlayProps {
 }
 
 /**
- * The effect that plays over the whole chat when a gift is opened (DM-016): flower petals, a
- * water splash, confetti or hearts, as the sender chose. It never takes touches, is hidden from
+ * The effect that plays over the whole chat when a gift is opened (DM-016): a gold box opens on a
+ * black stage, then flower petals, a water splash, confetti or hearts fall, as the sender chose. It never takes touches, is hidden from
  * screen readers, and is drawn with the native driver from one clock. Mount it with a new `key`
  * to play it again.
  */
@@ -314,11 +338,12 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
   const { width, height } = useWindowDimensions();
   const [scene] = useState(() => {
     const progress = new Animated.Value(0);
+    const stage = new Animated.Value(0);
     const layers = BUILDERS[effect](width, height, Math.random).map((particle) => ({
       particle,
       style: animatedStyle(progress, particle),
     }));
-    return { progress, layers };
+    return { progress, stage, layers };
   });
   const finish = useRef(onDone);
   useEffect(() => {
@@ -326,15 +351,32 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
   }, [onDone]);
 
   useEffect(() => {
-    const duration = GIFT_EFFECT_DURATION[effect];
-    const run = Animated.timing(scene.progress, {
-      toValue: 1,
-      duration,
-      easing: Easing.linear,
-      useNativeDriver: true,
-    });
+    const run = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(scene.stage, {
+          toValue: 1,
+          duration: FADE_MS,
+          useNativeDriver: true,
+        }),
+        Animated.delay(OPENING_MS - 2 * FADE_MS),
+        Animated.timing(scene.stage, {
+          toValue: 0,
+          duration: FADE_MS,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.delay(PARTICLES_AT_MS),
+        Animated.timing(scene.progress, {
+          toValue: 1,
+          duration: PARTICLE_MS[effect],
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]);
     run.start();
-    const done = setTimeout(() => finish.current(), duration + 50);
+    const done = setTimeout(() => finish.current(), GIFT_EFFECT_DURATION[effect] + 50);
     return () => {
       run.stop();
       clearTimeout(done);
@@ -349,6 +391,7 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
       importantForAccessibility="no-hide-descendants"
       testID={`gift-effect-${effect}`}
     >
+      <OpeningStage effect={effect} opacity={scene.stage} />
       {scene.layers.map(({ particle, style }) =>
         particle.source ? (
           <Animated.Image
@@ -365,6 +408,30 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
   );
 });
 
+/** The opening clip, centred on a black stage that fades in and out with `opacity`. */
+function OpeningStage({ effect, opacity }: { effect: GiftEffect; opacity: Animated.Value }) {
+  const { width, height } = useWindowDimensions();
+  const player = useVideoPlayer(OPENINGS[effect], (video) => {
+    video.muted = true;
+    video.loop = false;
+    video.play();
+  });
+  const side = Math.min(width, height) * 0.92;
+  return (
+    <Animated.View style={[styles.stage, { opacity }]} testID="gift-opening">
+      <VideoView
+        player={player}
+        style={{ width: side, height: side }}
+        contentFit="contain"
+        nativeControls={false}
+        allowsPictureInPicture={false}
+        // A texture view, so the clip fades with the stage on Android.
+        surfaceType="textureView"
+      />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
@@ -376,4 +443,14 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   particle: { position: 'absolute', left: 0, top: 0 },
+  stage: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: STAGE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

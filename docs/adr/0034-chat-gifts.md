@@ -48,6 +48,14 @@ The sender also picks what plays on screen when the gift is opened: **flower pet
 - Nothing plays when the system asks for reduced motion.
 - The effect isn't shown on a wrapped gift, so it stays a surprise. Once opened, the gift's caption shows the effect's emoji.
 
+## Amendment (2026-12-17): gold box openings
+
+Each effect now opens with a short clip from the owner's design package: a gold gift box opens on a black stage (petals, rose-gold hearts, gold confetti or a gold splash), and the effect's particles start falling as the lid lifts.
+
+- Four clips, one per effect, cut to five seconds at 360 × 360 px with no sound or cover art (H.264, about 0.9 MB together), are bundled in `mobile/assets/gifts/opening`, so a gift still opens offline. They play muted with `expo-video` on a texture view (Android), so they fade with the stage.
+- The whole effect now lasts five to about six seconds. Nothing else changes: the API, the effect codes, reduced motion (nothing plays) and the replay and preview rules stay as above.
+- The package's other clips (eight roses and sixteen named gifts such as the welcome key or the compass) would be new gifts. That means new `GiftCode` values, still pictures for the panel and about 0.2 MB per clip in the app, or hosting the clips and downloading them on first use. That choice is the owner's and is not made here.
+
 ## Alternatives considered
 
 - **Sticker packs downloaded from the server.** More flexible, but a gift wouldn't show offline until downloaded, and it needs a media pipeline and moderation for packs. Rejected for now.

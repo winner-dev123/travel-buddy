@@ -34,6 +34,25 @@ describe('gift effects', () => {
     },
   );
 
+  it('opens a gold box on a black stage with the clip muted, then lets the particles fall', async () => {
+    const video = jest.requireMock<{ useVideoPlayer: jest.Mock }>('expo-video');
+    await render(<GiftEffectOverlay effect="hearts" onDone={jest.fn()} />);
+    expect(screen.getByTestId('gift-opening', { includeHiddenElements: true })).toBeTruthy();
+    const [source, setup] = video.useVideoPlayer.mock.calls.at(-1) as [
+      unknown,
+      (player: { muted: boolean; loop: boolean; play: () => void }) => void,
+    ];
+    expect(source).toBeTruthy(); // a bundled clip: no network needed
+    const player = { muted: false, loop: true, play: jest.fn() };
+    setup(player);
+    expect(player).toMatchObject({ muted: true, loop: false });
+    expect(player.play).toHaveBeenCalled();
+    expect(screen.getByTestId('video-view', { includeHiddenElements: true })).toHaveProp(
+      'nativeControls',
+      false,
+    );
+  });
+
   it('keeps playing when the chat re-renders it with a new callback', async () => {
     const first = jest.fn();
     const second = jest.fn();

@@ -74,7 +74,8 @@
           "backgroundColor": "#000000"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-video"
     ],
     "locales": {
       "en": "./native-locales/en.json",
