@@ -114,8 +114,8 @@ export function Button({
             : ghost
               ? 'transparent'
               : theme.colors.surfaceRaised,
-          borderColor: primary || ghost ? 'transparent' : theme.colors.divider,
-          borderRadius: theme.radii.pill,
+          borderColor: primary || ghost ? 'transparent' : theme.colors.borderAccent,
+          borderRadius: theme.radii.md,
           paddingHorizontal: theme.spacing[5],
           opacity: inactive ? 0.5 : pressed ? 0.82 : 1,
         },
@@ -126,7 +126,7 @@ export function Button({
           colors={theme.accentGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: theme.radii.pill }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: theme.radii.md }]}
         />
       ) : null}
       {busy ? (

@@ -147,7 +147,8 @@ describe('home feed (signed in)', () => {
     expect(await screen.findByText('Story p1')).toBeTruthy();
     expect(screen.getByText('Story p2')).toBeTruthy();
     expect(screen.getByTestId('feed-context')).toHaveTextContent('Stories from Lisbon');
-    expect(screen.getAllByText('@ana · Lisbon')).toHaveLength(2);
+    // Handle, place and when it was published (an older story shows its date).
+    expect(screen.getAllByText(/^@ana · Lisbon · /)).toHaveLength(2);
     // The kind of story is its own line above the text (the third "Tip" is the filter chip).
     expect(screen.getAllByText('Tip')).toHaveLength(3);
 

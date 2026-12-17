@@ -113,7 +113,8 @@ describe('profile tab', () => {
     await fireEvent.press(screen.getByTestId('profile-cancel-deletion'));
     await waitFor(() => expect(mockApi.delete).toHaveBeenCalledWith('/v1/users/me/deletion'));
     await waitFor(() => expect(screen.queryByTestId('profile-deletion-pending')).toBeNull());
-    expect(await screen.findByLabelText('Notifications, 2')).toBeTruthy();
+    // The unread count is announced right after the row's name, before its description.
+    expect(await screen.findByLabelText(/^Notifications, 2, /)).toBeTruthy();
   });
 
   it('shows active restrictions and opens settings', async () => {

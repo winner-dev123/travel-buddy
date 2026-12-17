@@ -9,19 +9,29 @@ export interface MenuRowProps {
   onPress: () => void;
   icon: ComponentProps<typeof Ionicons>['name'];
   detail?: string;
+  /** A second, quieter line under the label. */
+  description?: string;
   destructive?: boolean;
   testID?: string;
 }
 
-/** A tappable settings row: icon in a tinted well, label, optional detail and a chevron. */
-export function MenuRow({ label, onPress, icon, detail, destructive, testID }: MenuRowProps) {
+/** A tappable settings row: gold line icon, label (and description), optional badge, chevron. */
+export function MenuRow({
+  label,
+  onPress,
+  icon,
+  detail,
+  description,
+  destructive,
+  testID,
+}: MenuRowProps) {
   const theme = useAppTheme();
   const color = destructive ? theme.colors.danger : theme.colors.textPrimary;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      accessibilityLabel={[label, detail, description].filter(Boolean).join(', ')}
       style={({ pressed }) => [
         styles.row,
         {
@@ -32,20 +42,24 @@ export function MenuRow({ label, onPress, icon, detail, destructive, testID }: M
       ]}
       testID={testID}
     >
-      <View
-        style={[
-          styles.well,
-          { backgroundColor: destructive ? theme.colors.surfaceRaised : theme.colors.primaryMuted },
-        ]}
-      >
+      <View style={styles.well}>
         <Ionicons
           name={icon}
-          size={18}
-          color={destructive ? theme.colors.danger : theme.colors.onPrimaryMuted}
+          size={22}
+          color={destructive ? theme.colors.danger : theme.colors.primary}
           accessible={false}
         />
       </View>
-      <Text style={[theme.typography.body, styles.label, { color }]}>{label}</Text>
+      <View style={styles.label}>
+        <Text style={[theme.typography.body, { fontFamily: theme.fonts.medium, color }]}>
+          {label}
+        </Text>
+        {description ? (
+          <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+            {description}
+          </Text>
+        ) : null}
+      </View>
       {detail ? (
         <View style={[styles.badge, { backgroundColor: theme.colors.primary }]}>
           <Text style={[theme.typography.caption, { color: theme.colors.onPrimary }]}>
@@ -111,14 +125,8 @@ export function MenuGroup({ title, children }: { title?: string; children: React
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  well: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { flex: 1 },
+  well: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  label: { flex: 1, gap: 2 },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   group: { borderWidth: 1, overflow: 'hidden' },
   groupTitle: { textTransform: 'uppercase' },

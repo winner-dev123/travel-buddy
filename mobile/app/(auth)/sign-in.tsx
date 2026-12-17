@@ -1,6 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
@@ -22,6 +20,7 @@ import { OAuthCancelled, signInWithProvider } from '@/auth/oauth';
 import { APP_INFO_KEY, exchangeIdToken, fetchAppInfo } from '@/auth/session';
 import { takeHomeRoute } from '@/auth/sessionStore';
 import { type OAuthProvider, SupabaseAuthClient } from '@/auth/supabaseAuth';
+import { BrandLockup } from '@/components/BrandLockup';
 import { Button, Notice, TextField } from '@/components/Form';
 import {
   getFirebaseConfig,
@@ -241,23 +240,8 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
           testID="sign-in-screen"
         >
-          <View style={[styles.brand, { gap: theme.spacing[3], paddingTop: theme.spacing[6] }]}>
-            <LinearGradient
-              colors={theme.accentGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.emblem}
-            >
-              <Ionicons
-                name="compass"
-                size={34}
-                color={theme.colors.onPrimary}
-                accessible={false}
-              />
-            </LinearGradient>
-            <Text style={[theme.typography.display, { color: theme.colors.textPrimary }]}>
-              {t('common.appName')}
-            </Text>
+          <View style={{ paddingTop: theme.spacing[6] }}>
+            <BrandLockup />
           </View>
           <Text
             accessibilityRole="header"
@@ -386,14 +370,6 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { textAlign: 'center' },
-  brand: { alignItems: 'center' },
-  emblem: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   divider: { flexDirection: 'row', alignItems: 'center' },
   line: { flex: 1, height: StyleSheet.hairlineWidth },
 });

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +11,7 @@ import { ActionTile } from '@/components/ActionTile';
 import { Chip } from '@/components/Chip';
 import { FeatureGate } from '@/components/FeatureGate';
 import { Button, Notice, TextField } from '@/components/Form';
+import { NotificationBell } from '@/components/NotificationBell';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import {
   exploreKeys,
@@ -22,6 +23,7 @@ import {
   searchPlaces,
   type PlaceSummary,
 } from '@/features/explore/api';
+import { DestinationCard } from '@/features/explore/DestinationCard';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import { PlaceRow } from '@/features/explore/PlaceRow';
 import {
@@ -56,6 +58,8 @@ function Explore() {
   const [locating, setLocating] = useState(false);
   const [locationProblem, setLocationProblem] = useState<'denied' | 'unavailable' | null>(null);
   const [q, setQ] = useState('');
+  // Home's search sends a chosen town here as `?destination=<summary JSON>`.
+  const { destination: sent, at } = useLocalSearchParams<{ destination?: string; at?: string }>();
 
   const detail = useQuery({
     queryKey: exploreKeys.destination(destination?.id ?? ''),
@@ -80,6 +84,17 @@ function Explore() {
     setQ('');
     setLocationProblem(null); // a chosen destination answers "where", not the device
   };
+  // Applied once per request: `at` tells a new request from a re-render of the same one.
+  const [applied, setApplied] = useState<string | undefined>(undefined);
+  if (sent && at !== applied) {
+    setApplied(at);
+    try {
+      const parsed = JSON.parse(sent) as DestinationSummary;
+      if (parsed && typeof parsed.id === 'string') choose(parsed);
+    } catch {
+      // a malformed link: stay where we are
+    }
+  }
   const isOn = useServerFlags();
   const guides = useQuery({
     queryKey: ['guides', 'destination', destination?.id ?? ''],
@@ -129,7 +144,7 @@ function Explore() {
   const heading = (text: string) => (
     <Text
       accessibilityRole="header"
-      style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
+      style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
     >
       {text}
     </Text>
@@ -138,7 +153,30 @@ function Explore() {
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}>
-        <ScreenTitle title={t('tabs.explore')} />
+        <ScreenTitle
+          eyebrow={t('common.appName')}
+          title={t('tabs.explore')}
+          trailing={signedIn ? <NotificationBell testID="explore-notifications" /> : undefined}
+        />
+        <DestinationPicker
+          value={destination}
+          onChange={choose}
+          onPlace={(place) => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
+          testID="explore-destination"
+        />
+        {destination === null && (featured.data ?? []).length > 0 ? (
+          <View style={{ gap: theme.spacing[3] }} testID="explore-featured">
+            {heading(t('explore.popular'))}
+            {(featured.data ?? []).map((item) => (
+              <DestinationCard
+                key={item.id}
+                destination={item}
+                onPress={() => choose(item)}
+                testID={`explore-featured-${item.slug}`}
+              />
+            ))}
+          </View>
+        ) : null}
         {signedIn ? (
           <View style={{ gap: theme.spacing[2] }}>
             {isOn('ai_itineraries') && isOn('trips') ? (
@@ -174,25 +212,6 @@ function Explore() {
           <Notice tone="info">{t('explore.signInToPlan')}</Notice>
         )}
 
-        {heading(t('explore.places'))}
-        <DestinationPicker
-          value={destination}
-          onChange={choose}
-          onPlace={(place) => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
-          testID="explore-destination"
-        />
-        {destination === null && (featured.data ?? []).length > 0 ? (
-          <View style={styles.chips} testID="explore-featured">
-            {(featured.data ?? []).map((item) => (
-              <Chip
-                key={item.id}
-                label={item.name}
-                onPress={() => choose(item)}
-                testID={`explore-featured-${item.slug}`}
-              />
-            ))}
-          </View>
-        ) : null}
         {destination && (children.data ?? []).length > 0 ? (
           <View style={{ gap: theme.spacing[2] }}>
             <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>

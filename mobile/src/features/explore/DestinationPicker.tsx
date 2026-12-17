@@ -74,16 +74,16 @@ export function DestinationPicker({
         testID={value ? `${testID}-chosen` : testID}
       >
         <Ionicons
-          name={value ? 'location' : 'search'}
-          size={18}
-          color={value ? theme.colors.primary : theme.colors.textSecondary}
+          name={value ? 'location' : 'search-outline'}
+          size={22}
+          color={theme.colors.primary}
         />
         <View style={styles.texts}>
           <Text
             numberOfLines={1}
             style={[
               value ? theme.typography.bodyStrong : theme.typography.body,
-              { color: value ? theme.colors.textPrimary : theme.colors.textSecondary },
+              { color: value ? theme.colors.textPrimary : theme.colors.primary },
             ]}
           >
             {chosen ?? t('search.where')}

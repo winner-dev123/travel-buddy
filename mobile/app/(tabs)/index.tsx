@@ -21,12 +21,15 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { Chip } from '@/components/Chip';
 import { FeatureGate } from '@/components/FeatureGate';
 import { Button, Notice } from '@/components/Form';
-import { ScreenTitle } from '@/components/ScreenTitle';
-import { accountKeys, unreadCount } from '@/features/account/api';
+import { NotificationBell } from '@/components/NotificationBell';
+import { UnderlineTabs } from '@/components/UnderlineTabs';
+import { Wordmark } from '@/components/Wordmark';
 import { feedKeys, fetchFeed, fetchPublicPosts } from '@/features/feed/api';
 import { PostCard } from '@/features/feed/PostCard';
 import { getCoarsePosition, isFresh, type CoarsePosition } from '@/features/feed/location';
 import type { FeedPage, Post, PostKind } from '@/features/feed/types';
+import type { Suggestion } from '@/features/search/api';
+import { PlaceSearchSheet } from '@/features/search/PlaceSearchSheet';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-020 Home: destination-based travel feed (Phase 1). */
@@ -56,6 +59,7 @@ function HomeFeed() {
   const signedIn = status === 'signed_in';
   const [tab, setTab] = useState<HomeTab>('for_you');
   const [category, setCategory] = useState<PostKind | null>(null);
+  const [searching, setSearching] = useState(false);
   const nearby = signedIn && tab === 'nearby';
   const queryClient = useQueryClient();
 
@@ -104,62 +108,48 @@ function HomeFeed() {
   const open = (post: Post) => router.push({ pathname: '/post/[id]', params: { id: post.id } });
   const openAuthor = (userId: string) =>
     router.push({ pathname: '/user/[id]', params: { id: userId } });
-  const unread = useQuery({
-    queryKey: accountKeys.unread,
-    queryFn: () => unreadCount(getApiClient()),
-    enabled: signedIn,
-  });
+
+  // Search from Home: a place opens its page; a town or country opens Explore there.
+  const chooseSearch = (suggestion: Suggestion) => {
+    setSearching(false);
+    if (suggestion.type === 'place') {
+      router.push({ pathname: '/places/[id]', params: { id: suggestion.place.id } });
+    } else {
+      router.push({
+        pathname: '/explore',
+        params: { destination: JSON.stringify(suggestion.destination), at: String(Date.now()) },
+      });
+    }
+  };
 
   const header = (
     <View style={{ gap: theme.spacing[4], paddingBottom: theme.spacing[4] }}>
-      <ScreenTitle
-        eyebrow={t('common.appName')}
-        title={t('feed.title')}
-        trailing={
-          signedIn ? (
-            <Pressable
-              onPress={() => router.push('/notifications')}
-              accessibilityRole="button"
-              accessibilityLabel={
-                unread.data
-                  ? t('notifications.unreadA11y', { count: unread.data })
-                  : t('notifications.title')
-              }
-              hitSlop={8}
-              style={[
-                styles.bell,
-                { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider },
-              ]}
-              testID="feed-notifications"
-            >
-              <Ionicons name="notifications-outline" size={22} color={theme.colors.textPrimary} />
-              {unread.data ? (
-                <View style={[styles.badge, { backgroundColor: theme.colors.danger }]}>
-                  <Text
-                    style={[theme.typography.caption, { color: theme.colors.onDanger }]}
-                    testID="feed-unread"
-                  >
-                    {unread.data > 99 ? '99+' : unread.data}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          ) : undefined
-        }
-      />
-      {signedIn ? (
-        <View style={styles.chips} accessibilityRole="tablist">
-          {TABS.map((value) => (
-            <Chip
-              key={value}
-              label={t(`feed.tabs.${value}`)}
-              onPress={() => setTab(value)}
-              selected={value === tab}
-              accessibilityRole="tab"
-              testID={`feed-tab-${value}`}
-            />
-          ))}
+      <View style={[styles.headerRow, { gap: theme.spacing[2] }]}>
+        <View style={styles.fill}>
+          <Wordmark label={t('feed.title')} />
         </View>
+        <Pressable
+          onPress={() => setSearching(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('search.open')}
+          hitSlop={8}
+          style={styles.iconButton}
+          testID="feed-search"
+        >
+          <Ionicons name="search-outline" size={24} color={theme.colors.primary} />
+        </Pressable>
+        {signedIn ? <NotificationBell testID="feed-notifications" /> : null}
+      </View>
+      {signedIn ? (
+        <UnderlineTabs
+          tabs={TABS.map((value) => ({
+            value,
+            label: t(`feed.tabs.${value}`),
+            testID: `feed-tab-${value}`,
+          }))}
+          selected={tab}
+          onSelect={setTab}
+        />
       ) : (
         <Notice tone="info" testID="feed-guest-notice">
           {t('feed.guestNotice')}
@@ -286,6 +276,12 @@ function HomeFeed() {
         }
         testID="feed-list"
       />
+      <PlaceSearchSheet
+        visible={searching}
+        onClose={() => setSearching(false)}
+        onSelect={chooseSearch}
+        testID="feed-search-sheet"
+      />
       {signedIn ? (
         <Pressable
           onPress={() => router.push('/compose')}
@@ -314,23 +310,8 @@ function HomeFeed() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   chips: { flexDirection: 'row', gap: 8 },
-  bell: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    borderRadius: 999,
-    minWidth: 18,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-  },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   fab: {
     position: 'absolute',
     right: 20,

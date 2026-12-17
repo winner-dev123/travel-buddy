@@ -388,58 +388,60 @@ Rules: queued chat messages show a "pending" clock and are sent in order with th
 
 Tokens live in [`mobile/src/theme/tokens.ts`](../mobile/src/theme/tokens.ts). The contrast of every text pair and essential UI boundary is verified by a unit test (`theme/__tests__/contrast.test.ts`), so a token change that breaks WCAG AA fails CI.
 
-The look is called **Noir** (2026-11-11): near-black surfaces, ivory text and a single champagne-gold accent, with serif titles over a geometric sans. Dark is the default theme. Light is the same system on warm ivory with a bronze accent. The aim is a calm, editorial feel in which photos carry the colour.
+The look is called **Noir** (2026-11-11). Since 2026-12-17 it follows the owner's **Travel Buddy design package** (mockups of every main screen, palette, logo, icons, splash and gift animations; kept outside the repository): pure black backgrounds, charcoal cards edged with a thin gold hairline, warm-white text and a single metallic-gold accent, with book-serif titles over a neutral sans. Dark is the default theme. Light is the same system on warm ivory with a bronze accent. The aim is a calm, editorial feel in which photos carry the colour: a story with a photo is told over its picture.
+
+Where a mockup shows something the product does not have, the app keeps its real behaviour: the five tabs of §2 (the mockups disagree on the tab bar), no invented ratings or review counts, and destinations without a cover photo get a typographic card instead of a stock image.
 
 ### 10.1 Colour (light / dark) — WCAG 2.2 AA
 
 | Token pair | Light | Ratio | Dark | Ratio | Minimum |
 |---|---|---|---|---|---|
-| textPrimary / background | `#17140E` / `#FAF8F4` | 17.32 | `#F4F1EA` / `#0B0B0D` | 17.43 | 4.5 |
-| textSecondary / surface | `#5F5A4F` / `#F2EEE6` | 5.93 | `#A9A59C` / `#131316` | 7.55 | 4.5 |
-| onPrimary / primary | `#FFFFFF` / `#7A5910` | 6.43 | `#1B1404` / `#D9B56C` | 9.38 | 4.5 |
-| primary (links) / background | `#7A5910` / `#FAF8F4` | 6.07 | `#D9B56C` / `#0B0B0D` | 10.09 | 4.5 |
-| onPrimaryMuted / primaryMuted | `#5A4108` / `#F3E8CC` | 7.85 | `#EBD197` / `#2B2413` | 10.33 | 4.5 |
+| textPrimary / background | `#17140E` / `#FAF8F4` | 17.32 | `#F7F3EA` / `#000000` | 18.96 | 4.5 |
+| textSecondary / surface | `#5F5A4F` / `#F2EEE6` | 5.93 | `#A3A09A` / `#111112` | 7.24 | 4.5 |
+| onPrimary / primary | `#FFFFFF` / `#7A5910` | 6.43 | `#171103` / `#D4AF37` | 8.93 | 4.5 |
+| primary (links) / background | `#7A5910` / `#FAF8F4` | 6.07 | `#D4AF37` / `#000000` | 9.99 | 4.5 |
+| onPrimaryMuted / primaryMuted | `#5A4108` / `#F3E8CC` | 7.85 | `#E5C687` / `#2A2310` | 9.48 | 4.5 |
 | onDanger / danger | `#FFFFFF` / `#B42318` | 6.57 | `#2B0A07` / `#F2857B` | 7.32 | 4.5 |
 | onWarningSurface / warningSurface | `#734700` / `#FBEFD9` | 7.01 | `#F5CE85` / `#33260B` | 9.87 | 4.5 |
 | onSuccessSurface / successSurface | `#1D6537` / `#E4F2E9` | 6.12 | `#8FDDB0` / `#10291C` | 9.69 | 4.5 |
-| onInfoSurface / infoSurface | `#2B4375` / `#E8ECF6` | 8.21 | `#B8C8EE` / `#1A2030` | 9.69 | 4.5 |
-| tabBarInactive / tabBarBackground | `#6A6558` / `#FFFFFF` | 5.81 | `#96928A` / `#0E0E11` | 6.22 | 4.5 |
-| borderStrong (inputs) / surface | `#857E70` / `#F2EEE6` | 3.48 | `#77757D` / `#131316` | 4.08 | 3.0 |
-| focusRing / background | `#1D4ED8` / `#FAF8F4` | 6.32 | `#F1DCA8` / `#0B0B0D` | 14.55 | 3.0 |
+| onInfoSurface / infoSurface | `#2B4375` / `#E8ECF6` | 8.21 | `#B8C8EE` / `#0D1117` | 11.30 | 4.5 |
+| tabBarInactive / tabBarBackground | `#6A6558` / `#FFFFFF` | 5.81 | `#9A9894` / `#050505` | 7.08 | 4.5 |
+| borderStrong (inputs) / surface | `#857E70` / `#F2EEE6` | 3.48 | `#8C7536` / `#111112` | 4.24 | 3.0 |
+| focusRing / background | `#1D4ED8` / `#FAF8F4` | 6.32 | `#F2E9D8` / `#000000` | 17.42 | 3.0 |
 
-Surfaces step up in tone instead of casting shadows: `background` (the screen) → `surface` (cards, grouped rows) → `surfaceRaised` (pressed rows, secondary buttons, unread items). `primaryMuted` is a quiet tint of the accent for selected chips and the wells behind icons.
+Surfaces step up in tone instead of casting shadows: `background` (the screen, pure black) → `surface` (cards, grouped rows) → `surfaceRaised` (pressed rows, secondary buttons, unread items). Cards, chips and secondary buttons are edged with `borderAccent`, a thin dark-gold hairline (decorative, like `divider`, so never the only boundary of a control). Input outlines use `borderStrong`, a muted gold that still meets 3:1. `primaryMuted` is a quiet tint of the accent for selected chips and avatar initials.
 
 Two further token groups are tested in the same file:
 
-* **`accentGradient`** (dark `#E8CB8A → #C9A255`, light `#8A6614 → #6B4D0C`) fills the main call to action, the compose button and the rule under a screen title. `onPrimary` text meets 4.5:1 on both ends.
-* **`scrims`** are for text on photos, which ignore the theme: white text on a `rgba(11,11,13,0.72)` chip or on the lower gradient of a cover photo meets 4.5:1 even over a white photo.
+* **`accentGradient`** (dark metallic gold `#E5C687 → #C9A13A`, light `#8A6614 → #6B4D0C`) fills the main call to action, the compose button and the rule under a screen title. `onPrimary` text meets 4.5:1 on both ends (11.41 and 7.73 in dark).
+* **`scrims`** are for text on photos, which ignore the theme: white text on a `rgba(0,0,0,0.6)` chip, or over the gradients of a photo card (`photoTop` behind the author row, `photoDeep` under the headline), stays readable over a bright photo. On a photo, secondary text is `onPhotoQuiet` and the gold accent is the lighter `onPhotoAccent` (`#E5C687`).
 
 Colour is never the only carrier of meaning: status chips pair colour with text or icon, errors include a message, the current tab changes glyph as well as colour, and an unread notification has a dot and is announced as unread.
 
 ### 10.2 Typography
 
-Two typefaces, both under the SIL Open Font License and bundled with the app (`theme/fonts.ts`): **Playfair Display** for titles and **Manrope** for everything else. Each weight is its own font file, so styles choose a family from `theme.fonts` or `theme.typography` and never set `fontWeight` (Android would draw a fake bold). If the fonts fail to load the app opens with the system font. Text still follows the OS text-size setting.
+Two typefaces, both under the SIL Open Font License and bundled with the app (`theme/fonts.ts`): **Source Serif 4** for titles (the book serif of the design package) and **Inter** for everything else. Each weight is its own font file, so styles choose a family from `theme.fonts` or `theme.typography` and never set `fontWeight` (Android would draw a fake bold). If the fonts fail to load the app opens with the system font. Text still follows the OS text-size setting.
 
 | Style | Size / line height | Face | Use |
 |---|---|---|---|
-| display | 38 / 46 | Playfair Display Bold | Wordmark on sign-in |
-| title1 | 30 / 38 | Playfair Display Bold | Screen titles, the name on a profile |
-| title2 | 22 / 30 | Playfair Display SemiBold | Section titles, figures in a profile summary |
-| title3 | 18 / 26 | Manrope Bold | Card titles, banners |
-| body / bodyStrong | 16 / 24 | Manrope Regular / SemiBold | Default text |
-| label | 14 / 20 | Manrope SemiBold | Buttons, chips, badges |
-| caption | 12 / 16 | Manrope Medium | Metadata, timestamps (never for essential information) |
-| overline | 11 / 16, wide tracking, capitals | Manrope Bold | The line above a title, the kind of a story, group titles |
+| display | 40 / 48 | Source Serif 4 Medium | The app name on sign-in |
+| title1 | 32 / 40 | Source Serif 4 Medium | Screen titles, the name on a profile, destination cards |
+| title2 | 22 / 29 | Source Serif 4 Medium | Section titles, the headline of a photo card |
+| title3 | 18 / 26 | Inter Bold | Card titles, banners |
+| body / bodyStrong | 16 / 24 | Inter Regular / SemiBold | Default text (menu rows use Inter Medium) |
+| label | 14 / 20 | Inter SemiBold | Buttons, chips, badges, section tabs (capitals) |
+| caption | 12 / 16 | Inter Medium | Metadata, timestamps (never for essential information) |
+| overline | 11 / 16, wide tracking, capitals | Inter Bold | The line above a title, the kind of a story, group titles |
 
 ### 10.3 Spacing, radii, elevation
 
 * **Spacing:** 4-pt grid (`spacing[n] = 4n`: 0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64). Screen gutters are 16 (phones) and 24 (tablets).
-* **Radii:** sm 6 · md 12 (inputs, notices) · lg 16 (cards, grouped rows, tiles) · xl 24 (sheets, story cards) · pill 999 (buttons, chips, badges).
+* **Radii:** sm 6 · md 12 (inputs, notices, buttons) · lg 16 (cards, grouped rows, tiles) · 18 (story cards) · xl 24 (sheets) · pill 999 (chips, badges).
 * **Elevation:** levels 0–3, mapping Android `elevation` to iOS shadow. Both themes rely on surface tone and hairline dividers more than shadow; only the compose button floats.
 
 ### 10.4 Themes
 
-Dark is the default. The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are obsidian too (`app.json`), and the launch screen shows the gold compass on obsidian (`expo-splash-screen`). It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens dark and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
+Dark is the default. The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are black too (`app.json`). The launcher icon is the design package's gold map pin over a globe and compass rose (`assets/icon.png`, Android adaptive foreground and monochrome layers), and the launch screen shows its splash lockup, the gold compass rose with the name in gold serif (`assets/splash-icon.png`, `expo-splash-screen`). The artwork was cut out of the package images onto transparency, so it sits on any background. It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens dark and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
 
 ### 10.4.1 Shared components
 
@@ -448,13 +450,17 @@ Screens are built from a small set in `mobile/src/components/` so the look stays
 | Component | Use |
 |---|---|
 | `ScreenTitle` | Heading of a tab: optional overline, serif title, short gold rule, optional trailing action |
-| `Button` | `primary` (gold gradient pill), `secondary` (raised surface), `ghost` (gold text); optional icon; busy state |
-| `Chip` | Filters and single choices (`radio` role when exclusive); the selected chip is filled |
-| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with an icon well, optional count and chevron |
+| `Button` | `primary` (metallic-gold gradient, rounded rectangle), `secondary` (raised surface, gold hairline), `ghost` (gold text); optional icon; busy state |
+| `Chip` | Filters and single choices (`radio` role when exclusive): gold-hairline outline, the selected chip is filled |
+| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with a gold line icon, label, optional description, count and chevron |
 | `ActionTile` | Secondary shortcuts side by side (My trips, Downloads): icon well over a label |
 | `CompanionMap` | The Companions map (ADR-0030): MapLibre GL JS in a WebView with OpenFreeMap's dark (or Positron) style, a gold radar sweep, avatar pins; driven by props, locked down by CSP and Subresource Integrity |
 | `TextField`, `Notice`, `ActionSheet` | Inputs with a gold focus border, inline status messages, bottom sheets |
-| `PostCard`, `PhotoGallery`, `Avatar` | Story cards with a cover photo, place chip and the kind as an overline; avatars with an optional gold ring |
+| `PostCard`, `PhotoGallery`, `Avatar` | Story cards. With a ready photo the story is told over it: author row with gold-ringed avatar, destination and age ("2 h ago") on top, the bookmark in gold, the kind and a serif headline (three lines) below, the place in gold with likes and comments. Without one, a dark card with the same parts. Avatars with an optional gold ring |
+| `Wordmark`, `BrandLockup` | The brand: compass glyph and "Travel **Buddy**" (last word gold) in a screen header; the full emblem, gold name and ornament rule on sign-in |
+| `UnderlineTabs` | Section tabs in small capitals, the current one gold with a gold underline (Home: For you, Nearby, Following) |
+| `NotificationBell` | The gold bell of a tab header with the unread count |
+| `DestinationCard` | A featured destination on Explore: serif name and region on a dark card with a faint compass |
 
 The web app can adopt the same token values later; nothing in `packages/` changed.
 

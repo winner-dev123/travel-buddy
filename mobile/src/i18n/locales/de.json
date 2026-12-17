@@ -382,7 +382,13 @@
     "hideReplies": "Antworten ausblenden",
     "viewReplies_one": "{{count}} Antwort ansehen",
     "viewReplies_other": "{{count}} Antworten ansehen",
-    "viewPlace": "📍 {{name}}"
+    "viewPlace": "📍 {{name}}",
+    "ago": {
+      "now": "gerade eben",
+      "minutes": "vor {{count}} Min.",
+      "hours": "vor {{count}} Std.",
+      "days": "vor {{count}} Tg."
+    }
   },
   "compose": {
     "open": "Geschichte teilen",
@@ -765,7 +771,8 @@
       "other": "Sonstiges"
     },
     "neighbourhoods": "Stadtteile von {{place}}",
-    "destinationChosen": "Reiseziel: {{place}}"
+    "destinationChosen": "Reiseziel: {{place}}",
+    "popular": "Beliebte Reiseziele"
   },
   "search": {
     "where": "Wohin?",
@@ -790,7 +797,8 @@
       "country": "Land",
       "city": "Stadt",
       "area": "Viertel"
-    }
+    },
+    "open": "Städte und Orte suchen"
   },
   "planner": {
     "title": "Reise planen",
@@ -1286,7 +1294,13 @@
     "account": "Konto",
     "travel": "Deine Reisen",
     "preferences": "Einstellungen",
-    "support": "Sicherheit und Hilfe"
+    "support": "Sicherheit und Hilfe",
+    "describe": {
+      "notifications": "Deine Hinweise und Aktivitäten",
+      "privacy": "Lege fest, wer dein Profil und deine Daten sieht",
+      "blocked": "Gesperrte Personen ansehen und verwalten",
+      "delete": "Konto und Daten endgültig löschen"
+    }
   },
   "appearance": {
     "title": "Darstellung",

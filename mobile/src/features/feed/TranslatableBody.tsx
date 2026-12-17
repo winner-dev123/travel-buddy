@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { allowTranslation, translatePost } from './api';
@@ -33,14 +34,20 @@ type State =
 export function TranslatableBody({
   post,
   enabled,
+  onPhoto = false,
+  numberOfLines,
 }: {
   post: { id: string; body: string; language: string };
   enabled: boolean;
+  /** Set over a photo card: the text becomes a serif headline in the photo colours. */
+  onPhoto?: boolean;
+  numberOfLines?: number;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const [state, setState] = useState<State>({ kind: 'original' });
   const target = i18n.language;
+  const quiet = onPhoto ? scrims.onPhotoQuiet : theme.colors.textSecondary;
   const offer =
     enabled && post.body.trim().length > 0 && primary(post.language) !== primary(target);
 
@@ -75,13 +82,20 @@ export function TranslatableBody({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
+      <Text
+        style={
+          onPhoto
+            ? [theme.typography.title2, { color: scrims.onPhoto }]
+            : [theme.typography.body, { color: theme.colors.textPrimary }]
+        }
+        numberOfLines={numberOfLines}
+      >
         {state.kind === 'translated' ? state.text : post.body}
       </Text>
       {!offer ? null : state.kind === 'translated' ? (
         <View style={styles.row}>
           <Text
-            style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+            style={[theme.typography.caption, { color: quiet }]}
             testID={`post-translated-${post.id}`}
           >
             {t('post.translatedFrom', { language: languageName(post.language, target) })}
@@ -94,7 +108,7 @@ export function TranslatableBody({
         </View>
       ) : state.kind === 'consent' ? (
         <View style={styles.row}>
-          <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+          <Text style={[theme.typography.caption, { color: quiet }]}>
             {t('post.translationConsent')}
           </Text>
           {link(
@@ -104,13 +118,11 @@ export function TranslatableBody({
           )}
         </View>
       ) : state.kind === 'loading' ? (
-        <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-          {t('post.translating')}
-        </Text>
+        <Text style={[theme.typography.caption, { color: quiet }]}>{t('post.translating')}</Text>
       ) : (
         <View style={styles.row}>
           {state.kind === 'failed' ? (
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+            <Text style={[theme.typography.caption, { color: quiet }]}>
               {t('post.translationFailed')}
             </Text>
           ) : null}

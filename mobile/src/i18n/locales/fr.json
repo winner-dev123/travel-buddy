@@ -386,7 +386,13 @@
     "viewReplies_one": "Voir {{count}} réponse",
     "viewReplies_many": "Voir {{count}} réponses",
     "viewReplies_other": "Voir {{count}} réponses",
-    "viewPlace": "📍 {{name}}"
+    "viewPlace": "📍 {{name}}",
+    "ago": {
+      "now": "à l’instant",
+      "minutes": "il y a {{count}} min",
+      "hours": "il y a {{count}} h",
+      "days": "il y a {{count}} j"
+    }
   },
   "compose": {
     "open": "Partager un récit",
@@ -779,7 +785,8 @@
       "other": "Autre"
     },
     "neighbourhoods": "Quartiers de {{place}}",
-    "destinationChosen": "Destination : {{place}}"
+    "destinationChosen": "Destination : {{place}}",
+    "popular": "Destinations populaires"
   },
   "search": {
     "where": "Où allez-vous ?",
@@ -804,7 +811,8 @@
       "country": "pays",
       "city": "ville",
       "area": "quartier"
-    }
+    },
+    "open": "Rechercher des villes et des lieux"
   },
   "planner": {
     "title": "Planifier un voyage",
@@ -1307,7 +1315,13 @@
     "account": "Compte",
     "travel": "Vos voyages",
     "preferences": "Préférences",
-    "support": "Sécurité et aide"
+    "support": "Sécurité et aide",
+    "describe": {
+      "notifications": "Vos alertes et votre activité",
+      "privacy": "Choisissez qui voit votre profil et vos données",
+      "blocked": "Consultez et gérez votre liste de blocage",
+      "delete": "Supprimez définitivement votre compte et vos données"
+    }
   },
   "appearance": {
     "title": "Apparence",

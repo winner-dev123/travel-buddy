@@ -34,7 +34,7 @@ export function Chip({
     ? quiet
       ? theme.colors.primaryMuted
       : theme.colors.primary
-    : theme.colors.surface;
+    : 'transparent';
   const foreground = on
     ? quiet
       ? theme.colors.onPrimaryMuted
@@ -50,7 +50,7 @@ export function Chip({
         quiet ? styles.quiet : null,
         {
           backgroundColor: background,
-          borderColor: on ? (quiet ? theme.colors.primary : background) : theme.colors.divider,
+          borderColor: on ? (quiet ? theme.colors.primary : background) : theme.colors.borderAccent,
           opacity: pressed ? 0.8 : 1,
         },
       ]}

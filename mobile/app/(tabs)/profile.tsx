@@ -13,7 +13,12 @@ import type { Me } from '@/auth/types';
 import { Button, Notice } from '@/components/Form';
 import { MenuGroup, MenuRow } from '@/components/MenuRow';
 import { ScreenTitle } from '@/components/ScreenTitle';
-import { accountKeys, cancelDeletion, unreadCount } from '@/features/account/api';
+import {
+  accountKeys,
+  cancelDeletion,
+  fetchEntitlements,
+  unreadCount,
+} from '@/features/account/api';
 import { Avatar } from '@/features/feed/PostCard';
 import type { UserSummary } from '@/features/feed/types';
 import { useServerFlags } from '@/features/flags/serverFlags';
@@ -70,6 +75,13 @@ function SignedInProfile({ me }: { me: Me }) {
     queryKey: accountKeys.unread,
     queryFn: () => unreadCount(getApiClient()),
   });
+  // Only offered while billing is on and the member is on the free plan (BILL-004).
+  const entitlements = useQuery({
+    queryKey: accountKeys.entitlements,
+    queryFn: () => fetchEntitlements(getApiClient()),
+    enabled: isOn('billing'),
+  });
+  const offerPremium = isOn('billing') && entitlements.data?.plan === 'free';
   const restrictions = me.account.restrictions ?? [];
   const pending = me.account.status === 'pending_deletion';
 
@@ -97,7 +109,8 @@ function SignedInProfile({ me }: { me: Me }) {
         }}
         testID="profile-signed-in"
       >
-        <View style={[styles.hero, { gap: theme.spacing[2] }]}>
+        <ScreenTitle title={t('tabs.profile')} />
+        <View style={[styles.hero, { gap: theme.spacing[4] }]}>
           <Avatar
             user={{
               id: me.profile.id,
@@ -108,44 +121,38 @@ function SignedInProfile({ me }: { me: Me }) {
             size={88}
             ring
           />
-          <Text
-            accessibilityRole="header"
-            style={[
-              theme.typography.title1,
-              styles.centered,
-              { color: theme.colors.textPrimary, marginTop: theme.spacing[2] },
-            ]}
-            testID="profile-display-name"
-          >
-            {me.profile.display_name}
-          </Text>
-          <Text
-            style={[theme.typography.label, styles.centered, { color: theme.colors.primary }]}
-            testID="profile-handle"
-          >
-            @{me.profile.handle}
-            {me.profile.account_visibility === 'private' ? ` · ${t('account.private')}` : ''}
-          </Text>
-          {me.profile.bio ? (
+          <View style={styles.heroText}>
             <Text
-              style={[theme.typography.body, styles.centered, { color: theme.colors.textPrimary }]}
+              accessibilityRole="header"
+              style={[theme.typography.title1, { color: theme.colors.textPrimary }]}
+              numberOfLines={2}
+              testID="profile-display-name"
             >
-              {me.profile.bio}
+              {me.profile.display_name}
             </Text>
-          ) : null}
-          <Text
-            style={[
-              theme.typography.caption,
-              styles.centered,
-              { color: theme.colors.textSecondary },
-            ]}
-            testID="profile-email"
-          >
-            {`${me.account.email ?? '—'} · ${
-              me.account.email_verified ? t('account.verified') : t('account.notVerified')
-            }`}
-          </Text>
+            <Text
+              style={[theme.typography.label, { color: theme.colors.primary }]}
+              testID="profile-handle"
+            >
+              @{me.profile.handle}
+              {me.profile.account_visibility === 'private' ? ` · ${t('account.private')}` : ''}
+            </Text>
+            <Text
+              style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+              numberOfLines={1}
+              testID="profile-email"
+            >
+              {`${me.account.email ?? '—'} · ${
+                me.account.email_verified ? t('account.verified') : t('account.notVerified')
+              }`}
+            </Text>
+          </View>
         </View>
+        {me.profile.bio ? (
+          <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
+            {me.profile.bio}
+          </Text>
+        ) : null}
         {pending ? (
           <View style={{ gap: theme.spacing[2] }} testID="profile-deletion-pending">
             <Notice tone="error">
@@ -182,6 +189,7 @@ function SignedInProfile({ me }: { me: Me }) {
           <MenuRow
             icon="notifications-outline"
             label={t('notifications.title')}
+            description={t('profileMenu.describe.notifications')}
             detail={unread.data ? String(unread.data) : undefined}
             onPress={() => router.push('/notifications')}
             testID="profile-menu-notifications"
@@ -203,6 +211,7 @@ function SignedInProfile({ me }: { me: Me }) {
           <MenuRow
             icon="lock-closed-outline"
             label={t('account.privacyHeading')}
+            description={t('profileMenu.describe.privacy')}
             onPress={() => router.push('/settings/privacy')}
             testID="profile-menu-privacy"
           />
@@ -297,6 +306,7 @@ function SignedInProfile({ me }: { me: Me }) {
           <MenuRow
             icon="ban-outline"
             label={t('account.blocked')}
+            description={t('profileMenu.describe.blocked')}
             onPress={() => router.push('/settings/blocked')}
             testID="profile-menu-blocked"
           />
@@ -316,12 +326,21 @@ function SignedInProfile({ me }: { me: Me }) {
             <MenuRow
               icon="trash-outline"
               label={t('account.deleteAccount')}
+              description={t('profileMenu.describe.delete')}
               destructive
               onPress={() => router.push('/settings/delete-account')}
               testID="profile-menu-delete"
             />
           ) : null}
         </MenuGroup>
+        {offerPremium ? (
+          <Button
+            label={t('paywall.getPremium')}
+            icon="diamond-outline"
+            onPress={() => router.push('/paywall')}
+            testID="profile-get-premium"
+          />
+        ) : null}
         <Button
           variant="secondary"
           label={t('account.signOut')}
@@ -336,6 +355,6 @@ function SignedInProfile({ me }: { me: Me }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { alignItems: 'center', paddingTop: 8 },
-  centered: { textAlign: 'center' },
+  hero: { flexDirection: 'row', alignItems: 'center' },
+  heroText: { flex: 1, gap: 4 },
 });

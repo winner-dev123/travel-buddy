@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
@@ -6,9 +7,11 @@ import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { getApiClient } from '@/api';
 import { showActions } from '@/components/ActionSheet';
 import { PhotoGallery } from '@/features/feed/PhotoGallery';
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { type FeedFeedback, sendFeedFeedback, setBookmark, setReaction, shareLink } from './api';
+import { timeAgo } from './time';
 import { TranslatableBody } from './TranslatableBody';
 import type { Post, UserSummary } from './types';
 
@@ -76,7 +79,7 @@ export interface PostCardProps {
 
 /** One story in a feed (SCR-021 card). */
 export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: PostCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const [liked, setLiked] = useState(Boolean(post.viewer?.reaction));
   const [count, setCount] = useState(post.counts.reactions);
@@ -145,13 +148,18 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
   // In lists the first photo is the card's cover and carries the place; the story shows them all.
   const inList = onOpen !== undefined;
   const cover = inList && post.media.some((item) => item.kind === 'image');
+  const photos = post.media.filter((item) => item.kind === 'image');
+  const coverPhoto = photos[0];
+  // A ready cover makes the card a photo card: the story is told over its picture.
+  const immersive = cover && coverPhoto?.status === 'ready' && Boolean(coverPhoto.url);
+  const when = timeAgo(post.published_at, t, i18n.language);
   if (dismissed) {
     return (
       <View
         style={[
           styles.card,
           styles.content,
-          { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider },
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderAccent },
         ]}
         testID={`post-dismissed-${post.id}`}
       >
@@ -161,6 +169,175 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
       </View>
     );
   }
+  const likeButton = (onPhoto: boolean) => (
+    <Pressable
+      onPress={interactive ? toggle : undefined}
+      disabled={!interactive}
+      accessibilityRole="button"
+      accessibilityState={{ selected: liked, disabled: !interactive }}
+      accessibilityLabel={liked ? t('post.unlike') : t('post.like')}
+      hitSlop={8}
+      style={styles.action}
+      testID={`post-like-${post.id}`}
+    >
+      <Ionicons
+        name={liked ? 'heart' : 'heart-outline'}
+        size={onPhoto ? 22 : 20}
+        color={
+          onPhoto ? scrims.onPhotoAccent : liked ? theme.colors.primary : theme.colors.textSecondary
+        }
+      />
+      <Text
+        style={[
+          theme.typography.label,
+          { color: onPhoto ? scrims.onPhotoAccent : theme.colors.textSecondary },
+        ]}
+        testID={`post-likes-${post.id}`}
+      >
+        {count}
+      </Text>
+    </Pressable>
+  );
+  const saveButton = (onPhoto: boolean) =>
+    interactive ? (
+      <Pressable
+        onPress={toggleSaved}
+        accessibilityRole="button"
+        accessibilityState={{ selected: saved }}
+        accessibilityLabel={saved ? t('post.unsave') : t('post.save')}
+        hitSlop={8}
+        style={[styles.action, onPhoto ? null : styles.end]}
+        testID={`post-save-${post.id}`}
+      >
+        <Ionicons
+          name={saved ? 'bookmark' : 'bookmark-outline'}
+          size={onPhoto ? 22 : 19}
+          color={
+            onPhoto
+              ? scrims.onPhotoAccent
+              : saved
+                ? theme.colors.primary
+                : theme.colors.textSecondary
+          }
+        />
+      </Pressable>
+    ) : null;
+
+  if (immersive && coverPhoto?.url) {
+    return (
+      <Pressable
+        onPress={() => onOpen?.(post)}
+        accessibilityRole="button"
+        accessibilityLabel={t('post.openA11y', { name: post.author.display_name })}
+        style={[
+          styles.card,
+          styles.photoCard,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderAccent },
+        ]}
+        testID={`post-card-${post.id}`}
+      >
+        <Image
+          source={{ uri: coverPhoto.url }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          accessibilityLabel={coverPhoto.alt_text ?? t('post.photo')}
+          testID={`post-cover-${post.id}`}
+        />
+        <LinearGradient colors={scrims.photoTop} style={styles.topScrim} pointerEvents="none" />
+        <LinearGradient
+          colors={scrims.photoDeep}
+          locations={[0, 0.45, 1]}
+          style={styles.bottomScrim}
+          pointerEvents="none"
+        />
+        <View style={styles.photoTopRow}>
+          <Pressable
+            style={styles.header}
+            onPress={onOpenAuthor ? () => onOpenAuthor(post.author.id) : undefined}
+            disabled={!onOpenAuthor}
+            accessibilityRole={onOpenAuthor ? 'link' : undefined}
+            accessibilityLabel={
+              onOpenAuthor ? t('post.authorA11y', { name: post.author.display_name }) : undefined
+            }
+            testID={`post-author-${post.id}`}
+          >
+            <Avatar user={post.author} ring />
+            <View style={styles.headerText}>
+              <Text
+                style={[theme.typography.bodyStrong, { color: scrims.onPhoto }]}
+                numberOfLines={1}
+              >
+                {post.author.display_name}
+              </Text>
+              <Text
+                style={[theme.typography.caption, { color: scrims.onPhotoQuiet }]}
+                numberOfLines={1}
+              >
+                {[post.primary_destination?.name ?? `@${post.author.handle}`, when]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+          </Pressable>
+          {photos.length > 1 ? (
+            <View style={styles.photoCount} testID={`post-photo-count-${post.id}`}>
+              <Ionicons name="images-outline" size={13} color={scrims.onPhoto} />
+              <Text style={[theme.typography.caption, { color: scrims.onPhoto }]}>
+                {`+${photos.length - 1}`}
+              </Text>
+            </View>
+          ) : null}
+          {saveButton(true)}
+        </View>
+        <View style={styles.photoBottom}>
+          <Text style={[theme.typography.overline, styles.kicker, { color: scrims.onPhotoAccent }]}>
+            {t(`post.kinds.${post.kind}`)}
+          </Text>
+          {post.body ? (
+            <TranslatableBody post={post} enabled={interactive} onPhoto numberOfLines={3} />
+          ) : null}
+          <View style={styles.photoFooter}>
+            {place ? (
+              <View style={styles.placeRow} testID={`post-place-${post.id}`}>
+                <Ionicons name="location-sharp" size={14} color={scrims.onPhotoAccent} />
+                <Text
+                  style={[theme.typography.label, { color: scrims.onPhotoAccent }]}
+                  numberOfLines={1}
+                >
+                  {place}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.placeRow} />
+            )}
+            {likeButton(true)}
+            <View
+              style={styles.action}
+              accessibilityLabel={t('post.commentsCount', { count: post.counts.comments })}
+            >
+              <Ionicons name="chatbubble-outline" size={19} color={scrims.onPhoto} />
+              <Text style={[theme.typography.label, { color: scrims.onPhoto }]}>
+                {post.counts.comments}
+              </Text>
+            </View>
+            {interactive && !isAuthor ? (
+              <Pressable
+                onPress={more}
+                accessibilityRole="button"
+                accessibilityLabel={t('post.moreTitle')}
+                hitSlop={8}
+                style={styles.action}
+                testID={`post-more-${post.id}`}
+              >
+                <Ionicons name="ellipsis-horizontal" size={19} color={scrims.onPhoto} />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       onPress={() => onOpen?.(post)}
@@ -168,7 +345,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
       accessibilityLabel={t('post.openA11y', { name: post.author.display_name })}
       style={[
         styles.card,
-        { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider },
+        { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderAccent },
       ]}
       testID={`post-card-${post.id}`}
     >
@@ -196,7 +373,9 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
               style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
               numberOfLines={1}
             >
-              {[`@${post.author.handle}`, cover ? undefined : place].filter(Boolean).join(' · ')}
+              {[`@${post.author.handle}`, cover ? undefined : place, when]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
           </View>
         </Pressable>
@@ -211,28 +390,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
           </Text>
         ) : null}
         <View style={[styles.footer, { borderTopColor: theme.colors.divider }]}>
-          <Pressable
-            onPress={interactive ? toggle : undefined}
-            disabled={!interactive}
-            accessibilityRole="button"
-            accessibilityState={{ selected: liked, disabled: !interactive }}
-            accessibilityLabel={liked ? t('post.unlike') : t('post.like')}
-            hitSlop={8}
-            style={styles.action}
-            testID={`post-like-${post.id}`}
-          >
-            <Ionicons
-              name={liked ? 'heart' : 'heart-outline'}
-              size={20}
-              color={liked ? theme.colors.danger : theme.colors.textSecondary}
-            />
-            <Text
-              style={[theme.typography.label, { color: theme.colors.textSecondary }]}
-              testID={`post-likes-${post.id}`}
-            >
-              {count}
-            </Text>
-          </Pressable>
+          {likeButton(false)}
           <View
             style={styles.action}
             accessibilityLabel={t('post.commentsCount', { count: post.counts.comments })}
@@ -266,23 +424,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
               <Ionicons name="ellipsis-horizontal" size={19} color={theme.colors.textSecondary} />
             </Pressable>
           ) : null}
-          {interactive ? (
-            <Pressable
-              onPress={toggleSaved}
-              accessibilityRole="button"
-              accessibilityState={{ selected: saved }}
-              accessibilityLabel={saved ? t('post.unsave') : t('post.save')}
-              hitSlop={8}
-              style={[styles.action, styles.end]}
-              testID={`post-save-${post.id}`}
-            >
-              <Ionicons
-                name={saved ? 'bookmark' : 'bookmark-outline'}
-                size={19}
-                color={saved ? theme.colors.primary : theme.colors.textSecondary}
-              />
-            </Pressable>
-          ) : null}
+          {saveButton(false)}
         </View>
       </View>
     </Pressable>
@@ -290,7 +432,23 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
+  card: { borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
+  photoCard: { aspectRatio: 0.92, justifyContent: 'space-between' },
+  topScrim: { position: 'absolute', left: 0, right: 0, top: 0, height: '35%' },
+  bottomScrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' },
+  photoTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  photoCount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: scrims.photoChip,
+  },
+  photoBottom: { padding: 16, gap: 10 },
+  photoFooter: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  placeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   content: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerText: { flex: 1 },

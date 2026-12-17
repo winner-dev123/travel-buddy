@@ -21,7 +21,7 @@ function tabIcon(active: IoniconName, idle: IoniconName) {
       <Ionicons
         name={focused ? active : idle}
         color={toIconColor(color)}
-        size={23}
+        size={24}
         accessible={false}
       />
     );
@@ -50,9 +50,9 @@ export default function TabsLayout() {
         // Five labels share a 360dp bar: no side padding, so "Companions" is not cut short.
         tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarLabelStyle: {
-          fontFamily: theme.fonts.semibold,
+          fontFamily: theme.fonts.medium,
           fontSize: 10,
-          letterSpacing: 0,
+          letterSpacing: -0.1,
         },
       }}
     >
@@ -72,14 +72,14 @@ export default function TabsLayout() {
         name="messages"
         options={{
           title: t('tabs.messages'),
-          tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'),
+          tabBarIcon: tabIcon('chatbubble-ellipses', 'chatbubble-ellipses-outline'),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarIcon: tabIcon('person-circle', 'person-circle-outline'),
+          tabBarIcon: tabIcon('person', 'person-outline'),
         }}
       />
     </Tabs>

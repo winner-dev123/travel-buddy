@@ -1,7 +1,8 @@
 /**
- * Design tokens: the "Noir" look. Obsidian surfaces, ivory text and one champagne-gold accent;
- * serif titles (Playfair Display) over a geometric sans (Manrope). Dark is the default theme
- * (docs/03 §10); light is the same system on ivory with a bronze accent.
+ * Design tokens: the "Noir" look from the Travel Buddy design package (docs/03 §10). Pure black
+ * backgrounds, charcoal cards with thin gold hairlines, warm-white text and one metallic-gold
+ * accent; book serif titles (Source Serif 4) over a neutral sans (Inter). Dark is the default
+ * theme; light is the same system on ivory with a bronze accent.
  *
  * Every colour pair that renders text or an essential UI
  * boundary is verified for WCAG 2.2 AA contrast in `__tests__/contrast.test.ts`:
@@ -33,6 +34,8 @@ export interface ColorTokens {
   onInfoSurface: string;
   /** Decorative dividers only — not contrast-tested, never the sole affordance. */
   divider: string;
+  /** The thin gold outline of cards, chips and icon buttons. Decorative, like `divider`. */
+  borderAccent: string;
   /** Input outlines and other essential boundaries (≥ 3:1). */
   borderStrong: string;
   focusRing: string;
@@ -61,6 +64,7 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     infoSurface: '#E8ECF6',
     onInfoSurface: '#2B4375',
     divider: '#E5DFD3',
+    borderAccent: '#D9C38F',
     borderStrong: '#857E70',
     focusRing: '#1D4ED8',
     tabBarBackground: '#FFFFFF',
@@ -68,29 +72,30 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     tabBarInactive: '#6A6558',
   },
   dark: {
-    background: '#0B0B0D',
-    surface: '#131316',
-    surfaceRaised: '#1B1B20',
-    textPrimary: '#F4F1EA',
-    textSecondary: '#A9A59C',
-    primary: '#D9B56C',
-    onPrimary: '#1B1404',
-    primaryMuted: '#2B2413',
-    onPrimaryMuted: '#EBD197',
+    background: '#000000',
+    surface: '#111112',
+    surfaceRaised: '#1C1C1E',
+    textPrimary: '#F7F3EA',
+    textSecondary: '#A3A09A',
+    primary: '#D4AF37',
+    onPrimary: '#171103',
+    primaryMuted: '#2A2310',
+    onPrimaryMuted: '#E5C687',
     danger: '#F2857B',
     onDanger: '#2B0A07',
     warningSurface: '#33260B',
     onWarningSurface: '#F5CE85',
     successSurface: '#10291C',
     onSuccessSurface: '#8FDDB0',
-    infoSurface: '#1A2030',
+    infoSurface: '#0D1117',
     onInfoSurface: '#B8C8EE',
-    divider: '#27272D',
-    borderStrong: '#77757D',
-    focusRing: '#F1DCA8',
-    tabBarBackground: '#0E0E11',
-    tabBarActive: '#D9B56C',
-    tabBarInactive: '#96928A',
+    divider: '#242426',
+    borderAccent: '#4A3E1C',
+    borderStrong: '#8C7536',
+    focusRing: '#F2E9D8',
+    tabBarBackground: '#050505',
+    tabBarActive: '#D4AF37',
+    tabBarInactive: '#9A9894',
   },
 };
 
@@ -100,7 +105,7 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
  */
 export const accentGradient: Record<ColorSchemeName, readonly [string, string]> = {
   light: ['#8A6614', '#6B4D0C'],
-  dark: ['#E8CB8A', '#C9A255'],
+  dark: ['#E5C687', '#C9A13A'],
 };
 
 /** Scrims over photos. Text on a photo is always `onPhoto`: photos ignore the theme. */
@@ -109,9 +114,17 @@ export const scrims = {
   backdrop: 'rgba(0,0,0,0.6)',
   /** Bottom of a photo, under a caption: transparent to this. */
   photo: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)'] as const,
+  /** Top of a photo card, under the author row: this to transparent. */
+  photoTop: ['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)'] as const,
+  /** Whole lower half of a photo card, under a headline: transparent to near black. */
+  photoDeep: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.9)'] as const,
   /** A solid chip on a photo. */
-  photoChip: 'rgba(11,11,13,0.72)',
+  photoChip: 'rgba(0,0,0,0.6)',
   onPhoto: '#FFFFFF',
+  /** Secondary text on a photo (always over a scrim). */
+  onPhotoQuiet: 'rgba(255,255,255,0.8)',
+  /** The gold accent on a photo: the place name, counts, the bookmark. */
+  onPhotoAccent: '#E5C687',
 } as const;
 
 type ColorKey = keyof ColorTokens;
@@ -179,12 +192,12 @@ export const radii = {
  * one weight, so styles pick a family and never set `fontWeight` (Android would fake the bold).
  */
 export const fontFamilies = {
-  serif: 'PlayfairDisplay_600SemiBold',
-  serifBold: 'PlayfairDisplay_700Bold',
-  regular: 'Manrope_400Regular',
-  medium: 'Manrope_500Medium',
-  semibold: 'Manrope_600SemiBold',
-  bold: 'Manrope_700Bold',
+  serif: 'SourceSerif4_500Medium',
+  serifBold: 'SourceSerif4_600SemiBold',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
 } as const;
 
 /**
@@ -199,9 +212,9 @@ export const typography = {
   body: { fontSize: 16, lineHeight: 24, fontFamily: fontFamilies.regular },
   bodyStrong: { fontSize: 16, lineHeight: 24, fontFamily: fontFamilies.semibold },
   title3: { fontSize: 18, lineHeight: 26, fontFamily: fontFamilies.bold, letterSpacing: -0.1 },
-  title2: { fontSize: 22, lineHeight: 30, fontFamily: fontFamilies.serif },
-  title1: { fontSize: 30, lineHeight: 38, fontFamily: fontFamilies.serifBold },
-  display: { fontSize: 38, lineHeight: 46, fontFamily: fontFamilies.serifBold },
+  title2: { fontSize: 22, lineHeight: 29, fontFamily: fontFamilies.serif },
+  title1: { fontSize: 32, lineHeight: 40, fontFamily: fontFamilies.serif, letterSpacing: -0.3 },
+  display: { fontSize: 40, lineHeight: 48, fontFamily: fontFamilies.serif, letterSpacing: -0.5 },
 } as const;
 
 /** Elevation levels: Android `elevation` + iOS shadow equivalents. */
