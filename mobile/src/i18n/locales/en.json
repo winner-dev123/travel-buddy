@@ -879,7 +879,11 @@
     "new": "New trip",
     "titleLabel": "Trip name (optional)",
     "create": "Create trip",
-    "defaultTitle": "Trip to {{place}}"
+    "defaultTitle": "Trip to {{place}}",
+    "shared": "Shared trip",
+    "aiPlan": "AI plan",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   },
   "guides": {
     "title": "Guides",

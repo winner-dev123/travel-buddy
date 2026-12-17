@@ -893,7 +893,12 @@
     "new": "Nouveau voyage",
     "titleLabel": "Nom du voyage (facultatif)",
     "create": "Créer le voyage",
-    "defaultTitle": "Voyage à {{place}}"
+    "defaultTitle": "Voyage à {{place}}",
+    "shared": "Voyage partagé",
+    "aiPlan": "Plan IA",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} de jours",
+    "days_other": "{{count}} jours"
   },
   "guides": {
     "title": "Guides",

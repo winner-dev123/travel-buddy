@@ -20,6 +20,10 @@ const TRIP = {
   title: 'Trip to Lisbon',
   start_date: '2026-12-04',
   end_date: '2026-12-06',
+  status: 'planning',
+  origin: 'manual',
+  destinations: [],
+  role: 'owner',
 };
 
 function serve(flags: Record<string, boolean> | null, trips: () => Promise<unknown>) {
