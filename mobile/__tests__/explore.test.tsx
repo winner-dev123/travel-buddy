@@ -320,7 +320,10 @@ describe('explore', () => {
   });
 
   it('shows places near the device position', async () => {
-    mockApi.get.mockResolvedValue(page([tower]));
+    // Only the nearby list returns the tower: other lists on the screen must not show it twice.
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/places/nearby' ? page([tower]) : page([]),
+    );
     await renderUi(<Explore />);
     await fireEvent.press(screen.getByTestId('explore-near-me'));
     expect(await screen.findByText('Belém Tower')).toBeTruthy();
