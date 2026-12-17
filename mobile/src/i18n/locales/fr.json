@@ -1790,5 +1790,10 @@
         "manager": "Les gestionnaires modifient aussi le profil, les offres et l'équipe."
       }
     }
+  },
+  "privacyCentre": {
+    "profile": "Visibilité du profil",
+    "contact": "Messages et sécurité",
+    "data": "Vos données"
   }
 }

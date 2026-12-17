@@ -1760,5 +1760,10 @@
         "manager": "Managers also edit the profile, offerings and team."
       }
     }
+  },
+  "privacyCentre": {
+    "profile": "Profile visibility",
+    "contact": "Messages and safety",
+    "data": "Your data"
   }
 }

@@ -173,6 +173,16 @@ describe('settings', () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
+  it('gathers the other privacy settings in the privacy centre', async () => {
+    useSessionStore.getState().setSignedIn(makeMe());
+    await renderScreen(<Privacy />);
+    await fireEvent.press(screen.getByTestId('privacy-blocked'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings/blocked');
+    await fireEvent.press(screen.getByTestId('privacy-data'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings/data');
+    expect(screen.getByText('Messages and safety')).toBeTruthy();
+  });
+
   it('switches to a private account and opts into search indexing', async () => {
     useSessionStore.getState().setSignedIn(makeMe());
     mockApi.patch.mockImplementation(async (path: string) =>

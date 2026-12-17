@@ -1760,5 +1760,10 @@
         "manager": "Manager bearbeiten zusätzlich Profil, Angebote und Team."
       }
     }
+  },
+  "privacyCentre": {
+    "profile": "Sichtbarkeit des Profils",
+    "contact": "Nachrichten und Sicherheit",
+    "data": "Deine Daten"
   }
 }

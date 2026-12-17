@@ -214,9 +214,10 @@ export function SwitchRow({
         value={value}
         onValueChange={onValueChange}
         testID={testID}
-        trackColor={{ true: theme.colors.primary, false: theme.colors.borderStrong }}
-        thumbColor={theme.colors.surfaceRaised}
-        ios_backgroundColor={theme.colors.borderStrong}
+        // The package's gold toggle: a light thumb on gold when on, a grey one on a dark track when off.
+        trackColor={{ true: theme.colors.primary, false: theme.colors.surfaceRaised }}
+        thumbColor={value ? theme.colors.textPrimary : theme.colors.textSecondary}
+        ios_backgroundColor={theme.colors.surfaceRaised}
       />
     </View>
   );

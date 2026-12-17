@@ -1790,5 +1790,10 @@
         "manager": "Los gestores también editan el perfil, las ofertas y el equipo."
       }
     }
+  },
+  "privacyCentre": {
+    "profile": "Visibilidad del perfil",
+    "contact": "Mensajes y seguridad",
+    "data": "Tus datos"
   }
 }

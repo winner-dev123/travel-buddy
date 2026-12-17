@@ -1790,5 +1790,10 @@
         "manager": "Gestores também editam o perfil, os serviços e a equipe."
       }
     }
+  },
+  "privacyCentre": {
+    "profile": "Visibilidade do perfil",
+    "contact": "Mensagens e segurança",
+    "data": "Seus dados"
   }
 }

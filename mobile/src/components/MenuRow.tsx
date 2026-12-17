@@ -78,30 +78,45 @@ export function MenuRow({
 }
 
 /** A rounded card that groups related menu rows, with hairlines between them. */
-export function MenuGroup({ title, children }: { title?: string; children: ReactNode }) {
+/** Rows in one bordered card under an overline title; with `icon`, the title is gold and
+ * led by that icon (Privacy centre). */
+export function MenuGroup({
+  title,
+  icon,
+  children,
+}: {
+  title?: string;
+  icon?: ComponentProps<typeof Ionicons>['name'];
+  children: ReactNode;
+}) {
   const theme = useAppTheme();
   const rows = Children.toArray(children);
   if (rows.length === 0) return null;
   return (
     <View style={{ gap: theme.spacing[2] }}>
       {title ? (
-        <Text
-          accessibilityRole="header"
-          style={[
-            theme.typography.overline,
-            styles.groupTitle,
-            { color: theme.colors.textSecondary, paddingHorizontal: theme.spacing[1] },
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={[styles.groupHead, { paddingHorizontal: theme.spacing[1] }]}>
+          {icon ? (
+            <Ionicons name={icon} size={16} color={theme.colors.primary} accessible={false} />
+          ) : null}
+          <Text
+            accessibilityRole="header"
+            style={[
+              theme.typography.overline,
+              styles.groupTitle,
+              { color: icon ? theme.colors.primary : theme.colors.textSecondary },
+            ]}
+          >
+            {title}
+          </Text>
+        </View>
       ) : null}
       <View
         style={[
           styles.group,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.divider,
+            borderColor: theme.colors.borderAccent,
             borderRadius: theme.radii.lg,
           },
         ]}
@@ -129,5 +144,6 @@ const styles = StyleSheet.create({
   label: { flex: 1, gap: 2 },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   group: { borderWidth: 1, overflow: 'hidden' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupTitle: { textTransform: 'uppercase' },
 });

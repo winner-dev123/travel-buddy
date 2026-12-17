@@ -452,7 +452,8 @@ Screens are built from a small set in `mobile/src/components/` so the look stays
 | `ScreenTitle` | Heading of a tab: optional overline, serif title, short gold rule, optional trailing action |
 | `Button` | `primary` (metallic-gold gradient, rounded rectangle), `secondary` (raised surface, gold hairline), `ghost` (gold text); optional icon; busy state |
 | `Chip` | Filters and single choices (`radio` role when exclusive): gold-hairline outline, the selected chip is filled |
-| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with a gold line icon, label, optional description, count and chevron |
+| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with a gold line icon, label, optional description, count and chevron; the card has a gold hairline, and a group with an `icon` gets a gold title led by it (Privacy centre) |
+| `SwitchRow` | The package's gold toggle: a light thumb on a gold track when on, a grey thumb on a dark track when off |
 | `ActionTile` | Secondary shortcuts side by side (My trips, Downloads): icon well over a label |
 | `CompanionMap` | The Companions map (ADR-0030): MapLibre GL JS in a WebView with OpenFreeMap's dark (or Positron) style, a gold radar sweep, avatar pins; driven by props, locked down by CSP and Subresource Integrity |
 | `TextField`, `Notice`, `ActionSheet` | Inputs with a gold focus border, inline status messages, bottom sheets |
