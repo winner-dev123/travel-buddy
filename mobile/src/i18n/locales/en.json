@@ -751,9 +751,7 @@
     "place": "Place",
     "placeMissing": "This place isn't available.",
     "closed": "This place has closed permanently.",
-    "freshness": "Details last checked on {{date}}.",
     "stale": "These details may be out of date. Check before you go.",
-    "source": "Source: {{source}}",
     "save": "Save place",
     "unsave": "Remove from saved",
     "attributes": {
@@ -780,7 +778,12 @@
     },
     "neighbourhoods": "Neighbourhoods in {{place}}",
     "destinationChosen": "Destination: {{place}}",
-    "popular": "Popular destinations"
+    "popular": "Popular destinations",
+    "dataSource": "Data source",
+    "freshnessLabel": "Freshness",
+    "checkedOn": "Checked {{date}}",
+    "upToDate": "Up to date",
+    "mayBeStale": "May be out of date"
   },
   "search": {
     "where": "Where to?",

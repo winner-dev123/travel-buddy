@@ -765,9 +765,7 @@
     "place": "Lieu",
     "placeMissing": "Ce lieu n'est pas disponible.",
     "closed": "Ce lieu a définitivement fermé.",
-    "freshness": "Informations vérifiées pour la dernière fois le {{date}}.",
     "stale": "Ces informations peuvent être obsolètes. Vérifiez avant d'y aller.",
-    "source": "Source : {{source}}",
     "save": "Enregistrer le lieu",
     "unsave": "Retirer des enregistrés",
     "attributes": {
@@ -794,7 +792,12 @@
     },
     "neighbourhoods": "Quartiers de {{place}}",
     "destinationChosen": "Destination : {{place}}",
-    "popular": "Destinations populaires"
+    "popular": "Destinations populaires",
+    "dataSource": "Source des données",
+    "freshnessLabel": "Fraîcheur",
+    "checkedOn": "Vérifié le {{date}}",
+    "upToDate": "À jour",
+    "mayBeStale": "Peut-être obsolète"
   },
   "search": {
     "where": "Où allez-vous ?",

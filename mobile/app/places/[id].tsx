@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +46,7 @@ export default function PlaceScreen() {
   });
 
   const data = place.data;
+  const checked = data ? new Date(data.data_freshness_at).toLocaleDateString(i18n.language) : '';
   const text = (value: string, strong = false) => (
     <Text
       style={[
@@ -61,20 +63,28 @@ export default function PlaceScreen() {
       edges={['bottom']}
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
-      <Stack.Screen options={{ headerShown: true, title: data?.name ?? t('explore.place') }} />
+      <Stack.Screen options={{ headerShown: true, title: t('explore.place') }} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
         {place.isError ? <Notice tone="error">{t('explore.placeMissing')}</Notice> : null}
         {data ? (
           <>
             <Text
               accessibilityRole="header"
-              style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
+              style={[theme.typography.title1, { color: theme.colors.primary }]}
             >
               {data.name}
             </Text>
-            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-              {t(`explore.categories.${data.category}`)}
-            </Text>
+            <View style={styles.row}>
+              <Ionicons name="location-outline" size={18} color={theme.colors.primary} />
+              <Text
+                style={[theme.typography.body, styles.shrink, { color: theme.colors.textPrimary }]}
+              >
+                {[t(`explore.categories.${data.category}`), data.address?.locality]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+            <View style={[styles.rule, { backgroundColor: theme.colors.divider }]} />
             {data.status === 'closed_permanently' ? (
               <Notice tone="error">{t('explore.closed')}</Notice>
             ) : null}
@@ -97,18 +107,78 @@ export default function PlaceScreen() {
                 ),
               )}
             </View>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              {t('explore.freshness', {
-                date: new Date(data.data_freshness_at).toLocaleDateString(i18n.language),
-              })}
-            </Text>
-            {data.data_stale ? <Notice tone="info">{t('explore.stale')}</Notice> : null}
-            <Text
-              style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
-              testID="place-attribution"
+            <View
+              style={[
+                styles.provenance,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.borderAccent,
+                  borderRadius: theme.radii.md,
+                  padding: theme.spacing[3],
+                },
+              ]}
             >
-              {t('explore.source', { source: data.attribution.text })}
-            </Text>
+              <View
+                accessible
+                accessibilityLabel={`${t('explore.dataSource')}: ${data.attribution.text}`}
+                style={[styles.cell, { gap: theme.spacing[2] }]}
+                testID="place-attribution"
+              >
+                <Ionicons name="server-outline" size={22} color={theme.colors.primary} />
+                <View style={styles.shrink}>
+                  <Text style={[theme.typography.overline, { color: theme.colors.textSecondary }]}>
+                    {t('explore.dataSource').toUpperCase()}
+                  </Text>
+                  <Text style={[theme.typography.caption, { color: theme.colors.textPrimary }]}>
+                    {data.attribution.text}
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.split, { backgroundColor: theme.colors.divider }]} />
+              <View
+                accessible
+                accessibilityLabel={`${t('explore.freshnessLabel')}: ${checked}, ${
+                  data.data_stale ? t('explore.mayBeStale') : t('explore.upToDate')
+                }`}
+                style={[styles.cell, { gap: theme.spacing[2] }]}
+                testID="place-freshness"
+              >
+                <Ionicons name="time-outline" size={22} color={theme.colors.primary} />
+                <View style={styles.shrink}>
+                  <Text style={[theme.typography.overline, { color: theme.colors.textSecondary }]}>
+                    {t('explore.freshnessLabel').toUpperCase()}
+                  </Text>
+                  <Text style={[theme.typography.caption, { color: theme.colors.textPrimary }]}>
+                    {t('explore.checkedOn', { date: checked })}
+                  </Text>
+                  <View style={styles.row}>
+                    <View
+                      style={[
+                        styles.dot,
+                        {
+                          backgroundColor: data.data_stale
+                            ? theme.colors.textSecondary
+                            : theme.colors.primary,
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        theme.typography.caption,
+                        {
+                          color: data.data_stale
+                            ? theme.colors.textSecondary
+                            : theme.colors.primary,
+                        },
+                      ]}
+                    >
+                      {data.data_stale ? t('explore.mayBeStale') : t('explore.upToDate')}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+            {data.data_stale ? <Notice tone="info">{t('explore.stale')}</Notice> : null}
             {signedIn ? (
               <Button
                 label={isSaved ? t('explore.unsave') : t('explore.save')}
@@ -129,4 +199,11 @@ export default function PlaceScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  rule: { height: StyleSheet.hairlineWidth },
+  provenance: { flexDirection: 'row', borderWidth: 1, gap: 12 },
+  cell: { flex: 1, flexDirection: 'row', alignItems: 'flex-start' },
+  split: { width: StyleSheet.hairlineWidth },
+  dot: { width: 6, height: 6, borderRadius: 3 },
 });

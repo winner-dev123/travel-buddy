@@ -381,7 +381,9 @@ describe('place detail', () => {
     await renderUi(<PlaceScreen />);
     expect(await screen.findByText('Opening hours: Tu-Su 10:00-17:30')).toBeTruthy();
     expect(screen.queryByText(/secret/)).toBeNull(); // only known attributes are shown
-    expect(screen.getByText('Source: © OpenStreetMap contributors')).toBeTruthy();
+    expect(screen.getByText('© OpenStreetMap contributors')).toBeTruthy();
+    expect(screen.getByLabelText('Data source: © OpenStreetMap contributors')).toBeTruthy();
+    expect(screen.getByLabelText(/^Freshness: .+, May be out of date$/)).toBeTruthy();
     expect(screen.getByText('These details may be out of date. Check before you go.')).toBeTruthy();
     expect(screen.getByText('Av. Brasília, Lisboa')).toBeTruthy();
 
