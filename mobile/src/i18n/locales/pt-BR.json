@@ -1070,7 +1070,18 @@
     "cancel": "Cancelar desafio",
     "cancelReason": "Por que você vai cancelar?",
     "cancelHint": "Os membros ficam sabendo que o desafio foi cancelado. As respostas já enviadas ficam guardadas como registro.",
-    "cancelConfirm": "Cancelar o desafio"
+    "cancelConfirm": "Cancelar o desafio",
+    "shelves": {
+      "live": "Ao vivo",
+      "upcoming": "Em breve",
+      "finished": "Encerrados"
+    },
+    "shelfEmpty": "Nada aqui por enquanto.",
+    "modes": {
+      "individual": "Enigma individual",
+      "team": "Enigma em equipe"
+    },
+    "endsOn": "Termina em {{date}}"
   },
   "help": {
     "title": "Ajuda e informações legais",

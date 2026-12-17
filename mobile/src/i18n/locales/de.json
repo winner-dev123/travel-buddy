@@ -1050,7 +1050,18 @@
     "cancel": "Challenge absagen",
     "cancelReason": "Warum sagst du sie ab?",
     "cancelHint": "Die Mitglieder erfahren, dass die Challenge abgesagt ist. Bereits gesendete Antworten bleiben zur Nachverfolgung gespeichert.",
-    "cancelConfirm": "Challenge absagen"
+    "cancelConfirm": "Challenge absagen",
+    "shelves": {
+      "live": "Laufend",
+      "upcoming": "Demnächst",
+      "finished": "Beendet"
+    },
+    "shelfEmpty": "Hier ist gerade nichts.",
+    "modes": {
+      "individual": "Rätsel allein",
+      "team": "Rätsel im Team"
+    },
+    "endsOn": "Endet am {{date}}"
   },
   "help": {
     "title": "Hilfe & Rechtliches",

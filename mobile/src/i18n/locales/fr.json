@@ -1070,7 +1070,18 @@
     "cancel": "Annuler le défi",
     "cancelReason": "Pourquoi l'annulez-vous ?",
     "cancelHint": "Les membres sont informés de l'annulation. Les réponses déjà envoyées sont conservées pour mémoire.",
-    "cancelConfirm": "Annuler le défi"
+    "cancelConfirm": "Annuler le défi",
+    "shelves": {
+      "live": "En cours",
+      "upcoming": "À venir",
+      "finished": "Terminés"
+    },
+    "shelfEmpty": "Rien ici pour le moment.",
+    "modes": {
+      "individual": "Énigme en solo",
+      "team": "Énigme en équipe"
+    },
+    "endsOn": "Se termine le {{date}}"
   },
   "help": {
     "title": "Aide et mentions légales",

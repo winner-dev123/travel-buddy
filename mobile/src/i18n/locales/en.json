@@ -1050,7 +1050,18 @@
     "cancel": "Cancel challenge",
     "cancelReason": "Why are you cancelling it?",
     "cancelHint": "Members are told the challenge is cancelled. Answers already sent are kept for the record.",
-    "cancelConfirm": "Cancel the challenge"
+    "cancelConfirm": "Cancel the challenge",
+    "shelves": {
+      "live": "Live",
+      "upcoming": "Upcoming",
+      "finished": "Finished"
+    },
+    "shelfEmpty": "Nothing here right now.",
+    "modes": {
+      "individual": "Solo riddle",
+      "team": "Team riddle"
+    },
+    "endsOn": "Ends {{date}}"
   },
   "help": {
     "title": "Help & legal",

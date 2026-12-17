@@ -1070,7 +1070,18 @@
     "cancel": "Cancelar reto",
     "cancelReason": "¿Por qué lo cancelas?",
     "cancelHint": "Los miembros sabrán que el reto se canceló. Las respuestas ya enviadas se conservan como registro.",
-    "cancelConfirm": "Cancelar el reto"
+    "cancelConfirm": "Cancelar el reto",
+    "shelves": {
+      "live": "En curso",
+      "upcoming": "Próximos",
+      "finished": "Terminados"
+    },
+    "shelfEmpty": "No hay nada aquí por ahora.",
+    "modes": {
+      "individual": "Acertijo individual",
+      "team": "Acertijo en equipo"
+    },
+    "endsOn": "Termina el {{date}}"
   },
   "help": {
     "title": "Ayuda y legal",

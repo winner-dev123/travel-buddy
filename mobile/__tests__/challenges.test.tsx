@@ -170,6 +170,28 @@ describe('group challenges', () => {
     });
   });
 
+  it('sorts challenges into live, upcoming and finished shelves', async () => {
+    mockParams = { groupId: 'g1' };
+    serve({
+      '/v1/groups/g1': group([]),
+      '/v1/groups/g1/challenges': {
+        data: [
+          challenge({ id: 'c1', status: 'active' }),
+          challenge({ id: 'c2', title: 'Old riddle', status: 'completed' }),
+        ],
+        page: { next_cursor: null },
+      },
+    });
+    await renderUi(<ChallengesScreen />);
+    expect(await screen.findByTestId('challenge-c1')).toBeTruthy();
+    expect(screen.queryByTestId('challenge-c2')).toBeNull();
+    await fireEvent.press(screen.getByTestId('challenges-shelf-finished'));
+    expect(screen.getByTestId('challenge-c2')).toBeTruthy();
+    expect(screen.queryByTestId('challenge-c1')).toBeNull();
+    await fireEvent.press(screen.getByTestId('challenges-shelf-upcoming'));
+    expect(screen.getByText('Nothing here right now.')).toBeTruthy();
+  });
+
   it('shows members no organizer tools', async () => {
     mockParams = { groupId: 'g1' };
     serve({
