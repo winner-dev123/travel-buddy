@@ -195,7 +195,8 @@ describe('browsing', () => {
         query: { destination_id: 'd-rio', kind: 'company', limit: 50 },
       }),
     );
-    await fireEvent.press(screen.getByTestId('provider-p1'));
+    // The filtered list is a new query: wait for its card rather than the old one's.
+    await fireEvent.press(await screen.findByTestId('provider-p1'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/providers/[id]',
       params: { id: 'p1' },
@@ -392,6 +393,9 @@ describe('workspace', () => {
         body: { terms_version: '2026-11-16' },
       }),
     );
-    expect(await screen.findByTestId('workspace-status')).toHaveTextContent('In review');
+    // The status line is already there (Draft): wait for it to change rather than finding it.
+    await waitFor(() =>
+      expect(screen.getByTestId('workspace-status')).toHaveTextContent('In review'),
+    );
   });
 });

@@ -143,7 +143,8 @@ describe('search sheet', () => {
     await fireEvent.press(place);
     expect(onSelect).toHaveBeenCalledWith(cristo);
     expect(screen.queryByTestId('where-input')).toBeNull(); // closed
-    expect(JSON.parse(mockFiles.get(RECENTS) ?? '[]')).toEqual([cristo]);
+    // Saved to the device in the background.
+    await waitFor(() => expect(JSON.parse(mockFiles.get(RECENTS) ?? '[]')).toEqual([cristo]));
   });
 
   it('shows recent choices first and forgets them on sign-out', async () => {
