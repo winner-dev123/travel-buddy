@@ -856,7 +856,11 @@
     "save": "Enregistrer comme voyage",
     "again": "Planifier à nouveau",
     "tripTitle": "Voyage à {{place}}",
-    "apply": "Appliquer à mon voyage"
+    "apply": "Appliquer à mon voyage",
+    "eyebrow": "Planificateur IA",
+    "headline": "Et maintenant, où ?",
+    "intro": "Choisissez un lieu et vos dates ; nous proposerons un programme jour par jour, modifiable.",
+    "summary": "{{days}} · Itinéraire IA"
   },
   "trips": {
     "title": "Mes voyages",

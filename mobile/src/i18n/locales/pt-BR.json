@@ -856,7 +856,11 @@
     "save": "Salvar como viagem",
     "again": "Planejar de novo",
     "tripTitle": "Viagem para {{place}}",
-    "apply": "Aplicar à minha viagem"
+    "apply": "Aplicar à minha viagem",
+    "eyebrow": "Planejador com IA",
+    "headline": "Para onde agora?",
+    "intro": "Escolha um lugar e as datas; sugerimos um plano dia a dia que você pode mudar.",
+    "summary": "{{days}} · Roteiro com IA"
   },
   "trips": {
     "title": "Minhas viagens",

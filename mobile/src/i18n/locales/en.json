@@ -842,7 +842,11 @@
     "save": "Save as a trip",
     "again": "Plan again",
     "tripTitle": "Trip to {{place}}",
-    "apply": "Apply to my trip"
+    "apply": "Apply to my trip",
+    "eyebrow": "AI planner",
+    "headline": "Where to next?",
+    "intro": "Pick a place and your dates; we'll suggest a day-by-day plan you can change.",
+    "summary": "{{days}} · AI itinerary"
   },
   "trips": {
     "title": "My trips",

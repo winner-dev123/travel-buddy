@@ -14,15 +14,8 @@ import {
   ServerFeature,
   useServerFlags,
 } from '@/features/flags/serverFlags';
+import { dayCount, localDate } from '@/features/trips/format';
 import { useAppTheme } from '@/theme/useAppTheme';
-
-/** A calendar date ('2026-05-12') as a local date: `new Date(iso)` would be UTC midnight. */
-function localDate(iso: string): Date {
-  const [year = 1970, month = 1, day = 1] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** SCR-103 Trips: the trips I own or collaborate on. */
 export default function TripsScreen() {
@@ -98,7 +91,7 @@ function TripCard({
   const theme = useAppTheme();
   const start = localDate(trip.start_date);
   const end = localDate(trip.end_date);
-  const days = Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
+  const days = dayCount(trip.start_date, trip.end_date);
   const short: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   const dates = t('trips.dates', {
     start: start.toLocaleDateString(locale, short),

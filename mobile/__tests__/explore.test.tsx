@@ -466,8 +466,15 @@ describe('itinerary review', () => {
     );
     await renderUi(<Review />);
     expect(await screen.findByText('AI suggestions can be wrong or out of date.')).toBeTruthy();
-    expect(screen.getByText('Day 1 · 2026-12-04')).toBeTruthy();
-    expect(screen.getByText('09:00 · Tower visit')).toBeTruthy();
+    expect(screen.getByText('DAY 1')).toBeTruthy();
+    expect(screen.getByText('Old town')).toBeTruthy();
+    expect(screen.getByText('09:00')).toBeTruthy();
+    expect(screen.getByText('Tower visit')).toBeTruthy();
+    expect(screen.getByText('1 h 30 min')).toBeTruthy();
+    // A day folds away and opens again.
+    await fireEvent.press(screen.getByTestId('review-day-0'));
+    expect(screen.queryByText('Tower visit')).toBeNull();
+    await fireEvent.press(screen.getByTestId('review-day-0'));
     expect(screen.getByText('Belém Tower')).toBeTruthy();
     expect(screen.getByText('Unverified suggestion')).toBeTruthy();
     expect(screen.getByText('Check opening hours before you go.')).toBeTruthy();

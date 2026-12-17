@@ -842,7 +842,11 @@
     "save": "Als Reise speichern",
     "again": "Neu planen",
     "tripTitle": "Reise nach {{place}}",
-    "apply": "Auf meine Reise anwenden"
+    "apply": "Auf meine Reise anwenden",
+    "eyebrow": "KI-Planer",
+    "headline": "Wohin als Nächstes?",
+    "intro": "Wähle einen Ort und deine Daten; wir schlagen einen Tagesplan vor, den du ändern kannst.",
+    "summary": "{{days}} · KI-Reiseplan"
   },
   "trips": {
     "title": "Meine Reisen",

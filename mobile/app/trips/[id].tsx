@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,22 +25,12 @@ import {
 } from '@/features/explore/api';
 import { Avatar } from '@/features/feed/PostCard';
 import { newEdit } from '@/features/trips/editor';
+import { formatDay, formatDuration } from '@/features/trips/format';
 import { ItemEditor } from '@/features/trips/ItemEditor';
 import { type TripEditor, useTripEditor } from '@/features/trips/useTripEditor';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const VISIBILITIES: readonly TripVisibility[] = ['private', 'connections', 'public'];
-
-/** A calendar day ('2026-05-24') in the reader's words: "Sat, 24 May" or "24 May 2026". */
-function formatDay(iso: string, locale: string, weekday: boolean): string {
-  const [year = 1970, month = 1, day = 1] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(
-    locale,
-    weekday
-      ? { weekday: 'long', day: 'numeric', month: 'long' }
-      : { day: 'numeric', month: 'short', year: 'numeric' },
-  );
-}
 
 /** SCR-104 Trip detail: days and their items, offline-first editing (TRIP-004), sharing
  * (TRIP-005), replanning. */
@@ -481,13 +470,6 @@ function EditorStatusLine({ editor }: { editor: TripEditor }) {
   );
 }
 
-function duration(minutes: number, t: TFunction): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours && rest) return t('trips.durationHM', { h: hours, m: rest });
-  return hours ? t('trips.durationH', { h: hours }) : t('trips.durationM', { m: rest });
-}
-
 /** One stop on the day's timeline: its time on a gold rail, then a card with kind, title,
  * place and length. */
 function ItemRow({ item, last, onEdit }: { item: TripItem; last: boolean; onEdit?: () => void }) {
@@ -550,7 +532,7 @@ function ItemRow({ item, last, onEdit }: { item: TripItem; last: boolean; onEdit
             <View style={styles.line}>
               <Ionicons name="time-outline" size={14} color={theme.colors.primary} />
               <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                {duration(item.duration_minutes, t)}
+                {formatDuration(item.duration_minutes, t)}
               </Text>
             </View>
           ) : null}

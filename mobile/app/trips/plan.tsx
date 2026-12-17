@@ -2,10 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
 import { generateItinerary, type GenerateItinerary } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
@@ -77,6 +78,20 @@ export default function PlanTripScreen() {
     >
       <Stack.Screen options={{ headerShown: true, title: t('planner.title') }} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
+        <View style={{ gap: theme.spacing[1] }}>
+          <Text style={[theme.typography.overline, { color: theme.colors.primary }]}>
+            {t('planner.eyebrow').toUpperCase()}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            style={[theme.typography.title1, { color: theme.colors.primary }]}
+          >
+            {t('planner.headline')}
+          </Text>
+          <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+            {t('planner.intro')}
+          </Text>
+        </View>
         <DestinationPicker
           value={destination}
           onChange={setDestination}
@@ -102,34 +117,19 @@ export default function PlanTripScreen() {
         {start && end && !datesValid ? (
           <Notice tone="info">{t('planner.datesHint', { max: MAX_DAYS })}</Notice>
         ) : null}
-        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-          {t('planner.pace')}
+        <Text style={[theme.typography.overline, { color: theme.colors.textSecondary }]}>
+          {t('planner.pace').toUpperCase()}
         </Text>
-        <View style={styles.row}>
+        <View style={styles.row} accessibilityRole="radiogroup">
           {PACES.map((value) => (
-            <Pressable
+            <Chip
               key={value}
+              label={t(`planner.paces.${value}`)}
+              selected={pace === value}
               onPress={() => setPace(value)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: pace === value }}
-              style={[
-                styles.chip,
-                {
-                  borderColor: pace === value ? theme.colors.primary : theme.colors.divider,
-                  backgroundColor: pace === value ? theme.colors.primary : 'transparent',
-                },
-              ]}
+              accessibilityRole="radio"
               testID={`plan-pace-${value}`}
-            >
-              <Text
-                style={[
-                  theme.typography.label,
-                  { color: pace === value ? theme.colors.onPrimary : theme.colors.textPrimary },
-                ]}
-              >
-                {t(`planner.paces.${value}`)}
-              </Text>
-            </Pressable>
+            />
           ))}
         </View>
         <TextField
@@ -150,6 +150,7 @@ export default function PlanTripScreen() {
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Button
           label={t('planner.generate')}
+          icon="sparkles"
           onPress={() => generate.mutate()}
           disabled={!valid}
           busy={generate.isPending}
@@ -163,5 +164,4 @@ export default function PlanTripScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
 });
