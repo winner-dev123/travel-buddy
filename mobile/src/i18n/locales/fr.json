@@ -431,7 +431,12 @@
     "uploadFailed": "Une photo n'a pas été envoyée. Vérifiez votre connexion et réessayez.",
     "spot": "Lieu précis",
     "spotHint": "Facultatif : identifiez un lieu public à {{place}}.",
-    "removeSpot": "Retirer"
+    "removeSpot": "Retirer",
+    "precision": "Précision du lieu",
+    "precisionTown": "Ville",
+    "precisionTownBody": "Partager toute la ville",
+    "precisionSpot": "Lieu précis",
+    "precisionSpotBody": "Identifier un endroit"
   },
   "notifications": {
     "title": "Notifications",

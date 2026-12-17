@@ -425,7 +425,12 @@
     "uploadFailed": "A photo didn't upload. Check your connection and try again.",
     "spot": "Spot",
     "spotHint": "Optional: tag a public place in {{place}}.",
-    "removeSpot": "Remove"
+    "removeSpot": "Remove",
+    "precision": "Location precision",
+    "precisionTown": "Town",
+    "precisionTownBody": "Share the whole town",
+    "precisionSpot": "Specific place",
+    "precisionSpotBody": "Tag one spot in it"
   },
   "notifications": {
     "title": "Notifications",

@@ -431,7 +431,12 @@
     "uploadFailed": "Una foto no se subió. Revisa tu conexión e inténtalo de nuevo.",
     "spot": "Lugar concreto",
     "spotHint": "Opcional: etiqueta un lugar público en {{place}}.",
-    "removeSpot": "Quitar"
+    "removeSpot": "Quitar",
+    "precision": "Precisión de la ubicación",
+    "precisionTown": "Ciudad",
+    "precisionTownBody": "Compartir toda la ciudad",
+    "precisionSpot": "Lugar concreto",
+    "precisionSpotBody": "Etiquetar un sitio"
   },
   "notifications": {
     "title": "Notificaciones",

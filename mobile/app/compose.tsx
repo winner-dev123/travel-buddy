@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRef, useState, type ComponentProps } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
 import { searchPlaces, type PlaceSummary } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
@@ -21,16 +22,18 @@ import {
   uploadPhoto,
   type DraftPhoto,
 } from '@/features/media/upload';
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-const KINDS: PostKind[] = [
+const KINDS = [
   'tip',
   'photo',
   'experience',
   'attraction_recommendation',
   'restaurant_recommendation',
   'text',
-];
+] as const satisfies readonly PostKind[];
+type ComposeKind = (typeof KINDS)[number];
 const LOCATED: ReadonlySet<PostKind> = new Set([
   'attraction_recommendation',
   'restaurant_recommendation',
@@ -38,37 +41,118 @@ const LOCATED: ReadonlySet<PostKind> = new Set([
 const VISIBILITIES: NewPost['visibility'][] = ['public', 'followers', 'private'];
 const BODY_MAX = 5000;
 
-function Chip({
-  label,
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+const KIND_ICONS: Record<ComposeKind, IoniconName> = {
+  tip: 'bulb-outline',
+  photo: 'camera-outline',
+  experience: 'ticket-outline',
+  attraction_recommendation: 'image-outline',
+  restaurant_recommendation: 'restaurant-outline',
+  text: 'create-outline',
+};
+
+/** Overline with the package's gold dot. */
+function SectionLabel({ children }: { children: string }) {
+  const theme = useAppTheme();
+  return (
+    <View style={styles.row}>
+      <Text style={[theme.typography.overline, { color: theme.colors.textSecondary }]}>
+        {children.toUpperCase()}
+      </Text>
+      <View style={[styles.dot, { backgroundColor: theme.colors.primary }]} />
+    </View>
+  );
+}
+
+/** One of two side-by-side choices with an icon, a title, a line of help and a check. */
+function OptionCard({
+  icon,
+  title,
+  body,
   selected,
   onPress,
   testID,
 }: {
-  label: string;
+  icon: IoniconName;
+  title: string;
+  body: string;
   selected: boolean;
   onPress: () => void;
-  testID?: string;
+  testID: string;
 }) {
   const theme = useAppTheme();
+  const tint = selected ? theme.colors.primary : theme.colors.textPrimary;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      style={[
-        styles.chip,
+      accessibilityLabel={`${title}, ${body}`}
+      style={({ pressed }) => [
+        styles.option,
         {
-          backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
-          borderColor: selected ? theme.colors.primary : theme.colors.borderStrong,
+          backgroundColor: selected ? theme.colors.primaryMuted : theme.colors.surface,
+          borderColor: selected ? theme.colors.primary : theme.colors.borderAccent,
+          borderRadius: theme.radii.md,
+          opacity: pressed ? 0.85 : 1,
         },
       ]}
       testID={testID}
     >
+      <Ionicons name={icon} size={24} color={tint} />
+      <View style={styles.fill}>
+        <Text style={[theme.typography.label, { color: tint }]}>{title}</Text>
+        <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+          {body}
+        </Text>
+      </View>
+      <Ionicons
+        name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'}
+        size={22}
+        color={selected ? theme.colors.primary : theme.colors.textSecondary}
+      />
+    </Pressable>
+  );
+}
+
+/** A dashed square next to the photo thumbnails that adds more. */
+function AddTile({
+  icon,
+  label,
+  onPress,
+  disabled,
+  testID,
+}: {
+  icon: IoniconName;
+  label: string;
+  onPress: () => void;
+  disabled: boolean;
+  testID: string;
+}) {
+  const theme = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.thumb,
+        styles.addTile,
+        {
+          borderColor: theme.colors.borderStrong,
+          borderRadius: theme.radii.md,
+          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+        },
+      ]}
+      testID={testID}
+    >
+      <Ionicons name={icon} size={24} color={theme.colors.primary} />
       <Text
-        style={[
-          theme.typography.label,
-          { color: selected ? theme.colors.onPrimary : theme.colors.textPrimary },
-        ]}
+        numberOfLines={2}
+        style={[theme.typography.caption, styles.center, { color: theme.colors.textPrimary }]}
       >
         {label}
       </Text>
@@ -88,6 +172,8 @@ export default function ComposeScreen() {
   const [destination, setDestination] = useState<DestinationSummary | null>(null);
   const [spotSearch, setSpotSearch] = useState('');
   const [spot, setSpot] = useState<PlaceSummary | null>(null);
+  // Location precision: the whole town (default, least revealing) or one tagged place in it.
+  const [precise, setPrecise] = useState(false);
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
   // One key for this draft: a retried submit never creates a second post.
@@ -119,12 +205,20 @@ export default function ComposeScreen() {
   const spots = useQuery({
     queryKey: ['places', 'search', destination?.id ?? '', spotSearch],
     queryFn: () => searchPlaces(getApiClient(), destination?.id ?? '', spotSearch.trim()),
-    enabled: destination !== null && spot === null && spotSearch.trim().length >= 2,
+    enabled: destination !== null && precise && spot === null && spotSearch.trim().length >= 2,
   });
   const chooseDestination = (next: DestinationSummary | null) => {
     setDestination(next);
     setSpot(null);
     setSpotSearch('');
+    setPrecise(false);
+  };
+  const choosePrecision = (next: boolean) => {
+    setPrecise(next);
+    if (!next) {
+      setSpot(null);
+      setSpotSearch('');
+    }
   };
 
   const publish = useMutation({
@@ -178,74 +272,50 @@ export default function ComposeScreen() {
         contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-          {t('compose.kind')}
-        </Text>
-        <View style={styles.wrap} accessibilityRole="radiogroup">
-          {KINDS.map((value) => (
-            <Chip
-              key={value}
-              label={t(`post.kinds.${value}`)}
-              selected={kind === value}
-              onPress={() => setKind(value)}
-              testID={`compose-kind-${value}`}
-            />
+        <SectionLabel>{t('compose.photos')}</SectionLabel>
+        <View style={styles.wrap} testID={photos.length ? 'compose-photos' : undefined}>
+          {photos.map((photo, index) => (
+            <View key={photo.uri}>
+              <Image
+                source={{ uri: photo.uri }}
+                style={[
+                  styles.thumb,
+                  { backgroundColor: theme.colors.surface, borderRadius: theme.radii.md },
+                ]}
+                accessibilityIgnoresInvertColors
+              />
+              <Pressable
+                onPress={() => changePhotos(photos.filter((other) => other !== photo))}
+                disabled={publish.isPending}
+                accessibilityRole="button"
+                accessibilityLabel={t('compose.removePhoto', { index: index + 1 })}
+                hitSlop={8}
+                style={[styles.remove, { backgroundColor: scrims.photoChip }]}
+                testID={`compose-photo-remove-${index}`}
+              >
+                <Ionicons name="close" size={16} color={scrims.onPhoto} />
+              </Pressable>
+            </View>
           ))}
+          {photos.length < MAX_PHOTOS ? (
+            <>
+              <AddTile
+                icon="images-outline"
+                label={t('compose.addPhotos')}
+                onPress={() => void addPhotos('library')}
+                disabled={publish.isPending}
+                testID="compose-add-photos"
+              />
+              <AddTile
+                icon="camera-outline"
+                label={t('compose.takePhoto')}
+                onPress={() => void addPhotos('camera')}
+                disabled={publish.isPending}
+                testID="compose-take-photo"
+              />
+            </>
+          ) : null}
         </View>
-        <TextField
-          label={t('compose.body')}
-          value={body}
-          onChangeText={setBody}
-          multiline
-          maxLength={BODY_MAX}
-          hint={t('compose.bodyHint', { count: BODY_MAX - body.length })}
-          testID="compose-body"
-        />
-        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-          {t('compose.photos')}
-        </Text>
-        {photos.length ? (
-          <View style={styles.wrap} testID="compose-photos">
-            {photos.map((photo, index) => (
-              <View key={photo.uri}>
-                <Image
-                  source={{ uri: photo.uri }}
-                  style={[styles.thumb, { backgroundColor: theme.colors.surface }]}
-                  accessibilityIgnoresInvertColors
-                />
-                <Pressable
-                  onPress={() => changePhotos(photos.filter((other) => other !== photo))}
-                  disabled={publish.isPending}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('compose.removePhoto', { index: index + 1 })}
-                  hitSlop={8}
-                  style={[styles.remove, { backgroundColor: theme.colors.background }]}
-                  testID={`compose-photo-remove-${index}`}
-                >
-                  <Ionicons name="close" size={16} color={theme.colors.textPrimary} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {photos.length < MAX_PHOTOS ? (
-          <View style={styles.row}>
-            <Button
-              label={t('compose.addPhotos')}
-              variant="secondary"
-              onPress={() => void addPhotos('library')}
-              disabled={publish.isPending}
-              testID="compose-add-photos"
-            />
-            <Button
-              label={t('compose.takePhoto')}
-              variant="secondary"
-              onPress={() => void addPhotos('camera')}
-              disabled={publish.isPending}
-              testID="compose-take-photo"
-            />
-          </View>
-        ) : null}
         <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
           {needsPhoto
             ? t('compose.photoRequired')
@@ -264,6 +334,7 @@ export default function ComposeScreen() {
             setDestination(where);
             setSpot(place);
             setSpotSearch('');
+            setPrecise(true);
           }}
           label={t('compose.place')}
           variant="destination"
@@ -273,22 +344,53 @@ export default function ComposeScreen() {
           <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
             {needsPlace ? t('compose.placeRequired') : t('compose.placeOptional')}
           </Text>
-        ) : null}
+        ) : (
+          <>
+            <SectionLabel>{t('compose.precision')}</SectionLabel>
+            <View style={styles.pair} accessibilityRole="radiogroup">
+              <OptionCard
+                icon="globe-outline"
+                title={t('compose.precisionTown')}
+                body={t('compose.precisionTownBody')}
+                selected={!precise}
+                onPress={() => choosePrecision(false)}
+                testID="compose-precision-town"
+              />
+              <OptionCard
+                icon="business-outline"
+                title={t('compose.precisionSpot')}
+                body={t('compose.precisionSpotBody')}
+                selected={precise}
+                onPress={() => choosePrecision(true)}
+                testID="compose-precision-spot"
+              />
+            </View>
+          </>
+        )}
         {destination && spot ? (
           <View style={styles.row}>
+            <Ionicons name="location" size={18} color={theme.colors.primary} />
             <Text
-              style={[theme.typography.body, styles.fill, { color: theme.colors.textPrimary }]}
+              style={[
+                theme.typography.bodyStrong,
+                styles.fill,
+                { color: theme.colors.textPrimary },
+              ]}
               testID="compose-spot"
             >
-              {`📍 ${spot.name}`}
+              {spot.name}
             </Text>
-            <Button
-              label={t('compose.removeSpot')}
-              variant="secondary"
+            <Pressable
               onPress={() => setSpot(null)}
-            />
+              accessibilityRole="button"
+              accessibilityLabel={t('compose.removeSpot')}
+              hitSlop={10}
+              testID="compose-spot-remove"
+            >
+              <Ionicons name="close-circle-outline" size={22} color={theme.colors.textSecondary} />
+            </Pressable>
           </View>
-        ) : destination ? (
+        ) : destination && precise ? (
           <View style={{ gap: theme.spacing[2] }}>
             <TextField
               label={t('compose.spot')}
@@ -303,7 +405,10 @@ export default function ComposeScreen() {
                 key={match.id}
                 onPress={() => setSpot(match)}
                 accessibilityRole="button"
-                style={[styles.match, { borderColor: theme.colors.divider }]}
+                style={[
+                  styles.match,
+                  { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.md },
+                ]}
                 testID={`compose-spot-${match.id}`}
               >
                 <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
@@ -313,9 +418,64 @@ export default function ComposeScreen() {
             ))}
           </View>
         ) : null}
-        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-          {t('compose.audience')}
-        </Text>
+        <SectionLabel>{t('compose.kind')}</SectionLabel>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="radiogroup"
+          contentContainerStyle={{ gap: theme.spacing[3] }}
+        >
+          {KINDS.map((value) => {
+            const selected = kind === value;
+            return (
+              <Pressable
+                key={value}
+                onPress={() => setKind(value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={t(`post.kinds.${value}`)}
+                style={styles.kind}
+                testID={`compose-kind-${value}`}
+              >
+                <View
+                  style={[
+                    styles.kindCircle,
+                    {
+                      backgroundColor: selected ? theme.colors.primaryMuted : 'transparent',
+                      borderColor: selected ? theme.colors.primary : theme.colors.borderAccent,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={KIND_ICONS[value]}
+                    size={24}
+                    color={selected ? theme.colors.primary : theme.colors.textPrimary}
+                  />
+                </View>
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    theme.typography.caption,
+                    styles.center,
+                    { color: selected ? theme.colors.primary : theme.colors.textSecondary },
+                  ]}
+                >
+                  {t(`post.kinds.${value}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <TextField
+          label={t('compose.body')}
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={BODY_MAX}
+          hint={t('compose.bodyHint', { count: BODY_MAX - body.length })}
+          testID="compose-body"
+        />
+        <SectionLabel>{t('compose.audience')}</SectionLabel>
         <View style={styles.wrap} accessibilityRole="radiogroup">
           {VISIBILITIES.map((value) => (
             <Chip
@@ -323,6 +483,7 @@ export default function ComposeScreen() {
               label={t(`compose.visibility.${value}`)}
               selected={visibility === value}
               onPress={() => setVisibility(value)}
+              accessibilityRole="radio"
               testID={`compose-visibility-${value}`}
             />
           ))}
@@ -334,6 +495,7 @@ export default function ComposeScreen() {
         ) : null}
         <Button
           label={t('compose.publish')}
+          icon="paper-plane"
           onPress={() => publish.mutate()}
           disabled={!canPublish}
           busy={publish.isPending}
@@ -347,16 +509,38 @@ export default function ComposeScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chip: {
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pair: { flexDirection: 'row', gap: 8 },
+  center: { textAlign: 'center' },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  option: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    minHeight: 36,
+    padding: 12,
+    minHeight: 64,
   },
-  match: { borderWidth: 1, borderRadius: 8, padding: 12 },
-  thumb: { width: 88, height: 88, borderRadius: 8 },
+  kind: { width: 76, alignItems: 'center', gap: 6 },
+  kindCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  match: { borderWidth: 1, padding: 12 },
+  thumb: { width: 88, height: 88 },
+  addTile: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: 6,
+  },
   remove: {
     position: 'absolute',
     top: 4,

@@ -425,7 +425,12 @@
     "uploadFailed": "Ein Foto wurde nicht hochgeladen. Prüfe deine Verbindung und versuch es noch einmal.",
     "spot": "Ort",
     "spotHint": "Optional: Markiere einen öffentlichen Ort in {{place}}.",
-    "removeSpot": "Entfernen"
+    "removeSpot": "Entfernen",
+    "precision": "Standortgenauigkeit",
+    "precisionTown": "Ort",
+    "precisionTownBody": "Den ganzen Ort teilen",
+    "precisionSpot": "Bestimmter Ort",
+    "precisionSpotBody": "Einen Ort markieren"
   },
   "notifications": {
     "title": "Benachrichtigungen",

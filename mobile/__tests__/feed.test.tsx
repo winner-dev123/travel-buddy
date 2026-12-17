@@ -441,9 +441,12 @@ describe('composer', () => {
     await renderScreen(<Compose />);
     await fireEvent.changeText(screen.getByTestId('compose-body'), 'Still warm at 8 a.m.');
     await pickDestination('compose-destination', 'lis', 'lisbon-pt');
+    // The whole town is the default; tagging a spot is the more precise choice.
+    expect(screen.queryByTestId('compose-spot-search')).toBeNull();
+    await fireEvent.press(screen.getByTestId('compose-precision-spot'));
     await fireEvent.changeText(screen.getByTestId('compose-spot-search'), 'pastéis');
     await fireEvent.press(await screen.findByTestId('compose-spot-pl-1'));
-    expect(screen.getByTestId('compose-spot')).toHaveTextContent('📍 Pastéis de Belém');
+    expect(screen.getByTestId('compose-spot')).toHaveTextContent('Pastéis de Belém');
     expect(mockApi.get).toHaveBeenCalledWith('/v1/places/search', {
       query: { q: 'pastéis', destination_id: 'd-lisbon', limit: 20 },
     });
