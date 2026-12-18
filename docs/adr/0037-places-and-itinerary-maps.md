@@ -34,6 +34,7 @@ The Companions map (ADR-0030) already runs MapLibre GL JS in a locked-down WebVi
   - With several days, a chip picks one day or all of them. Across all days a pin shows its day's number, and within one day the stop's number.
   - A note says the dashed lines show the order and are not walking routes.
   - The section is hidden when no item has a place.
+- **AI plan review (SCR-043):** the same map shows the proposed stops that have a catalog place, before the plan is saved.
 
 ### 3. Walking directions in the phone's maps app (GUIDE-003, interim)
 
