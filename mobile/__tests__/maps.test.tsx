@@ -7,12 +7,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
-import type { Place, PlaceSummary, Trip, TripItem } from '@/features/explore/api';
+import type {
+  AIGeneration,
+  Place,
+  PlaceSummary,
+  ProposedActivity,
+  Trip,
+  TripItem,
+} from '@/features/explore/api';
 import { i18n } from '@/i18n';
 
 import Explore from '../app/(tabs)/explore';
 import PlaceScreen from '../app/places/[id]';
 import TripScreen from '../app/trips/[id]';
+import Review from '../app/trips/review';
 
 const mockApi = {
   get: jest.fn(),
@@ -351,5 +359,74 @@ describe('trip map', () => {
     await renderUi(<TripScreen />);
     expect(await screen.findByText('Coffee break')).toBeTruthy();
     expect(screen.queryByTestId('trip-map-section')).toBeNull();
+  });
+});
+
+describe('plan review map', () => {
+  const activity = (title: string, place: PlaceSummary | null): ProposedActivity => ({
+    kind: 'activity',
+    title,
+    description: '',
+    place_id: place?.id ?? null,
+    unverified: place === null,
+    suggested_start_time: '10:00',
+    estimated_duration_minutes: 60,
+    confidence: 0.8,
+    rationale: '',
+    place,
+    source_attribution: [],
+  });
+  const proposal: AIGeneration = {
+    id: 'gen-1',
+    feature: 'itinerary_generate',
+    status: 'succeeded',
+    created_at: '2026-11-10T00:00:00Z',
+    completed_at: '2026-11-10T00:01:00Z',
+    error: null,
+    quota: { limit: 5, used: 1, resets_at: null },
+    result: {
+      itinerary: {
+        destination: lisbon,
+        start_date: '2026-12-04',
+        end_date: '2026-12-04',
+        time_zone: 'Europe/Lisbon',
+        sources: [],
+        days: [
+          {
+            day_index: 0,
+            date: '2026-12-04',
+            theme: 'Belém',
+            items: [
+              activity('Tower visit', tower),
+              activity('Pastries', null),
+              activity('Monastery', monastery),
+            ],
+          },
+        ],
+      },
+      warnings: [],
+      disclaimer: 'AI suggestions can be wrong or out of date.',
+      confidence: 0.7,
+    },
+  };
+
+  it('shows the proposed stops that have a place before the plan is saved', async () => {
+    mockParams = { generation: 'gen-1' };
+    mockApi.get.mockResolvedValue(proposal);
+    await renderUi(<Review />);
+    expect(await screen.findByTestId('review-map')).toHaveProp(
+      'accessibilityLabel',
+      'Map of 2 stops',
+    );
+    await pageSays('review-map', { type: 'ready' });
+    expect(lastShow()).toMatchObject({
+      pins: [
+        { id: '0-0', badge: '1', title: 'Tower visit' },
+        { id: '0-2', badge: '2', title: 'Monastery' },
+      ],
+      lines: [[tower.location, monastery.location]],
+    });
+    await pageSays('review-map', { type: 'select', id: '0-2' });
+    expect(screen.getByTestId('review-map-card')).toHaveTextContent(/Stop 2 · 10:00/);
   });
 });

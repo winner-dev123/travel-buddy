@@ -16,6 +16,7 @@ import {
   type ProposedActivity,
 } from '@/features/explore/api';
 import { dayCount, formatDay, formatDuration } from '@/features/trips/format';
+import { TripMap } from '@/features/trips/TripMap';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const POLL_MS = 2500;
@@ -121,6 +122,19 @@ export default function ReviewItineraryScreen() {
                 {warning}
               </Text>
             ))}
+            <TripMap
+              days={proposal.itinerary.days.map((day) => ({
+                id: `day-${day.day_index}`,
+                day_index: day.day_index,
+                items: day.items.map((item, index) => ({
+                  id: `${day.day_index}-${index}`,
+                  title: item.title,
+                  start_time: item.suggested_start_time,
+                  place: item.place,
+                })),
+              }))}
+              testID="review-map"
+            />
             <View
               style={[
                 styles.days,

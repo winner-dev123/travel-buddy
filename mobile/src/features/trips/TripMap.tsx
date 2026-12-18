@@ -5,15 +5,29 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
-import type { Trip, TripItem } from '@/features/explore/api';
+import type { PlaceSummary } from '@/features/explore/api';
 import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import type { PlacePin } from '@/features/map/placesMapPage';
 import type { GeoPoint } from '@/features/map/webMap';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-type Day = Trip['days'][number];
-type Stop = { day: Day; item: TripItem & { place: NonNullable<TripItem['place']> }; n: number };
+/** What the map needs of an item: a saved trip's items and an AI proposal's both fit. */
+export interface MapItem {
+  id: string;
+  title: string;
+  start_time: string | null;
+  place: PlaceSummary | null;
+}
+
+export interface MapDay {
+  id: string;
+  day_index: number;
+  items: MapItem[];
+}
+
+type Day = MapDay;
+type Stop = { day: Day; item: MapItem & { place: PlaceSummary }; n: number };
 
 /** A day's items that have a place, in the day's order, numbered from 1. */
 export function stopsOf(day: Day): Stop[] {
@@ -28,7 +42,7 @@ export function stopsOf(day: Day): Stop[] {
  * with its day's number; one day shows its stops' numbers. A tap shows the stop, and its place opens.
  * Hidden when no item has a place.
  */
-export function TripMap({ days }: { days: Day[] }) {
+export function TripMap({ days, testID = 'trip-map' }: { days: MapDay[]; testID?: string }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
@@ -56,7 +70,7 @@ export function TripMap({ days }: { days: Day[] }) {
 
   if (placedDays.length === 0) return null;
   return (
-    <View style={{ gap: theme.spacing[2] }} testID="trip-map-section">
+    <View style={{ gap: theme.spacing[2] }} testID={`${testID}-section`}>
       <Text
         accessibilityRole="header"
         style={[
@@ -77,7 +91,7 @@ export function TripMap({ days }: { days: Day[] }) {
                 setShown('all');
                 setPicked(null);
               }}
-              testID="trip-map-day-all"
+              testID={`${testID}-day-all`}
             />
             {placedDays.map((day) => (
               <Chip
@@ -88,7 +102,7 @@ export function TripMap({ days }: { days: Day[] }) {
                   setShown(day.day_index);
                   setPicked(null);
                 }}
-                testID={`trip-map-day-${day.day_index}`}
+                testID={`${testID}-day-${day.day_index}`}
               />
             ))}
           </View>
@@ -102,7 +116,7 @@ export function TripMap({ days }: { days: Day[] }) {
         bottomInset={MAP_CARD_INSET}
         height={340}
         accessibilityLabel={t('map.tripA11y', { count: stops.length })}
-        testID="trip-map"
+        testID={testID}
       >
         {pick ? (
           <MapCard
@@ -119,7 +133,7 @@ export function TripMap({ days }: { days: Day[] }) {
               router.push({ pathname: '/places/[id]', params: { id: pick.item.place.id } })
             }
             onClose={() => setPicked(null)}
-            testID="trip-map-card"
+            testID={`${testID}-card`}
           />
         ) : null}
       </PlacesMap>
