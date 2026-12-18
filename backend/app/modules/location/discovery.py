@@ -236,14 +236,20 @@ class DiscoverySessionService:
     async def end(self, user_id: uuid.UUID) -> None:
         """Idempotent (DISC-002)."""
         async with self._sessionmaker() as session, session.begin():
-            await session.execute(
-                update(TravelerDiscoverySession)
-                .where(
-                    TravelerDiscoverySession.user_id == user_id,
-                    TravelerDiscoverySession.ended_at.is_(None),
-                )
-                .values(ended_at=func.now())
-            )
+            await end_sharing(session, user_id)
+
+
+async def end_sharing(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Stop the user's discovery session, if any (DISC-002). Also called when they sign out of
+    their last device: nobody should be findable who can no longer see or end their sharing."""
+    await session.execute(
+        update(TravelerDiscoverySession)
+        .where(
+            TravelerDiscoverySession.user_id == user_id,
+            TravelerDiscoverySession.ended_at.is_(None),
+        )
+        .values(ended_at=func.now())
+    )
 
 
 async def session_hops_since(

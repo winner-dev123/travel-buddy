@@ -238,6 +238,7 @@ def create_app(
         limiter=rate_limiter,
         restrictions=account_restrictions,
         quota_usage=quota_usage,
+        signed_out_everywhere=location_service.end_sharing,
     )
 
     media_storage = build_media_storage(media_settings, http_client, clock)

@@ -198,7 +198,7 @@ destination_match = 1.0 exact, 0.8 child (neighborhood within city), 0.5 parent,
 | ID | Requirement | Pri | Phase | Acceptance criteria |
 |---|---|---|---|---|
 | DISC-001 | Discovery is **opt-in and off by default**, with separate explicit consent | M | 2 | New account: `discovery_enabled=false`. Enabling requires the consent screen and a recorded consent |
-| DISC-002 | Discovery sessions are temporary (default 24 h, max 72 h) and expire automatically | M | 2 | Expired sessions are invisible within 1 min (query filter, no job dependency) |
+| DISC-002 | Discovery sessions are temporary (default 24 h, max 72 h) and expire automatically; they also end when the traveller signs out of their last device | M | 2 | Expired sessions are invisible within 1 min (query filter, no job dependency); signing out or revoking the last session ends sharing at once, while another signed-in device keeps it |
 | DISC-003 | Users appear only in **destination-scoped** discovery (city, or neighborhood if chosen), never because devices are physically close | M | 2 | No coordinate-based people query exists |
 | DISC-004 | Results show area label (city / neighborhood) only. **No distances and no coordinates** | M | 2 | Contract test |
 | DISC-005 | Filters and matching: interests, travel-date overlap, languages, travel styles | M | 2 | Match score uses documented weights. Shared interests shown as chips |

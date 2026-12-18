@@ -13,7 +13,7 @@ import pytest
 from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, db_scalar
 from tests.integration.test_destinations import catalog  # noqa: F401 - module-scoped fixture
-from tests.integration.test_identity_flows import _auth
+from tests.integration.test_identity_flows import _auth, _id_token, _register
 from tests.integration.test_posts import _problem, _user, app  # noqa: F401
 
 pytestmark = pytest.mark.integration
@@ -52,8 +52,13 @@ def _traveler(
     languages: list[str] = ("en",),  # type: ignore[assignment]
     granularity: str = "city",
     opt_in: bool = True,
+    sub: str | None = None,
 ) -> tuple[str, str]:
-    token, user_id = _user(live)
+    if sub is None:
+        token, user_id = _user(live)
+    else:  # a known subject, so the test can sign the same person in on another device
+        body = _register(live, _id_token(live, sub=sub)).json()
+        token, user_id = body["tokens"]["access_token"], body["user"]["account"]["id"]
     headers = _auth(token)
     live.client.patch(
         "/v1/users/me",
@@ -216,6 +221,46 @@ def test_sessions_expire_and_destination_switches_are_limited(app: LiveApp) -> N
     for _ in range(9):
         assert _start(app, token, lisbon).status_code == 200
     _problem(_start(app, token, lisbon), 429, "rate_limited")
+
+
+@pytest.mark.req("DISC-002")
+@pytest.mark.security
+def test_signing_out_everywhere_ends_sharing(app: LiveApp) -> None:  # noqa: F811
+    """Someone signed out can no longer see or end their sharing, so nobody finds them."""
+    lisbon = _destination(app, "portugal/lisbon")
+    sub = f"user-{uuid.uuid4()}"
+    phone, user_id = _traveler(app, sub=sub)
+    tablet = app.client.post(
+        "/v1/auth/login", json={"id_token": _id_token(app, sub=sub), "client": "web"}
+    ).json()["tokens"]["access_token"]
+    viewer, _ = _traveler(app)
+    _start(app, phone, lisbon)
+    _start(app, viewer, lisbon)
+    assert user_id in _ids(_discover(app, viewer))
+
+    # Still signed in on the tablet: sharing goes on, and can be managed from there.
+    assert app.client.post("/v1/auth/logout", headers=_auth(phone)).status_code == 204
+    assert user_id in _ids(_discover(app, viewer))
+    # Signed out of the last device: gone at once.
+    assert app.client.post("/v1/auth/logout", headers=_auth(tablet)).status_code == 204
+    assert user_id not in _ids(_discover(app, viewer))
+    ended = db_scalar(
+        app.db_url,
+        "SELECT count(*) FROM traveler_discovery_sessions WHERE user_id = :u AND ended_at IS NULL",
+        u=uuid.UUID(user_id),
+    )
+    assert ended == 0
+
+    # Revoking the last session from the devices list ends it too.
+    again = app.client.post(
+        "/v1/auth/login", json={"id_token": _id_token(app, sub=sub), "client": "ios"}
+    ).json()["tokens"]["access_token"]
+    _start(app, again, lisbon)
+    assert user_id in _ids(_discover(app, viewer))
+    [current] = app.client.get("/v1/users/me/sessions", headers=_auth(again)).json()["data"]
+    revoked = app.client.delete(f"/v1/users/me/sessions/{current['id']}", headers=_auth(again))
+    assert revoked.status_code == 204, revoked.text
+    assert user_id not in _ids(_discover(app, viewer))
 
 
 @pytest.mark.req("DISC-004", "DISC-005", "DISC-006", "DISC-007", "DISC-008")

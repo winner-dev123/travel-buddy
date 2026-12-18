@@ -107,6 +107,9 @@ IDP_ACCOUNT_DELETION_JOB = "identity.delete_idp_account"
 BrowseDestinationProvider = Callable[
     [AsyncSession, uuid.UUID, Sequence[str]], Awaitable[DestinationSummary | None]
 ]
+# Supplied by the composition root (location, same layer): runs when the user's last session ends
+# by sign-out or revocation, in the same transaction (ends traveler discovery sharing).
+SignedOutEverywhereHook = Callable[[AsyncSession, uuid.UUID], Awaitable[None]]
 # Supplied by the composition root (trust_safety, same layer): active restrictions (SAFE-013).
 RestrictionsProvider = Callable[
     [AsyncSession, uuid.UUID, datetime], Awaitable[list[AccountRestriction]]
@@ -135,11 +138,13 @@ class IdentityService:
         limiter: RateLimiter | None = None,
         restrictions: RestrictionsProvider | None = None,
         quota_usage: billing_service.QuotaUsage | None = None,
+        signed_out_everywhere: SignedOutEverywhereHook | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._limiter = limiter
         self._restrictions = restrictions
         self._quota_usage = quota_usage
+        self._signed_out_everywhere = signed_out_everywhere
         self._browse_destination = browse_destination
         self._verifier = verifier
         self._access_tokens = access_tokens
@@ -501,13 +506,15 @@ class IdentityService:
 
     async def logout(self, principal: Principal, *, all_sessions: bool) -> None:
         async with self._sessionmaker() as session, session.begin():
+            now = self._clock.now()
             await repo.revoke_sessions(
                 session,
                 user_id=principal.user_id,
                 reason=RevokedReason.LOGOUT,
-                now=self._clock.now(),
+                now=now,
                 session_id=None if all_sessions else principal.session_id,
             )
+            await self._after_sessions_ended(session, principal.user_id, now)
 
     async def list_sessions(self, principal: Principal) -> SessionList:
         async with self._sessionmaker() as session:
@@ -540,8 +547,19 @@ class IdentityService:
                 now=self._clock.now(),
                 session_id=session_id,
             )
+            if revoked:
+                await self._after_sessions_ended(session, principal.user_id, self._clock.now())
         if revoked == 0:
             raise AppError(ErrorCode.NOT_FOUND, "Session not found.")
+
+    async def _after_sessions_ended(
+        self, session: AsyncSession, user_id: uuid.UUID, now: datetime
+    ) -> None:
+        """Signed out on every device: run the hook (it ends traveler discovery sharing)."""
+        if self._signed_out_everywhere is not None and not await repo.active_sessions(
+            session, user_id, now
+        ):
+            await self._signed_out_everywhere(session, user_id)
 
     # ─────────────────────────────── push devices (BL-3.06) ───────────────────────────────
 

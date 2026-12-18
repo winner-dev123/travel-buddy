@@ -330,6 +330,7 @@ from app.modules.location.discovery import (  # noqa: E402
     active_discovery_destination as active_discovery_destination,
 )
 from app.modules.location.discovery import active_session as active_session  # noqa: E402
+from app.modules.location.discovery import end_sharing as end_sharing  # noqa: E402
 from app.modules.location.discovery import purge_expired as purge_expired  # noqa: E402
 from app.modules.location.discovery import require_discovery as require_discovery  # noqa: E402
 from app.modules.location.discovery import session_hops_since as session_hops_since  # noqa: E402
