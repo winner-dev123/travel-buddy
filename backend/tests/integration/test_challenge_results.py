@@ -124,6 +124,12 @@ def test_publishing_results_awards_badges_and_starts_fulfillment(store: LiveApp)
         assert (entry["badge"]["key"], entry["source_id"]) == ("explorer", cid)
     own = store.client.get(f"/v1/users/{third_id}/badges", headers=_auth(third))
     assert own.json()["data"] == []
+    # ... and on the winner's profile, once (CHAL-012).
+    profile = store.client.get(f"/v1/users/{first_id}", headers=_auth(third)).json()
+    assert_matches_contract(profile, "PublicProfile")
+    assert [b["key"] for b in profile["badges"]] == ["explorer"]
+    mine = store.client.get(f"/v1/users/{third_id}", headers=_auth(third)).json()
+    assert mine["badges"] == []
 
     # Fulfillment of the discount for the top winner (CHAL-015).
     page = store.client.get(f"/v1/challenges/{cid}/fulfillments", headers=_auth(admin))

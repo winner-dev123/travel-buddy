@@ -1919,6 +1919,33 @@ class ChallengeService:
         )
 
 
+async def profile_badges(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeSummary]:
+    """The badges a profile shows (``PublicProfile.badges``, CHAL-012), newest first and each
+    badge once. The caller has already ruled out blocks and inactive accounts."""
+    rows = (
+        await session.execute(
+            select(Badge)
+            .join(UserBadge, UserBadge.badge_id == Badge.id)
+            .where(UserBadge.user_id == user_id)
+            .order_by(UserBadge.awarded_at.desc(), Badge.key)
+        )
+    ).scalars()
+    badges: list[Badge] = []
+    for badge in rows:
+        if all(badge.id != kept.id for kept in badges):
+            badges.append(badge)
+    icons = await media.refs(session, [b.icon_media_id for b in badges if b.icon_media_id])
+    return [
+        BadgeSummary(
+            id=badge.id,
+            key=badge.key,
+            name=badge.name,
+            icon=icons.get(badge.icon_media_id) if badge.icon_media_id else None,
+        )
+        for badge in badges
+    ]
+
+
 def _require_unpublished(row: GroupChallenge) -> None:
     if row.results_published_at is not None or row.status in ("completed", "cancelled"):
         raise AppError(ErrorCode.CONFLICT, "Results are final. Raise a dispute instead.")

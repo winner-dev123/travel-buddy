@@ -2,17 +2,18 @@
 
 ``404`` when either side blocked the other or the account is not active. Private accounts the
 viewer does not follow, and profiles limited to connections, are *restricted*: identity stays, but
-bio, home country, styles, interests, languages and counts are withheld. ``indexable`` is true only
-for unrestricted public profiles whose owner opted into search-engine indexing.
+bio, home country, styles, interests, languages, counts and badges are withheld. ``indexable`` is
+true only for unrestricted public profiles whose owner opted into search-engine indexing.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
 from typing import Any, Literal
 
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -44,6 +45,8 @@ RelationshipProvider = Callable[
 ]
 # (state, can_request, pending_request_id, cooldown_until), also from connections.
 DetailProvider = Callable[[AsyncSession, uuid.UUID, uuid.UUID, datetime], Awaitable[Any]]
+# The badges a profile shows as ``BadgeSummary`` models, newest first (challenges, CHAL-012).
+BadgeProvider = Callable[[AsyncSession, uuid.UUID], Awaitable[Sequence[BaseModel]]]
 
 
 class PublicProfileService:
@@ -54,12 +57,14 @@ class PublicProfileService:
         clock: Clock | None = None,
         relationship: RelationshipProvider | None = None,
         relationship_detail: DetailProvider | None = None,
+        badges: BadgeProvider | None = None,
         cursors: CursorCodec | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._clock = clock or SystemClock()
         self._relationship = relationship
         self._detail = relationship_detail
+        self._badges = badges
         self._cursors = cursors
 
     async def by_handle(self, viewer_id: uuid.UUID, handle: str) -> PublicProfile:
@@ -182,6 +187,11 @@ class PublicProfileService:
             (card.account_private and follow_status != "following") or card.profile_connections_only
         )
         counts = None if restricted else await self._counts(session, user_id)
+        badges = (
+            []
+            if restricted or self._badges is None
+            else [b.model_dump(mode="json") for b in await self._badges(session, user_id)]
+        )
         relationship, can_request = "none", False
         if not own and self._relationship is not None:
             relationship, can_request = await self._relationship(
@@ -206,6 +216,7 @@ class PublicProfileService:
                 and card.search_engine_indexing
             ),
             counts=counts,
+            badges=badges,
             follow_status=follow_status,
             relationship=relationship,  # type: ignore[arg-type]
             can_message=relationship == "connected",

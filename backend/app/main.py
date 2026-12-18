@@ -313,6 +313,7 @@ def create_app(
         clock=clock,
         relationship=connections_service.relationship_between,
         relationship_detail=connections_service.relationship_detail,
+        badges=challenges_service.profile_badges,
         cursors=cursor_codec,
     )
     app.state.discovery_session_service = location_service.DiscoverySessionService(
