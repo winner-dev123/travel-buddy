@@ -182,7 +182,13 @@ describe('explore map', () => {
     await pageSays('explore-map', { type: 'ready' });
     expect(lastShow()).toMatchObject({
       pins: [
-        { id: 'p-tower', badge: null, title: 'Belém Tower', label: 'Belém Tower, Attraction' },
+        {
+          id: 'p-tower',
+          badge: null,
+          icon: 'star', // an attraction
+          title: 'Belém Tower',
+          label: 'Belém Tower, Attraction',
+        },
         { id: 'p-jeronimos', badge: null, title: 'Jerónimos Monastery' },
       ],
       lines: [],

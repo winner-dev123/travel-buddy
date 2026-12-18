@@ -5,6 +5,7 @@ import {
   placesCommandScript,
   type PlacesMapPageOptions,
 } from '../placesMapPage';
+import { PLACE_CATEGORY_ICONS, PLACE_ICON_PATHS, placeIcon } from '../placeIcons';
 import { MAP_STYLES, MAPLIBRE_SCRIPT, MAPLIBRE_STYLESHEET } from '../webMap';
 
 const options: PlacesMapPageOptions = {
@@ -56,6 +57,21 @@ describe('places map page', () => {
   it('draws the itinerary as a dashed line, not a route', () => {
     expect(html).toContain("'line-dasharray'");
     expect(html).not.toMatch(/directions|routing/i);
+  });
+
+  it('marks each place with the glyph of its category, from its own table only', () => {
+    expect(html).toContain(`"library":"${PLACE_ICON_PATHS.library}"`);
+    expect(html).toContain('createElementNS');
+    expect(html).toContain('Object.prototype.hasOwnProperty.call(CONFIG.icons, pin.icon)');
+    expect(placeIcon('museum')).toBe('library');
+    expect(placeIcon('beach')).toBe('umbrella');
+    expect(placeIcon('cafe')).toBe('cafe');
+    expect(placeIcon('something_new')).toBe('location');
+    expect(placeIcon(null)).toBe('location');
+    // Every category has a distinct glyph, and every glyph has a path.
+    const glyphs = Object.values(PLACE_CATEGORY_ICONS);
+    expect(new Set(glyphs).size).toBe(glyphs.length);
+    for (const glyph of glyphs) expect(PLACE_ICON_PATHS[glyph]).toMatch(/^M[\d.\s,MLHVQCZ-]+$/);
   });
 
   it('keeps page text out of the script', () => {

@@ -1,6 +1,7 @@
 /**
  * The places map page (GUIDE-001, ADR-0037): MapLibre GL JS with OpenFreeMap tiles in a WebView,
- * showing places as gold pins (numbered when they are stops of a day) and, for an itinerary, a
+ * showing places as gold pins (numbered when they are stops of a day, otherwise with the glyph of
+ * their category: a museum, a beach, a café) and, for an itinerary, a
  * dashed line joining the stops in order. A tap on a pin selects it; the app shows what it is.
  *
  * Same rules as the Companions map (ADR-0030): data reaches the page only through
@@ -8,6 +9,7 @@
  * page can reach only the CDN and the tile server.
  */
 
+import { PLACE_ICON_PATHS } from './placeIcons';
 import {
   commandScript,
   isMapId,
@@ -28,8 +30,10 @@ export interface PlacePin {
   lng: number;
   /** Shown under the pin while it is selected. */
   title: string;
-  /** Inside the pin: a stop's number ("1"), or null for a plain gold dot. */
+  /** Inside the pin: a stop's number ("1"), or null for a smaller pin. */
   badge: string | null;
+  /** The category glyph of a pin without a number (`placeIcon`); none: a plain gold dot. */
+  icon?: string | null;
   /** Read by screen readers inside the map, e.g. "2. Belém Tower". */
   label: string;
 }
@@ -102,6 +106,7 @@ export function buildPlacesMapPage(options: PlacesMapPageOptions): string {
     interactive: options.interactive,
     bottomInset: Math.max(0, Math.round(options.bottomInset)),
     loadTimeoutMs: LOAD_TIMEOUT_MS,
+    icons: PLACE_ICON_PATHS,
   };
   return `<!doctype html>
 <html lang="en">
@@ -136,6 +141,10 @@ body { font-family: system-ui, -apple-system, Roboto, sans-serif; -webkit-tap-hi
 .spot.plain .face { border-width: 1.5px; }
 .spot.plain .face.dot::after { width: 6px; height: 6px; }
 .spot.plain .name { top: 28px; }
+.spot-root.glyph, .spot.glyph { width: 28px; height: 28px; }
+.spot.glyph .face { border-width: 1.5px; }
+.spot.glyph .face svg { width: 15px; height: 15px; fill: var(--on-gold); display: block; }
+.spot.glyph .name { top: 36px; }
 .spot.on { z-index: 2; }
 .spot.on .face { transform: scale(1.3); box-shadow: 0 0 0 1px var(--gold), 0 0 0 5px rgba(var(--gold-rgb), .28), 0 8px 18px rgba(0,0,0,.5); }
 .spot.on .name { display: block; }
@@ -181,6 +190,17 @@ ${MAPLIBRE_TAG}
   if (CONFIG.interactive) map.on('click', function () { select(null, true); });
 
   function el(tag, cls) { var node = document.createElement(tag); if (cls) node.className = cls; return node; }
+  // Category glyphs come from the page's own table (CONFIG.icons), never from the data.
+  function icon(d) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 512 512');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+    return svg;
+  }
   function lineData() {
     return { type: 'FeatureCollection', features: lines.filter(function (l) { return l.length > 1; }).map(function (l) {
       return { type: 'Feature', properties: {}, geometry: { type: 'LineString',
@@ -194,8 +214,13 @@ ${MAPLIBRE_TAG}
     button.type = 'button';
     button.setAttribute('aria-label', String(pin.label || pin.title || ''));
     var face = el('span', 'face');
+    var glyph = typeof pin.icon === 'string' && Object.prototype.hasOwnProperty.call(CONFIG.icons, pin.icon)
+      ? CONFIG.icons[pin.icon] : null;
     if (typeof pin.badge === 'string' && pin.badge.length) face.textContent = pin.badge.slice(0, 3);
-    else { face.classList.add('dot'); root.classList.add('plain'); button.classList.add('plain'); }
+    else if (glyph) {
+      face.appendChild(icon(glyph));
+      root.classList.add('glyph'); button.classList.add('glyph');
+    } else { face.classList.add('dot'); root.classList.add('plain'); button.classList.add('plain'); }
     var name = el('span', 'name');
     name.textContent = String(pin.title || '');
     button.appendChild(face);

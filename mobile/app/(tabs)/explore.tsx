@@ -37,6 +37,7 @@ import { useServerFlags } from '@/features/flags/serverFlags';
 import { OfflinePackages } from '@/features/offline/OfflinePackages';
 import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
 import { PlacesMap } from '@/features/map/PlacesMap';
+import { placeIcon } from '@/features/map/placeIcons';
 import { LocalProviders } from '@/features/providers/LocalProviders';
 import type { DestinationSummary } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -320,6 +321,7 @@ function Explore() {
               lng: place.location.lng,
               title: place.name,
               badge: null,
+              icon: placeIcon(place.category),
               label: `${place.name}, ${t(`explore.categories.${place.category}`)}`,
             }))}
             selectedId={picked}

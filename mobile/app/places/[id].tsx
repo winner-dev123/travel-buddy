@@ -18,6 +18,7 @@ import {
 } from '@/features/explore/api';
 import { openWalkingDirections } from '@/features/map/directions';
 import { PlacesMap } from '@/features/map/PlacesMap';
+import { placeIcon } from '@/features/map/placeIcons';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const SHOWN_ATTRIBUTES = ['opening_hours', 'website', 'phone', 'cuisine', 'wheelchair'] as const;
@@ -97,6 +98,7 @@ export default function PlaceScreen() {
                   lng: data.location.lng,
                   title: data.name,
                   badge: null,
+                  icon: placeIcon(data.category),
                   label: data.name,
                 },
               ]}

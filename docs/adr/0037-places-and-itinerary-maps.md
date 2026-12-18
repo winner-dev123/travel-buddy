@@ -20,7 +20,7 @@ The Companions map (ADR-0030) already runs MapLibre GL JS in a locked-down WebVi
 
 - The Companions WebView becomes a shared component (`src/features/map/MapWebView`). It keeps the same protections: MapLibre pinned on jsDelivr and checked with Subresource Integrity, a Content-Security-Policy that allows only the CDN and the tile host, no navigation, no windows, no file access, no device location, and only attribution links opened in the browser.
 - A second page, `placesMapPage`, draws places:
-  - gold pins, plain for places and numbered for a day's stops;
+  - gold pins: for places, the glyph of their category (Ionicons shapes drawn from a fixed table in the page); for a day's stops, their number;
   - for an itinerary, a dashed gold line joining each day's stops in order;
   - a tap selects a pin and the app shows a card with what it is and a button to open the place;
   - the camera fits all pins, leaving room for the card.
