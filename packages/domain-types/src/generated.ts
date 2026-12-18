@@ -4676,10 +4676,10 @@ export interface components {
         /** @enum {string} */
         MessageKind: "text" | "image" | "system" | "announcement" | "gift";
         /**
-         * @description DM-016 gift catalog. Free presents with no money value; the apps ship the pictures.
+         * @description DM-016 gift catalog. Free presents with no money value; the apps ship the pictures. The gold gifts (romance_rose onwards) open with their own clip.
          * @enum {string}
          */
-        GiftCode: "coffee" | "postcard" | "flowers" | "ice_cream" | "cake" | "boarding_pass" | "snow_globe" | "coconut";
+        GiftCode: "coffee" | "postcard" | "flowers" | "ice_cream" | "cake" | "boarding_pass" | "snow_globe" | "coconut" | "romance_rose" | "affection_roses" | "beauty_rose" | "passion_rose" | "elegance_rose" | "tenderness_petals" | "devotion_roses" | "admiration_rose" | "welcome_key" | "celebration_trophy" | "connection_rings" | "adventure_compass" | "gratitude_bow" | "surprise_orb" | "peace_lanterns" | "milestone_path" | "joy_notes" | "protection_shield" | "discovery_telescope" | "warmth_flame" | "unity_converge" | "freedom_wings" | "memory_locket" | "hope_seed";
         /**
          * @description DM-016 effect that plays on screen when a gift is opened, chosen by the sender; the apps draw it.
          * @enum {string}

@@ -26,8 +26,8 @@ class MessageKind(StrEnum):
 
 
 class Gift(StrEnum):
-    """The gift catalog (DM-016): free illustrated presents with no money value. The app ships
-    the pictures; adding one is an app release plus a value here (no migration)."""
+    """The gift catalog (DM-016): free presents with no money value. The app ships the pictures
+    (and the gold gifts' clips); adding one is an app release plus a value here (no migration)."""
 
     COFFEE = "coffee"
     POSTCARD = "postcard"
@@ -37,6 +37,31 @@ class Gift(StrEnum):
     BOARDING_PASS = "boarding_pass"  # noqa: S105 - a gift name, not a password
     SNOW_GLOBE = "snow_globe"
     COCONUT = "coconut"
+    # Gold gifts from the owner's design package: a clip plays as the gift opens (ADR-0034).
+    ROMANCE_ROSE = "romance_rose"
+    AFFECTION_ROSES = "affection_roses"
+    BEAUTY_ROSE = "beauty_rose"
+    PASSION_ROSE = "passion_rose"
+    ELEGANCE_ROSE = "elegance_rose"
+    TENDERNESS_PETALS = "tenderness_petals"
+    DEVOTION_ROSES = "devotion_roses"
+    ADMIRATION_ROSE = "admiration_rose"
+    WELCOME_KEY = "welcome_key"
+    CELEBRATION_TROPHY = "celebration_trophy"
+    CONNECTION_RINGS = "connection_rings"
+    ADVENTURE_COMPASS = "adventure_compass"
+    GRATITUDE_BOW = "gratitude_bow"
+    SURPRISE_ORB = "surprise_orb"
+    PEACE_LANTERNS = "peace_lanterns"
+    MILESTONE_PATH = "milestone_path"
+    JOY_NOTES = "joy_notes"
+    PROTECTION_SHIELD = "protection_shield"
+    DISCOVERY_TELESCOPE = "discovery_telescope"
+    WARMTH_FLAME = "warmth_flame"
+    UNITY_CONVERGE = "unity_converge"
+    FREEDOM_WINGS = "freedom_wings"
+    MEMORY_LOCKET = "memory_locket"
+    HOPE_SEED = "hope_seed"
 
 
 class GiftEffect(StrEnum):

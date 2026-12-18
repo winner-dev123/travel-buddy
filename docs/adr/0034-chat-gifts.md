@@ -54,7 +54,16 @@ Each effect now opens with a short clip from the owner's design package: a gold 
 
 - Four clips, one per effect, cut to five seconds at 360 × 360 px with no sound or cover art (H.264, about 0.9 MB together), are bundled in `mobile/assets/gifts/opening`, so a gift still opens offline. They play muted with `expo-video` on a texture view (Android), so they fade with the stage.
 - The whole effect now lasts five to about six seconds. Nothing else changes: the API, the effect codes, reduced motion (nothing plays) and the replay and preview rules stay as above.
-- The package's other clips (eight roses and sixteen named gifts such as the welcome key or the compass) would be new gifts. That means new `GiftCode` values, still pictures for the panel and about 0.2 MB per clip in the app, or hosting the clips and downloading them on first use. That choice is the owner's and is not made here.
+- The package's other clips (eight roses and sixteen named gifts such as the welcome key or the compass) would be new gifts; see the next amendment.
+
+## Amendment (2026-12-17): gold gifts
+
+The package's other 24 clips are now gifts of their own: eight **gold roses** and sixteen **gold keepsakes** (welcome key, trophy, linked rings, compass, thank-you bow, surprise orb, lanterns, golden path, music notes, shield, telescope, warm glow, togetherness, wings, locket, seed of hope). They are free like the others, with no money value.
+
+- **API.** 24 new `GiftCode` values after `coconut` (`romance_rose` … `hope_seed`), so 32 in all. No migration: the column is free text checked by the API, and the longest code is 19 characters. An older app shows a gold gift it doesn't know as the wrapped box named "Gift", as before.
+- **Opening.** A gold gift opens with its own clip on the black stage in place of the gold box; the sender's chosen effect still falls over it from 1.5 s. Timing, reduced motion, replay and preview are unchanged (the preview plays the chosen gift's clip).
+- **Bundled, not hosted.** Each clip is cut like the box clips (five seconds, 360 × 360 px, no sound, about 0.13 MB on average, 3.1 MB for all 24) and its picture is a still from the clip (384 × 384 px JPEG, 0.4 MB for all 24), in `mobile/assets/gifts/gold`. Bundling keeps gifts working offline and needs no storage or download code; about 3.5 MB more in the app was judged worth it. Hosting stays possible later for a much larger catalog.
+- **Panel.** The gift panel has three shelves: Classics, Gold roses and Gold keepsakes. Gold pictures are shot on black, so they show with rounded corners, and in the chat as a card with a gold hairline.
 
 ## Alternatives considered
 

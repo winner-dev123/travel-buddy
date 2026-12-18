@@ -2,7 +2,18 @@
 import { act, render, screen } from '@testing-library/react-native';
 
 import { GIFT_EFFECT_DURATION, GiftEffectOverlay } from '../GiftEffectOverlay';
-import { GIFT_EFFECTS, giftEffectOf, isGiftEffect } from '../gifts';
+import {
+  GIFT_CODES,
+  GIFT_EFFECTS,
+  giftClip,
+  giftEffectOf,
+  giftImage,
+  GOLD_KEEPSAKES,
+  GOLD_ROSES,
+  isGiftEffect,
+  isGoldGift,
+  WRAPPED_GIFT,
+} from '../gifts';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -51,6 +62,28 @@ describe('gift effects', () => {
       'nativeControls',
       false,
     );
+  });
+
+  it('opens a gold gift with its own clip instead of the box', async () => {
+    const video = jest.requireMock<{ useVideoPlayer: jest.Mock }>('expo-video');
+    const lastSource = () => (video.useVideoPlayer.mock.calls.at(-1) as unknown[])[0];
+    await render(<GiftEffectOverlay effect="petals" gift="coffee" onDone={jest.fn()} />);
+    const box = lastSource();
+    expect(giftClip('coffee')).toBeNull();
+    await render(<GiftEffectOverlay effect="petals" gift="romance_rose" onDone={jest.fn()} />);
+    expect(lastSource()).toBe(giftClip('romance_rose'));
+    expect(lastSource()).not.toBe(box);
+  });
+
+  it('has a picture and a clip for every gold gift', () => {
+    for (const code of [...GOLD_ROSES, ...GOLD_KEEPSAKES]) {
+      expect(isGoldGift(code)).toBe(true);
+      expect(giftClip(code)).toBeTruthy();
+      expect(giftImage(code)).not.toBe(WRAPPED_GIFT);
+    }
+    expect(isGoldGift('coffee')).toBe(false);
+    expect(giftClip('a_gift_from_a_newer_app')).toBeNull();
+    expect(new Set(GIFT_CODES).size).toBe(GIFT_CODES.length);
   });
 
   it('keeps playing when the chat re-renders it with a new callback', async () => {

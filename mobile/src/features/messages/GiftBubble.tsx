@@ -7,7 +7,14 @@ import { useAppTheme } from '@/theme/useAppTheme';
 import { useReduceMotion } from '@/theme/useReduceMotion';
 
 import type { MessageGift } from './api';
-import { GIFT_EFFECT_ICONS, giftEffectOf, giftImage, giftNameKey, WRAPPED_GIFT } from './gifts';
+import {
+  GIFT_EFFECT_ICONS,
+  giftEffectOf,
+  giftImage,
+  giftNameKey,
+  isGoldGift,
+  WRAPPED_GIFT,
+} from './gifts';
 
 export interface GiftBubbleProps {
   gift: MessageGift;
@@ -136,7 +143,12 @@ export function GiftBubble({
     >
       <Animated.Image
         source={giftImage(gift.code)}
-        style={[styles.image, { transform: [{ scale: pop }] }]}
+        style={[
+          styles.image,
+          // A gold gift is a still from its clip, shot on black: framed like a card.
+          isGoldGift(gift.code) ? [styles.gold, { borderColor: theme.colors.borderAccent }] : null,
+          { transform: [{ scale: pop }] },
+        ]}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
@@ -154,6 +166,7 @@ const styles = StyleSheet.create({
   mine: { alignSelf: 'flex-end' },
   theirs: { alignSelf: 'flex-start' },
   image: { width: SIZE, height: SIZE },
+  gold: { borderRadius: 18, borderWidth: 1 },
   from: { borderRadius: 10, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2 },
   pill: {
     flexDirection: 'row',

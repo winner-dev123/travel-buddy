@@ -671,7 +671,12 @@
     "giftEffect": "Opening effect",
     "giftEffectHint": "Plays a preview.",
     "giftReplayHint": "Plays its opening effect again.",
-    "providerUnavailable": "This provider isn't taking messages right now."
+    "providerUnavailable": "This provider isn't taking messages right now.",
+    "giftShelves": {
+      "classic": "Classics",
+      "roses": "Gold roses",
+      "keepsakes": "Gold keepsakes"
+    }
   },
   "gifts": {
     "coffee": "Coffee",
@@ -682,7 +687,31 @@
     "boarding_pass": "Boarding pass",
     "snow_globe": "Snow globe",
     "coconut": "Coconut",
-    "unknown": "Gift"
+    "unknown": "Gift",
+    "romance_rose": "Romance rose",
+    "affection_roses": "Bouquet of roses",
+    "beauty_rose": "Beauty rose",
+    "passion_rose": "Passion rose",
+    "elegance_rose": "Elegance rose",
+    "tenderness_petals": "Rose petals",
+    "devotion_roses": "Two roses",
+    "admiration_rose": "Admiration rose",
+    "welcome_key": "Welcome key",
+    "celebration_trophy": "Trophy",
+    "connection_rings": "Linked rings",
+    "adventure_compass": "Compass",
+    "gratitude_bow": "Thank-you bow",
+    "surprise_orb": "Surprise orb",
+    "peace_lanterns": "Lanterns",
+    "milestone_path": "Golden path",
+    "joy_notes": "Music notes",
+    "protection_shield": "Shield",
+    "discovery_telescope": "Telescope",
+    "warmth_flame": "Warm glow",
+    "unity_converge": "Togetherness",
+    "freedom_wings": "Wings",
+    "memory_locket": "Locket",
+    "hope_seed": "Seed of hope"
   },
   "giftEffects": {
     "petals": "Flower petals",

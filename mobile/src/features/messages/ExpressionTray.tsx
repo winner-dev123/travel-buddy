@@ -15,12 +15,13 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import {
   DEFAULT_GIFT_EFFECT,
-  GIFT_CODES,
   GIFT_EFFECT_ICONS,
   GIFT_EFFECTS,
   giftEffectNameKey,
   giftImage,
   giftNameKey,
+  GIFT_SECTIONS,
+  isGoldGift,
   PANEL_EMOJI,
   type GiftCode,
   type GiftEffect,
@@ -33,8 +34,9 @@ export interface ExpressionTrayProps {
   onEmoji: (emoji: string) => void;
   /** Sends a gift with its opening effect; null where gifts aren't offered (group chats: DM-016). */
   onGift: ((gift: GiftCode, effect: GiftEffect) => void) | null;
-  /** Plays an effect as a preview when the sender picks it. */
-  onPreviewEffect?: (effect: GiftEffect) => void;
+  /** Plays an effect as a preview when the sender picks it (with the chosen gift's own clip, if
+   * it is a gold gift). */
+  onPreviewEffect?: (effect: GiftEffect, gift: GiftCode | null) => void;
 }
 
 // Tall enough for both rows of gifts above the effect and send row on a small phone.
@@ -46,7 +48,9 @@ const EFFECT_SIZE = 38;
 
 /**
  * The panel beside the message field (SCR-081, DM-016): emoji to add to the text, and gifts. A
- * gift is chosen first and then sent with its own button, so a stray tap never sends one. Once a
+ * gift is chosen first and then sent with its own button, so a stray tap never sends one. The
+ * gifts sit on three shelves: the illustrated ones, then the gold roses and gold keepsakes, which
+ * open with their own clip. Once a
  * gift is chosen, the sender picks what plays when it is opened (petals unless they change it),
  * and each pick plays as a preview.
  */
@@ -123,48 +127,69 @@ export function ExpressionTray({ onEmoji, onGift, onPreviewEffect }: ExpressionT
         </ScrollView>
       ) : (
         <View style={styles.fill}>
-          <ScrollView contentContainerStyle={[styles.giftGrid, { gap: GIFT_GAP }]}>
-            {GIFT_CODES.map((code) => {
-              const selected = chosen === code;
-              const name = t(giftNameKey(code));
-              return (
-                <Pressable
-                  key={code}
-                  onPress={() => setChosen(selected ? null : code)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={name}
-                  style={[
-                    styles.gift,
-                    {
-                      width: giftWidth,
-                      backgroundColor: selected ? theme.colors.primaryMuted : theme.colors.surface,
-                      borderColor: selected ? theme.colors.primary : 'transparent',
-                    },
-                  ]}
-                  testID={`gift-${code}`}
+          <ScrollView contentContainerStyle={styles.shelves}>
+            {GIFT_SECTIONS.map((section) => (
+              <View key={section.key} style={styles.shelf} testID={`gift-shelf-${section.key}`}>
+                <Text
+                  accessibilityRole="header"
+                  style={[theme.typography.overline, styles.upper, { color: theme.colors.primary }]}
                 >
-                  <Image
-                    source={giftImage(code)}
-                    style={{ width: giftWidth - 22, height: giftWidth - 22 }}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      theme.typography.caption,
-                      styles.giftName,
-                      {
-                        color: selected ? theme.colors.onPrimaryMuted : theme.colors.textSecondary,
-                      },
-                    ]}
-                  >
-                    {name}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                  {t(`messages.giftShelves.${section.key}`)}
+                </Text>
+                <View style={[styles.giftGrid, { gap: GIFT_GAP }]}>
+                  {section.codes.map((code) => {
+                    const selected = chosen === code;
+                    const name = t(giftNameKey(code));
+                    const side = giftWidth - 22;
+                    return (
+                      <Pressable
+                        key={code}
+                        onPress={() => setChosen(selected ? null : code)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={name}
+                        style={[
+                          styles.gift,
+                          {
+                            width: giftWidth,
+                            backgroundColor: selected
+                              ? theme.colors.primaryMuted
+                              : theme.colors.surface,
+                            borderColor: selected ? theme.colors.primary : 'transparent',
+                          },
+                        ]}
+                        testID={`gift-${code}`}
+                      >
+                        <Image
+                          source={giftImage(code)}
+                          style={[
+                            { width: side, height: side },
+                            // Gold gifts are stills from clips shot on black.
+                            isGoldGift(code) ? styles.goldPicture : null,
+                          ]}
+                          resizeMode="contain"
+                          accessibilityIgnoresInvertColors
+                        />
+                        <Text
+                          numberOfLines={2}
+                          style={[
+                            theme.typography.caption,
+                            styles.giftName,
+                            {
+                              color: selected
+                                ? theme.colors.onPrimaryMuted
+                                : theme.colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </ScrollView>
           <View style={styles.sendRow}>
             {chosen ? (
@@ -180,7 +205,7 @@ export function ExpressionTray({ onEmoji, onGift, onPreviewEffect }: ExpressionT
                         key={value}
                         onPress={() => {
                           setEffect(value);
-                          onPreviewEffect?.(value);
+                          onPreviewEffect?.(value, chosen);
                         }}
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
@@ -246,7 +271,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emojiText: { fontSize: 26 },
-  giftGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingBottom: 8 },
+  shelves: { gap: 14, paddingBottom: 8 },
+  shelf: { gap: 8 },
+  upper: { textTransform: 'uppercase' },
+  giftGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  goldPicture: { borderRadius: 10 },
   gift: { borderWidth: 1.5, borderRadius: 14, alignItems: 'center', padding: 6, gap: 2 },
   giftName: { textAlign: 'center' },
   sendRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },

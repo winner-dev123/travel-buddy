@@ -120,7 +120,11 @@ export default function ChatScreen() {
   const background = useChatPreferences((state) => state.background);
   const [trayOpen, setTrayOpen] = useState(false);
   // DM-016: the effect playing over the chat after a gift is opened (a new key replays it).
-  const [effect, setEffect] = useState<{ kind: GiftEffect; key: number } | null>(null);
+  const [effect, setEffect] = useState<{
+    kind: GiftEffect;
+    gift: string | null;
+    key: number;
+  } | null>(null);
   const reduceMotion = useReduceMotion();
 
   const conversation = useQuery({
@@ -343,9 +347,9 @@ export default function ChatScreen() {
   }, [trayOpen]);
   const addEmoji = (emoji: string) => changeDraft(`${draft}${emoji}`);
   const playEffect = useCallback(
-    (kind: GiftEffect) => {
+    (kind: GiftEffect, gift: string | null = null) => {
       if (reduceMotion) return;
-      setEffect((playing) => ({ kind, key: (playing?.key ?? 0) + 1 }));
+      setEffect((playing) => ({ kind, gift, key: (playing?.key ?? 0) + 1 }));
     },
     [reduceMotion],
   );
@@ -395,14 +399,16 @@ export default function ChatScreen() {
     return queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== 'updated' || event.query.queryHash !== historyHash) return;
       const list = event.query.state.data as MessageList | undefined;
-      let opened: GiftEffect | null = null;
+      let opened: { effect: GiftEffect; gift: string } | null = null;
       for (const m of list?.data ?? []) {
         if (!m.gift || m.sender?.id !== me) continue;
         const isOpen = m.gift.opened_at !== null;
-        if (seen.get(m.id) === false && isOpen) opened = giftEffectOf(m.gift.effect);
+        if (seen.get(m.id) === false && isOpen) {
+          opened = { effect: giftEffectOf(m.gift.effect), gift: m.gift.code };
+        }
         seen.set(m.id, isOpen);
       }
-      if (opened) playEffect(opened);
+      if (opened) playEffect(opened.effect, opened.gift);
     });
   }, [queryClient, historyHash, me, playEffect]);
 
@@ -801,11 +807,15 @@ export default function ChatScreen() {
                   mine={mine}
                   senderName={item.sender?.display_name ?? t('messages.someone')}
                   onOpen={() => {
-                    playEffect(giftEffectOf(gift.effect));
+                    playEffect(giftEffectOf(gift.effect), gift.code);
                     unwrap.mutate(item);
                   }}
                   opening={unwrap.isPending && unwrap.variables?.id === item.id}
-                  onPress={reduceMotion ? undefined : () => playEffect(giftEffectOf(gift.effect))}
+                  onPress={
+                    reduceMotion
+                      ? undefined
+                      : () => playEffect(giftEffectOf(gift.effect), gift.code)
+                  }
                   hint={reduceMotion ? undefined : t('messages.giftReplayHint')}
                   onLongPress={() => actions(item)}
                   testID={`message-${item.id}`}
@@ -1097,7 +1107,12 @@ export default function ChatScreen() {
         ) : null}
       </KeyboardAvoidingView>
       {effect ? (
-        <GiftEffectOverlay key={effect.key} effect={effect.kind} onDone={endEffect} />
+        <GiftEffectOverlay
+          key={effect.key}
+          effect={effect.kind}
+          gift={effect.gift}
+          onDone={endEffect}
+        />
       ) : null}
     </SafeAreaView>
   );

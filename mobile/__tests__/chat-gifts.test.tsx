@@ -14,6 +14,7 @@ import {
   type Message,
   type MessageList,
 } from '@/features/messages/api';
+import { giftClip } from '@/features/messages/gifts';
 import { useOutboxStore } from '@/features/messages/outbox';
 import type { RealtimeClient, ServerFrame } from '@/features/realtime/client';
 import { realtimeHandle } from '@/features/realtime/handle';
@@ -254,6 +255,54 @@ describe('emoji and gifts panel', () => {
     expect(screen.getByTestId('gift-status-m2')).toHaveTextContent('Not opened yet');
     expect(screen.queryByTestId('expression-tray')).toBeNull();
     expect(mockApi.post).not.toHaveBeenCalled();
+  });
+
+  it('offers the gold roses and keepsakes on their own shelves and sends one', async () => {
+    const video = jest.requireMock<{ useVideoPlayer: jest.Mock }>('expo-video');
+    const sent = fakeSocket((_type, data) => ({
+      v: 1,
+      type: 'message.ack',
+      id: 'f1',
+      data: { message_id: 'm2', seq: 2, client_message_id: data.client_message_id },
+    }));
+    serve(conversation(), [message('m1', 1, bo)]);
+    await renderUi(<Chat />);
+    await screen.findByText('Hi!');
+    await fireEvent.press(screen.getByTestId('chat-tray'));
+    await fireEvent.press(screen.getByTestId('tray-tab-gifts'));
+
+    expect(screen.getByTestId('gift-shelf-classic')).toHaveTextContent(/^Classics/);
+    expect(screen.getByTestId('gift-shelf-roses')).toHaveTextContent(/^Gold roses/);
+    expect(screen.getByTestId('gift-shelf-keepsakes')).toHaveTextContent(/^Gold keepsakes/);
+    await fireEvent.press(screen.getByTestId('gift-adventure_compass'));
+    expect(screen.getByTestId('gift-adventure_compass')).toHaveProp(
+      'accessibilityLabel',
+      'Compass',
+    );
+
+    // The preview plays the compass's own clip, not the gold box.
+    await fireEvent.press(screen.getByTestId('effect-confetti'));
+    expect(playing('confetti')).toBeTruthy();
+    expect((video.useVideoPlayer.mock.calls.at(-1) as unknown[])[0]).toBe(
+      giftClip('adventure_compass'),
+    );
+    await fireEvent.press(screen.getByTestId('gift-send'));
+    await waitFor(() =>
+      expect(sent).toContainEqual({
+        type: 'message.send',
+        data: {
+          conversation_id: 'c1',
+          client_message_id: 'client-1',
+          kind: 'gift',
+          gift: 'adventure_compass',
+          gift_effect: 'confetti',
+        },
+      }),
+    );
+    expect(await screen.findByTestId('message-m2')).toHaveProp(
+      'accessibilityLabel',
+      'You sent: Compass',
+    );
   });
 
   it('asks for the opening effect only once a gift is chosen', async () => {

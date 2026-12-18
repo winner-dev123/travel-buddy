@@ -684,7 +684,12 @@
     "giftEffect": "Effet à l'ouverture",
     "giftEffectHint": "Affiche un aperçu.",
     "giftReplayHint": "Rejoue son effet d'ouverture.",
-    "providerUnavailable": "Ce prestataire n'accepte pas de messages pour le moment."
+    "providerUnavailable": "Ce prestataire n'accepte pas de messages pour le moment.",
+    "giftShelves": {
+      "classic": "Classiques",
+      "roses": "Roses d'or",
+      "keepsakes": "Souvenirs en or"
+    }
   },
   "gifts": {
     "coffee": "Café",
@@ -695,7 +700,31 @@
     "boarding_pass": "Carte d'embarquement",
     "snow_globe": "Boule à neige",
     "coconut": "Noix de coco",
-    "unknown": "Cadeau"
+    "unknown": "Cadeau",
+    "romance_rose": "Rose romantique",
+    "affection_roses": "Bouquet de roses",
+    "beauty_rose": "Rose de beauté",
+    "passion_rose": "Rose passion",
+    "elegance_rose": "Rose élégance",
+    "tenderness_petals": "Pétales de rose",
+    "devotion_roses": "Deux roses",
+    "admiration_rose": "Rose d'admiration",
+    "welcome_key": "Clé de bienvenue",
+    "celebration_trophy": "Trophée",
+    "connection_rings": "Anneaux liés",
+    "adventure_compass": "Boussole",
+    "gratitude_bow": "Nœud de remerciement",
+    "surprise_orb": "Sphère surprise",
+    "peace_lanterns": "Lanternes",
+    "milestone_path": "Chemin doré",
+    "joy_notes": "Notes de musique",
+    "protection_shield": "Bouclier",
+    "discovery_telescope": "Longue-vue",
+    "warmth_flame": "Chaleur",
+    "unity_converge": "Union",
+    "freedom_wings": "Ailes",
+    "memory_locket": "Médaillon",
+    "hope_seed": "Graine d'espoir"
   },
   "giftEffects": {
     "petals": "Pétales de fleurs",

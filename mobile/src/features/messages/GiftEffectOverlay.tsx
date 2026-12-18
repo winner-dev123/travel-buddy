@@ -9,7 +9,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 
-import type { GiftEffect } from './gifts';
+import { giftClip, type GiftEffect } from './gifts';
 
 const PETALS: ImageSourcePropType[] = [
   require('../../../assets/gifts/effects/petal_blush.png') as number,
@@ -36,7 +36,7 @@ const OPENINGS: Record<GiftEffect, number> = {
   hearts: require('../../../assets/gifts/opening/hearts.mp4') as number,
 };
 const STAGE = '#000000';
-/** How long the opening clip shows, and its fade in and out, in ms. */
+/** How long the opening clip (the box, or a gold gift's own clip) shows, and its fade in and out, in ms. */
 export const OPENING_MS = 5000;
 const FADE_MS = 450;
 /** The particles start as the lid lifts. */
@@ -321,18 +321,22 @@ function animatedStyle(progress: Animated.Value, p: Particle) {
 
 export interface GiftEffectOverlayProps {
   effect: GiftEffect;
+  /** The gift being opened: a gold gift plays its own clip instead of the gold box. */
+  gift?: string | null;
   /** Called once the effect has finished playing. */
   onDone: () => void;
 }
 
 /**
  * The effect that plays over the whole chat when a gift is opened (DM-016): a gold box opens on a
- * black stage, then flower petals, a water splash, confetti or hearts fall, as the sender chose. It never takes touches, is hidden from
- * screen readers, and is drawn with the native driver from one clock. Mount it with a new `key`
+ * black stage (a gold gift plays its own clip instead), then flower petals, a water splash,
+ * confetti or hearts fall, as the sender chose. It never takes touches, is hidden from screen
+ * readers, and is drawn with the native driver from one clock. Mount it with a new `key`
  * to play it again.
  */
 export const GiftEffectOverlay = memo(function GiftEffectOverlay({
   effect,
+  gift = null,
   onDone,
 }: GiftEffectOverlayProps) {
   const { width, height } = useWindowDimensions();
@@ -391,7 +395,7 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
       importantForAccessibility="no-hide-descendants"
       testID={`gift-effect-${effect}`}
     >
-      <OpeningStage effect={effect} opacity={scene.stage} />
+      <OpeningStage clip={giftClip(gift) ?? OPENINGS[effect]} opacity={scene.stage} />
       {scene.layers.map(({ particle, style }) =>
         particle.source ? (
           <Animated.Image
@@ -409,9 +413,9 @@ export const GiftEffectOverlay = memo(function GiftEffectOverlay({
 });
 
 /** The opening clip, centred on a black stage that fades in and out with `opacity`. */
-function OpeningStage({ effect, opacity }: { effect: GiftEffect; opacity: Animated.Value }) {
+function OpeningStage({ clip, opacity }: { clip: number; opacity: Animated.Value }) {
   const { width, height } = useWindowDimensions();
-  const player = useVideoPlayer(OPENINGS[effect], (video) => {
+  const player = useVideoPlayer(clip, (video) => {
     video.muted = true;
     video.loop = false;
     video.play();

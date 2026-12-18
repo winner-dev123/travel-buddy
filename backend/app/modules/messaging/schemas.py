@@ -16,7 +16,38 @@ Kind = Literal["direct", "group", "challenge_team", "provider"]
 MessageKindName = Literal["text", "image", "system", "announcement", "gift"]
 # DM-016: the gift catalog (mirrors ``domain.Gift``; the app ships the pictures).
 GiftCode = Literal[
-    "coffee", "postcard", "flowers", "ice_cream", "cake", "boarding_pass", "snow_globe", "coconut"
+    "coffee",
+    "postcard",
+    "flowers",
+    "ice_cream",
+    "cake",
+    "boarding_pass",
+    "snow_globe",
+    "coconut",
+    "romance_rose",
+    "affection_roses",
+    "beauty_rose",
+    "passion_rose",
+    "elegance_rose",
+    "tenderness_petals",
+    "devotion_roses",
+    "admiration_rose",
+    "welcome_key",
+    "celebration_trophy",
+    "connection_rings",
+    "adventure_compass",
+    "gratitude_bow",
+    "surprise_orb",
+    "peace_lanterns",
+    "milestone_path",
+    "joy_notes",
+    "protection_shield",
+    "discovery_telescope",
+    "warmth_flame",
+    "unity_converge",
+    "freedom_wings",
+    "memory_locket",
+    "hope_seed",
 ]
 # DM-016: what plays when a gift is opened (mirrors ``domain.GiftEffect``).
 GiftEffectName = Literal["petals", "splash", "confetti", "hearts"]

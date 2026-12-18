@@ -684,7 +684,12 @@
     "giftEffect": "Efecto al abrir",
     "giftEffectHint": "Muestra una vista previa.",
     "giftReplayHint": "Repite su efecto al abrirlo.",
-    "providerUnavailable": "Este proveedor no acepta mensajes ahora mismo."
+    "providerUnavailable": "Este proveedor no acepta mensajes ahora mismo.",
+    "giftShelves": {
+      "classic": "Clásicos",
+      "roses": "Rosas de oro",
+      "keepsakes": "Recuerdos de oro"
+    }
   },
   "gifts": {
     "coffee": "Café",
@@ -695,7 +700,31 @@
     "boarding_pass": "Tarjeta de embarque",
     "snow_globe": "Bola de nieve",
     "coconut": "Coco",
-    "unknown": "Regalo"
+    "unknown": "Regalo",
+    "romance_rose": "Rosa del romance",
+    "affection_roses": "Ramo de rosas",
+    "beauty_rose": "Rosa de la belleza",
+    "passion_rose": "Rosa de la pasión",
+    "elegance_rose": "Rosa elegante",
+    "tenderness_petals": "Pétalos de rosa",
+    "devotion_roses": "Dos rosas",
+    "admiration_rose": "Rosa de admiración",
+    "welcome_key": "Llave de bienvenida",
+    "celebration_trophy": "Trofeo",
+    "connection_rings": "Anillos unidos",
+    "adventure_compass": "Brújula",
+    "gratitude_bow": "Lazo de gracias",
+    "surprise_orb": "Esfera sorpresa",
+    "peace_lanterns": "Farolillos",
+    "milestone_path": "Camino dorado",
+    "joy_notes": "Notas musicales",
+    "protection_shield": "Escudo",
+    "discovery_telescope": "Catalejo",
+    "warmth_flame": "Calidez",
+    "unity_converge": "Unión",
+    "freedom_wings": "Alas",
+    "memory_locket": "Relicario",
+    "hope_seed": "Semilla de esperanza"
   },
   "giftEffects": {
     "petals": "Pétalos de flores",

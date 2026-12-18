@@ -69,7 +69,7 @@ envelope = {
             "created_at": {"$ref": "#/$defs/Timestamp"},
         }, ["id", "seq", "sender_id", "kind", "snippet", "deleted", "created_at"]),
         "MessageKind": {"enum": ["text", "image", "system", "announcement", "gift"]},
-        "GiftCode": {"enum": ["coffee", "postcard", "flowers", "ice_cream", "cake", "boarding_pass", "snow_globe", "coconut"],
+        "GiftCode": {"enum": ["coffee", "postcard", "flowers", "ice_cream", "cake", "boarding_pass", "snow_globe", "coconut", "romance_rose", "affection_roses", "beauty_rose", "passion_rose", "elegance_rose", "tenderness_petals", "devotion_roses", "admiration_rose", "welcome_key", "celebration_trophy", "connection_rings", "adventure_compass", "gratitude_bow", "surprise_orb", "peace_lanterns", "milestone_path", "joy_notes", "protection_shield", "discovery_telescope", "warmth_flame", "unity_converge", "freedom_wings", "memory_locket", "hope_seed"],
                      "description": "DM-016 gift catalog; the apps ship the pictures."},
         "GiftEffect": {"enum": ["petals", "splash", "confetti", "hearts"],
                        "description": "DM-016 effect that plays when a gift is opened, chosen by the sender."},

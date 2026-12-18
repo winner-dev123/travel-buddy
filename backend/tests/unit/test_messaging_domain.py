@@ -116,8 +116,10 @@ def test_send_request_validation(body: dict[str, object]) -> None:
 
 @pytest.mark.req("DM-016")
 def test_gift_catalog_is_the_same_in_rules_and_api() -> None:
-    assert {g.value for g in Gift} == set(get_args(GiftCode))
-    assert len(Gift) == 8
+    assert [g.value for g in Gift] == list(get_args(GiftCode))
+    assert len(Gift) == 32  # 8 illustrated + 8 gold roses + 16 gold keepsakes
+    assert Gift.COCONUT.value == "coconut"
+    assert Gift.HOPE_SEED.value == "hope_seed"
     assert MessageKind.GIFT in USER_CONTENT  # hidden with a deleted sender, like text
     assert MessageKind.GIFT not in EDITABLE  # nothing to edit
 

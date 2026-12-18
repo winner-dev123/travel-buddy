@@ -671,7 +671,12 @@
     "giftEffect": "Effekt beim Öffnen",
     "giftEffectHint": "Zeigt eine Vorschau.",
     "giftReplayHint": "Spielt den Öffnungseffekt noch einmal ab.",
-    "providerUnavailable": "Dieser Anbieter nimmt gerade keine Nachrichten an."
+    "providerUnavailable": "Dieser Anbieter nimmt gerade keine Nachrichten an.",
+    "giftShelves": {
+      "classic": "Klassiker",
+      "roses": "Goldene Rosen",
+      "keepsakes": "Goldene Andenken"
+    }
   },
   "gifts": {
     "coffee": "Kaffee",
@@ -682,7 +687,31 @@
     "boarding_pass": "Bordkarte",
     "snow_globe": "Schneekugel",
     "coconut": "Kokosnuss",
-    "unknown": "Geschenk"
+    "unknown": "Geschenk",
+    "romance_rose": "Rose der Romantik",
+    "affection_roses": "Rosenstrauß",
+    "beauty_rose": "Rose der Schönheit",
+    "passion_rose": "Rose der Leidenschaft",
+    "elegance_rose": "Rose der Eleganz",
+    "tenderness_petals": "Rosenblätter",
+    "devotion_roses": "Zwei Rosen",
+    "admiration_rose": "Rose der Bewunderung",
+    "welcome_key": "Willkommensschlüssel",
+    "celebration_trophy": "Pokal",
+    "connection_rings": "Verbundene Ringe",
+    "adventure_compass": "Kompass",
+    "gratitude_bow": "Dankesschleife",
+    "surprise_orb": "Überraschungskugel",
+    "peace_lanterns": "Laternen",
+    "milestone_path": "Goldener Weg",
+    "joy_notes": "Musiknoten",
+    "protection_shield": "Schild",
+    "discovery_telescope": "Fernrohr",
+    "warmth_flame": "Wärme",
+    "unity_converge": "Zusammenhalt",
+    "freedom_wings": "Flügel",
+    "memory_locket": "Medaillon",
+    "hope_seed": "Samen der Hoffnung"
   },
   "giftEffects": {
     "petals": "Blütenblätter",

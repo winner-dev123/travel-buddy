@@ -684,7 +684,12 @@
     "giftEffect": "Efeito ao abrir",
     "giftEffectHint": "Mostra uma prévia.",
     "giftReplayHint": "Mostra o efeito de abertura de novo.",
-    "providerUnavailable": "Este prestador não está recebendo mensagens agora."
+    "providerUnavailable": "Este prestador não está recebendo mensagens agora.",
+    "giftShelves": {
+      "classic": "Clássicos",
+      "roses": "Rosas de ouro",
+      "keepsakes": "Lembranças de ouro"
+    }
   },
   "gifts": {
     "coffee": "Café",
@@ -695,7 +700,31 @@
     "boarding_pass": "Cartão de embarque",
     "snow_globe": "Globo de neve",
     "coconut": "Coco",
-    "unknown": "Presente"
+    "unknown": "Presente",
+    "romance_rose": "Rosa do romance",
+    "affection_roses": "Buquê de rosas",
+    "beauty_rose": "Rosa da beleza",
+    "passion_rose": "Rosa da paixão",
+    "elegance_rose": "Rosa da elegância",
+    "tenderness_petals": "Pétalas de rosa",
+    "devotion_roses": "Duas rosas",
+    "admiration_rose": "Rosa da admiração",
+    "welcome_key": "Chave de boas-vindas",
+    "celebration_trophy": "Troféu",
+    "connection_rings": "Anéis unidos",
+    "adventure_compass": "Bússola",
+    "gratitude_bow": "Laço de gratidão",
+    "surprise_orb": "Esfera surpresa",
+    "peace_lanterns": "Lanternas",
+    "milestone_path": "Caminho dourado",
+    "joy_notes": "Notas musicais",
+    "protection_shield": "Escudo",
+    "discovery_telescope": "Luneta",
+    "warmth_flame": "Calor",
+    "unity_converge": "União",
+    "freedom_wings": "Asas",
+    "memory_locket": "Medalhão",
+    "hope_seed": "Semente de esperança"
   },
   "giftEffects": {
     "petals": "Pétalas de flores",
