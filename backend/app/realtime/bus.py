@@ -16,7 +16,7 @@ import json
 import logging
 import uuid
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any, Protocol
 
 from redis.asyncio import Redis
@@ -114,7 +114,9 @@ class _RedisSubscription:
 
     async def close(self) -> None:
         await self._pubsub.unsubscribe()
-        await self._pubsub.aclose()  # type: ignore[no-untyped-call]
+        # Typed from redis-py 8.2 on, untyped before: a typed name works for both.
+        aclose: Callable[[], Awaitable[None]] = self._pubsub.aclose
+        await aclose()
 
 
 class RedisBus:
