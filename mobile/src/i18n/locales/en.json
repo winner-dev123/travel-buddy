@@ -389,7 +389,8 @@
       "minutes": "{{count}} min ago",
       "hours": "{{count}} h ago",
       "days": "{{count}} d ago"
-    }
+    },
+    "photoCredit": "Photo: {{credit}} · {{license}}"
   },
   "compose": {
     "open": "Share a story",

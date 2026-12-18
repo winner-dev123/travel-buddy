@@ -8,6 +8,14 @@ export interface MediaRef {
   width?: number | null;
   height?: number | null;
   alt_text?: string | null;
+  /** Who took a third-party photo and under which licence; shown wherever the photo is. */
+  attribution?: MediaAttribution | null;
+}
+
+export interface MediaAttribution {
+  text: string;
+  license: string;
+  url?: string | null;
 }
 
 export interface UserSummary {

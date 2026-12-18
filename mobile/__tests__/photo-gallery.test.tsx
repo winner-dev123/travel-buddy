@@ -1,5 +1,6 @@
 // req: POST-002
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PhotoGallery } from '@/features/feed/PhotoGallery';
@@ -74,4 +75,40 @@ it('shows every photo on the story and opens one full screen', async () => {
 it('renders nothing without photos', async () => {
   await renderGallery([], false);
   expect(screen.queryByTestId('post-photos')).toBeNull();
+});
+
+it('credits a third-party photo and links to its source', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const credited: MediaRef = {
+    ...photo('a'),
+    attribution: {
+      text: 'Jane Doe / Wikimedia Commons',
+      license: 'CC BY-SA 4.0',
+      url: 'https://commons.wikimedia.org/wiki/File:Example.jpg',
+    },
+  };
+  await renderGallery([credited, photo('b')], false);
+  expect(screen.getByTestId('post-photo-credit-0')).toHaveTextContent(
+    'Photo: Jane Doe / Wikimedia Commons · CC BY-SA 4.0',
+  );
+  expect(screen.queryByTestId('post-photo-credit-1')).toBeNull(); // the traveller's own photo
+  await fireEvent.press(screen.getByTestId('post-photo-credit-0'));
+  expect(openURL).toHaveBeenCalledWith('https://commons.wikimedia.org/wiki/File:Example.jpg');
+
+  await fireEvent.press(screen.getByTestId('post-photo-0'));
+  expect(screen.getAllByTestId('photo-viewer-credit')[0]).toHaveTextContent(
+    'Photo: Jane Doe / Wikimedia Commons · CC BY-SA 4.0',
+  );
+  openURL.mockRestore();
+});
+
+it('credits the cover photo on a card too', async () => {
+  const credited: MediaRef = {
+    ...photo('a'),
+    attribution: { text: 'Public domain photo', license: 'CC0', url: null },
+  };
+  await renderGallery([credited], true, 'Lisbon');
+  expect(screen.getByTestId('post-photo-credit-0')).toHaveTextContent(
+    'Photo: Public domain photo · CC0',
+  );
 });

@@ -6,7 +6,7 @@ import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { getApiClient } from '@/api';
 import { showActions } from '@/components/ActionSheet';
-import { PhotoGallery } from '@/features/feed/PhotoGallery';
+import { PhotoCredit, PhotoGallery } from '@/features/feed/PhotoGallery';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -333,6 +333,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
               </Pressable>
             ) : null}
           </View>
+          <PhotoCredit media={coverPhoto} onPhoto testID={`post-cover-credit-${post.id}`} />
         </View>
       </Pressable>
     );

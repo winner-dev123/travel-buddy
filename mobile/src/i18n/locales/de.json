@@ -389,7 +389,8 @@
       "minutes": "vor {{count}} Min.",
       "hours": "vor {{count}} Std.",
       "days": "vor {{count}} Tg."
-    }
+    },
+    "photoCredit": "Foto: {{credit}} · {{license}}"
   },
   "compose": {
     "open": "Geschichte teilen",

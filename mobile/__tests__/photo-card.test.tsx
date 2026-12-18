@@ -91,6 +91,26 @@ it('tells a story with a ready photo over the photo, with its place and age', as
   expect(screen.getByTestId('post-save-p1')).toBeTruthy();
 });
 
+it('credits a third-party cover photo on the card', async () => {
+  const credited: MediaRef = {
+    ...photo('a'),
+    attribution: {
+      text: 'Jane Doe / Wikimedia Commons',
+      license: 'CC BY-SA 4.0',
+      url: 'https://commons.wikimedia.org/wiki/File:Example.jpg',
+    },
+  };
+  await renderCard(post([credited]));
+  expect(screen.getByTestId('post-cover-credit-p1')).toHaveTextContent(
+    'Photo: Jane Doe / Wikimedia Commons · CC BY-SA 4.0',
+  );
+});
+
+it('shows no credit on a traveller’s own photo', async () => {
+  await renderCard(post([photo('a')]));
+  expect(screen.queryByTestId('post-cover-credit-p1')).toBeNull();
+});
+
 it('keeps the plain card while the cover photo is still processing', async () => {
   await renderCard(post([photo('a', 'processing')]));
   expect(screen.queryByTestId('post-cover-p1')).toBeNull();

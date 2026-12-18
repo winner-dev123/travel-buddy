@@ -393,7 +393,8 @@
       "minutes": "há {{count}} min",
       "hours": "há {{count}} h",
       "days": "há {{count}} d"
-    }
+    },
+    "photoCredit": "Foto: {{credit}} · {{license}}"
   },
   "compose": {
     "open": "Compartilhar uma história",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   FlatList,
   Image,
+  Linking,
   Modal,
   Pressable,
   StyleSheet,
@@ -56,6 +57,51 @@ export function MediaPreview({ media, bleed = false }: { media: MediaRef; bleed?
         {media.status === 'processing' ? t('post.photoProcessing') : t('post.photoUnavailable')}
       </Text>
     </View>
+  );
+}
+
+/**
+ * The credit a third-party photo carries (author and licence, e.g. Wikimedia Commons). Tapping it
+ * opens the photo's source page, where the licence terms are.
+ */
+export function PhotoCredit({
+  media,
+  onPhoto = false,
+  testID,
+}: {
+  media: MediaRef;
+  onPhoto?: boolean;
+  testID?: string;
+}) {
+  const { t } = useTranslation();
+  const theme = useAppTheme();
+  const credit = media.attribution;
+  if (!credit) return null;
+  const label = t('post.photoCredit', { credit: credit.text, license: credit.license });
+  const style = [
+    theme.typography.caption,
+    { color: onPhoto ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+  ];
+  if (!credit.url) {
+    return (
+      <Text style={style} numberOfLines={2} testID={testID}>
+        {label}
+      </Text>
+    );
+  }
+  const url = credit.url;
+  return (
+    <Pressable
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={8}
+      testID={testID}
+    >
+      <Text style={style} numberOfLines={2}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -122,6 +168,11 @@ export function PhotoGallery({
               </Text>
             </View>
           ) : null}
+          {photo.status === 'ready' && photo.url ? (
+            <View style={compact ? styles.creditBleed : null}>
+              <PhotoCredit media={photo} testID={`post-photo-credit-${index}`} />
+            </View>
+          ) : null}
         </Pressable>
       ))}
       {open !== null ? (
@@ -180,6 +231,9 @@ function PhotoViewer({
                 resizeMode="contain"
                 accessibilityLabel={item.alt_text ?? t('post.photo')}
               />
+              <View style={styles.viewerCredit}>
+                <PhotoCredit media={item} onPhoto testID="photo-viewer-credit" />
+              </View>
             </View>
           )}
         />
@@ -223,6 +277,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: scrims.photoChip,
   },
+  creditBleed: { paddingHorizontal: 16, paddingTop: 6 },
+  viewerCredit: { position: 'absolute', left: 16, right: 16, bottom: 16 },
   page: { justifyContent: 'center' },
   full: { width: '100%', height: '100%' },
 });
