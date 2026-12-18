@@ -1,6 +1,6 @@
 // req: AUTH-010, PROF-004, PROF-008, SAFE-001, SAFE-002, SAFE-013, NOTIF-001
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -431,6 +431,36 @@ describe('connections', () => {
       expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests/r3/cancel'),
     );
     expect(screen.getByTestId('discovery-safety-notice')).toBeTruthy();
+  });
+
+  it('pulling down on Companions shows a request that arrived since it loaded', async () => {
+    useSessionStore.getState().setSignedIn(makeMe());
+    let incoming: ReturnType<typeof request>[] = [];
+    mockApi.get.mockImplementation(
+      async (path: string, options?: { query?: { direction?: string } }) => {
+        if (path === '/v1/users/me/approximate-location') {
+          throw new ApiProblem(
+            { type: 'x', title: 'Unknown', status: 422, code: 'location_unresolvable' },
+            'r',
+          );
+        }
+        return {
+          data:
+            path === '/v1/connections/requests' && options?.query?.direction === 'incoming'
+              ? incoming
+              : [],
+          page: { next_cursor: null, has_more: false },
+        };
+      },
+    );
+    await renderScreen(<Companions />);
+    expect(await screen.findByTestId('companions-no-incoming')).toBeTruthy();
+    incoming = [request('r5')];
+    const { refreshControl } = screen.getByTestId('companions-scroll').props as {
+      refreshControl: { props: { onRefresh: () => void } };
+    };
+    await act(async () => refreshControl.props.onRefresh());
+    expect(await screen.findByTestId('incoming-r5')).toBeTruthy();
   });
 
   it('sends a connection request from a profile', async () => {

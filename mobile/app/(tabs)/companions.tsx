@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
@@ -108,6 +109,22 @@ function Companions() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
     },
   });
+  // Requests also arrive live (realtime `notification.new`); pulling down catches up after a
+  // missed event, and refreshes the discovery section with them.
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshAll = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        incoming.refetch(),
+        outgoing.refetch(),
+        connections.refetch(),
+        queryClient.invalidateQueries({ queryKey: ['discovery'] }),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const open = (user: UserSummary) =>
     router.push({ pathname: '/user/[id]', params: { id: user.id } });
 
@@ -132,7 +149,21 @@ function Companions() {
       edges={['top']}
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}
+        testID="companions-scroll"
+        refreshControl={
+          signedIn ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void refreshAll()}
+              tintColor={theme.colors.primary}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor={theme.colors.surfaceRaised}
+            />
+          ) : undefined
+        }
+      >
         <ScreenTitle eyebrow={t('common.appName')} title={t('companions.title')} />
         {signedIn ? (
           <DiscoverSection />
