@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, HttpUrl, SecretStr, model_validator
@@ -32,6 +33,9 @@ class MediaSettings(BaseSettings):
     media_public_base_url: HttpUrl | None = None
     # In-process storage only: the API's own base URL, used in upload and media URLs.
     media_local_base_url: str = "http://localhost:8000"
+    # In-process storage only: keep objects in this directory instead of memory, so the API and
+    # the worker see the same files and they survive restarts (development).
+    media_local_dir: Path | None = None
     media_max_pending_uploads: int = Field(default=20, ge=1, le=200)
 
     @property

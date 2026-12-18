@@ -5,9 +5,10 @@ served; *public* holds processed, metadata-free variants served through the CDN.
 of private media (message attachments, BL-3.05) go to a *private* bucket (by default the quarantine
 bucket, under ``pm/``) and are only reachable through short-lived presigned GETs, minted after the
 owning module has authorized the viewer.
-``LocalStorage`` keeps both in process memory and serves them from a dev-only ASGI app mounted at
-``/_dev/storage`` (development and tests; it emulates the external store, so it is not part of the
-API contract).
+``LocalStorage`` keeps them in process memory, or in a directory when ``MEDIA_LOCAL_DIR`` is set
+(so the API and the worker share them and they survive restarts), and serves them from a dev-only
+ASGI app mounted at ``/_dev/storage`` (development and tests; it emulates the external store, so it
+is not part of the API contract).
 """
 
 from __future__ import annotations
@@ -17,8 +18,10 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections.abc import Iterator, MutableMapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -227,16 +230,62 @@ class S3Storage:
 # ─────────────────────────────── in-process (development, tests) ───────────────────────────────
 
 
+class DiskBucket(MutableMapping[str, tuple[bytes, str]]):
+    """A bucket kept in a directory: one ``<sha256 of key>.bin`` per object, with a JSON sidecar
+    holding the key and content type. Hashed names keep every key inside the directory."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        root.mkdir(parents=True, exist_ok=True)
+
+    def _paths(self, key: str) -> tuple[Path, Path]:
+        name = hashlib.sha256(key.encode()).hexdigest()
+        return self._root / f"{name}.bin", self._root / f"{name}.json"
+
+    def __getitem__(self, key: str) -> tuple[bytes, str]:
+        data, meta = self._paths(key)
+        try:
+            content_type = str(json.loads(meta.read_text(encoding="utf-8"))["type"])
+            return data.read_bytes(), content_type
+        except FileNotFoundError:
+            raise KeyError(key) from None
+
+    def __setitem__(self, key: str, value: tuple[bytes, str]) -> None:
+        data, meta = self._paths(key)
+        data.write_bytes(value[0])
+        meta.write_text(json.dumps({"key": key, "type": value[1]}), encoding="utf-8")
+
+    def __delitem__(self, key: str) -> None:
+        data, meta = self._paths(key)
+        if not meta.exists():
+            raise KeyError(key)
+        meta.unlink()
+        data.unlink(missing_ok=True)
+
+    def __iter__(self) -> Iterator[str]:
+        for meta in sorted(self._root.glob("*.json")):
+            yield str(json.loads(meta.read_text(encoding="utf-8"))["key"])
+
+    def __len__(self) -> int:
+        return sum(1 for _ in self._root.glob("*.json"))
+
+
 class LocalStorage:
     MOUNT = "/_dev/storage"
 
-    def __init__(self, *, base_url: str, clock: Clock) -> None:
+    def __init__(self, *, base_url: str, clock: Clock, directory: Path | None = None) -> None:
         self._base = base_url.rstrip("/") + self.MOUNT
         self._clock = clock
         self._secret = secrets.token_bytes(32)
-        self.quarantine: dict[str, tuple[bytes, str]] = {}
-        self.public: dict[str, tuple[bytes, str]] = {}
-        self.private: dict[str, tuple[bytes, str]] = {}
+        self.quarantine: MutableMapping[str, tuple[bytes, str]]
+        self.public: MutableMapping[str, tuple[bytes, str]]
+        self.private: MutableMapping[str, tuple[bytes, str]]
+        if directory is None:
+            self.quarantine, self.public, self.private = {}, {}, {}
+        else:
+            self.quarantine = DiskBucket(directory / "quarantine")
+            self.public = DiskBucket(directory / "public")
+            self.private = DiskBucket(directory / "private")
 
     def _token(self, claims: dict[str, object]) -> str:
         body = base64.urlsafe_b64encode(json.dumps(claims, sort_keys=True).encode()).decode()

@@ -13,6 +13,7 @@ service lands); rejected media never becomes reachable.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -27,7 +28,7 @@ from app.core.ids import uuid7
 from app.core.security.principal import Permission, Principal
 from app.modules.media.config import MediaSettings as MediaSettings  # re-export for other modules
 from app.modules.media.models import MediaAsset, MediaPurpose, MediaStatus, RejectionReason
-from app.modules.media.processing import RejectedMediaError, process_image, verify
+from app.modules.media.processing import RejectedMediaError, process_image, sniff, verify
 from app.modules.media.schemas import (
     CreateMediaUploadRequest,
     EditorialMedia,
@@ -574,6 +575,74 @@ async def editorial_refs(
         )
     )
     return {row.id: _ref(row) for row in rows}
+
+
+async def import_image(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    data: bytes,
+    *,
+    purpose: str,
+    owner_id: uuid.UUID | None,
+    alt_text: str | None = None,
+    attribution: MediaAttribution | None = None,
+) -> uuid.UUID:
+    """Store an image handed over by an operator command (seed content) the way a finished upload
+    ends up: recognized by its magic bytes, re-encoded to metadata-free WebP variants in the public
+    bucket and ``ready`` at once. Editorial images need their credit, and the rights count as
+    verified by whoever curated the seed file, so the platform owns them (``owner_id`` NULL)."""
+    if purpose not in set(MediaPurpose):
+        raise ValueError(f"unknown purpose {purpose!r}")
+    mime = sniff(data)
+    if mime not in STILL_IMAGES:
+        raise ValueError(f"not a JPEG, PNG or WebP image ({mime or 'unknown type'})")
+    editorial = purpose == MediaPurpose.EDITORIAL
+    if editorial and attribution is None:
+        raise ValueError("editorial images need an attribution")
+    if not editorial and owner_id is None:
+        raise ValueError(f"{purpose} images need an owner")
+    try:
+        processed = process_image(data)
+    except RejectedMediaError as rejected:
+        raise ValueError(f"the image cannot be processed ({rejected.reason})") from rejected
+    media_id = uuid7()
+    prefix = "e" if editorial else f"m/{owner_id}"
+    variants: list[dict[str, object]] = []
+    for variant in processed.variants:
+        key = f"{prefix}/{media_id}/{variant.width}.webp"
+        await storage.write_public(key, variant.data, "image/webp")
+        variants.append(
+            {
+                "width": variant.width,
+                "height": variant.height,
+                "key": key,
+                "url": storage.public_url(key),
+            }
+        )
+    session.add(
+        MediaAsset(
+            id=media_id,
+            owner_id=None if editorial else owner_id,
+            purpose=purpose,
+            status=MediaStatus.READY,
+            mime_type=mime,
+            bytes=len(data),
+            sha256=hashlib.sha256(data).hexdigest(),
+            width=processed.width,
+            height=processed.height,
+            alt_text=alt_text,
+            quarantine_key=f"imported/{media_id}",
+            variants=variants,
+            finalized_at=func.now(),
+            processed_at=func.now(),
+            attribution_text=attribution.text if attribution else None,
+            attribution_license=attribution.license if attribution else None,
+            attribution_url=attribution.url if attribution else None,
+            rights_verified_at=func.now() if editorial else None,
+        )
+    )
+    await session.flush()
+    return media_id
 
 
 async def erase_assets(session: AsyncSession, media_ids: Sequence[uuid.UUID]) -> None:

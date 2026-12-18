@@ -60,10 +60,12 @@ async def run(*, once: bool, idle_sleep_seconds: float) -> None:
             identity_settings=IdentitySettings(),
             http_client=http_client,
             clock=SystemClock(),
-            # In-process storage would not be shared with the API: workers need real storage.
+            # In-memory storage would not be shared with the API: workers need real storage, or
+            # the local storage's directory (MEDIA_LOCAL_DIR) that the API uses too.
             media_storage=(
                 build_media_storage(media, http_client, SystemClock())
                 if (media := MediaSettings()).resolved_storage == "s3"
+                or (media.resolved_storage == "local" and media.media_local_dir is not None)
                 else None
             ),
             push_sender=build_push_sender(

@@ -538,7 +538,9 @@ def build_media_storage(
     """Object storage for ``MEDIA_STORAGE`` (``None``: uploads answer 503)."""
     kind = settings.resolved_storage
     if kind == "local":
-        return LocalStorage(base_url=settings.media_local_base_url, clock=clock)
+        return LocalStorage(
+            base_url=settings.media_local_base_url, clock=clock, directory=settings.media_local_dir
+        )
     if kind == "s3":
         assert settings.media_s3_endpoint is not None  # validated by MediaSettings
         assert settings.media_s3_access_key_id is not None

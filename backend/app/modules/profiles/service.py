@@ -657,6 +657,22 @@ async def create_system_profile(
     await session.flush()
 
 
+async def avatar_missing(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """True when the profile exists and has no picture yet."""
+    profile = await session.get(UserProfile, user_id)
+    return profile is not None and profile.avatar_media_id is None
+
+
+async def set_system_avatar(session: AsyncSession, user_id: uuid.UUID, media_id: uuid.UUID) -> bool:
+    """Give a platform-operated account (editorial) its picture, once: False when it has one."""
+    profile = await session.get(UserProfile, user_id, with_for_update=True)
+    if profile is None or profile.avatar_media_id is not None:
+        return False
+    profile.avatar_media_id = media_id
+    await session.flush()
+    return True
+
+
 async def connection_policy(session: AsyncSession, user_id: uuid.UUID) -> str:
     """The user's ``connection_requests_from`` setting (CONN-004); unknown users accept nobody."""
     policy: str | None = await session.scalar(

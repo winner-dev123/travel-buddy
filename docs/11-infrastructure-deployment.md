@@ -133,6 +133,10 @@ Without storage settings, uploads answer `503` and everything else works. With F
 
 Processing runs as a job (worker, cron tick or after-response tick).
 
+In development, storage lives in the API's memory unless `MEDIA_LOCAL_DIR` names a directory: then the API and the worker share the files and they survive restarts (the worker only processes uploads with S3 or a shared directory). Set `MEDIA_LOCAL_BASE_URL` to the address the app reaches the API at (for an emulator with `adb reverse`, `http://127.0.0.1:8000`).
+
+**Editorial photos (BL-1.23, DEST-007).** `backend/app/modules/social/seed/editorial_photos.json` names one openly licensed Wikimedia Commons photo per editorial post, with its author, licence and source page. After the editorial seed, run `python -m app.modules.social.editorial_photos fetch DIR` (downloads with curl, since Commons refuses Python's HTTP clients) and then `python -m app.modules.social.editorial_photos load DIR`. The load stores each photo through the upload pipeline as rights-verified editorial media, keeps the credit (the apps show it under the photo and link to the source page), gives the editors' account its compass avatar, and skips posts that already have a photo.
+
 ### 1.5 AI itineraries (BL-4.02, ADR-0024)
 
 Without `ANTHROPIC_API_KEY`, staging and production answer `503 ai_unavailable` for AI requests and everything else works. To enable them:
