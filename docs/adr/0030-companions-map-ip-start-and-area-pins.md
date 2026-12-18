@@ -49,7 +49,7 @@ Two existing rules apply:
 
 ### 3. Rendering
 
-* MapLibre GL JS 5.24.0 runs in `react-native-webview` with OpenFreeMap vector tiles. OpenFreeMap is free, needs no key, allows commercial use and shows OpenStreetMap attribution. The dark style matches the Noir theme; the light theme uses Positron.
+* MapLibre GL JS 5.24.0 runs in `react-native-webview` with OpenFreeMap vector tiles. OpenFreeMap is free, needs no key, allows commercial use and shows OpenStreetMap attribution. The dark style matches the Noir theme; the light theme uses Positron. OpenFreeMap's dark style alone draws near-black land on near-black sea with dim labels, which is hard to read on a phone, so on load both map pages repaint it by layer (`mapPaint` in `features/map/webMap.ts`, 2026-12-18): charcoal land, deep-blue water, muted green parks, lighter roads and borders, and bright labels with a dark halo. It is still dark enough for the gold pins to stand out. The light style only takes the app background as land.
 * The page is locked down:
   * MapLibre is pinned on jsDelivr and checked with Subresource Integrity.
   * A Content-Security-Policy limits the page to the CDN and the tile host. It cannot navigate, open windows or ask for the device location.

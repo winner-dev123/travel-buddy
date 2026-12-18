@@ -11,6 +11,7 @@
 
 import { PLACE_ICON_PATHS } from './placeIcons';
 import {
+  APPLY_PAINT_JS,
   commandScript,
   isMapId,
   LOAD_TIMEOUT_MS,
@@ -18,6 +19,7 @@ import {
   MAPLIBRE_TAG,
   PAGE_HEAD,
   parseMessageObject,
+  mapPaint,
   rgb,
   scriptJson,
   type GeoPoint,
@@ -100,7 +102,7 @@ export function buildPlacesMapPage(options: PlacesMapPageOptions): string {
   const { colors } = options;
   const config = {
     styleUrl: MAP_STYLES[options.scheme],
-    background: colors.background,
+    paint: mapPaint(options.scheme, colors.background),
     gold: colors.primary,
     reduceMotion: options.reduceMotion,
     interactive: options.interactive,
@@ -158,6 +160,7 @@ ${MAPLIBRE_TAG}
 (function () {
   'use strict';
   var CONFIG = ${scriptJson(config)};
+  ${APPLY_PAINT_JS}
   function post(message) {
     try { window.ReactNativeWebView.postMessage(JSON.stringify(message)); } catch (e) {}
   }
@@ -180,7 +183,7 @@ ${MAPLIBRE_TAG}
   map.on('load', function () {
     loaded = true;
     clearTimeout(timer);
-    try { if (map.getLayer('background')) map.setPaintProperty('background', 'background-color', CONFIG.background); } catch (e) {}
+    applyPaint(map, CONFIG.paint);
     map.addSource('tb-lines', { type: 'geojson', data: lineData() });
     map.addLayer({ id: 'tb-lines', type: 'line', source: 'tb-lines',
       layout: { 'line-cap': 'round', 'line-join': 'round' },

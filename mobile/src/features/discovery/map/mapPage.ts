@@ -9,6 +9,7 @@
  */
 
 import {
+  APPLY_PAINT_JS,
   commandScript as sharedCommandScript,
   LOAD_TIMEOUT_MS,
   MAP_STYLES,
@@ -16,6 +17,7 @@ import {
   PAGE_HEAD,
   parseMessageObject,
   isMapId,
+  mapPaint,
   rgb,
   scriptJson,
   type GeoPoint,
@@ -103,7 +105,7 @@ export function buildMapPage(options: MapPageOptions): string {
   const { colors } = options;
   const config = {
     styleUrl: MAP_STYLES[options.scheme],
-    background: colors.background,
+    paint: mapPaint(options.scheme, colors.background),
     reduceMotion: options.reduceMotion,
     sweepMs: SWEEP_MS,
     loadTimeoutMs: LOAD_TIMEOUT_MS,
@@ -179,6 +181,7 @@ ${MAPLIBRE_TAG}
 (function () {
   'use strict';
   var CONFIG = ${scriptJson(config)};
+  ${APPLY_PAINT_JS}
   function post(message) {
     try { window.ReactNativeWebView.postMessage(JSON.stringify(message)); } catch (e) {}
   }
@@ -200,7 +203,7 @@ ${MAPLIBRE_TAG}
   map.on('load', function () {
     loaded = true;
     clearTimeout(timer);
-    try { if (map.getLayer('background')) map.setPaintProperty('background', 'background-color', CONFIG.background); } catch (e) {}
+    applyPaint(map, CONFIG.paint);
     post({ type: 'loaded' });
   });
 

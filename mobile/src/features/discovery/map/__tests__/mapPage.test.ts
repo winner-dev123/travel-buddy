@@ -48,6 +48,12 @@ describe('map page', () => {
     expect(buildMapPage({ ...options, scheme: 'light' })).toContain(MAP_STYLES.light);
   });
 
+  it('draws the dark map in readable greys and blues, not black land', () => {
+    expect(html).toContain('applyPaint(map, CONFIG.paint)');
+    expect(html).toContain('["water","fill-color",');
+    expect(html).not.toContain('["background","background-color","#0B0B0D"]');
+  });
+
   it('honours reduce motion', () => {
     expect(html).toContain('"reduceMotion":false');
     expect(buildMapPage({ ...options, reduceMotion: true })).toContain('"reduceMotion":true');

@@ -77,9 +77,11 @@ describe('places map page', () => {
   it('keeps page text out of the script', () => {
     const page = buildPlacesMapPage({
       ...options,
+      scheme: 'light',
       colors: { ...options.colors, background: '</script><b>' },
     });
-    expect(page).not.toContain('"background":"</script>');
+    expect(page).toContain('"background-color","\\u003c/script\\u003e\\u003cb\\u003e"');
+    expect(page).not.toContain('"background-color","</script>');
   });
 
   it('sends commands as JSON', () => {
