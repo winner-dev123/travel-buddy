@@ -10,7 +10,8 @@ export interface UnderlineTab<T extends string> {
 
 /**
  * A row of section tabs in small capitals; the current one is gold with a gold underline
- * (design package, Home). Tabs share the width equally over a hairline.
+ * (design package, Home). Tabs share the width over a hairline, each at least as wide as its label;
+ * a row too long for the screen (some languages) shrinks the labels a little instead of cutting them.
  */
 export function UnderlineTabs<T extends string>({
   tabs,
@@ -49,6 +50,8 @@ export function UnderlineTabs<T extends string>({
                 { color: on ? theme.colors.primary : theme.colors.textSecondary },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
             >
               {tab.label}
             </Text>
@@ -67,7 +70,16 @@ export function UnderlineTabs<T extends string>({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 10, paddingTop: 6 },
+  tab: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 10,
+    paddingTop: 6,
+    paddingHorizontal: 4,
+  },
   label: { textTransform: 'uppercase', letterSpacing: 1.4 },
   underline: { alignSelf: 'stretch', height: 2, marginHorizontal: 12, borderRadius: 1 },
 });

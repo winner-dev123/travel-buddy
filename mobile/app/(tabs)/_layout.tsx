@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, type ColorValue } from 'react-native';
+import { StyleSheet, Text, type ColorValue } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -29,6 +29,29 @@ function tabIcon(active: IoniconName, idle: IoniconName) {
   return TabIcon;
 }
 
+/**
+ * Five labels share a 360dp bar, and "Compagnons", "Reisepartner" or "Nachrichten" are wider than
+ * a fifth of it: the label shrinks a little to fit instead of ending in an ellipsis.
+ */
+function TabLabelText({ color, children }: { color: ColorValue; children: string }) {
+  const theme = useAppTheme();
+  return (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.75}
+      style={[styles.label, { color, fontFamily: theme.fonts.medium }]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** The navigator calls `tabBarLabel` as a plain function, so the hook lives in a real component. */
+function tabLabel({ color, children }: { color: ColorValue; children: string }) {
+  return <TabLabelText color={color}>{children}</TabLabelText>;
+}
+
 /** Primary navigation (docs/03 §2): five tabs, everything else is contextual. */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -49,11 +72,7 @@ export default function TabsLayout() {
         },
         // Five labels share a 360dp bar: no side padding, so "Companions" is not cut short.
         tabBarItemStyle: { paddingHorizontal: 0 },
-        tabBarLabelStyle: {
-          fontFamily: theme.fonts.medium,
-          fontSize: 10,
-          letterSpacing: -0.1,
-        },
+        tabBarLabel: tabLabel,
       }}
     >
       <Tabs.Screen
@@ -85,3 +104,7 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  label: { fontSize: 10, letterSpacing: -0.1, textAlign: 'center', paddingHorizontal: 2 },
+});

@@ -319,7 +319,8 @@
       "unavailable": "No pudimos obtener tu ubicación ahora. Inténtalo en un momento.",
       "uncovered": "Aún no tenemos historias de esta zona. Prueba Para ti.",
       "empty": "Todavía no hay historias de {{place}}. Sé el primero en compartir una.",
-      "privacy": "Tu ubicación se redondea y solo se usa para encontrar tu ciudad. No se guarda ni se muestra a nadie."
+      "privacy": "Tu ubicación se redondea y solo se usa para encontrar tu ciudad. No se guarda ni se muestra a nadie.",
+      "showForYou": "Ver historias Para ti"
     }
   },
   "post": {

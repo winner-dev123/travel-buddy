@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -105,6 +106,16 @@ function HomeFeed() {
   const posts: Post[] = visible.flatMap((page) => page.data);
   const context = pages[0]?.context;
 
+  // Nearby needs this device's location; without it, offer the city feed instead of a dead end.
+  const forYouInstead = (
+    <Button
+      label={t('feed.nearby.showForYou')}
+      variant="ghost"
+      onPress={() => setTab('for_you')}
+      testID="feed-nearby-for-you"
+    />
+  );
+
   const open = (post: Post) => router.push({ pathname: '/post/[id]', params: { id: post.id } });
   const openAuthor = (userId: string) =>
     router.push({ pathname: '/user/[id]', params: { id: userId } });
@@ -176,18 +187,38 @@ function HomeFeed() {
         </ScrollView>
       ) : null}
       {nearby ? (
-        position.isPending ? (
+        position.isPending || (position.isFetching && position.data?.status !== 'granted') ? (
           <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
             {t('feed.nearby.locating')}
           </Text>
         ) : position.data?.status === 'denied' ? (
-          <Notice tone="info" testID="feed-nearby-denied">
-            {t('feed.nearby.denied')}
-          </Notice>
+          <View style={{ gap: theme.spacing[2] }}>
+            <Notice tone="info" testID="feed-nearby-denied">
+              {t('feed.nearby.denied')}
+            </Notice>
+            <Button
+              label={t('explore.openSettings')}
+              variant="secondary"
+              icon="settings-outline"
+              onPress={() => void Linking.openSettings().catch(() => undefined)}
+              testID="feed-nearby-settings"
+            />
+            {forYouInstead}
+          </View>
         ) : position.data?.status === 'unavailable' ? (
-          <Notice tone="info" testID="feed-nearby-unavailable">
-            {t('feed.nearby.unavailable')}
-          </Notice>
+          <View style={{ gap: theme.spacing[2] }}>
+            <Notice tone="info" testID="feed-nearby-unavailable">
+              {t('feed.nearby.unavailable')}
+            </Notice>
+            <Button
+              label={t('common.retry')}
+              variant="secondary"
+              icon="locate-outline"
+              onPress={() => void position.refetch()}
+              testID="feed-nearby-retry"
+            />
+            {forYouInstead}
+          </View>
         ) : uncovered ? (
           <Notice tone="info" testID="feed-nearby-uncovered">
             {t('feed.nearby.uncovered')}

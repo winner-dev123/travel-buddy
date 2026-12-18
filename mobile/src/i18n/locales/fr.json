@@ -319,7 +319,8 @@
       "unavailable": "Impossible d'obtenir votre position pour le moment. Réessayez dans un instant.",
       "uncovered": "Nous n'avons pas encore de récits pour cette zone. Essayez Pour vous.",
       "empty": "Pas encore d'histoires de {{place}}. Soyez le premier à en partager une.",
-      "privacy": "Votre position est arrondie et sert seulement à trouver votre ville. Elle n'est ni conservée ni montrée à qui que ce soit."
+      "privacy": "Votre position est arrondie et sert seulement à trouver votre ville. Elle n'est ni conservée ni montrée à qui que ce soit.",
+      "showForYou": "Voir les histoires Pour vous"
     }
   },
   "post": {

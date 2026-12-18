@@ -317,7 +317,8 @@
       "unavailable": "We couldn't get your location right now. Try again in a moment.",
       "uncovered": "We don't have stories for this area yet. Try For you.",
       "empty": "No stories from {{place}} yet. Be the first to share one.",
-      "privacy": "Your location is rounded and used only to find your city. It isn't stored or shown to anyone."
+      "privacy": "Your location is rounded and used only to find your city. It isn't stored or shown to anyone.",
+      "showForYou": "See stories For you"
     }
   },
   "post": {

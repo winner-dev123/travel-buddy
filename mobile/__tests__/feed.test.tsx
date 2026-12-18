@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Linking } from 'react-native';
 
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
@@ -243,6 +244,39 @@ describe('nearby and filters', () => {
       '/v1/feed',
       expect.objectContaining({ query: expect.objectContaining({ tab: 'nearby' }) }),
     );
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByTestId('feed-nearby-settings'));
+    expect(openSettings).toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+
+  it('offers to try again or read For you when the device cannot be located', async () => {
+    const located = jest.requireMock<{ getLastKnownPositionAsync: jest.Mock }>('expo-location');
+    located.getLastKnownPositionAsync.mockRejectedValueOnce(new Error('no fix'));
+    await renderScreen(<Home />);
+    await screen.findByText('Story n1');
+    await fireEvent.press(screen.getByTestId('feed-tab-nearby'));
+    expect(await screen.findByTestId('feed-nearby-unavailable')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('feed-nearby-retry'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith(
+        '/v1/feed',
+        expect.objectContaining({ query: expect.objectContaining({ tab: 'nearby' }) }),
+      ),
+    );
+  });
+
+  it('switches to For you from the location notice', async () => {
+    mockPermission = 'denied';
+    await renderScreen(<Home />);
+    await screen.findByText('Story n1');
+    await fireEvent.press(screen.getByTestId('feed-tab-nearby'));
+    await fireEvent.press(await screen.findByTestId('feed-nearby-for-you'));
+    expect(screen.getByTestId('feed-tab-for_you').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.queryByTestId('feed-nearby-denied')).toBeNull();
   });
 
   it('tells the user when the area is not covered yet', async () => {
