@@ -13,6 +13,7 @@ import { FeatureGate } from '@/components/FeatureGate';
 import { Button, Notice, TextField } from '@/components/Form';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ScreenTitle } from '@/components/ScreenTitle';
+import { UnderlineTabs } from '@/components/UnderlineTabs';
 import {
   exploreKeys,
   destinationChildren,
@@ -34,6 +35,8 @@ import {
 } from '@/features/feed/location';
 import { useServerFlags } from '@/features/flags/serverFlags';
 import { OfflinePackages } from '@/features/offline/OfflinePackages';
+import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
+import { PlacesMap } from '@/features/map/PlacesMap';
 import { LocalProviders } from '@/features/providers/LocalProviders';
 import type { DestinationSummary } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -58,6 +61,8 @@ function Explore() {
   const [locating, setLocating] = useState(false);
   const [locationProblem, setLocationProblem] = useState<'denied' | 'unavailable' | null>(null);
   const [q, setQ] = useState('');
+  const [placeView, setPlaceView] = useState<'list' | 'map'>('list');
+  const [picked, setPicked] = useState<string | null>(null);
   // Home's search sends a chosen town here as `?destination=<summary JSON>`.
   const { destination: sent, at } = useLocalSearchParams<{ destination?: string; at?: string }>();
 
@@ -296,13 +301,56 @@ function Explore() {
             {t('explore.noPlaces')}
           </Text>
         ) : null}
-        {(places.data ?? []).map((place) => (
-          <PlaceRow
-            key={place.id}
-            place={place}
-            onOpen={() => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
+        {places.data && places.data.length > 0 ? (
+          <UnderlineTabs
+            tabs={[
+              { value: 'list', label: t('map.list'), testID: 'explore-view-list' },
+              { value: 'map', label: t('map.map'), testID: 'explore-view-map' },
+            ]}
+            selected={placeView}
+            onSelect={setPlaceView}
+            testID="explore-places-view"
           />
-        ))}
+        ) : null}
+        {places.data && places.data.length > 0 && placeView === 'map' ? (
+          <PlacesMap
+            pins={places.data.map((place) => ({
+              id: place.id,
+              lat: place.location.lat,
+              lng: place.location.lng,
+              title: place.name,
+              badge: null,
+              label: `${place.name}, ${t(`explore.categories.${place.category}`)}`,
+            }))}
+            selectedId={picked}
+            onSelect={setPicked}
+            bottomInset={MAP_CARD_INSET}
+            height={420}
+            accessibilityLabel={t('map.placesA11y', { count: places.data.length })}
+            testID="explore-map"
+          >
+            {(() => {
+              const place = places.data.find((p) => p.id === picked);
+              return place ? (
+                <MapCard
+                  overline={t(`explore.categories.${place.category}`)}
+                  title={place.name}
+                  onOpen={() => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
+                  onClose={() => setPicked(null)}
+                  testID="explore-map-card"
+                />
+              ) : null;
+            })()}
+          </PlacesMap>
+        ) : (
+          (places.data ?? []).map((place) => (
+            <PlaceRow
+              key={place.id}
+              place={place}
+              onOpen={() => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
+            />
+          ))
+        )}
       </ScrollView>
     </SafeAreaView>
   );

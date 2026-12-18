@@ -1806,5 +1806,24 @@
     "profile": "Profile visibility",
     "contact": "Messages and safety",
     "data": "Your data"
+  },
+  "map": {
+    "list": "List",
+    "map": "Map",
+    "unavailable": "The map couldn't load. Check your connection; the list still works.",
+    "close": "Close",
+    "openPlace": "Open {{name}}",
+    "placeA11y": "Map showing {{name}}",
+    "placesA11y_one": "Map of {{count}} place",
+    "placesA11y_other": "Map of {{count}} places",
+    "tripA11y_one": "Map of {{count}} stop",
+    "tripA11y_other": "Map of {{count}} stops",
+    "stopA11y": "Day {{day}}, stop {{number}}: {{title}}",
+    "stop": "Stop {{number}}",
+    "tripMap": "On the map",
+    "allDays": "All days",
+    "orderNotRoute": "Dashed lines join each day's stops in order. They aren't walking routes.",
+    "walkingDirections": "Walking directions",
+    "noMapsApp": "No maps app could open the directions."
   }
 }

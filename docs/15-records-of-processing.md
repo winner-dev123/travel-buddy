@@ -44,7 +44,7 @@ Legal review must confirm the bases, retention periods and transfer mechanisms b
 | Apple, Google | Store billing, push notifications | US / global | Their platform terms |
 | Stripe | Web payments | US / EU | DPA, SCCs |
 | Expo | Push relay for the mobile app | US | DPA, SCCs |
-| OpenFreeMap | Map tiles for the Companions map, fetched by the device (ADR-0030). A recipient, not a processor: it receives tile requests, no account data | EU | Its public terms; review before launch |
+| OpenFreeMap | Map tiles for the Companions map and the Explore, place and trip maps, fetched by the device (ADR-0030, ADR-0037). A recipient, not a processor: it receives tile requests, no account data | EU | Its public terms; review before launch |
 | DB-IP | Not a recipient: its IP-to-city data (CC BY 4.0) is downloaded into the API image and looked up locally | – | – |
 
 ## 3. Security measures (Art. 32 summary)

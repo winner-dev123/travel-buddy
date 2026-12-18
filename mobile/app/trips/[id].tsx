@@ -27,6 +27,7 @@ import { Avatar } from '@/features/feed/PostCard';
 import { newEdit } from '@/features/trips/editor';
 import { formatDay, formatDuration } from '@/features/trips/format';
 import { ItemEditor } from '@/features/trips/ItemEditor';
+import { TripMap } from '@/features/trips/TripMap';
 import { type TripEditor, useTripEditor } from '@/features/trips/useTripEditor';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -107,6 +108,7 @@ export default function TripScreen() {
               </Text>
             </View>
             {canEdit ? <EditorStatusLine editor={editor} /> : null}
+            <TripMap days={(view ?? data).days} />
             {(view ?? data).days.map((day) => (
               <View key={day.id} style={{ gap: theme.spacing[3] }}>
                 <View

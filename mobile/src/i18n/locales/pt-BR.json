@@ -1836,5 +1836,26 @@
     "profile": "Visibilidade do perfil",
     "contact": "Mensagens e segurança",
     "data": "Seus dados"
+  },
+  "map": {
+    "list": "Lista",
+    "map": "Mapa",
+    "unavailable": "Não foi possível carregar o mapa. Verifique sua conexão; a lista continua funcionando.",
+    "close": "Fechar",
+    "openPlace": "Abrir {{name}}",
+    "placeA11y": "Mapa mostrando {{name}}",
+    "placesA11y_one": "Mapa de {{count}} lugar",
+    "placesA11y_other": "Mapa de {{count}} lugares",
+    "placesA11y_many": "Mapa de {{count}} lugares",
+    "tripA11y_one": "Mapa de {{count}} parada",
+    "tripA11y_other": "Mapa de {{count}} paradas",
+    "tripA11y_many": "Mapa de {{count}} paradas",
+    "stopA11y": "Dia {{day}}, parada {{number}}: {{title}}",
+    "stop": "Parada {{number}}",
+    "tripMap": "No mapa",
+    "allDays": "Todos os dias",
+    "orderNotRoute": "As linhas tracejadas ligam as paradas de cada dia em ordem. Não são rotas a pé.",
+    "walkingDirections": "Como chegar a pé",
+    "noMapsApp": "Nenhum app de mapas conseguiu abrir a rota."
   }
 }

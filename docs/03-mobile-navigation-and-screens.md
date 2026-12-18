@@ -347,11 +347,11 @@ screen was folded into another one; ✅ built, ⚠️ partly, ⬜ not yet (reaso
 | SCR-024 destination page | ⚠️ | Destination content shows in Explore once chosen (guides, places, offline packages, neighbourhoods); no standalone page |
 | SCR-025, SCR-063 traveller profile | ✅ | `/user/[id]` (summary of stories, followers and following; badges; the lists open at `/user/follows`) |
 | SCR-026 notifications | ✅ | `/notifications` (push opt-in banner; unread items are marked with a dot) |
-| SCR-040 Explore | ⚠️ | `/(tabs)/explore` lists places, featured destinations and neighbourhoods; no map yet (BL-4.06, provider decision). "Places near me" explains an approximate position and links to the settings |
+| SCR-040 Explore | ✅ | `/(tabs)/explore` lists places, featured destinations and neighbourhoods, with a List / Map switch over the places (ADR-0037: gold pins, a tapped pin shows a card that opens the place). "Places near me" explains an approximate position and links to the settings. Offline map regions wait for ADR-0008 |
 | SCR-041 "Where to?" search | ✅ | Full-screen sheet opened from every destination field (Explore, trips, composer, groups, upcoming trips, onboarding, Companions; ADR-0035): current location, recent choices (device only, forgotten at sign-out), popular destinations; towns, neighbourhoods, countries and places to visit as you type, with where they are; no streets. A place opens from Explore, is tagged from the composer and gives its town elsewhere |
-| SCR-041 place, SCR-042 planner, SCR-043 review | ✅ | `/places/[id]`, `/trips/plan`, `/trips/review` |
+| SCR-041 place, SCR-042 planner, SCR-043 review | ✅ | `/places/[id]` (still map of the place and walking directions in the phone's maps app, ADR-0037), `/trips/plan`, `/trips/review` |
 | SCR-044 guides list, SCR-045 guide reader | ✅ | Guides listed in Explore; `/guides/[id]` |
-| SCR-046 audio tour player, SCR-047 walking route | ⬜ | Need editorial audio (BL-4.07) and maps (BL-4.06) |
+| SCR-046 audio tour player, SCR-047 walking route | ⬜ | Audio needs editorial content (BL-4.07). Walking routes: in the meantime place detail hands walking directions to the phone's maps app (ADR-0037); an in-app preview needs a routing provider (ADR-0008) |
 | SCR-060..062, SCR-064, SCR-065 companions | ✅ | `/(tabs)/companions`: the map starts around the city the connection points to (approximate, LOC-010); *Search for companions* shares that city, sweeps a radar and shows travellers around the area they share (DISC-012), and a tap opens the profile; requests and connections below. Find people at `/people` |
 | SCR-066..068 groups | ✅ | `/groups`, `/groups/[id]`, `/groups/new` |
 | SCR-069 invite, SCR-070 members and roles, SCR-072 settings and transfer | ✅ | Share an invitation link from the group page; `/groups/manage` (settings, roles, restrict, remove, invitations with revoke, ownership offer, archive); the offer is answered on the group page |
@@ -365,7 +365,7 @@ screen was folded into another one; ✅ built, ⚠️ partly, ⬜ not yet (reaso
 | SCR-100 my profile, SCR-106 settings home | ✅ | `/(tabs)/profile` (profile summary, then settings grouped as Account, Your travels, Preferences, Safety and support) |
 | SCR-101 edit profile, SCR-107 privacy | ✅ | `/settings/profile`, `/settings/privacy`; follow requests at `/settings/follow-requests` |
 | SCR-102 saved | ✅ | `/saved` (places), `/bookmarks` (stories) |
-| SCR-103 trips, SCR-104 trip and itinerary editor | ✅ | `/trips` (plan with AI or `/trips/new` by hand), `/trips/[id]` (offline-first editor, sharing, replanning); upcoming trips at `/settings/upcoming` |
+| SCR-103 trips, SCR-104 trip and itinerary editor | ✅ | `/trips` (plan with AI or `/trips/new` by hand), `/trips/[id]` (offline-first editor, sharing, replanning, "On the map" with numbered stops per day and dashed order lines, ADR-0037); upcoming trips at `/settings/upcoming` |
 | SCR-105 downloads | ✅ | `/downloads` |
 | SCR-118 purchase history | ✅ | `/settings/purchases`, from Subscription: payments, refunds and chargebacks across the stores and the website, newest first, amounts in the payment's currency, receipt links; plan notices open Subscription |
 | SCR-108..114, SCR-116, SCR-117 settings | ✅ | `/settings/language`, `/settings/notifications`, `/settings/sessions`, `/settings/subscription` (read-only until the purchase SDK), `/settings/blocked`, `/settings/delete-account`, `/settings/data`, `/settings/safety`, `/settings/help`, `/settings/appearance` |

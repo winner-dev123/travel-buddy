@@ -8,33 +8,32 @@
  * pinned and checked with Subresource Integrity.
  */
 
-export const MAPLIBRE_VERSION = '5.24.0';
-const CDN = `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist`;
-export const MAPLIBRE_SCRIPT = {
-  url: `${CDN}/maplibre-gl.js`,
-  integrity: 'sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp',
-};
-export const MAPLIBRE_STYLESHEET = {
-  url: `${CDN}/maplibre-gl.css`,
-  integrity: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK',
-};
-export const TILE_HOST = 'https://tiles.openfreemap.org';
-/** OpenFreeMap styles: free, keyless, OpenStreetMap data (attribution shown by the map). */
-export const MAP_STYLES = {
-  dark: `${TILE_HOST}/styles/dark`,
-  light: `${TILE_HOST}/styles/positron`,
-} as const;
+import {
+  commandScript as sharedCommandScript,
+  LOAD_TIMEOUT_MS,
+  MAP_STYLES,
+  MAPLIBRE_TAG,
+  PAGE_HEAD,
+  parseMessageObject,
+  isMapId,
+  rgb,
+  scriptJson,
+  type GeoPoint,
+} from '@/features/map/webMap';
+
+export {
+  MAPLIBRE_SCRIPT,
+  MAPLIBRE_STYLESHEET,
+  MAPLIBRE_VERSION,
+  MAP_STYLES,
+  TILE_HOST,
+} from '@/features/map/webMap';
+export type { GeoPoint } from '@/features/map/webMap';
+
 /** One turn of the radar beam. */
 export const SWEEP_MS = 2400;
-/** The page reports `error` when the map hasn't drawn after this long (offline, no WebGL). */
-const LOAD_TIMEOUT_MS = 20000;
 /** The traveller sits this far below the middle, clear of the place chip on top of the map. */
 const TOP_INSET_PX = 48;
-
-export interface GeoPoint {
-  lat: number;
-  lng: number;
-}
 
 export interface MapPin {
   id: string;
@@ -79,19 +78,13 @@ export interface MapPageOptions {
 
 /** JavaScript for `WebView.injectJavaScript`. */
 export function commandScript(command: MapCommand): string {
-  return `window.tbMap&&window.tbMap.apply(${JSON.stringify(command)});true;`;
+  return sharedCommandScript(command);
 }
 
 /** A message from the page, or null for anything unexpected. */
 export function parseMapMessage(data: string): MapMessage | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(data);
-  } catch {
-    return null;
-  }
-  if (typeof value !== 'object' || value === null) return null;
-  const message = value as Record<string, unknown>;
+  const message = parseMessageObject(data);
+  if (!message) return null;
   switch (message.type) {
     case 'ready':
     case 'loaded':
@@ -100,46 +93,11 @@ export function parseMapMessage(data: string): MapMessage | null {
     case 'error':
       return { type: 'error', reason: typeof message.reason === 'string' ? message.reason : '' };
     case 'open':
-      return typeof message.id === 'string' && message.id.length > 0 && message.id.length <= 64
-        ? { type: 'open', id: message.id }
-        : null;
+      return isMapId(message.id) ? { type: 'open', id: message.id } : null;
     default:
       return null;
   }
 }
-
-function rgb(hex: string): string {
-  const value = hex.replace('#', '');
-  const full =
-    value.length === 3
-      ? value
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : value;
-  const n = parseInt(full.slice(0, 6), 16);
-  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
-}
-
-/** JSON that is safe inside an inline <script>. */
-function scriptJson(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
-}
-
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' https://cdn.jsdelivr.net",
-  "style-src 'unsafe-inline' https://cdn.jsdelivr.net",
-  `connect-src ${TILE_HOST}`,
-  'img-src https: data: blob:',
-  'worker-src blob:',
-  'child-src blob:',
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ');
 
 export function buildMapPage(options: MapPageOptions): string {
   const { colors } = options;
@@ -154,11 +112,7 @@ export function buildMapPage(options: MapPageOptions): string {
   return `<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">
-<meta name="referrer" content="no-referrer">
-<link rel="stylesheet" href="${MAPLIBRE_STYLESHEET.url}" integrity="${MAPLIBRE_STYLESHEET.integrity}" crossorigin="anonymous">
+${PAGE_HEAD}
 <style>
 :root {
   --bg: ${colors.background};
@@ -220,7 +174,7 @@ body { font-family: system-ui, -apple-system, Roboto, sans-serif; -webkit-tap-hi
 </head>
 <body>
 <div id="map"></div>
-<script src="${MAPLIBRE_SCRIPT.url}" integrity="${MAPLIBRE_SCRIPT.integrity}" crossorigin="anonymous"></script>
+${MAPLIBRE_TAG}
 <script>
 (function () {
   'use strict';

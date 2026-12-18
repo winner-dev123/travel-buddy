@@ -1,16 +1,6 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode,
-  type RefAttributes,
-} from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
-import WebViewBase, { type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
-import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { MapWebView, type MapHandle } from '@/features/map/MapWebView';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useReduceMotion } from '@/theme/useReduceMotion';
@@ -23,36 +13,6 @@ import {
   type MapCommand,
   type MapPin,
 } from './mapPage';
-
-interface MapHandle {
-  injectJavaScript: (script: string) => void;
-}
-// The library's class typing defaults its generic to `undefined`, which makes every prop `never`.
-const WebView = WebViewBase as unknown as ComponentType<WebViewProps & RefAttributes<MapHandle>>;
-
-/** Attribution links in the map open in the browser; nothing else may leave the page. */
-const ATTRIBUTION_HOSTS = new Set([
-  'openfreemap.org',
-  'www.openfreemap.org',
-  'openmaptiles.org',
-  'www.openmaptiles.org',
-  'openstreetmap.org',
-  'www.openstreetmap.org',
-  'maplibre.org',
-]);
-
-function handleNavigation(request: ShouldStartLoadRequest): boolean {
-  if (request.url.startsWith('about:') || request.url.startsWith('data:')) return true;
-  try {
-    const url = new URL(request.url);
-    if (url.protocol === 'https:' && ATTRIBUTION_HOSTS.has(url.hostname)) {
-      void Linking.openURL(url.toString());
-    }
-  } catch {
-    // not a URL: refuse it
-  }
-  return false;
-}
 
 export interface CompanionMapProps {
   /** Who the map is centred on; null shows the world until a place is known. */
@@ -146,8 +106,8 @@ export function CompanionMap({
     send(pins ? { type: 'pins', pins } : { type: 'clear' });
   }, [ready, pins]);
 
-  const onMessage = (event: WebViewMessageEvent) => {
-    const message = parseMapMessage(event.nativeEvent.data);
+  const onMessage = (data: string) => {
+    const message = parseMapMessage(data);
     if (!message) return;
     switch (message.type) {
       case 'ready':
@@ -172,50 +132,16 @@ export function CompanionMap({
   };
 
   return (
-    <View
-      style={[
-        styles.frame,
-        {
-          height,
-          borderRadius: theme.radii.xl,
-          borderColor: theme.colors.borderAccent,
-          backgroundColor: theme.colors.background,
-        },
-      ]}
+    <MapWebView
+      ref={ref}
+      html={html}
+      onMessage={onMessage}
+      onLoadStart={() => setReady(false)}
+      height={height}
+      accessibilityLabel={accessibilityLabel}
+      testID="companion-map"
     >
-      <WebView
-        ref={ref}
-        testID="companion-map"
-        accessibilityLabel={accessibilityLabel}
-        source={{ html }}
-        originWhitelist={['about:*', 'data:*']}
-        onShouldStartLoadWithRequest={handleNavigation}
-        onLoadStart={() => setReady(false)}
-        onMessage={onMessage}
-        javaScriptEnabled
-        domStorageEnabled={false}
-        geolocationEnabled={false}
-        allowFileAccess={false}
-        allowsLinkPreview={false}
-        setSupportMultipleWindows={false}
-        mixedContentMode="never"
-        textZoom={100}
-        nestedScrollEnabled
-        scrollEnabled={false}
-        bounces={false}
-        overScrollMode="never"
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-        style={[styles.web, { backgroundColor: theme.colors.background }]}
-      />
-      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        {children}
-      </View>
-    </View>
+      {children}
+    </MapWebView>
   );
 }
-
-const styles = StyleSheet.create({
-  frame: { overflow: 'hidden', borderWidth: 1 },
-  web: { flex: 1 },
-});

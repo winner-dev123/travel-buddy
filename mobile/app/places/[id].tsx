@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +16,8 @@ import {
   savePlace,
   unsavePlace,
 } from '@/features/explore/api';
+import { openWalkingDirections } from '@/features/map/directions';
+import { PlacesMap } from '@/features/map/PlacesMap';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const SHOWN_ATTRIBUTES = ['opening_hours', 'website', 'phone', 'cuisine', 'wheelchair'] as const;
@@ -26,6 +29,7 @@ export default function PlaceScreen() {
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const [noMapsApp, setNoMapsApp] = useState(false);
 
   const place = useQuery({
     queryKey: exploreKeys.place(id),
@@ -85,6 +89,35 @@ export default function PlaceScreen() {
               </Text>
             </View>
             <View style={[styles.rule, { backgroundColor: theme.colors.divider }]} />
+            <PlacesMap
+              pins={[
+                {
+                  id: data.id,
+                  lat: data.location.lat,
+                  lng: data.location.lng,
+                  title: data.name,
+                  badge: null,
+                  label: data.name,
+                },
+              ]}
+              selectedId={data.id}
+              interactive={false}
+              height={180}
+              accessibilityLabel={t('map.placeA11y', { name: data.name })}
+              testID="place-map"
+            />
+            {data.status === 'active' ? (
+              <Button
+                label={t('map.walkingDirections')}
+                variant="secondary"
+                icon="walk-outline"
+                onPress={() =>
+                  void openWalkingDirections(data.location).then((opened) => setNoMapsApp(!opened))
+                }
+                testID="place-directions"
+              />
+            ) : null}
+            {noMapsApp ? <Notice tone="error">{t('map.noMapsApp')}</Notice> : null}
             {data.status === 'closed_permanently' ? (
               <Notice tone="error">{t('explore.closed')}</Notice>
             ) : null}

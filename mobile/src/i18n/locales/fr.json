@@ -1836,5 +1836,26 @@
     "profile": "Visibilité du profil",
     "contact": "Messages et sécurité",
     "data": "Vos données"
+  },
+  "map": {
+    "list": "Liste",
+    "map": "Carte",
+    "unavailable": "La carte n'a pas pu se charger. Vérifiez votre connexion ; la liste fonctionne toujours.",
+    "close": "Fermer",
+    "openPlace": "Ouvrir {{name}}",
+    "placeA11y": "Carte montrant {{name}}",
+    "placesA11y_one": "Carte de {{count}} lieu",
+    "placesA11y_other": "Carte de {{count}} lieux",
+    "placesA11y_many": "Carte de {{count}} lieux",
+    "tripA11y_one": "Carte de {{count}} étape",
+    "tripA11y_other": "Carte de {{count}} étapes",
+    "tripA11y_many": "Carte de {{count}} étapes",
+    "stopA11y": "Jour {{day}}, étape {{number}} : {{title}}",
+    "stop": "Étape {{number}}",
+    "tripMap": "Sur la carte",
+    "allDays": "Tous les jours",
+    "orderNotRoute": "Les pointillés relient les étapes de chaque jour dans l'ordre. Ce ne sont pas des itinéraires à pied.",
+    "walkingDirections": "Itinéraire à pied",
+    "noMapsApp": "Aucune application de cartes n'a pu ouvrir l'itinéraire."
   }
 }
