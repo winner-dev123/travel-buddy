@@ -356,6 +356,33 @@ describe('access-token refresh', () => {
     expect(refreshAccessToken).toHaveBeenCalledTimes(1);
   });
 
+  it('holds requests without a token until the launch-time session restore is over', async () => {
+    let token: string | null = null;
+    let restored!: () => void;
+    const restoring = new Promise<void>((resolve) => {
+      restored = resolve;
+    });
+    let done = false;
+    const { client, fetchImpl, lastCall } = setup({
+      getAccessToken: () => token,
+      sessionRestored: () => (done ? null : restoring),
+    });
+    const trip = client.get('/v1/trips/t1');
+    // The restore's refresh goes straight out; the screen's request waits.
+    await client.post('/v1/auth/refresh', { body: { refresh_token: 'r' } });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    token = 'fresh-token';
+    // Restore's next request has the token, so it doesn't wait for itself.
+    await client.get('/v1/users/me');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    done = true;
+    restored();
+    await trip;
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(lastCall().url).toContain('/v1/trips/t1');
+    expect(lastCall().headers.Authorization).toBe('Bearer fresh-token');
+  });
+
   it('does not loop when the refresh endpoint itself reports an expired token', async () => {
     const refreshAccessToken = jest.fn(async () => true);
     const { client } = setup({ refreshAccessToken }, expired());

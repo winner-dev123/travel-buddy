@@ -40,6 +40,13 @@ export interface ApiClientConfig {
    * without a network and kept the session) refreshes before its first request.
    */
   hasSession?: () => boolean;
+  /**
+   * While the app is still restoring its session at launch, a promise that settles when it is
+   * done; otherwise null. A request without an access token waits for it, so a screen opened
+   * from a link or a notification doesn't go out unauthenticated and fail. The restore's own
+   * requests don't wait: the refresh is exempt, and the next one already has the new token.
+   */
+  sessionRestored?: () => Promise<void> | null;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -56,6 +63,7 @@ export class ApiClient {
       timeoutMs: DEFAULT_TIMEOUT_MS,
       refreshAccessToken: async () => false,
       hasSession: () => false,
+      sessionRestored: () => null,
       ...config,
       baseUrl: config.baseUrl.replace(/\/+$/, ''),
     };
@@ -97,6 +105,9 @@ export class ApiClient {
   }
 
   async request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+    if (path !== REFRESH_PATH && !this.config.getAccessToken()) {
+      await this.config.sessionRestored();
+    }
     if (path !== REFRESH_PATH && !this.config.getAccessToken() && this.config.hasSession()) {
       await this.refreshOnce();
     }

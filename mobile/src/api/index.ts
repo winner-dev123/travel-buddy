@@ -15,6 +15,19 @@ export function setAccessTokenRefresher(refresh: () => Promise<boolean>): void {
   refresher = refresh;
 }
 
+/** Settles once the launch-time session restore is over (signed in or out); null when it is. */
+export function sessionRestored(): Promise<void> | null {
+  if (useSessionStore.getState().status !== 'restoring') return null;
+  return new Promise((resolve) => {
+    const stop = useSessionStore.subscribe((state) => {
+      if (state.status !== 'restoring') {
+        stop();
+        resolve();
+      }
+    });
+  });
+}
+
 /**
  * The app-wide client, created lazily so that a missing
  * `EXPO_PUBLIC_API_BASE_URL` fails at first use with a clear message.
@@ -30,6 +43,7 @@ export function getApiClient(): ApiClient {
     generateId: randomUUID,
     refreshAccessToken: async () => (refresher ? refresher() : false),
     hasSession: () => useSessionStore.getState().status === 'signed_in',
+    sessionRestored,
   });
   return defaultClient;
 }
