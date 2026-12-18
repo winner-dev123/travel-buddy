@@ -458,7 +458,7 @@ Screens are built from a small set in `mobile/src/components/` so the look stays
 | `CompanionMap` | The Companions map (ADR-0030): MapLibre GL JS in a WebView with OpenFreeMap's dark (or Positron) style, a gold radar sweep, avatar pins; driven by props, locked down by CSP and Subresource Integrity |
 | `TextField`, `Notice`, `ActionSheet` | Inputs with a gold focus border, inline status messages, bottom sheets |
 | `PostCard`, `PhotoGallery`, `Avatar` | Story cards. With a ready photo the story is told over it: author row with gold-ringed avatar, destination and age ("2 h ago") on top, the bookmark in gold, the kind and a serif headline (three lines) below, the place in gold with likes and comments. Without one, a dark card with the same parts. Avatars with an optional gold ring |
-| `Wordmark`, `BrandLockup` | The brand: compass glyph and "Travel **Buddy**" (last word gold) in a screen header; the full emblem, gold name and ornament rule on sign-in |
+| `Wordmark`, `BrandLockup` | The brand: the gold compass emblem (the launcher icon's artwork, on a small black disc so it shows on the light theme too) and "Travel **Buddy**" (last word gold) in a screen header; the full emblem, gold name and ornament rule on sign-in |
 | `UnderlineTabs` | Section tabs in small capitals, the current one gold with a gold underline (Home: For you, Nearby, Following) |
 | `NotificationBell` | The gold bell of a tab header with the unread count |
 | `DestinationCard` | A featured destination on Explore: serif name and region on a dark card with a faint compass |
