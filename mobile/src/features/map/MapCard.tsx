@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 export interface MapCardProps {
@@ -13,6 +14,12 @@ export interface MapCardProps {
   /** Opens the place; the card has no button without it. */
   onOpen?: () => void;
   onClose: () => void;
+  /** The place's first photo and how many there are; tapping it opens them all. */
+  photo?: {
+    uri: string;
+    count: number;
+    onPress: () => void;
+  } | null;
   testID: string;
 }
 
@@ -20,7 +27,7 @@ export interface MapCardProps {
  * The card over a map for the selected pin: what it is, and a way to open it. It sits at the
  * bottom of the map, so maps keep `bottomInset` free for it.
  */
-export function MapCard({ overline, title, detail, onOpen, onClose, testID }: MapCardProps) {
+export function MapCard({ overline, title, detail, onOpen, onClose, photo, testID }: MapCardProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   return (
@@ -37,6 +44,27 @@ export function MapCard({ overline, title, detail, onOpen, onClose, testID }: Ma
       ]}
       testID={testID}
     >
+      {photo ? (
+        <Pressable
+          onPress={photo.onPress}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={t('map.openPhotos', { count: photo.count, name: title })}
+          testID={`${testID}-photos`}
+        >
+          <Image
+            source={{ uri: photo.uri }}
+            style={[styles.thumb, { borderRadius: theme.radii.md }]}
+            accessible={false}
+            testID={`${testID}-photo`}
+          />
+          {photo.count > 1 ? (
+            <View style={styles.count}>
+              <Ionicons name="images-outline" size={11} color={scrims.onPhoto} />
+              <Text style={styles.countText}>{photo.count}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
       <View style={styles.text}>
         <Text
           numberOfLines={1}
@@ -102,4 +130,19 @@ const styles = StyleSheet.create({
   upper: { textTransform: 'uppercase' },
   open: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   close: { alignSelf: 'flex-start' },
+  thumb: { width: 56, height: 56 },
+  // On a photo, so fixed colours in both themes.
+  count: {
+    position: 'absolute',
+    right: 3,
+    bottom: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: 999,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    backgroundColor: scrims.photoChip,
+  },
+  countText: { color: scrims.onPhoto, fontSize: 11, fontWeight: '600' },
 });

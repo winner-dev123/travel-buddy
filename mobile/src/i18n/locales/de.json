@@ -1826,6 +1826,10 @@
     "allDays": "Alle Tage",
     "orderNotRoute": "Gestrichelte Linien verbinden die Stationen jedes Tages der Reihe nach. Es sind keine Fußwege.",
     "walkingDirections": "Fußweg anzeigen",
-    "noMapsApp": "Keine Karten-App konnte die Route öffnen."
+    "noMapsApp": "Keine Karten-App konnte die Route öffnen.",
+    "photoCount_one": "{{count}} Foto",
+    "photoCount_other": "{{count}} Fotos",
+    "openPhotos_one": "{{count}} Foto von {{name}}. Öffnen",
+    "openPhotos_other": "{{count}} Fotos von {{name}}. Öffnen"
   }
 }

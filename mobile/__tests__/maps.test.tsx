@@ -10,6 +10,7 @@ import type { Me } from '@/auth/types';
 import type {
   AIGeneration,
   Place,
+  PlacePhoto,
   PlaceSummary,
   ProposedActivity,
   Trip,
@@ -99,6 +100,21 @@ const tower = spot('p-tower', 'Belém Tower', 38.6916, -9.216);
 const monastery = spot('p-jeronimos', 'Jerónimos Monastery', 38.6979, -9.2068);
 const castle = spot('p-castle', 'São Jorge Castle', 38.7139, -9.1335);
 const page = <T,>(data: T[]) => ({ data, page: { next_cursor: null, has_more: false } });
+const photo = (n: number): PlacePhoto => ({
+  url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Tower_${n}.jpg/1280px-Tower_${n}.jpg`,
+  thumb_url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Tower_${n}.jpg/330px-Tower_${n}.jpg`,
+  width: 1280,
+  height: 960,
+  description: `Belém Tower ${n}`,
+  attribution: {
+    text: 'Ana Souza / Wikimedia Commons',
+    license: 'CC BY-SA 4.0',
+    url: `https://commons.wikimedia.org/wiki/File:Tower_${n}.jpg`,
+  },
+});
+const towerPhotos = { items: [photo(1), photo(2)] };
+const API = 'https://api.test';
+process.env.EXPO_PUBLIC_API_BASE_URL = API;
 
 function item(id: string, title: string, place: PlaceSummary | null, time: string | null) {
   const value: TripItem = {
@@ -211,6 +227,38 @@ describe('explore map', () => {
     expect(screen.getByTestId('place-p-tower')).toBeTruthy();
   });
 
+  it("opens the photos of a tapped pin's place from its card", async () => {
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/places/nearby') return page([tower, monastery]);
+      if (path === '/v1/places/p-tower/photos') return towerPhotos;
+      if (path === '/v1/places/p-jeronimos/photos') return { items: [] };
+      return page([]);
+    });
+    await renderUi(<Explore />);
+    await fireEvent.press(screen.getByTestId('explore-near-me'));
+    await fireEvent.press(await screen.findByTestId('explore-view-map'));
+    await pageSays('explore-map', { type: 'ready' });
+
+    await pageSays('explore-map', { type: 'select', id: 'p-jeronimos' });
+    await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-jeronimos/photos'));
+    expect(screen.queryByTestId('explore-map-card-photos')).toBeNull(); // none on Commons
+
+    await pageSays('explore-map', { type: 'select', id: 'p-tower' });
+    const thumb = await screen.findByTestId('explore-map-card-photos');
+    expect(thumb).toHaveProp('accessibilityLabel', '2 photos of Belém Tower. Open');
+    // Loaded through the API, which fetches it from Commons.
+    expect(screen.getByTestId('explore-map-card-photo')).toHaveProp('source', {
+      uri: `${API}/v1/places/p-tower/photos/0?size=small`,
+    });
+    await fireEvent.press(thumb);
+    expect(screen.getByTestId('photo-viewer-count')).toHaveTextContent('1 of 2');
+    expect(screen.getAllByTestId('photo-viewer-credit')[0]).toHaveTextContent(
+      'Photo: Ana Souza / Wikimedia Commons · CC BY-SA 4.0',
+    );
+    await fireEvent.press(screen.getByTestId('photo-viewer-close'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
+
   it("says when the map can't load", async () => {
     mockApi.get.mockImplementation(async (path: string) =>
       path === '/v1/places/nearby' ? page([tower]) : page([]),
@@ -260,6 +308,40 @@ describe('place map', () => {
     await fireEvent.press(screen.getByTestId('place-directions'));
     expect(await screen.findByText('No maps app could open the directions.')).toBeTruthy();
     open.mockRestore();
+  });
+
+  it('opens the place photos when the map is tapped, each with its credit', async () => {
+    mockParams = { id: 'p-tower' };
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/places/p-tower') return place;
+      if (path === '/v1/places/p-tower/photos') return towerPhotos;
+      return page([]);
+    });
+    await renderUi(<PlaceScreen />);
+    const open = await screen.findByTestId('place-map-photos');
+    expect(open).toHaveTextContent('2 photos');
+    expect(open).toHaveProp('accessibilityLabel', '2 photos of Belém Tower. Open');
+
+    await fireEvent.press(open);
+    expect(screen.getByTestId('photo-viewer-count')).toHaveTextContent('1 of 2');
+    const credits = screen.getAllByTestId('photo-viewer-credit');
+    expect(credits[0]).toHaveTextContent('Photo: Ana Souza / Wikimedia Commons · CC BY-SA 4.0');
+    expect(screen.getByLabelText('Belém Tower 1')).toHaveProp('source', {
+      uri: `${API}/v1/places/p-tower/photos/0?size=large`,
+    });
+  });
+
+  it('has nothing to open when the place has no photos', async () => {
+    mockParams = { id: 'p-tower' };
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/places/p-tower') return place;
+      if (path === '/v1/places/p-tower/photos') return { items: [] };
+      return page([]);
+    });
+    await renderUi(<PlaceScreen />);
+    expect(await screen.findByTestId('place-map')).toBeTruthy();
+    await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-tower/photos'));
+    expect(screen.queryByTestId('place-map-photos')).toBeNull();
   });
 
   it('offers no directions to a place that has closed', async () => {

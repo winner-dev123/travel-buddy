@@ -182,7 +182,8 @@ export function PhotoGallery({
   );
 }
 
-function PhotoViewer({
+/** Photos full screen, one per page, each with its credit (SCR-137). */
+export function PhotoViewer({
   photos,
   start,
   onClose,

@@ -156,6 +156,7 @@ export const exploreKeys = {
   nearby: (near: string) => ['places', 'nearby', near] as const,
   search: (destinationId: string, q: string) => ['places', 'search', destinationId, q] as const,
   place: (id: string) => ['places', id] as const,
+  placePhotos: (id: string) => ['places', id, 'photos'] as const,
   saved: ['places', 'saved'] as const,
   generation: (id: string) => ['ai', 'generations', id] as const,
   trips: ['trips'] as const,
@@ -211,6 +212,20 @@ export async function searchPlaces(
 
 export function getPlace(client: ApiClient, id: string): Promise<Place> {
   return client.get<Place>(`/v1/places/${id}`);
+}
+
+/** A freely licensed photo of a place, hosted by Wikimedia Commons, with its credit. */
+export interface PlacePhoto {
+  url: string;
+  thumb_url: string;
+  width: number;
+  height: number;
+  description: string | null;
+  attribution: { text: string; license: string; url?: string | null };
+}
+
+export async function getPlacePhotos(client: ApiClient, id: string): Promise<PlacePhoto[]> {
+  return (await client.get<{ items: PlacePhoto[] }>(`/v1/places/${id}/photos`)).items;
 }
 
 export async function listSavedPlaces(client: ApiClient): Promise<SavedPlace[]> {

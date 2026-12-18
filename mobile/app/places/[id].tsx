@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
@@ -16,9 +16,12 @@ import {
   savePlace,
   unsavePlace,
 } from '@/features/explore/api';
+import { placePhotoMedia, usePlacePhotos } from '@/features/explore/placePhotos';
+import { PhotoViewer } from '@/features/feed/PhotoGallery';
 import { openWalkingDirections } from '@/features/map/directions';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import { placeIcon } from '@/features/map/placeIcons';
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const SHOWN_ATTRIBUTES = ['opening_hours', 'website', 'phone', 'cuisine', 'wheelchair'] as const;
@@ -31,6 +34,7 @@ export default function PlaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
   const [noMapsApp, setNoMapsApp] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   const place = useQuery({
     queryKey: exploreKeys.place(id),
@@ -41,6 +45,8 @@ export default function PlaceScreen() {
     queryFn: () => listSavedPlaces(getApiClient()),
     enabled: signedIn,
   });
+  const photos = usePlacePhotos(id);
+  const gallery = placePhotoMedia(id, photos.data ?? []);
   const isSaved = (saved.data ?? []).some((entry) => entry.place.id === id);
   const toggle = useMutation({
     mutationFn: () =>
@@ -107,7 +113,31 @@ export default function PlaceScreen() {
               height={180}
               accessibilityLabel={t('map.placeA11y', { name: data.name })}
               testID="place-map"
-            />
+            >
+              {gallery.length > 0 ? (
+                // The whole map, below the map credit, opens the photos (the pin is in its middle).
+                <Pressable
+                  onPress={() => setGalleryOpen(true)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={t('map.openPhotos', {
+                    count: gallery.length,
+                    name: data.name,
+                  })}
+                  style={styles.photosArea}
+                  testID="place-map-photos"
+                >
+                  <View style={[styles.photosChip, { borderRadius: theme.radii.pill }]}>
+                    <Ionicons name="images-outline" size={14} color={scrims.onPhoto} />
+                    <Text style={[theme.typography.caption, { color: scrims.onPhoto }]}>
+                      {t('map.photoCount', { count: gallery.length })}
+                    </Text>
+                  </View>
+                </Pressable>
+              ) : null}
+            </PlacesMap>
+            {galleryOpen && gallery.length > 0 ? (
+              <PhotoViewer photos={gallery} start={0} onClose={() => setGalleryOpen(false)} />
+            ) : null}
             {data.status === 'active' ? (
               <Button
                 label={t('map.walkingDirections')}
@@ -241,4 +271,17 @@ const styles = StyleSheet.create({
   cell: { flex: 1, flexDirection: 'row', alignItems: 'flex-start' },
   split: { width: StyleSheet.hairlineWidth },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  // Below the map credit at the top right, which stays tappable.
+  photosArea: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 40 },
+  photosChip: {
+    position: 'absolute',
+    left: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: scrims.photoChip,
+  },
 });

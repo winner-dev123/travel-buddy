@@ -1826,6 +1826,10 @@
     "allDays": "All days",
     "orderNotRoute": "Dashed lines join each day's stops in order. They aren't walking routes.",
     "walkingDirections": "Walking directions",
-    "noMapsApp": "No maps app could open the directions."
+    "noMapsApp": "No maps app could open the directions.",
+    "photoCount_one": "{{count}} photo",
+    "photoCount_other": "{{count}} photos",
+    "openPhotos_one": "{{count}} photo of {{name}}. Open",
+    "openPhotos_other": "{{count}} photos of {{name}}. Open"
   }
 }

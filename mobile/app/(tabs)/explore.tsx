@@ -27,6 +27,7 @@ import {
 import { DestinationCard } from '@/features/explore/DestinationCard';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import { PlaceRow } from '@/features/explore/PlaceRow';
+import { placePhotoMedia, placePhotoUrl, usePlacePhotos } from '@/features/explore/placePhotos';
 import {
   freshFix,
   getCoarsePosition,
@@ -39,7 +40,8 @@ import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import { placeIcon } from '@/features/map/placeIcons';
 import { LocalProviders } from '@/features/providers/LocalProviders';
-import type { DestinationSummary } from '@/features/feed/types';
+import { PhotoViewer } from '@/features/feed/PhotoGallery';
+import type { DestinationSummary, MediaRef } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-040 Explore: places in a destination or near me, and the AI planner entry (Phase 4). */
@@ -64,6 +66,8 @@ function Explore() {
   const [q, setQ] = useState('');
   const [placeView, setPlaceView] = useState<'list' | 'map'>('list');
   const [picked, setPicked] = useState<string | null>(null);
+  const pickedPhotos = usePlacePhotos(picked);
+  const [gallery, setGallery] = useState<MediaRef[] | null>(null);
   // Home's search sends a chosen town here as `?destination=<summary JSON>`.
   const { destination: sent, at } = useLocalSearchParams<{ destination?: string; at?: string }>();
 
@@ -333,10 +337,21 @@ function Explore() {
           >
             {(() => {
               const place = places.data.find((p) => p.id === picked);
+              const cover = place ? pickedPhotos.data?.[0] : undefined;
               return place ? (
                 <MapCard
                   overline={t(`explore.categories.${place.category}`)}
                   title={place.name}
+                  photo={
+                    cover
+                      ? {
+                          uri: placePhotoUrl(place.id, 0, 'small'),
+                          count: pickedPhotos.data?.length ?? 1,
+                          onPress: () =>
+                            setGallery(placePhotoMedia(place.id, pickedPhotos.data ?? [])),
+                        }
+                      : null
+                  }
                   onOpen={() => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
                   onClose={() => setPicked(null)}
                   testID="explore-map-card"
@@ -354,6 +369,7 @@ function Explore() {
           ))
         )}
       </ScrollView>
+      {gallery ? <PhotoViewer photos={gallery} start={0} onClose={() => setGallery(null)} /> : null}
     </SafeAreaView>
   );
 }

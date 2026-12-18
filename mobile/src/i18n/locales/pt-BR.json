@@ -1858,6 +1858,12 @@
     "allDays": "Todos os dias",
     "orderNotRoute": "As linhas tracejadas ligam as paradas de cada dia em ordem. Não são rotas a pé.",
     "walkingDirections": "Como chegar a pé",
-    "noMapsApp": "Nenhum app de mapas conseguiu abrir a rota."
+    "noMapsApp": "Nenhum app de mapas conseguiu abrir a rota.",
+    "photoCount_one": "{{count}} foto",
+    "photoCount_other": "{{count}} fotos",
+    "photoCount_many": "{{count}} fotos",
+    "openPhotos_one": "{{count}} foto de {{name}}. Abrir",
+    "openPhotos_other": "{{count}} fotos de {{name}}. Abrir",
+    "openPhotos_many": "{{count}} fotos de {{name}}. Abrir"
   }
 }

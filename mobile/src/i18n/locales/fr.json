@@ -1858,6 +1858,12 @@
     "allDays": "Tous les jours",
     "orderNotRoute": "Les pointillés relient les étapes de chaque jour dans l'ordre. Ce ne sont pas des itinéraires à pied.",
     "walkingDirections": "Itinéraire à pied",
-    "noMapsApp": "Aucune application de cartes n'a pu ouvrir l'itinéraire."
+    "noMapsApp": "Aucune application de cartes n'a pu ouvrir l'itinéraire.",
+    "photoCount_one": "{{count}} photo",
+    "photoCount_other": "{{count}} photos",
+    "photoCount_many": "{{count}} photos",
+    "openPhotos_one": "{{count}} photo de {{name}}. Ouvrir",
+    "openPhotos_other": "{{count}} photos de {{name}}. Ouvrir",
+    "openPhotos_many": "{{count}} photos de {{name}}. Ouvrir"
   }
 }
