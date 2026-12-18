@@ -71,6 +71,7 @@ from app.modules.connections import service as connections_service
 from app.modules.connections.api import router as connections_router
 from app.modules.destinations.api import places_router
 from app.modules.destinations.api import router as destinations_router
+from app.modules.destinations.place_photos import WikimediaPhotoSource
 from app.modules.destinations.service import DestinationService, PlaceService
 from app.modules.discovery import signals as abuse_signals
 from app.modules.discovery.api import router as discovery_router
@@ -290,7 +291,14 @@ def create_app(
         sessionmaker=database.sessionmaker, cursors=cursor_codec
     )
     app.state.place_service = PlaceService(
-        sessionmaker=database.sessionmaker, cursors=cursor_codec, clock=clock
+        sessionmaker=database.sessionmaker,
+        cursors=cursor_codec,
+        clock=clock,
+        photo_source=(
+            WikimediaPhotoSource(http_client, contact=settings.wikimedia_contact)
+            if settings.wikimedia_contact
+            else None
+        ),
     )
     app.state.location_service = location_service.LocationService(
         sessionmaker=database.sessionmaker

@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.media.schemas import MediaRef
+from app.modules.media.schemas import MediaAttribution, MediaRef
 
 DestinationKindName = Literal["country", "admin_region", "city", "district", "neighborhood", "area"]
 ContinentName = Literal[
@@ -100,6 +100,21 @@ class Place(PlaceSummary):
     data_stale: bool
     attribution: PlaceAttribution
     status: Literal["active", "closed_permanently"]
+
+
+class PlacePhoto(_Model):
+    """A freely licensed photo of a place, served by Wikimedia Commons, with its credit."""
+
+    url: str
+    thumb_url: str
+    width: int
+    height: int
+    description: str | None
+    attribution: MediaAttribution
+
+
+class PlacePhotoList(_Model):
+    items: list[PlacePhoto]
 
 
 class Suggestion(_Model):

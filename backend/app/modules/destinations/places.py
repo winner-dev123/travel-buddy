@@ -10,6 +10,7 @@ sources, and the candidates AI itineraries are grounded on (AI-003).
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from collections.abc import Mapping, Sequence
@@ -29,10 +30,30 @@ from app.modules.destinations.domain import localized, parse_near
 from app.modules.destinations.models import Destination as DestinationRow
 from app.modules.destinations.models import Place as PlaceRow
 from app.modules.destinations.models import PlaceLocalization
+from app.modules.destinations.models import PlacePhoto as PlacePhotoRow
+from app.modules.destinations.place_photos import (
+    FetchedPhoto,
+    PhotoSource,
+    PhotoSourceError,
+    wikidata_id,
+)
 from app.modules.destinations.place_sources import SourceBatch
-from app.modules.destinations.schemas import GeoPoint, Place, PlaceAttribution, PlaceSummary
+from app.modules.destinations.schemas import (
+    GeoPoint,
+    Place,
+    PlaceAttribution,
+    PlacePhoto,
+    PlacePhotoList,
+    PlaceSummary,
+)
+from app.modules.media.schemas import MediaAttribution
+
+logger = logging.getLogger(__name__)
 
 STALE_AFTER = timedelta(days=180)
+# A place's photos are read again from Commons after this long; after a failed read, sooner.
+PHOTOS_FRESH_FOR = timedelta(days=30)
+PHOTOS_RETRY_AFTER = timedelta(hours=1)
 EARTH_RADIUS_M = 6_371_000.0
 _LISTED = ("active",)
 _READABLE = ("active", "closed_permanently")
@@ -343,10 +364,12 @@ class PlaceService:
         sessionmaker: async_sessionmaker[AsyncSession],
         cursors: CursorCodec,
         clock: Clock,
+        photo_source: PhotoSource | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._cursors = cursors
         self._clock = clock
+        self._photo_source = photo_source
 
     async def get(self, place_id: uuid.UUID, *, preferences: Sequence[str]) -> Place:
         async with self._sessionmaker() as session:
@@ -368,6 +391,67 @@ class PlaceService:
             ),
             status=row.status,  # type: ignore[arg-type]
         )
+
+    async def photos(self, place_id: uuid.UUID) -> PlacePhotoList:
+        """The place's photos from Wikimedia Commons, read on first view and cached; the cache is
+        served as it is while Commons can't be reached."""
+        async with self._sessionmaker() as session:
+            row = await session.get(PlaceRow, place_id)
+            if row is None or row.status not in _READABLE:
+                raise _not_found()
+            qid = wikidata_id(row.provider, row.provider_place_id, row.attributes)
+            if self._photo_source is None or qid is None or self._photos_fresh(row):
+                return await _photo_list(session, place_id)
+        fetched: list[FetchedPhoto] | None
+        try:
+            fetched = await self._photo_source.fetch(qid)
+        except PhotoSourceError as exc:
+            logger.warning("place photos unavailable for %s: %s", qid, exc)
+            fetched = None
+        async with self._sessionmaker() as session, session.begin():
+            row = await session.get(PlaceRow, place_id, with_for_update=True)
+            if row is None:
+                raise _not_found()
+            if not self._photos_fresh(row):  # a parallel request may have refreshed them
+                now = self._clock.now()
+                if fetched is None:
+                    row.photos_checked_at = now - PHOTOS_FRESH_FOR + PHOTOS_RETRY_AFTER
+                else:
+                    await session.execute(
+                        delete(PlacePhotoRow).where(PlacePhotoRow.place_id == place_id)
+                    )
+                    session.add_all(
+                        _photo_row(place_id, position, photo)
+                        for position, photo in enumerate(fetched)
+                    )
+                    row.photos_checked_at = now
+            await session.flush()
+            return await _photo_list(session, place_id)
+
+    async def photo_image(
+        self, place_id: uuid.UUID, position: int, *, small: bool
+    ) -> tuple[bytes, str]:
+        """One of the place's photos, fetched from Commons for clients whose image loader
+        Wikimedia refuses (its robot policy wants clients to name themselves)."""
+        if self._photo_source is None:
+            raise _not_found()
+        async with self._sessionmaker() as session:
+            place = await session.get(PlaceRow, place_id)
+            photo = await session.get(PlacePhotoRow, (place_id, position))
+            if place is None or place.status not in _READABLE or photo is None:
+                raise _not_found()
+            url = photo.thumb_url if small else photo.url
+        try:
+            return await self._photo_source.download(url)
+        except PhotoSourceError as exc:
+            logger.warning("place photo download failed: %s", exc)
+            raise AppError(
+                ErrorCode.UPSTREAM_UNAVAILABLE, "The photo can't be loaded right now."
+            ) from exc
+
+    def _photos_fresh(self, row: PlaceRow) -> bool:
+        checked = row.photos_checked_at
+        return checked is not None and self._clock.now() - checked < PHOTOS_FRESH_FOR
 
     async def search(
         self,
@@ -467,3 +551,42 @@ class PlaceService:
             else None
         )
         return Page[PlaceSummary](data=data, page=PageInfo(next_cursor=next_cursor))
+
+
+def _photo_row(place_id: uuid.UUID, position: int, photo: FetchedPhoto) -> PlacePhotoRow:
+    return PlacePhotoRow(
+        place_id=place_id,
+        position=position,
+        file_title=photo.file_title,
+        url=photo.url,
+        thumb_url=photo.thumb_url,
+        width=photo.width,
+        height=photo.height,
+        author=photo.author,
+        license=photo.license,
+        page_url=photo.page_url,
+        description=photo.description,
+    )
+
+
+async def _photo_list(session: AsyncSession, place_id: uuid.UUID) -> PlacePhotoList:
+    rows = await session.scalars(
+        select(PlacePhotoRow)
+        .where(PlacePhotoRow.place_id == place_id)
+        .order_by(PlacePhotoRow.position)
+    )
+    return PlacePhotoList(
+        items=[
+            PlacePhoto(
+                url=row.url,
+                thumb_url=row.thumb_url,
+                width=row.width,
+                height=row.height,
+                description=row.description,
+                attribution=MediaAttribution(
+                    text=f"{row.author} / Wikimedia Commons", license=row.license, url=row.page_url
+                ),
+            )
+            for row in rows
+        ]
+    )

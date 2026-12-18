@@ -165,6 +165,10 @@ class Settings(BaseSettings):
     # A second web subscription to the same plan is cancelled; refund its first payment too.
     stripe_refund_duplicates: bool = True
 
+    # Place photos from Wikimedia Commons (DEST-007). Wikimedia asks API clients to give a contact
+    # (https://w.wiki/4wJS): the operator's website or address goes here. Unset: no place photos.
+    wikimedia_contact: str | None = Field(default=None, min_length=6, max_length=200)
+
     # AI orchestration (BL-4.02, ADR-0024). "auto": Claude when ANTHROPIC_API_KEY is set, the
     # deterministic fake in development and test, otherwise disabled (503 ai_unavailable).
     ai_provider: Literal["auto", "anthropic", "fake", "disabled"] = "auto"

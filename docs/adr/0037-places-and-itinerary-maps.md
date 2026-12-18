@@ -29,7 +29,7 @@ The Companions map (ADR-0030) already runs MapLibre GL JS in a locked-down WebVi
 ### 2. Where maps appear
 
 - **Explore (SCR-040):** a List / Map switch over the places in a destination, a search or "near me". The list comes first and stays one tap away.
-- **Place detail (SCR-041):** a still map with the place, which cannot be panned or tapped.
+- **Place detail (SCR-041):** a still map with the place, which cannot be panned. Since ADR-0038, tapping it opens the place's photos when Commons has any.
 - **Trip detail (SCR-104):** "On the map" shows the stops that have a place.
   - With several days, a chip picks one day or all of them. Across all days a pin shows its day's number, and within one day the stop's number.
   - A note says the dashed lines show the order and are not walking routes.

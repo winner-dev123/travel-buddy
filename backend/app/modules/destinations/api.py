@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 
 from app.core.errors import AppError, ErrorCode, FieldError
 from app.core.i18n import parse_accept_language
@@ -19,6 +19,7 @@ from app.modules.destinations.schemas import (
     Destination,
     DestinationSummary,
     Place,
+    PlacePhotoList,
     PlaceSummary,
     Suggestion,
 )
@@ -269,6 +270,27 @@ async def search_places(
         limit=limit,
         preferences=_preferences(accept_language),
     )
+
+
+@places_router.get("/{place_id}/photos", response_model=PlacePhotoList)
+async def get_place_photos(place_id: uuid.UUID, request: Request) -> PlacePhotoList:
+    return await _places(request).photos(place_id)
+
+
+@places_router.get(
+    "/{place_id}/photos/{position}",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}, "image/webp": {}}}},
+)
+async def get_place_photo_image(
+    place_id: uuid.UUID,
+    position: Annotated[int, Path(ge=0, le=49)],
+    request: Request,
+    size: Literal["small", "large"] = "large",
+) -> Response:
+    body, media_type = await _places(request).photo_image(place_id, position, small=size == "small")
+    # A day: the photo at a position can change when the list is read again from Commons.
+    return Response(body, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @places_router.get("/{place_id}", response_model=Place)

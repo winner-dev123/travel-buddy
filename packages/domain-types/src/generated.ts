@@ -943,6 +943,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/places/{placeId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos of a place
+         * @description Freely licensed photos of the place from Wikimedia Commons (the Wikidata item's image and
+         *     its Commons category), best first, at most 12. Each comes with its author, licence and file
+         *     page, which clients show with the photo. Images are served by `upload.wikimedia.org`.
+         *     Read on first request and cached for 30 days; an empty list when the place has none or the
+         *     server has no Wikimedia contact configured.
+         */
+        get: operations["getPlacePhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/places/{placeId}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One photo of a place, through the API
+         * @description The image of `items[position]` from `getPlacePhotos`, fetched from Wikimedia Commons by
+         *     the server. For clients whose image loader Wikimedia refuses (it asks clients to name
+         *     themselves, and the Android image loader can't); it also keeps the traveller's address
+         *     from Wikimedia. Browsers can load `url` and `thumb_url` directly. Cacheable for a day.
+         */
+        get: operations["getPlacePhotoImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feed": {
         parameters: {
             query?: never;
@@ -5406,6 +5453,27 @@ export interface components {
             /** @enum {string} */
             status: "active" | "closed_permanently";
         };
+        PlacePhoto: {
+            /**
+             * Format: uri
+             * @description About 1280 px wide
+             */
+            url: string;
+            /**
+             * Format: uri
+             * @description About 330 px wide.
+             */
+            thumb_url: string;
+            /** @description Of `url`. */
+            width: number;
+            height: number;
+            /** @description The file's caption */
+            description: string | null;
+            attribution: components["schemas"]["MediaAttribution"];
+        };
+        PlacePhotoList: {
+            items: components["schemas"]["PlacePhoto"][];
+        };
         PlacePage: {
             data: components["schemas"]["PlaceSummary"][];
             page: components["schemas"]["PageInfo"];
@@ -9779,6 +9847,60 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPlacePhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                placeId: components["parameters"]["PlaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The place's photos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacePhotoList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPlacePhotoImage: {
+        parameters: {
+            query?: {
+                /** @description `small` is `thumb_url` (about 330 px wide), `large` is `url`. */
+                size?: "small" | "large";
+            };
+            header?: never;
+            path: {
+                placeId: components["parameters"]["PlaceId"];
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Problem"];
         };
     };

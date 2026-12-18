@@ -22,6 +22,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     SmallInteger,
     Text,
     UniqueConstraint,
@@ -240,8 +241,35 @@ class Place(Base):
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     status: Mapped[str] = mapped_column(Text, server_default=text("'active'"))
     popularity_score: Mapped[float] = mapped_column(Float, server_default=text("0"))
+    # When the place's photos were last read from Wikimedia Commons (null: never).
+    photos_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PlacePhoto(Base):
+    """A freely licensed photo of a place on Wikimedia Commons, with its credit. The image itself
+    stays on Commons; this is a cache of what to show, refreshed every few weeks."""
+
+    __tablename__ = "place_photos"
+    __table_args__ = (
+        CheckConstraint("position BETWEEN 0 AND 49", name="position_range"),
+        CheckConstraint("width > 0 AND height > 0", name="size_positive"),
+    )
+
+    place_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    file_title: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    thumb_url: Mapped[str] = mapped_column(Text)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    author: Mapped[str] = mapped_column(Text)
+    license: Mapped[str] = mapped_column(Text)
+    page_url: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
 
 
 class PlaceLocalization(Base):

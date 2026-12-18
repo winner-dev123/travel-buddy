@@ -127,6 +127,8 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 | `GET /v1/places/nearby` | 1 | bearer | — | read |  | LOC-009, DEST-003 |
 | `GET /v1/places/search` | 1 | bearer | — | search |  | DEST-003, POST-004 |
 | `GET /v1/places/{placeId}` | 1 | optional | — | read |  | DEST-003, AI-006 |
+| `GET /v1/places/{placeId}/photos` | 4 | optional | — | read |  | DEST-003, DEST-007 |
+| `GET /v1/places/{placeId}/photos/{position}` | 4 | optional | — | read |  | DEST-003, DEST-007 |
 
 #### location
 

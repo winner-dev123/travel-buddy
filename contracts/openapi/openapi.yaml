@@ -1533,6 +1533,62 @@ paths:
               schema: { $ref: '#/components/schemas/Place' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/places/{placeId}/photos:
+    get:
+      tags: [places]
+      operationId: getPlacePhotos
+      summary: Photos of a place
+      description: |
+        Freely licensed photos of the place from Wikimedia Commons (the Wikidata item's image and
+        its Commons category), best first, at most 12. Each comes with its author, licence and file
+        page, which clients show with the photo. Images are served by `upload.wikimedia.org`.
+        Read on first request and cached for 30 days; an empty list when the place has none or the
+        server has no Wikimedia contact configured.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 4
+      x-requirements: [DEST-003, DEST-007]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/PlaceId'
+      responses:
+        '200':
+          description: The place's photos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacePhotoList' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/places/{placeId}/photos/{position}:
+    get:
+      tags: [places]
+      operationId: getPlacePhotoImage
+      summary: One photo of a place, through the API
+      description: |
+        The image of `items[position]` from `getPlacePhotos`, fetched from Wikimedia Commons by
+        the server. For clients whose image loader Wikimedia refuses (it asks clients to name
+        themselves, and the Android image loader can't); it also keeps the traveller's address
+        from Wikimedia. Browsers can load `url` and `thumb_url` directly. Cacheable for a day.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 4
+      x-requirements: [DEST-003, DEST-007]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/PlaceId'
+        - { name: position, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 49 } }
+        - name: size
+          in: query
+          required: false
+          description: '`small` is `thumb_url` (about 330 px wide), `large` is `url`.'
+          schema: { type: string, enum: [small, large], default: large }
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        default: { $ref: '#/components/responses/Problem' }
 
   # ───────────────────────────── Feed (Phase 1) ─────────────────────────────
   /v1/feed:
@@ -9800,6 +9856,26 @@ components:
               description: 'True when the provider data is older than the freshness threshold (180 days): show `attributes` with a "may be out of date" notice (DEST-003).'
             attribution: { $ref: '#/components/schemas/PlaceAttribution' }
             status: { type: string, enum: [active, closed_permanently] }
+    PlacePhoto:
+      type: object
+      additionalProperties: false
+      required: [url, thumb_url, width, height, description, attribution]
+      properties:
+        url: { type: string, format: uri, maxLength: 2000, description: About 1280 px wide, on upload.wikimedia.org. }
+        thumb_url: { type: string, format: uri, maxLength: 2000, description: About 330 px wide. }
+        width: { type: integer, minimum: 1, description: Of `url`. }
+        height: { type: integer, minimum: 1 }
+        description: { type: [string, 'null'], maxLength: 300, description: The file's caption, as alt text. }
+        attribution: { $ref: '#/components/schemas/MediaAttribution' }
+    PlacePhotoList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/PlacePhoto' }
     PlacePage:
       type: object
       required: [data, page]

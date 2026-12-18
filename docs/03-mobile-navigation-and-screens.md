@@ -224,7 +224,7 @@ Offline: **Works offline** (fully functional from local data) · **Cached read-o
 | ID | Screen | Route | Phase | Auth | Offline | Key endpoints | Req |
 |---|---|---|---|---|---|---|---|
 | SCR-040 | Explore map and attractions | `/explore` | 4 | Guest / User | Works offline for downloaded regions, otherwise online only | `GET /v1/places/nearby`, tiles provider | GUIDE, DEST |
-| SCR-041 | Place detail | `/places/[placeId]` | 4 | Guest / User | Cached read-only | `GET /v1/places/{id}` | DEST, GUIDE |
+| SCR-041 | Place detail | `/places/[placeId]` | 4 | Guest / User | Cached read-only | `GET /v1/places/{id}`, `GET /v1/places/{id}/photos` (tapping the map opens the photos, ADR-0038) | DEST, GUIDE |
 | SCR-042 | AI trip planner prompt | `/trips/plan` | 4 | User | Online only | `POST /v1/ai/itineraries/generate` | AI |
 | SCR-043 | AI itinerary review (accept, edit, regenerate) | `/trips/plan/review` | 4 | User | Online only | `POST /v1/trips`, `POST /v1/ai/trips/{id}/replan` | AI, TRIP |
 | SCR-044 | Guides and audio tours list | `/destinations/[id]/guides` | 4 | Guest / User / Premium | Cached read-only | `GET /v1/destinations/{id}/guides` | GUIDE, BILL |
