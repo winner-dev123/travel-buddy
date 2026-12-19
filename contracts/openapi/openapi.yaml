@@ -1438,6 +1438,61 @@ paths:
               schema: { $ref: '#/components/schemas/DestinationSummaryPage' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/destinations/{destinationId}/photos:
+    get:
+      tags: [destinations]
+      operationId: getDestinationPhotos
+      summary: Photos of a destination
+      description: |
+        Freely licensed photos of the destination from Wikimedia Commons: its Wikidata item's own
+        images (not its Commons category, which for a city is mostly unrelated files), at most 3,
+        credited like place photos (ADR-0038). Shown where the destination has no editorial
+        `cover`. Read on first request and cached for 30 days; an empty list when the destination
+        has no Wikidata item or the server has no Wikimedia contact configured.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 1
+      x-requirements: [DEST-007]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/DestinationId'
+      responses:
+        '200':
+          description: The destination's photos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlacePhotoList' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/destinations/{destinationId}/photos/{position}:
+    get:
+      tags: [destinations]
+      operationId: getDestinationPhotoImage
+      summary: One photo of a destination, through the API
+      description: |
+        The image of `items[position]` from `getDestinationPhotos`, fetched from Wikimedia
+        Commons by the server, as for `getPlacePhotoImage`. Cacheable for a day.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 1
+      x-requirements: [DEST-007]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/DestinationId'
+        - { name: position, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 49 } }
+        - name: size
+          in: query
+          required: false
+          description: '`small` is `thumb_url` (about 330 px wide), `large` is `url`.'
+          schema: { type: string, enum: [small, large], default: large }
+      responses:
+        '200':
+          description: The image.
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        default: { $ref: '#/components/responses/Problem' }
 
   # ───────────────────────────── Places ─────────────────────────────
   /v1/places/nearby:
@@ -1541,7 +1596,8 @@ paths:
       description: |
         Freely licensed photos of the place from Wikimedia Commons (the Wikidata item's image and
         its Commons category), best first, at most 12. Each comes with its author, licence and file
-        page, which clients show with the photo. Images are served by `upload.wikimedia.org`.
+        page, which clients show with the photo. Images are served by Wikimedia
+        (`upload.wikimedia.org`, `thumb.wikimedia.org`).
         Read on first request and cached for 30 days; an empty list when the place has none or the
         server has no Wikimedia contact configured.
       security: [{}, { bearerAuth: [] }]
@@ -1586,6 +1642,7 @@ paths:
           content:
             image/jpeg: { schema: { type: string, format: binary } }
             image/webp: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         default: { $ref: '#/components/responses/Problem' }
@@ -9861,7 +9918,7 @@ components:
       additionalProperties: false
       required: [url, thumb_url, width, height, description, attribution]
       properties:
-        url: { type: string, format: uri, maxLength: 2000, description: About 1280 px wide, on upload.wikimedia.org. }
+        url: { type: string, format: uri, maxLength: 2000, description: About 1280 px wide, on upload.wikimedia.org or thumb.wikimedia.org. }
         thumb_url: { type: string, format: uri, maxLength: 2000, description: About 330 px wide. }
         width: { type: integer, minimum: 1, description: Of `url`. }
         height: { type: integer, minimum: 1 }

@@ -195,6 +195,33 @@ async def destination_children(
     )
 
 
+@router.get("/{destination_id}/photos", response_model=PlacePhotoList)
+async def get_destination_photos(destination_id: uuid.UUID, request: Request) -> PlacePhotoList:
+    return await _service(request).photos(destination_id)
+
+
+@router.get(
+    "/{destination_id}/photos/{position}",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}, "image/webp": {}, "image/png": {}}}},
+)
+async def get_destination_photo_image(
+    destination_id: uuid.UUID,
+    position: Annotated[int, Path(ge=0, le=49)],
+    request: Request,
+    size: Literal["small", "large"] = "large",
+) -> Response:
+    body, media_type = await _service(request).photo_image(
+        destination_id, position, small=size == "small"
+    )
+    return _photo_response(body, media_type)
+
+
+def _photo_response(body: bytes, media_type: str) -> Response:
+    # A day: the photo at a position can change when the list is read again from Commons.
+    return Response(body, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
+
+
 # ─────────────────────────────── places (BL-4.01) ───────────────────────────────
 
 places_router = APIRouter(prefix="/v1/places", tags=["places"])
@@ -280,7 +307,7 @@ async def get_place_photos(place_id: uuid.UUID, request: Request) -> PlacePhotoL
 @places_router.get(
     "/{place_id}/photos/{position}",
     response_class=Response,
-    responses={200: {"content": {"image/jpeg": {}, "image/webp": {}}}},
+    responses={200: {"content": {"image/jpeg": {}, "image/webp": {}, "image/png": {}}}},
 )
 async def get_place_photo_image(
     place_id: uuid.UUID,
@@ -289,8 +316,7 @@ async def get_place_photo_image(
     size: Literal["small", "large"] = "large",
 ) -> Response:
     body, media_type = await _places(request).photo_image(place_id, position, small=size == "small")
-    # A day: the photo at a position can change when the list is read again from Commons.
-    return Response(body, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
+    return _photo_response(body, media_type)
 
 
 @places_router.get("/{place_id}", response_model=Place)

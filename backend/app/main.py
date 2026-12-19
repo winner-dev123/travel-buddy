@@ -287,18 +287,22 @@ def create_app(
         ttl_seconds=settings.cursor_ttl_seconds,
     )
     app.state.cursor_codec = cursor_codec
+    photo_source = (
+        WikimediaPhotoSource(http_client, contact=settings.wikimedia_contact)
+        if settings.wikimedia_contact
+        else None
+    )
     app.state.destination_service = DestinationService(
-        sessionmaker=database.sessionmaker, cursors=cursor_codec
+        sessionmaker=database.sessionmaker,
+        cursors=cursor_codec,
+        clock=clock,
+        photo_source=photo_source,
     )
     app.state.place_service = PlaceService(
         sessionmaker=database.sessionmaker,
         cursors=cursor_codec,
         clock=clock,
-        photo_source=(
-            WikimediaPhotoSource(http_client, contact=settings.wikimedia_contact)
-            if settings.wikimedia_contact
-            else None
-        ),
+        photo_source=photo_source,
     )
     app.state.location_service = location_service.LocationService(
         sessionmaker=database.sessionmaker

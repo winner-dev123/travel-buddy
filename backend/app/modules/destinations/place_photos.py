@@ -1,11 +1,12 @@
-"""Photos of a place from Wikimedia Commons (DEST-003, DEST-007).
+"""Photos of places and destinations from Wikimedia Commons (DEST-003, DEST-007, ADR-0038).
 
-Every catalogued place comes from Wikidata (ADR-0035), so its photos come from the item's image
-(P18) and the files of its Commons category (P373). Only freely licensed photos are kept (public
-domain, CC0, CC BY, CC BY-SA), each with its author, licence and file page, and only image files
-hosted on ``upload.wikimedia.org``. The app loads them from there, like map tiles from the tile
-server, or through the API (``download``) where the image loader can't name itself, as Wikimedia
-asks: the API then fetches the file, so the traveller's address never reaches Wikimedia.
+Every catalogued place comes from Wikidata (ADR-0035), and so does every catalogue destination's
+item, so their photos come from the item's image (P18) and, for places, the files of its Commons
+category (P373). Only freely licensed photos are kept (public domain, CC0, CC BY, CC BY-SA), each
+with its author, licence and file page, and only image files hosted by Wikimedia
+(``upload.wikimedia.org``, and ``thumb.wikimedia.org`` for resized copies). The app loads them
+through the API (``download``), as Android's image loader can't name itself as Wikimedia asks: the
+API fetches the file, so the traveller's address never reaches Wikimedia.
 
 Wikimedia asks API clients to name themselves with a contact (https://w.wiki/4wJS): without
 ``WIKIMEDIA_CONTACT`` the source is off and places have no photos.
@@ -24,6 +25,8 @@ import httpx
 WIKIDATA_API: Final = "https://www.wikidata.org/w/api.php"
 COMMONS_API: Final = "https://commons.wikimedia.org/w/api.php"
 UPLOAD_HOST: Final = "https://upload.wikimedia.org/"
+THUMB_HOST: Final = "https://thumb.wikimedia.org/"
+_FILE_HOSTS: Final = (UPLOAD_HOST, THUMB_HOST)
 PHOTO_LIMIT: Final = 12
 # Commons serves thumbnails in fixed steps; these two are standard ones.
 LARGE_WIDTH: Final = 1280
@@ -32,8 +35,10 @@ MIN_SOURCE_WIDTH: Final = 640
 MAX_IMAGE_BYTES: Final = 8 * 1024 * 1024
 _CATEGORY_SCAN: Final = 40
 _TIMEOUT: Final = httpx.Timeout(6.0, connect=3.0)
-# Photographs: PNGs and SVGs in a category are mostly logos, coats of arms, maps and plans.
+# Photographs: PNGs and SVGs in a category are mostly logos, coats of arms, maps and plans. The
+# item's own image is picked by Wikidata editors to show it, so a PNG there is kept (Lisbon's is).
 _MIMES: Final = frozenset({"image/jpeg", "image/webp"})
+_LEAD_MIMES: Final = _MIMES | {"image/png"}
 _LICENSE: Final = re.compile(
     r"^(CC0( 1\.0)?|Public domain|PD[- ].{1,40}|CC BY(-SA)? [1-4]\.0( [a-z]{2,3})?)$", re.IGNORECASE
 )
@@ -60,8 +65,9 @@ class FetchedPhoto:
 
 
 class PhotoSource(Protocol):
-    async def fetch(self, wikidata_id: str) -> list[FetchedPhoto]:
-        """The place's photos, best first. Raises ``PhotoSourceError`` when the source fails."""
+    async def fetch(self, wikidata_id: str, *, category: bool = True) -> list[FetchedPhoto]:
+        """The item's photos, best first: its own images, then (``category``) its Commons
+        category's. Raises ``PhotoSourceError`` when the source fails."""
         ...
 
     async def download(self, url: str) -> tuple[bytes, str]:
@@ -104,18 +110,24 @@ def _meta(info: Mapping[str, Any], key: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def photo_from_page(page: Mapping[str, Any]) -> FetchedPhoto | None:
-    """One Commons file page (``prop=imageinfo``) as a photo, or None if it doesn't qualify."""
+def is_wikidata_id(value: object) -> bool:
+    return isinstance(value, str) and _QID.match(value) is not None
+
+
+def photo_from_page(page: Mapping[str, Any], *, lead: bool = False) -> FetchedPhoto | None:
+    """One Commons file page (``prop=imageinfo``) as a photo, or None if it doesn't qualify;
+    ``lead``: the item's own image, which may be a PNG."""
     infos = page.get("imageinfo")
     title = page.get("title")
     if not isinstance(infos, list) or not infos or not isinstance(title, str):
         return None
     info = infos[0]
-    if info.get("mime") not in _MIMES or int(info.get("width") or 0) < MIN_SOURCE_WIDTH:
+    mimes = _LEAD_MIMES if lead else _MIMES
+    if info.get("mime") not in mimes or int(info.get("width") or 0) < MIN_SOURCE_WIDTH:
         return None
     url = info.get("thumburl") or info.get("url")
     page_url = info.get("descriptionurl")
-    if not isinstance(url, str) or not url.startswith(UPLOAD_HOST):
+    if not isinstance(url, str) or not url.startswith(_FILE_HOSTS):
         return None
     url = url.split("?", 1)[0]  # drop Wikimedia's campaign tracking parameters
     if not isinstance(page_url, str) or not page_url.startswith("https://commons.wikimedia.org/"):
@@ -154,8 +166,9 @@ def pick_photos(
     """The item's own image first, then its category's files in Commons order, once each."""
     photos: list[FetchedPhoto] = []
     seen: set[str] = set()
-    for page in [*lead, *category]:
-        photo = photo_from_page(page)
+    pages = [(page, True) for page in lead] + [(page, False) for page in category]
+    for page, is_lead in pages:
+        photo = photo_from_page(page, lead=is_lead)
         if photo is None or photo.file_title in seen:
             continue
         seen.add(photo.file_title)
@@ -205,14 +218,14 @@ class WikimediaPhotoSource:
         return body
 
     async def download(self, url: str) -> tuple[bytes, str]:
-        if not url.startswith(UPLOAD_HOST):
+        if not url.startswith(_FILE_HOSTS):
             raise PhotoSourceError("not a Commons file")
         try:
             async with self._client.stream(
                 "GET", url, headers=self._headers, timeout=_TIMEOUT
             ) as response:
                 media_type = response.headers.get("content-type", "").split(";")[0].strip()
-                if response.status_code != 200 or media_type not in _MIMES:
+                if response.status_code != 200 or media_type not in _LEAD_MIMES:
                     raise PhotoSourceError(f"HTTP {response.status_code} {media_type}")
                 chunks: list[bytes] = []
                 size = 0
@@ -235,7 +248,7 @@ class WikimediaPhotoSource:
             "iiextmetadatalanguage": "en",
         }
 
-    async def fetch(self, wikidata_id: str) -> list[FetchedPhoto]:
+    async def fetch(self, wikidata_id: str, *, category: bool = True) -> list[FetchedPhoto]:
         if not _QID.match(wikidata_id):
             return []
         claims_body = await self._get(
@@ -243,7 +256,7 @@ class WikimediaPhotoSource:
         )
         claims = claims_body.get("claims") or {}
         images = _claim_values(claims, "P18")[:3]
-        categories = _claim_values(claims, "P373")[:1]
+        categories = _claim_values(claims, "P373")[:1] if category else []
         lead: list[Mapping[str, Any]] = []
         if images:
             body = await self._get(

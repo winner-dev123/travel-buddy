@@ -119,6 +119,8 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 | `GET /v1/destinations/resolve` | 1 | bearer | — | read |  | LOC-001, LOC-008 |
 | `GET /v1/destinations/{destinationId}` | 1 | optional | — | read |  | DEST-002 |
 | `GET /v1/destinations/{destinationId}/children` | 1 | optional | — | read |  | DEST-002, LOC-002 |
+| `GET /v1/destinations/{destinationId}/photos` | 1 | optional | — | read |  | DEST-007 |
+| `GET /v1/destinations/{destinationId}/photos/{position}` | 1 | optional | — | read |  | DEST-007 |
 
 #### places
 

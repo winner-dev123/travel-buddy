@@ -889,6 +889,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/destinations/{destinationId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos of a destination
+         * @description Freely licensed photos of the destination from Wikimedia Commons: its Wikidata item's own
+         *     images (not its Commons category, which for a city is mostly unrelated files), at most 3,
+         *     credited like place photos (ADR-0038). Shown where the destination has no editorial
+         *     `cover`. Read on first request and cached for 30 days; an empty list when the destination
+         *     has no Wikidata item or the server has no Wikimedia contact configured.
+         */
+        get: operations["getDestinationPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/destinations/{destinationId}/photos/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One photo of a destination, through the API
+         * @description The image of `items[position]` from `getDestinationPhotos`, fetched from Wikimedia
+         *     Commons by the server, as for `getPlacePhotoImage`. Cacheable for a day.
+         */
+        get: operations["getDestinationPhotoImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/places/nearby": {
         parameters: {
             query?: never;
@@ -954,7 +999,8 @@ export interface paths {
          * Photos of a place
          * @description Freely licensed photos of the place from Wikimedia Commons (the Wikidata item's image and
          *     its Commons category), best first, at most 12. Each comes with its author, licence and file
-         *     page, which clients show with the photo. Images are served by `upload.wikimedia.org`.
+         *     page, which clients show with the photo. Images are served by Wikimedia
+         *     (`upload.wikimedia.org`, `thumb.wikimedia.org`).
          *     Read on first request and cached for 30 days; an empty list when the place has none or the
          *     server has no Wikimedia contact configured.
          */
@@ -9754,6 +9800,61 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getDestinationPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                destinationId: components["parameters"]["DestinationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The destination's photos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacePhotoList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDestinationPhotoImage: {
+        parameters: {
+            query?: {
+                /** @description `small` is `thumb_url` (about 330 px wide), `large` is `url`. */
+                size?: "small" | "large";
+            };
+            header?: never;
+            path: {
+                destinationId: components["parameters"]["DestinationId"];
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/webp": string;
+                    "image/png": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listNearbyPlaces: {
         parameters: {
             query: {
@@ -9897,6 +9998,7 @@ export interface operations {
                 content: {
                     "image/jpeg": string;
                     "image/webp": string;
+                    "image/png": string;
                 };
             };
             404: components["responses"]["NotFound"];

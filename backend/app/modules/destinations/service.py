@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, ErrorCode, FieldError
 from app.core.pagination import CursorCodec, Page, PageInfo
+from app.core.time import Clock, SystemClock
 from app.modules.destinations.domain import (
     StaleLocationError,
     check_fix_age,
@@ -32,8 +33,11 @@ from app.modules.destinations.models import (
 )
 from app.modules.destinations.models import (
     DestinationLocalization,
+    DestinationPhoto,
     DestinationStatus,
 )
+from app.modules.destinations.photo_cache import CommonsPhotoCache, PhotoOwner
+from app.modules.destinations.place_photos import PhotoSource, is_wikidata_id
 
 # The places catalog (BL-4.01) belongs to this module; other modules use it through here.
 from app.modules.destinations.places import STALE_AFTER as PLACE_STALE_AFTER
@@ -51,6 +55,7 @@ from app.modules.destinations.schemas import (
     Destination,
     DestinationSummary,
     GeoPoint,
+    PlacePhotoList,
     Suggestion,
 )
 from app.modules.destinations.world_catalog import belonging
@@ -208,10 +213,32 @@ async def _search_ids(
 
 class DestinationService:
     def __init__(
-        self, *, sessionmaker: async_sessionmaker[AsyncSession], cursors: CursorCodec
+        self,
+        *,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        cursors: CursorCodec,
+        clock: Clock | None = None,
+        photo_source: PhotoSource | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._cursors = cursors
+        # Only the item's own images: a city's Commons category is mostly unrelated files.
+        self._photos = CommonsPhotoCache(
+            sessionmaker=sessionmaker,
+            clock=clock or SystemClock(),
+            source=photo_source,
+            owner=PhotoOwner(
+                table=DestinationRow,
+                photos=DestinationPhoto,
+                key="destination_id",
+                readable=lambda row: row.status == DestinationStatus.ACTIVE,
+                wikidata_id=lambda row: (
+                    row.wikidata_id if is_wikidata_id(row.wikidata_id) else None
+                ),
+                category=False,
+            ),
+            not_found=_not_found,
+        )
 
     # ─────────────────────────────── listings ───────────────────────────────
 
@@ -412,6 +439,15 @@ class DestinationService:
             if row is None:
                 raise _not_found()
             return await _detail(session, row, preferences)
+
+    async def photos(self, destination_id: uuid.UUID) -> PlacePhotoList:
+        """The destination's photos from Wikimedia Commons, read on first view and cached."""
+        return await self._photos.photos(destination_id)
+
+    async def photo_image(
+        self, destination_id: uuid.UUID, position: int, *, small: bool
+    ) -> tuple[bytes, str]:
+        return await self._photos.image(destination_id, position, small=small)
 
     async def lookup(self, path: str, *, preferences: Sequence[str]) -> Destination:
         """``brazil/rio-de-janeiro`` -> destination, matching one level at a time."""

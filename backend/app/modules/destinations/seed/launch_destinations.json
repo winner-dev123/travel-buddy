@@ -5,6 +5,7 @@
  "destinations": [
   {
    "path": "brazil",
+   "wikidata": "Q155",
    "kind": "country",
    "country_code": "BR",
    "continent": "south_america",
@@ -32,6 +33,7 @@
   },
   {
    "path": "japan",
+   "wikidata": "Q17",
    "kind": "country",
    "country_code": "JP",
    "continent": "asia",
@@ -59,6 +61,7 @@
   },
   {
    "path": "portugal",
+   "wikidata": "Q45",
    "kind": "country",
    "country_code": "PT",
    "continent": "europe",
@@ -86,6 +89,7 @@
   },
   {
    "path": "spain",
+   "wikidata": "Q29",
    "kind": "country",
    "country_code": "ES",
    "continent": "europe",
@@ -113,6 +117,7 @@
   },
   {
    "path": "france",
+   "wikidata": "Q142",
    "kind": "country",
    "country_code": "FR",
    "continent": "europe",
@@ -140,6 +145,7 @@
   },
   {
    "path": "italy",
+   "wikidata": "Q38",
    "kind": "country",
    "country_code": "IT",
    "continent": "europe",
@@ -167,6 +173,7 @@
   },
   {
    "path": "mexico",
+   "wikidata": "Q96",
    "kind": "country",
    "country_code": "MX",
    "continent": "north_america",
@@ -194,6 +201,7 @@
   },
   {
    "path": "peru",
+   "wikidata": "Q419",
    "kind": "country",
    "country_code": "PE",
    "continent": "south_america",
@@ -221,6 +229,7 @@
   },
   {
    "path": "morocco",
+   "wikidata": "Q1028",
    "kind": "country",
    "country_code": "MA",
    "continent": "africa",
@@ -248,6 +257,7 @@
   },
   {
    "path": "south-africa",
+   "wikidata": "Q258",
    "kind": "country",
    "country_code": "ZA",
    "continent": "africa",
@@ -275,6 +285,7 @@
   },
   {
    "path": "thailand",
+   "wikidata": "Q869",
    "kind": "country",
    "country_code": "TH",
    "continent": "asia",
@@ -302,6 +313,7 @@
   },
   {
    "path": "australia",
+   "wikidata": "Q408",
    "kind": "country",
    "country_code": "AU",
    "continent": "oceania",
@@ -329,6 +341,7 @@
   },
   {
    "path": "united-states",
+   "wikidata": "Q30",
    "kind": "country",
    "country_code": "US",
    "continent": "north_america",
@@ -356,6 +369,7 @@
   },
   {
    "path": "iceland",
+   "wikidata": "Q189",
    "kind": "country",
    "country_code": "IS",
    "continent": "europe",
@@ -383,6 +397,7 @@
   },
   {
    "path": "germany",
+   "wikidata": "Q183",
    "kind": "country",
    "country_code": "DE",
    "continent": "europe",
@@ -410,6 +425,7 @@
   },
   {
    "path": "united-kingdom",
+   "wikidata": "Q145",
    "kind": "country",
    "country_code": "GB",
    "continent": "europe",
@@ -437,6 +453,7 @@
   },
   {
    "path": "argentina",
+   "wikidata": "Q414",
    "kind": "country",
    "country_code": "AR",
    "continent": "south_america",
@@ -464,6 +481,7 @@
   },
   {
    "path": "finland",
+   "wikidata": "Q33",
    "kind": "country",
    "country_code": "FI",
    "continent": "europe",
@@ -491,6 +509,7 @@
   },
   {
    "path": "brazil/rio-de-janeiro",
+   "wikidata": "Q8678",
    "kind": "city",
    "country_code": "BR",
    "continent": "south_america",
@@ -528,6 +547,7 @@
   },
   {
    "path": "japan/tokyo",
+   "wikidata": "Q1490",
    "kind": "city",
    "country_code": "JP",
    "continent": "asia",
@@ -565,6 +585,7 @@
   },
   {
    "path": "japan/kyoto",
+   "wikidata": "Q34600",
    "kind": "city",
    "country_code": "JP",
    "continent": "asia",
@@ -602,6 +623,7 @@
   },
   {
    "path": "portugal/lisbon",
+   "wikidata": "Q597",
    "kind": "city",
    "country_code": "PT",
    "continent": "europe",
@@ -635,6 +657,7 @@
   },
   {
    "path": "spain/barcelona",
+   "wikidata": "Q1492",
    "kind": "city",
    "country_code": "ES",
    "continent": "europe",
@@ -668,6 +691,7 @@
   },
   {
    "path": "france/paris",
+   "wikidata": "Q90",
    "kind": "city",
    "country_code": "FR",
    "continent": "europe",
@@ -701,6 +725,7 @@
   },
   {
    "path": "italy/rome",
+   "wikidata": "Q220",
    "kind": "city",
    "country_code": "IT",
    "continent": "europe",
@@ -734,6 +759,7 @@
   },
   {
    "path": "mexico/mexico-city",
+   "wikidata": "Q1489",
    "kind": "city",
    "country_code": "MX",
    "continent": "north_america",
@@ -772,6 +798,7 @@
   },
   {
    "path": "peru/cusco",
+   "wikidata": "Q5582862",
    "kind": "city",
    "country_code": "PE",
    "continent": "south_america",
@@ -810,6 +837,7 @@
   },
   {
    "path": "morocco/marrakesh",
+   "wikidata": "Q101625",
    "kind": "city",
    "country_code": "MA",
    "continent": "africa",
@@ -847,6 +875,7 @@
   },
   {
    "path": "south-africa/cape-town",
+   "wikidata": "Q5465",
    "kind": "city",
    "country_code": "ZA",
    "continent": "africa",
@@ -880,6 +909,7 @@
   },
   {
    "path": "thailand/bangkok",
+   "wikidata": "Q1861",
    "kind": "city",
    "country_code": "TH",
    "continent": "asia",
@@ -917,6 +947,7 @@
   },
   {
    "path": "australia/sydney",
+   "wikidata": "Q3130",
    "kind": "city",
    "country_code": "AU",
    "continent": "oceania",
@@ -950,6 +981,7 @@
   },
   {
    "path": "united-states/new-york-city",
+   "wikidata": "Q60",
    "kind": "city",
    "country_code": "US",
    "continent": "north_america",
@@ -988,6 +1020,7 @@
   },
   {
    "path": "iceland/reykjavik",
+   "wikidata": "Q1764",
    "kind": "city",
    "country_code": "IS",
    "continent": "europe",
@@ -1025,6 +1058,7 @@
   },
   {
    "path": "germany/berlin",
+   "wikidata": "Q64",
    "kind": "city",
    "country_code": "DE",
    "continent": "europe",
@@ -1058,6 +1092,7 @@
   },
   {
    "path": "united-kingdom/london",
+   "wikidata": "Q84",
    "kind": "city",
    "country_code": "GB",
    "continent": "europe",
@@ -1091,6 +1126,7 @@
   },
   {
    "path": "argentina/buenos-aires",
+   "wikidata": "Q1486",
    "kind": "city",
    "country_code": "AR",
    "continent": "south_america",
@@ -1129,6 +1165,7 @@
   },
   {
    "path": "finland/helsinki",
+   "wikidata": "Q1757",
    "kind": "city",
    "country_code": "FI",
    "continent": "europe",
@@ -1166,6 +1203,7 @@
   },
   {
    "path": "brazil/rio-de-janeiro/copacabana",
+   "wikidata": "Q202730",
    "kind": "neighborhood",
    "country_code": "BR",
    "continent": "south_america",
@@ -1193,6 +1231,7 @@
   },
   {
    "path": "brazil/rio-de-janeiro/ipanema",
+   "wikidata": "Q468540",
    "kind": "neighborhood",
    "country_code": "BR",
    "continent": "south_america",
@@ -1220,6 +1259,7 @@
   },
   {
    "path": "brazil/rio-de-janeiro/santa-teresa",
+   "wikidata": "Q980992",
    "kind": "neighborhood",
    "country_code": "BR",
    "continent": "south_america",
@@ -1247,6 +1287,7 @@
   },
   {
    "path": "japan/tokyo/asakusa",
+   "wikidata": "Q720644",
    "kind": "neighborhood",
    "country_code": "JP",
    "continent": "asia",
@@ -1274,6 +1315,7 @@
   },
   {
    "path": "japan/tokyo/shibuya",
+   "wikidata": "Q193638",
    "kind": "neighborhood",
    "country_code": "JP",
    "continent": "asia",
@@ -1301,6 +1343,7 @@
   },
   {
    "path": "portugal/lisbon/alfama",
+   "wikidata": "Q985517",
    "kind": "neighborhood",
    "country_code": "PT",
    "continent": "europe",
@@ -1328,6 +1371,7 @@
   },
   {
    "path": "finland/helsinki/kallio",
+   "wikidata": "Q1011613",
    "kind": "neighborhood",
    "country_code": "FI",
    "continent": "europe",

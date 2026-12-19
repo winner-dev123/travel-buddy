@@ -146,6 +146,8 @@ class Destination(Base):
     # Listed in the directory, children lists and sitemap. Gazetteer towns are not until an
     # editor lists them; they are still searchable, resolvable and postable.
     in_directory: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # When the destination's photos were last read from Wikimedia Commons (null: never).
+    photos_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -247,19 +249,10 @@ class Place(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class PlacePhoto(Base):
-    """A freely licensed photo of a place on Wikimedia Commons, with its credit. The image itself
-    stays on Commons; this is a cache of what to show, refreshed every few weeks."""
+class CommonsPhoto:
+    """A freely licensed photo on Wikimedia Commons, with its credit. The image itself stays on
+    Commons; the rows are a cache of what to show, refreshed every few weeks (ADR-0038)."""
 
-    __tablename__ = "place_photos"
-    __table_args__ = (
-        CheckConstraint("position BETWEEN 0 AND 49", name="position_range"),
-        CheckConstraint("width > 0 AND height > 0", name="size_positive"),
-    )
-
-    place_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
-    )
     position: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     file_title: Mapped[str] = mapped_column(Text)
     url: Mapped[str] = mapped_column(Text)
@@ -270,6 +263,30 @@ class PlacePhoto(Base):
     license: Mapped[str] = mapped_column(Text)
     page_url: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
+
+
+class PlacePhoto(CommonsPhoto, Base):
+    __tablename__ = "place_photos"
+    __table_args__ = (
+        CheckConstraint("position BETWEEN 0 AND 49", name="position_range"),
+        CheckConstraint("width > 0 AND height > 0", name="size_positive"),
+    )
+
+    place_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class DestinationPhoto(CommonsPhoto, Base):
+    __tablename__ = "destination_photos"
+    __table_args__ = (
+        CheckConstraint("position BETWEEN 0 AND 49", name="position_range"),
+        CheckConstraint("width > 0 AND height > 0", name="size_positive"),
+    )
+
+    destination_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("destinations.id", ondelete="CASCADE"), primary_key=True
+    )
 
 
 class PlaceLocalization(Base):

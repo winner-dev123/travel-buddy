@@ -84,6 +84,7 @@ TOWNS = [
         6_700_000,
         "Rio de Janeiro",
         launch_path="brazil/rio-de-janeiro",
+        wikidata="Q999999",  # the catalogue's own item (Q8678) wins
     ),
     _town(
         3448439,
@@ -95,8 +96,18 @@ TOWNS = [
         segment="sao-paulo",
         alt=["Sao Paulo", "SP"],
         names={"de": "São Paulo (Stadt)"},
+        wikidata="Q174",
     ),
-    _town(3461786, "Guarulhos", -23.46278, -46.53333, 1_300_000, "São Paulo", segment="guarulhos"),
+    _town(
+        3461786,
+        "Guarulhos",
+        -23.46278,
+        -46.53333,
+        1_300_000,
+        "São Paulo",
+        segment="guarulhos",
+        wikidata="Q8678",  # already Rio's: an item names one destination
+    ),
     _town(3467865, "Campinas", -22.90556, -47.06083, 1_031_554, "São Paulo", segment="campinas"),
     _town(
         6316729,
@@ -237,6 +248,14 @@ def test_loading_is_idempotent_and_keeps_launch_rows_editorial(world: str) -> No
         )
         == 1
     )
+
+
+def test_towns_keep_their_wikidata_item_for_photos(world: str) -> None:
+    item = "SELECT wikidata_id FROM destinations WHERE slug = :slug"
+    assert db_scalar(world, item, slug="sao-paulo-br") == "Q174"
+    assert db_scalar(world, item, slug="rio-de-janeiro-br") == "Q8678"
+    assert db_scalar(world, item, slug="guarulhos-br") is None
+    assert db_scalar(world, item, slug="niteroi-br") is None
 
 
 def test_a_hidden_place_stays_hidden_after_reloading(world: str) -> None:

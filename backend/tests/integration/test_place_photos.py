@@ -14,7 +14,7 @@ from pydantic import SecretStr
 
 from app.core.time import FixedClock
 from app.main import create_app
-from app.modules.destinations.places import PHOTOS_FRESH_FOR, PHOTOS_RETRY_AFTER
+from app.modules.destinations.photo_cache import PHOTOS_FRESH_FOR, PHOTOS_RETRY_AFTER
 from tests.conftest import make_identity_settings, make_settings
 from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, db_scalar

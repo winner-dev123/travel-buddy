@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ids import uuid7
 from app.modules.destinations.domain import SEGMENT_PATTERN, BoundingBox, Point
 from app.modules.destinations.models import Destination, DestinationKind, DestinationLocalization
+from app.modules.destinations.place_photos import is_wikidata_id
 
 DEFAULT_FILE = Path(__file__).parent / "seed" / "launch_destinations.json"
 # Initial editorial ranking until the nightly popularity job exists.
@@ -66,6 +67,9 @@ async def load_catalog(session: AsyncSession, document: dict[str, Any]) -> SeedR
         box = BoundingBox(**entry["bbox"])
         if not box.contains(centroid):
             raise ValueError(f"centroid of {path!r} is outside its bounding box")
+        qid = entry.get("wikidata")
+        if qid is not None and not is_wikidata_id(qid):
+            raise ValueError(f"invalid Wikidata item {qid!r} for {path!r}")
         slug = slug_for(path, entry["country_code"], entry["kind"])
         row = await session.scalar(select(Destination).where(Destination.slug == slug))
         if row is None:
@@ -92,6 +96,8 @@ async def load_catalog(session: AsyncSession, document: dict[str, Any]) -> SeedR
         row.status = "active"
         # Licensed polygons loaded by boundary_ingestion survive re-seeding (ADR-0027).
         row.osm_relation_id = entry.get("osm_relation_id")
+        # The item photos are read from (ADR-0038).
+        row.wikidata_id = qid
         await session.flush()
 
         await session.execute(

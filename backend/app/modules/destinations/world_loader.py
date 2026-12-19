@@ -34,6 +34,7 @@ from app.core.ids import uuid7
 from app.modules.destinations.models import Destination as DestinationRow
 from app.modules.destinations.models import DestinationLocalization, PlaceLocalization
 from app.modules.destinations.models import Place as PlaceRow
+from app.modules.destinations.place_photos import is_wikidata_id
 from app.modules.destinations.world_catalog import (
     ATTRACTIONS_FILE,
     CITIES_FILE,
@@ -195,6 +196,7 @@ async def load_world(
                 DestinationRow.slug,
                 DestinationRow.in_directory,
                 DestinationRow.geonames_id,
+                DestinationRow.wikidata_id,
             )
         )
     ).all()
@@ -210,6 +212,16 @@ async def load_world(
     countries = {r.country_code: by_id[r.id] for r in known_rows if r.kind == "country"}
     slugs = {r.slug for r in known_rows}
     siblings = {(r.parent_id, r.path_segment) for r in known_rows}
+    # A town's Wikidata item, for its photos (ADR-0038); an item already taken is left alone.
+    has_qid = {r.id for r in known_rows if r.wikidata_id}
+    qids = {r.wikidata_id for r in known_rows if r.wikidata_id}
+
+    def free_qid(record: Mapping[str, Any]) -> str | None:
+        qid = record.get("wikidata")
+        if not is_wikidata_id(qid) or qid in qids:
+            return None
+        qids.add(qid)
+        return str(qid)
 
     inserts: list[dict[str, Any]] = []
     updates: list[dict[str, Any]] = []
@@ -287,6 +299,9 @@ async def load_world(
             }
             if existing.geonames_id is None:
                 change["geonames_id"] = geonames_id
+            if existing.id not in has_qid and (qid := free_qid(record)) is not None:
+                change["wikidata_id"] = qid
+                has_qid.add(existing.id)
             if not existing.in_directory:
                 change |= {
                     "default_name": record["name"],
@@ -328,6 +343,7 @@ async def load_world(
                 "path": [*country.path, new_id],
                 "depth": len(country.path),
                 "geonames_id": geonames_id,
+                "wikidata_id": free_qid(record),
                 "population": population,
                 "region_name": record.get("region"),
                 "popularity_score": town_popularity(population),
