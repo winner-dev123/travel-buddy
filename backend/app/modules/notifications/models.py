@@ -37,6 +37,8 @@ class NotificationType(StrEnum):
     PROVIDER_INQUIRY = "provider_inquiry"
     PROVIDER_INQUIRY_UPDATE = "provider_inquiry_update"
     PROVIDER_REVIEW = "provider_review"
+    # Group voice rooms (ADR-0039).
+    VOICE_ROOM_STARTED = "voice_room_started"
 
 
 class Notification(Base):

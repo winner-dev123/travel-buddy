@@ -76,6 +76,7 @@ Every frame, in both directions:
 | `conversation.updated` | Metadata change or a new conversation: `{conversation_id, created?, title?, last_seq?, muted_until?, notification_level?, can_send?, send_restriction?, pinned_message_ids?}` |
 | `membership.changed` | `{conversation_id, group_id, user_id, change, role?, restricted_until?, effective_at}` |
 | `challenge.event` | `{challenge_id, group_id, event, hint?, submission?, ends_at?}`. Never contains answers or others' submissions. |
+| `voice_room.updated` | `{group_id, room_id}`. A group voice room started, ended, or someone joined or left it; sent to the group's members, who refetch `GET /v1/groups/{group_id}/voice-rooms` (ADR-0039). |
 | `notification.new` | Mirrors an item from `GET /v1/notifications`. Never contains private message bodies. |
 | `sync.required` | `{reason, full_resync, conversations: [{conversation_id, from_seq, server_last_seq}]}`. Catch up via REST. |
 | `session.revoked` | `{reason}`, then close `4003`. Do not reconnect with this session. |

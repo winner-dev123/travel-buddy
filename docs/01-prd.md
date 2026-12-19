@@ -13,6 +13,7 @@
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-09 | Initial PRD derived from Master Development Prompt v1.0. Requirement IDs established. |
+| 1.6 | 2026-12-19 | Added §4.23 VOICE-001..006: live group voice rooms over LiveKit (ADR-0039), asked for by the product owner. All additive. |
 | 1.5 | 2026-11-16 | Added §4.22 PROV-001..018: guides and travel companies marketplace (ADR-0036, docs/18). Providers apply and are approved by staff; travelers send requests through a provider chat (a DM-001 exception); paid bookings and provider revenue are phase 8b. Narrowed the §1.2 booking non-goal and added provider rows to the §3 access matrix. |
 | 1.4 | 2026-11-09 | Q-1 resolved: Supabase Auth is the identity provider (ADR-0020). No requirement changes. |
 | 1.3 | 2026-11-09 | Q-8 partially resolved: Supabase chosen as the managed PostgreSQL provider (ADR-0018). No requirement changes. |
@@ -440,6 +441,19 @@ Decision: [ADR-0036](adr/0036-guides-and-travel-companies-marketplace.md). Desig
 | PROV-016 | Paid bookings in the app through Stripe Connect (Express accounts, application fee as commission), with availability, cancellation policies, refunds, disputes and payouts. Needs its own ADR and legal review | S | 8b | — |
 | PROV-017 | Provider plans: a monthly subscription for extra provider tools, sold on the web with Stripe and granted through the entitlement evaluator (ADR-0006) | C | 8b | — |
 | PROV-018 | Featured placement: paid, time-boxed slots per destination, always labelled "Sponsored" and kept apart from the organic order | C | 8b | — |
+
+### 4.23 Group voice rooms: VOICE
+
+Decision: [ADR-0039](adr/0039-group-voice-rooms-on-livekit.md). Voice runs on LiveKit; the API decides who may talk where and keeps the room list. Behind the `voice_rooms` flag.
+
+| ID | Requirement | Pri | Phase | Acceptance criteria |
+|---|---|---|---|---|
+| VOICE-001 | Any group member who isn't restricted can start a voice room with a short title. A group has at most three live rooms. Members see the live rooms and who is in each | S | 5 | Fourth live room → `409 voice_room_limit`. Non-members → 404. Archived group → no rooms |
+| VOICE-002 | Members join with a short-lived token that allows only this room and only the microphone (no camera, screen or data). The host, or a group owner, admin or moderator, can end the room for everyone | S | 5 | Token grant checked in tests. Others ending → 403. Joining an ended room → `409 voice_room_ended`. At most 25 people per room |
+| VOICE-003 | Restricted members can listen but not speak, and can't start rooms | S | 5 | Restricted → `can_speak = false`, no publish grant; starting → `403 member_restricted` |
+| VOICE-004 | Who is in a room comes from the voice server. A room nobody has been in for 10 minutes ends by itself, as does a room the voice server closes | S | 5 | Integration test with the clock moved on. `room_finished` ends the room |
+| VOICE-005 | Voice server webhooks are accepted only when signed by the project's key over the exact body. Someone who is no longer a member is sent out of the room | S | 5 | Wrong key, issuer, body hash or expired token → 401. Non-member joins → removed |
+| VOICE-006 | The other members are notified when a room starts. People who leave or are removed from the group are taken out of its rooms | S | 5 | One `voice_room_started` notification per member, none for the host. Removal → participant removed in the voice server |
 
 ---
 

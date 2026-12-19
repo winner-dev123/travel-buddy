@@ -25,6 +25,7 @@ from app.modules.providers import models as providers_models
 from app.modules.social import models as social_models
 from app.modules.trips import models as trips_models
 from app.modules.trust_safety import models as trust_safety_models
+from app.modules.voice_rooms import models as voice_rooms_models
 
 __all__ = [
     "Base",
@@ -48,4 +49,5 @@ __all__ = [
     "social_models",
     "trips_models",
     "trust_safety_models",
+    "voice_rooms_models",
 ]

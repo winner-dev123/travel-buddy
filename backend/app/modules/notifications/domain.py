@@ -382,6 +382,24 @@ AI_GENERATION_TEXTS: Final[dict[str, tuple[Text, Text]]] = {
 }
 
 
+# voice_room_started (ADR-0039): the body names who started it, the room and the group.
+VOICE_ROOM_TEXTS: Final[tuple[Text, Text]] = (
+    {
+        "en": "Voice room started",
+        "es": "Empezó una sala de voz",
+        "pt-BR": "Sala de voz aberta",
+        "fr": "Salon vocal ouvert",
+        "de": "Sprachraum gestartet",
+    },
+    {
+        "en": "{actor} started “{title}” in {group}. Join in!",
+        "es": "{actor} abrió «{title}» en {group}. ¡Únete!",
+        "pt-BR": "{actor} abriu “{title}” em {group}. Entre também!",
+        "fr": "{actor} a ouvert « {title} » dans {group}. Rejoignez-les !",
+        "de": "{actor} hat „{title}“ in {group} gestartet. Mach mit!",
+    },
+)
+
 # challenge_started / challenge_result: (title, body) by variant; bodies use {title}.
 CHALLENGE_TEXTS: Final[dict[str, tuple[Text, Text]]] = {
     "started": (
@@ -693,6 +711,13 @@ def render(
         group = str(payload.get("group_name") or "")
         title = _PLAN_TITLE if payload.get("variant") in BILLING_VARIANTS else _PREMIUM_TITLE
         return _pick(title, locale), _pick(body, locale).format(group=group)
+    if kind == "voice_room_started":
+        title, body = VOICE_ROOM_TEXTS
+        return _pick(title, locale), _pick(body, locale).format(
+            actor=actor or _pick(SOMEONE, locale),
+            title=payload.get("title") or "",
+            group=payload.get("group_name") or "",
+        )
     if kind in ("challenge_started", "challenge_result"):
         default = "started" if kind == "challenge_started" else "cancelled"
         title, body = CHALLENGE_TEXTS.get(str(payload.get("variant")), CHALLENGE_TEXTS[default])
@@ -722,6 +747,7 @@ def renderable_kinds() -> frozenset[str]:
             "data_export_ready",
             "moderation_notice",
             "subscription_notice",
+            "voice_room_started",
         }
     )
 

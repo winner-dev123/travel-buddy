@@ -45,6 +45,8 @@ LAYERS: dict[str, float] = {
     "providers": 5.5,
     "group_chat": 6,
     "challenges": 6,
+    # 6: voice rooms live inside groups (member access) and announce through notifications.
+    "voice_rooms": 6,
     "ai_assistant": 6,
     "web_cache": 6,
     "admin": 7,

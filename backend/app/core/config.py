@@ -169,6 +169,13 @@ class Settings(BaseSettings):
     # (https://w.wiki/4wJS): the operator's website or address goes here. Unset: no place photos.
     wikimedia_contact: str | None = Field(default=None, min_length=6, max_length=200)
 
+    # Group voice rooms (ADR-0039): a LiveKit project (LiveKit Cloud or self-hosted). The URL is
+    # what apps connect to (wss://…); key and secret sign their join tokens and verify LiveKit's
+    # webhooks. Unset: voice rooms answer 503 voice_unavailable.
+    livekit_url: str | None = Field(default=None, pattern=r"^wss?://[^\s/]+(/[^\s]*)?$")
+    livekit_api_key: str | None = Field(default=None, min_length=3, max_length=100)
+    livekit_api_secret: SecretStr | None = None
+
     # AI orchestration (BL-4.02, ADR-0024). "auto": Claude when ANTHROPIC_API_KEY is set, the
     # deterministic fake in development and test, otherwise disabled (503 ai_unavailable).
     ai_provider: Literal["auto", "anthropic", "fake", "disabled"] = "auto"

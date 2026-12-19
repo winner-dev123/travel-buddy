@@ -1468,6 +1468,11 @@ async def member_access(
     )
 
 
+async def group_name(session: AsyncSession, group_id: uuid.UUID) -> str | None:
+    group = await session.get(TravelGroup, group_id)
+    return group.name if group is not None else None
+
+
 async def member_ids(session: AsyncSession, group_id: uuid.UUID) -> list[uuid.UUID]:
     """Every current member (notifications to the whole group)."""
     rows = await session.scalars(

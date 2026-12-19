@@ -236,6 +236,29 @@ async def notify_from_event(
                 dedupe_key=f"{kind}:{challenge}:{event_id}",
             )
         return created
+    if event_type == "voice_room.started":
+        room, actor = _uuid(data.get("room_id")), _uuid(data.get("actor_id"))
+        created = False
+        for raw in data.get("recipient_ids") or []:
+            recipient = _uuid(raw)
+            if recipient is None or room is None:
+                continue
+            created |= await notify(
+                session,
+                user_id=recipient,
+                kind="voice_room_started",
+                actor_id=actor,
+                entity_type="voice_room",
+                entity_id=room,
+                payload={
+                    "room_id": str(room),
+                    "group_id": data.get("group_id"),
+                    "group_name": data.get("group_name"),
+                    "title": data.get("title"),
+                },
+                dedupe_key=f"voice_room_started:{room}",
+            )
+        return created
     if event_type == "identity.data_export_ready":
         user, request = _uuid(data.get("user_id")), _uuid(data.get("request_id"))
         if user is None or request is None:
@@ -349,6 +372,7 @@ EVENTS = (
     "ai.generation_completed",
     "identity.data_export_ready",
     *CHALLENGE_VARIANTS,
+    "voice_room.started",
     "group.premium_notice",
     "billing.notice",
     "message.sent",

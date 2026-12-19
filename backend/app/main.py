@@ -140,6 +140,10 @@ from app.modules.trips.saved_places import SavedPlaceService
 from app.modules.trust_safety import service as trust_safety_service
 from app.modules.trust_safety.api import router as trust_safety_router
 from app.modules.trust_safety.service import BlockService, ReportService
+from app.modules.voice_rooms import service as voice_rooms_service
+from app.modules.voice_rooms.api import router as voice_rooms_router
+from app.modules.voice_rooms.api import webhook_router as voice_rooms_webhook_router
+from app.modules.voice_rooms.livekit import LiveKitConfig, LiveKitRooms
 from app.modules.web_cache import service as web_cache_service
 from app.modules.web_cache.config import WebCacheSettings
 from app.realtime.bus import MemoryBus, PostgresBus, RealtimeBus, RedisBus
@@ -265,6 +269,9 @@ def create_app(
         ai=ai,
         billing=build_billing_jobs(settings, database, clock, http_client),
         publish=realtime_bus.publish,
+        voice_rooms=build_voice_room_service(
+            settings, database, clock, http_client, realtime_bus.publish
+        ),
     )
 
     app = FastAPI(
@@ -382,6 +389,9 @@ def create_app(
             settings.cursor_signing_key.get_secret_value().encode("utf-8")
         ),
         storage=media_storage,
+    )
+    app.state.voice_room_service = build_voice_room_service(
+        settings, database, clock, http_client, realtime_bus.publish
     )
     app.state.challenge_service = challenges_service.ChallengeService(
         sessionmaker=database.sessionmaker,
@@ -525,6 +535,8 @@ def create_app(
     app.include_router(saved_places_router)
     app.include_router(guides_router)
     app.include_router(challenges_router)
+    app.include_router(voice_rooms_router)
+    app.include_router(voice_rooms_webhook_router)
     app.include_router(ai_router)
     app.include_router(translation_router)
     app.include_router(group_invitations_router)
@@ -659,6 +671,7 @@ DATA_EXPORTERS: tuple[data_exports.Exporter, ...] = (
     notifications_service.export_user_data,
     guides_service.export_user_data,
     providers_service.export_user_data,
+    voice_rooms_service.export_user_data,
 )
 
 
@@ -885,6 +898,34 @@ def build_realtime_bus(
     return MemoryBus()
 
 
+def livekit_config(settings: Settings) -> LiveKitConfig | None:
+    """The LiveKit project for voice rooms (ADR-0039), when all three settings are there."""
+    if not (settings.livekit_url and settings.livekit_api_key and settings.livekit_api_secret):
+        return None
+    return LiveKitConfig(
+        url=settings.livekit_url,
+        api_key=settings.livekit_api_key,
+        api_secret=settings.livekit_api_secret.get_secret_value(),
+    )
+
+
+def build_voice_room_service(
+    settings: Settings,
+    database: Database,
+    clock: Clock,
+    http_client: httpx.AsyncClient,
+    publish: voice_rooms_service.Publish | None,
+) -> voice_rooms_service.VoiceRoomService:
+    config = livekit_config(settings)
+    return voice_rooms_service.VoiceRoomService(
+        sessionmaker=database.sessionmaker,
+        clock=clock,
+        livekit=config,
+        rooms=LiveKitRooms(http_client, config) if config else None,
+        publish=publish,
+    )
+
+
 def build_stripe_client(settings: Settings, http_client: httpx.AsyncClient) -> StripeClient:
     return StripeClient(
         http_client,
@@ -928,6 +969,7 @@ def build_job_runner(
     ai: ai_service.AIService | None = None,
     billing: billing_service.BillingService | None = None,
     publish: notifications_service.Publish | None = None,
+    voice_rooms: voice_rooms_service.VoiceRoomService | None = None,
 ) -> JobRunner:
     """Event subscriptions and job handlers for every module (shared by the API and workers)."""
     router = EventRouter()
@@ -966,6 +1008,9 @@ def build_job_runner(
         handlers.update(billing.make_handlers())
     challenges_service.subscribe(router)
     providers_service.subscribe(router)
+    if voice_rooms is not None:
+        voice_rooms_service.subscribe(router)
+        handlers.update(voice_rooms_service.make_handlers(voice_rooms))
     handlers.update(providers_service.make_handlers(database.sessionmaker, clock))
     handlers.update(
         data_exports.make_export_handlers(

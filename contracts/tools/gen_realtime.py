@@ -282,6 +282,10 @@ frames = {
                      "ends_at": ref("Timestamp")},
                     ["challenge_id", "group_id", "event"]),
     },
+    (S2C, "voice_room.updated"): {
+        "description": "A group voice room started, ended, or someone joined or left it. Sent to the group's members; refetch GET /v1/groups/{group_id}/voice-rooms (ADR-0039).",
+        "data": obj({"group_id": ref("Uuid"), "room_id": ref("Uuid")}, ["group_id", "room_id"]),
+    },
     (S2C, "notification.new"): {
         "description": "A new in-app notification (mirrors GET /v1/notifications items). Never includes private message bodies.",
         "data": obj({"notification": obj({

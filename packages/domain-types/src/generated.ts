@@ -2780,6 +2780,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/voice-rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The group's live voice rooms, with who is in each (members only)
+         * @description Rooms nobody has been in for 10 minutes are ended first, so the list only shows rooms worth joining.
+         *     An archived group has no live rooms.
+         */
+        get: operations["listGroupVoiceRooms"];
+        put?: never;
+        /**
+         * Start a voice room in the group (any member who isn't restricted)
+         * @description A group has at most three live rooms (`voice_room_limit`). The other members are notified
+         *     (`voice_room_started`) and every member gets a `voice_room.updated` realtime frame. Starting a room does
+         *     not join it: call `joinVoiceRoom` for a token.
+         */
+        post: operations["createVoiceRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/voice-rooms/{voiceRoomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A voice room (members of its group only), live or ended */
+        get: operations["getVoiceRoom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/voice-rooms/{voiceRoomId}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a short-lived LiveKit token for the room
+         * @description The token lasts 10 minutes, long enough to connect; LiveKit keeps the connection open after that. Its
+         *     grant only allows joining this room, subscribing, and publishing the microphone. Restricted members get
+         *     a listen-only token (`can_speak = false`). Who is actually in the room comes from LiveKit's webhook, not
+         *     from this call.
+         */
+        post: operations["joinVoiceRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/voice-rooms/{voiceRoomId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a room for everyone (its host, or a group owner, admin or moderator)
+         * @description Everyone still connected is disconnected by LiveKit. Ending an ended room returns it unchanged.
+         */
+        post: operations["endVoiceRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/voice-rooms/webhooks/livekit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * LiveKit webhook events (signed JWT in `Authorization`; no bearer auth)
+         * @description The `Authorization` header is a JWT signed with the project's API secret whose `sha256` claim is the
+         *     base64 SHA-256 of the raw body. Handled: `participant_joined` (recorded if the person is still a member
+         *     and the room is live, otherwise removed from the LiveKit room), `participant_left` and `room_finished`.
+         *     Other events are ignored.
+         */
+        post: operations["receiveLiveKitWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ai/itineraries/generate": {
         parameters: {
             query?: never;
@@ -4700,7 +4810,7 @@ export interface components {
          * @description Stable machine-readable error code. Clients switch on this, never on `title`. See docs/05 §6.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "service_unavailable" | "internal_error";
+        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
         FieldError: {
             /** @description JSON Pointer into the body (e.g. `/name`), or `query.<name>` / `header.<name>`. */
             field: string;
@@ -4844,7 +4954,7 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "pending_upload" | "scanning" | "ready" | "rejected" | "deleted";
         /** @enum {string} */
-        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review";
+        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review" | "voice_room_started";
         LivenessStatus: {
             /** @constant */
             status: "ok";
@@ -6575,6 +6685,56 @@ export interface components {
             data: components["schemas"]["MyReward"][];
             page: components["schemas"]["PageInfo"];
         };
+        CreateVoiceRoomRequest: {
+            /** @description Runs of whitespace are collapsed; blank titles are rejected. */
+            title: string;
+        };
+        VoiceRoomParticipant: {
+            user: components["schemas"]["UserSummary"];
+            joined_at: components["schemas"]["Timestamp"];
+        };
+        VoiceRoom: {
+            id: components["schemas"]["Uuid"];
+            group_id: components["schemas"]["Uuid"];
+            title: string;
+            /** @enum {string} */
+            status: "live" | "ended";
+            /** @description Who started the room (null once their account is gone). */
+            created_by: components["schemas"]["UserSummary"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            ended_at: components["schemas"]["NullableTimestamp"];
+            /** @description Who is in the room now, by when they joined. Empty once the room has ended. */
+            participants: components["schemas"]["VoiceRoomParticipant"][];
+            max_participants: number;
+            /** @description Whether the caller may end the room for everyone. */
+            can_end: boolean;
+        };
+        VoiceRoomList: {
+            items: components["schemas"]["VoiceRoom"][];
+        };
+        VoiceRoomJoin: {
+            room: components["schemas"]["VoiceRoom"];
+            /** @description LiveKit server URL (`wss://…`) for the client SDK. */
+            server_url: string;
+            /** @description LiveKit access token (JWT) for this room only. Never store it. */
+            token: string;
+            /** @description False for restricted members */
+            can_speak: boolean;
+            expires_at: components["schemas"]["Timestamp"];
+        };
+        /** @description LiveKit's webhook event (only the fields this API reads are listed). */
+        LiveKitWebhookEvent: {
+            /** @description For example `participant_joined`, `participant_left`, `room_finished`. */
+            event: string;
+            room?: {
+                /** @description `tb-voice-<room id>`. */
+                name?: string;
+            };
+            participant?: {
+                /** @description The member's user id. */
+                identity?: string;
+            };
+        };
         SourceAttribution: {
             /** @enum {string} */
             kind: "catalog_place" | "destination_guide" | "licensed_provider" | "ai_general_knowledge";
@@ -8167,6 +8327,7 @@ export interface components {
         InvitationId: components["schemas"]["Uuid"];
         JoinRequestId: components["schemas"]["Uuid"];
         TransferId: components["schemas"]["Uuid"];
+        VoiceRoomId: components["schemas"]["Uuid"];
         ChallengeId: components["schemas"]["Uuid"];
         TeamId: components["schemas"]["Uuid"];
         SubmissionId: components["schemas"]["Uuid"];
@@ -13626,6 +13787,216 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGroupVoiceRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Live rooms, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoomList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createVoiceRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVoiceRoomRequest"];
+            };
+        };
+        responses: {
+            /** @description The room is live. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoom"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `member_restricted`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `voice_room_limit` (three live rooms already), or `conflict` (the group is archived). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            /** @description `voice_unavailable` — no voice server is configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVoiceRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voiceRoomId: components["parameters"]["VoiceRoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The room. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoom"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    joinVoiceRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voiceRoomId: components["parameters"]["VoiceRoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connection details for the LiveKit client SDK. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoomJoin"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `voice_room_ended`, or `voice_room_limit` (the room is full). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `voice_unavailable` — no voice server is configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    endVoiceRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voiceRoomId: components["parameters"]["VoiceRoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ended room. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoom"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    receiveLiveKitWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/webhook+json": components["schemas"]["LiveKitWebhookEvent"];
+            };
+        };
+        responses: {
+            /** @description Handled (or ignored). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `voice_unavailable` — no voice server is configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

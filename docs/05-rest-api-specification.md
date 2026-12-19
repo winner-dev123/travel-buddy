@@ -318,6 +318,17 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 | `POST /v1/challenges/{challengeId}/fulfillments/{fulfillmentId}/transitions` | 5 | bearer | — | write |  | CHAL-015 |
 | `GET /v1/users/me/rewards` | 5 | bearer | — | read |  | CHAL-015 |
 
+#### voice
+
+| Endpoint | Phase | Auth | Idempotency | Rate class | Entitlement | Requirements |
+|---|---|---|---|---|---|---|
+| `GET /v1/groups/{groupId}/voice-rooms` | 5 | bearer | — | read |  | VOICE-001, VOICE-004 |
+| `POST /v1/groups/{groupId}/voice-rooms` | 5 | bearer | — | write |  | VOICE-001, VOICE-003, VOICE-006 |
+| `GET /v1/voice-rooms/{voiceRoomId}` | 5 | bearer | — | read |  | VOICE-001 |
+| `POST /v1/voice-rooms/{voiceRoomId}/join` | 5 | bearer | — | write |  | VOICE-002, VOICE-003 |
+| `POST /v1/voice-rooms/{voiceRoomId}/end` | 5 | bearer | — | write |  | VOICE-002 |
+| `POST /v1/voice-rooms/webhooks/livekit` | 5 | signature | — | webhook |  | VOICE-004, VOICE-005 |
+
 #### ai
 
 | Endpoint | Phase | Auth | Idempotency | Rate class | Entitlement | Requirements |

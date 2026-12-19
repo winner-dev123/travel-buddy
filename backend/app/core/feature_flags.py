@@ -42,6 +42,8 @@ class Flag(StrEnum):
     GROUP_CHALLENGES = "group_challenges"
     # Phase 8: guides and travel companies (ADR-0036)
     PROVIDER_MARKETPLACE = "provider_marketplace"
+    # Group voice rooms (ADR-0039)
+    VOICE_ROOMS = "voice_rooms"
 
 
 _DEFAULTS: Mapping[Flag, bool] = dict.fromkeys(Flag, False)

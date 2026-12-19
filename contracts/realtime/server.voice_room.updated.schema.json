@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.travelbuddy.example/realtime/server.voice_room.updated.schema.json",
+  "title": "server → client: voice_room.updated",
+  "description": "A group voice room started, ended, or someone joined or left it. Sent to the group's members; refetch GET /v1/groups/{group_id}/voice-rooms (ADR-0039).",
+  "allOf": [
+    {
+      "$ref": "envelope.schema.json"
+    }
+  ],
+  "type": "object",
+  "required": [
+    "data"
+  ],
+  "properties": {
+    "type": {
+      "const": "voice_room.updated"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "group_id": {
+          "$ref": "envelope.schema.json#/$defs/Uuid"
+        },
+        "room_id": {
+          "$ref": "envelope.schema.json#/$defs/Uuid"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "group_id",
+        "room_id"
+      ]
+    }
+  }
+}

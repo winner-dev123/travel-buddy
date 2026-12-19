@@ -89,6 +89,9 @@ class ErrorCode(StrEnum):
     SERVICE_AREA_LIMIT = "service_area_limit"
     STALE_LOCATION = "stale_location"
     UPSTREAM_UNAVAILABLE = "upstream_unavailable"
+    VOICE_UNAVAILABLE = "voice_unavailable"
+    VOICE_ROOM_ENDED = "voice_room_ended"
+    VOICE_ROOM_LIMIT = "voice_room_limit"
     AI_UNAVAILABLE = "ai_unavailable"
     AI_OUTPUT_INVALID = "ai_output_invalid"
     SERVICE_UNAVAILABLE = "service_unavailable"
@@ -158,6 +161,9 @@ _DEFAULT_STATUS: Mapping[ErrorCode, HTTPStatus] = {
     ErrorCode.OFFERING_LIMIT_REACHED: HTTPStatus.CONFLICT,
     ErrorCode.SERVICE_AREA_LIMIT: HTTPStatus.UNPROCESSABLE_ENTITY,
     ErrorCode.UPSTREAM_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
+    ErrorCode.VOICE_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
+    ErrorCode.VOICE_ROOM_ENDED: HTTPStatus.CONFLICT,
+    ErrorCode.VOICE_ROOM_LIMIT: HTTPStatus.CONFLICT,
     ErrorCode.AI_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
     ErrorCode.AI_OUTPUT_INVALID: HTTPStatus.BAD_GATEWAY,
     ErrorCode.SERVICE_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,

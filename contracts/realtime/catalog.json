@@ -32,6 +32,7 @@
     "receipt.updated",
     "session.revoked",
     "sync.required",
-    "typing"
+    "typing",
+    "voice_room.updated"
   ]
 }

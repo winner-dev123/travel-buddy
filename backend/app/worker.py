@@ -27,6 +27,7 @@ from app.main import (
     build_media_storage,
     build_realtime_bus,
     build_vapid,
+    build_voice_room_service,
 )
 from app.modules.identity.config import IdentitySettings
 from app.modules.media.config import MediaSettings
@@ -82,6 +83,9 @@ async def run(*, once: bool, idle_sleep_seconds: float) -> None:
             billing=build_billing_jobs(settings, database, SystemClock(), http_client),
             # Notifications reach the API's open sockets through the bus (ADR-0033).
             publish=bus.publish,
+            voice_rooms=build_voice_room_service(
+                settings, database, SystemClock(), http_client, bus.publish
+            ),
         )
         try:
             while not stop.is_set():

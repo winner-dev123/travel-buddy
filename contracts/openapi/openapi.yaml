@@ -72,6 +72,8 @@ tags:
     description: Travel companion groups, membership, invitations and administration.
   - name: challenges
     description: Group riddles/challenges, submissions, judging, results and rewards.
+  - name: voice
+    description: Live group voice rooms over LiveKit (ADR-0039). Behind `voice_rooms`.
   - name: ai
     description: AI travel assistant (structured, schema-validated output).
   - name: trips
@@ -4692,6 +4694,175 @@ paths:
         default: { $ref: '#/components/responses/Problem' }
 
   # ───────────────────────────── AI travel assistant (Phase 4) ─────────────────────────────
+  /v1/groups/{groupId}/voice-rooms:
+    get:
+      tags: [voice]
+      operationId: listGroupVoiceRooms
+      summary: The group's live voice rooms, with who is in each (members only)
+      description: |
+        Rooms nobody has been in for 10 minutes are ended first, so the list only shows rooms worth joining.
+        An archived group has no live rooms.
+      x-phase: 5
+      x-requirements: [VOICE-001, VOICE-004]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      responses:
+        '200':
+          description: Live rooms, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceRoomList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [voice]
+      operationId: createVoiceRoom
+      summary: Start a voice room in the group (any member who isn't restricted)
+      description: |
+        A group has at most three live rooms (`voice_room_limit`). The other members are notified
+        (`voice_room_started`) and every member gets a `voice_room.updated` realtime frame. Starting a room does
+        not join it: call `joinVoiceRoom` for a token.
+      x-phase: 5
+      x-requirements: [VOICE-001, VOICE-003, VOICE-006]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVoiceRoomRequest' }
+      responses:
+        '201':
+          description: The room is live.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceRoom' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`member_restricted`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`voice_room_limit` (three live rooms already), or `conflict` (the group is archived).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: '`voice_unavailable` — no voice server is configured.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/voice-rooms/{voiceRoomId}:
+    get:
+      tags: [voice]
+      operationId: getVoiceRoom
+      summary: A voice room (members of its group only), live or ended
+      x-phase: 5
+      x-requirements: [VOICE-001]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/VoiceRoomId'
+      responses:
+        '200':
+          description: The room.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceRoom' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/voice-rooms/{voiceRoomId}/join:
+    post:
+      tags: [voice]
+      operationId: joinVoiceRoom
+      summary: Get a short-lived LiveKit token for the room
+      description: |
+        The token lasts 10 minutes, long enough to connect; LiveKit keeps the connection open after that. Its
+        grant only allows joining this room, subscribing, and publishing the microphone. Restricted members get
+        a listen-only token (`can_speak = false`). Who is actually in the room comes from LiveKit's webhook, not
+        from this call.
+      x-phase: 5
+      x-requirements: [VOICE-002, VOICE-003]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/VoiceRoomId'
+      responses:
+        '200':
+          description: Connection details for the LiveKit client SDK.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheControlNoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceRoomJoin' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`voice_room_ended`, or `voice_room_limit` (the room is full).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: '`voice_unavailable` — no voice server is configured.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/voice-rooms/{voiceRoomId}/end:
+    post:
+      tags: [voice]
+      operationId: endVoiceRoom
+      summary: End a room for everyone (its host, or a group owner, admin or moderator)
+      description: Everyone still connected is disconnected by LiveKit. Ending an ended room returns it unchanged.
+      x-phase: 5
+      x-requirements: [VOICE-002]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/VoiceRoomId'
+      responses:
+        '200':
+          description: The ended room.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceRoom' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/voice-rooms/webhooks/livekit:
+    post:
+      tags: [voice]
+      operationId: receiveLiveKitWebhook
+      summary: LiveKit webhook events (signed JWT in `Authorization`; no bearer auth)
+      description: |
+        The `Authorization` header is a JWT signed with the project's API secret whose `sha256` claim is the
+        base64 SHA-256 of the raw body. Handled: `participant_joined` (recorded if the person is still a member
+        and the room is live, otherwise removed from the LiveKit room), `participant_left` and `room_finished`.
+        Other events are ignored.
+      security: []
+      x-phase: 5
+      x-requirements: [VOICE-004, VOICE-005]
+      x-rate-limit-class: webhook
+      requestBody:
+        required: true
+        content:
+          application/webhook+json:
+            schema: { $ref: '#/components/schemas/LiveKitWebhookEvent' }
+      responses:
+        '204': { description: Handled (or ignored). }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '503':
+          description: '`voice_unavailable` — no voice server is configured.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/ai/itineraries/generate:
     post:
       tags: [ai]
@@ -8676,6 +8847,7 @@ components:
     InvitationId: { name: invitationId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     JoinRequestId: { name: joinRequestId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     TransferId: { name: transferId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    VoiceRoomId: { name: voiceRoomId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     ChallengeId: { name: challengeId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     TeamId: { name: teamId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     SubmissionId: { name: submissionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
@@ -8992,6 +9164,9 @@ components:
         - upstream_unavailable
         - ai_unavailable
         - ai_output_invalid
+        - voice_unavailable
+        - voice_room_ended
+        - voice_room_limit
         - service_unavailable
         - internal_error
     FieldError:
@@ -9141,7 +9316,7 @@ components:
     MediaStatus: { type: string, enum: [pending_upload, scanning, ready, rejected, deleted] }
     NotificationType:
       type: string
-      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review]
+      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review, voice_room_started]
 
     # ───────── Health & config ─────────
     LivenessStatus:
@@ -11286,6 +11461,67 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/MyReward' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+
+    # ───────── Voice rooms (ADR-0039) ─────────
+    CreateVoiceRoomRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 60, description: Runs of whitespace are collapsed; blank titles are rejected. }
+    VoiceRoomParticipant:
+      type: object
+      required: [user, joined_at]
+      properties:
+        user: { $ref: '#/components/schemas/UserSummary' }
+        joined_at: { $ref: '#/components/schemas/Timestamp' }
+    VoiceRoom:
+      type: object
+      required: [id, group_id, title, status, created_by, created_at, ended_at, participants, max_participants, can_end]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        group_id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string, maxLength: 60 }
+        status: { type: string, enum: [live, ended] }
+        created_by:
+          description: Who started the room (null once their account is gone).
+          anyOf: [{ $ref: '#/components/schemas/UserSummary' }, { type: 'null' }]
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        ended_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        participants:
+          type: array
+          description: Who is in the room now, by when they joined. Empty once the room has ended.
+          items: { $ref: '#/components/schemas/VoiceRoomParticipant' }
+        max_participants: { type: integer, minimum: 1 }
+        can_end: { type: boolean, description: Whether the caller may end the room for everyone. }
+    VoiceRoomList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/VoiceRoom' } }
+    VoiceRoomJoin:
+      type: object
+      required: [room, server_url, token, can_speak, expires_at]
+      properties:
+        room: { $ref: '#/components/schemas/VoiceRoom' }
+        server_url: { type: string, description: 'LiveKit server URL (`wss://…`) for the client SDK.' }
+        token: { type: string, description: LiveKit access token (JWT) for this room only. Never store it. }
+        can_speak: { type: boolean, description: False for restricted members, who join listen-only. }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    LiveKitWebhookEvent:
+      type: object
+      description: LiveKit's webhook event (only the fields this API reads are listed).
+      required: [event]
+      properties:
+        event: { type: string, description: 'For example `participant_joined`, `participant_left`, `room_finished`.' }
+        room:
+          type: object
+          properties:
+            name: { type: string, description: '`tb-voice-<room id>`.' }
+        participant:
+          type: object
+          properties:
+            identity: { type: string, description: The member's user id. }
 
     # ───────── AI ─────────
     SourceAttribution:

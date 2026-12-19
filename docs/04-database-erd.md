@@ -564,6 +564,12 @@ Permissions (initial): `group.edit`, `group.delete`, `group.transfer`, `members.
 ### group_ownership_transfers
 `id`, `group_id`, `from_user_id`, `to_user_id`, `status` (`pending`, `accepted`, `declined`, `cancelled`, `expired`), `created_at`, `responded_at`, `expires_at`. `uq (group_id) WHERE status='pending'`.
 
+### voice_rooms (ADR-0039, migration 0053)
+`id`, `group_id FK→travel_groups CASCADE`, `created_by FK→users SET NULL`, `title ≤ 60`, `status` (`live`, `ended`), `ended_reason` (`ended_by_member`, `empty`, `finished`, `member_access`) NULL, `created_at`, `last_activity_at` (last start, join or leave; a live room with nobody in it for 10 minutes is ended), `ended_at` (set exactly when `status = 'ended'`). `ix (group_id) WHERE status='live'`. The LiveKit room is named `tb-voice-<id>`.
+
+### voice_room_participants
+`room_id FK→voice_rooms CASCADE`, `user_id FK→users CASCADE`, `joined_at`, `left_at NULL`. PK `(room_id, user_id)`: one row per person and room, reopened on rejoin. `ix (user_id) WHERE left_at IS NULL`. Written only from LiveKit's webhooks.
+
 ---
 
 ## 9. Activities: challenges and prizes
