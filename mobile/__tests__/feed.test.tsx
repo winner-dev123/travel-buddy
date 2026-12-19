@@ -381,6 +381,76 @@ describe('post detail', () => {
   });
 });
 
+describe('the same story on two screens', () => {
+  // The feed and the story screen hold their own copies of the story: a like or a comment made
+  // on one must show on the other, without waiting for a reload.
+  it('keeps likes and the comment count in step between the feed and the story', async () => {
+    useSessionStore.getState().setSignedIn(me);
+    // A server that remembers: a reload of the story brings what was done to it.
+    let comments = 1;
+    let liked = false;
+    const counts = () => ({ reactions: liked ? 3 : 2, comments, bookmarks: 0, shares: 0 });
+    const story = () =>
+      post('p1', {
+        counts: counts(),
+        viewer: { ...post('p1').viewer!, reaction: liked ? 'like' : null },
+      });
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/feed') return page([post('p1')]);
+      if (path === '/v1/posts/p1') return story();
+      if (path === '/v1/posts/p1/comments') {
+        return { data: [], page: { next_cursor: null, has_more: false } };
+      }
+      throw new Error(`unexpected GET ${path}`);
+    });
+    mockApi.post.mockImplementation(async (path: string) => {
+      if (path === '/v1/posts/p1/reactions') {
+        liked = true;
+        return { reaction: 'like', counts: counts() };
+      }
+      if (path === '/v1/posts/p1/comments') {
+        comments += 1;
+        return { id: 'c2' };
+      }
+      return {};
+    });
+    mockApi.delete.mockImplementation(async () => {
+      liked = false;
+    });
+    await renderScreen(
+      <>
+        <Home />
+        <PostDetail />
+      </>,
+    );
+    await waitFor(() => expect(screen.getAllByTestId('post-likes-p1')).toHaveLength(2));
+    const [feedLike] = screen.getAllByTestId('post-like-p1');
+
+    await fireEvent.press(feedLike!);
+    await waitFor(() =>
+      screen
+        .getAllByTestId('post-likes-p1')
+        .forEach((likes) => expect(likes).toHaveTextContent('3')),
+    );
+
+    await fireEvent.changeText(screen.getByTestId('comment-input'), 'See you there');
+    await fireEvent.press(screen.getByTestId('comment-send'));
+    await waitFor(() =>
+      screen
+        .getAllByTestId('post-comments-p1')
+        .forEach((count) => expect(count).toHaveTextContent('2')),
+    );
+    // Taking the like back on the story screen shows on the feed too.
+    const [, storyLike] = screen.getAllByTestId('post-like-p1');
+    await fireEvent.press(storyLike!);
+    await waitFor(() =>
+      screen
+        .getAllByTestId('post-likes-p1')
+        .forEach((likes) => expect(likes).toHaveTextContent('2')),
+    );
+  });
+});
+
 describe('tagged places', () => {
   // req: POST-002
   it('shows the tagged spot on the card and opens its page from the story', async () => {

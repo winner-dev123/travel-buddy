@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { type FeedFeedback, sendFeedFeedback, setBookmark, setReaction, shareLink } from './api';
+import { updateCachedPost } from './cache';
 import { timeAgo } from './time';
 import { TranslatableBody } from './TranslatableBody';
 import type { Post, UserSummary } from './types';
@@ -81,10 +83,20 @@ export interface PostCardProps {
 export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: PostCardProps) {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
-  const [liked, setLiked] = useState(Boolean(post.viewer?.reaction));
-  const [count, setCount] = useState(post.counts.reactions);
+  const queryClient = useQueryClient();
+  // The story as cached is the truth, so the feed and the story screen show the same likes. A
+  // tap shows its result at once; that guess holds only while the story it was made on is still
+  // the one shown (it gives way as soon as the cache, or a reload, brings the server's numbers).
+  const [likeGuess, setLikeGuess] = useState<{
+    on: Post;
+    liked: boolean;
+    count: number;
+  } | null>(null);
+  const [savedGuess, setSavedGuess] = useState<{ on: Post; saved: boolean } | null>(null);
+  const liked = likeGuess?.on === post ? likeGuess.liked : Boolean(post.viewer?.reaction);
+  const count = likeGuess?.on === post ? likeGuess.count : post.counts.reactions;
+  const saved = savedGuess?.on === post ? savedGuess.saved : Boolean(post.viewer?.bookmarked);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(Boolean(post.viewer?.bookmarked));
   const [saving, setSaving] = useState(false);
 
   const [dismissed, setDismissed] = useState(false);
@@ -117,11 +129,23 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
     if (saving) return;
     const next = !saved;
     setSaving(true);
-    setSaved(next);
+    setSavedGuess({ on: post, saved: next });
     try {
       await setBookmark(getApiClient(), post.id, next);
+      updateCachedPost(queryClient, post.id, (cached) => ({
+        ...cached,
+        counts: {
+          ...cached.counts,
+          bookmarks: Math.max(
+            0,
+            cached.counts.bookmarks +
+              (next === Boolean(cached.viewer?.bookmarked) ? 0 : next ? 1 : -1),
+          ),
+        },
+        viewer: cached.viewer ? { ...cached.viewer, bookmarked: next } : cached.viewer,
+      }));
     } catch {
-      setSaved(!next); // the server didn't change it
+      setSavedGuess({ on: post, saved: !next }); // the server didn't change it
     } finally {
       setSaving(false);
     }
@@ -131,13 +155,25 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
     if (busy) return;
     const next = !liked;
     setBusy(true);
-    setLiked(next);
-    setCount((c) => c + (next ? 1 : -1));
+    setLikeGuess({ on: post, liked: next, count: Math.max(0, count + (next ? 1 : -1)) });
     try {
-      await setReaction(getApiClient(), post.id, next ? 'like' : null);
+      const counts = await setReaction(getApiClient(), post.id, next ? 'like' : null);
+      // Every copy of the story gets the new numbers: the server's when it sent them.
+      updateCachedPost(queryClient, post.id, (cached) => {
+        const was = Boolean(cached.viewer?.reaction);
+        const reactions =
+          counts?.reactions ??
+          Math.max(0, cached.counts.reactions + (was === next ? 0 : next ? 1 : -1));
+        return {
+          ...cached,
+          counts: counts ? { ...cached.counts, ...counts } : { ...cached.counts, reactions },
+          viewer: cached.viewer
+            ? { ...cached.viewer, reaction: next ? 'like' : null }
+            : cached.viewer,
+        };
+      });
     } catch {
-      setLiked(!next); // revert: the server state did not change
-      setCount((c) => c + (next ? -1 : 1));
+      setLikeGuess({ on: post, liked, count }); // the server state did not change
     } finally {
       setBusy(false);
     }
@@ -314,6 +350,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
             <View
               style={styles.action}
               accessibilityLabel={t('post.commentsCount', { count: post.counts.comments })}
+              testID={`post-comments-${post.id}`}
             >
               <Ionicons name="chatbubble-outline" size={19} color={scrims.onPhoto} />
               <Text style={[theme.typography.label, { color: scrims.onPhoto }]}>
@@ -395,6 +432,7 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
           <View
             style={styles.action}
             accessibilityLabel={t('post.commentsCount', { count: post.counts.comments })}
+            testID={`post-comments-${post.id}`}
           >
             <Ionicons name="chatbubble-outline" size={18} color={theme.colors.textSecondary} />
             <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>

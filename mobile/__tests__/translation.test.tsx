@@ -1,5 +1,7 @@
 // req: POST-010, I18N-006
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render as renderRaw, screen, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 
 import { ApiProblem } from '@/api';
 import { PostCard } from '@/features/feed/PostCard';
@@ -16,6 +18,11 @@ const mockApi = {
 };
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
+
+/** The card writes likes into the query cache, so it renders inside a client. */
+function render(ui: ReactElement) {
+  return renderRaw(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+}
 
 const TEXT = 'Chegue cedo à praia, a luz é maravilhosa.';
 

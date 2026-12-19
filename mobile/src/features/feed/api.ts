@@ -82,14 +82,20 @@ export function fetchReplies(client: ApiClient, commentId: string): Promise<Page
   return client.get<Page<Comment>>(`/v1/comments/${commentId}/replies`, { query: { limit: 50 } });
 }
 
-export function setReaction(
+/** Liking answers with the story's new counts; taking a like back answers with nothing. */
+export async function setReaction(
   client: ApiClient,
   postId: string,
   reaction: ReactionType | null,
-): Promise<unknown> {
-  return reaction === null
-    ? client.delete(`/v1/posts/${postId}/reactions/me`)
-    : client.post(`/v1/posts/${postId}/reactions`, { body: { reaction } });
+): Promise<Post['counts'] | null> {
+  if (reaction === null) {
+    await client.delete(`/v1/posts/${postId}/reactions/me`);
+    return null;
+  }
+  const result = await client.post<{ counts?: Post['counts'] }>(`/v1/posts/${postId}/reactions`, {
+    body: { reaction },
+  });
+  return result?.counts ?? null;
 }
 
 /** `DELETE /v1/comments/{id}`: its author, or the author of the story it's on. */

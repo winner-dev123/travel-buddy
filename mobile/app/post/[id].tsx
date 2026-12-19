@@ -27,6 +27,7 @@ import {
   fetchReplies,
 } from '@/features/feed/api';
 import { AuthorTools } from '@/features/feed/AuthorTools';
+import { countComment } from '@/features/feed/cache';
 import { Avatar, PostCard } from '@/features/feed/PostCard';
 import type { Comment } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -65,7 +66,10 @@ export default function PostDetailScreen() {
         void queryClient.invalidateQueries({ queryKey: feedKeys.replies(replyTo.id) });
       }
       setReplyTo(null);
+      // Every copy of the story counts the new comment, then the server's number is loaded.
+      countComment(queryClient, id, 1);
       void queryClient.invalidateQueries({ queryKey: feedKeys.comments(id) });
+      void queryClient.invalidateQueries({ queryKey: feedKeys.post(id), exact: true });
     },
   });
   const toggleReplies = (commentId: string) =>
@@ -80,7 +84,13 @@ export default function PostDetailScreen() {
   const meId = useSessionStore((state) => state.me?.account.id);
   const removeComment = useMutation({
     mutationFn: (commentId: string) => deleteComment(getApiClient(), commentId),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: feedKeys.comments(id) }),
+    onSuccess: () => {
+      countComment(queryClient, id, -1);
+      void queryClient.invalidateQueries({ queryKey: feedKeys.comments(id) });
+      void queryClient.invalidateQueries({ queryKey: feedKeys.post(id), exact: true });
+      // A deleted reply also changes its comment's reply count.
+      void queryClient.invalidateQueries({ queryKey: ['comment'] });
+    },
   });
   const commentActions = (comment: Comment) => {
     if (!signedIn || comment.deleted) return;
