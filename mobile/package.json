@@ -17,9 +17,13 @@
     "test:ci": "jest --ci --watchAll=false --coverage"
   },
   "dependencies": {
+    "@config-plugins/react-native-webrtc": "^15.0.2",
     "@expo-google-fonts/inter": "^0.4.3",
     "@expo-google-fonts/source-serif-4": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
     "@noble/curves": "1.9.7",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
@@ -44,6 +48,7 @@
     "expo-video": "~58.0.14",
     "expo-web-browser": "~58.1.0",
     "i18next": "^27.0.1",
+    "livekit-client": "^2.26.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-i18next": "^18.0.1",

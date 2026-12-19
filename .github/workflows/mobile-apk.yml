@@ -1,7 +1,10 @@
 name: mobile-apk
 
-# Manually triggered Android APK build for testers and emulators (release build, debug-signed:
-# NOT for store distribution). Runs on Linux because Windows builds hit MAX_PATH in the native
+# Manually triggered Android APK build for testers and emulators (debug-signed: NOT for store
+# distribution). `variant: release` embeds the JavaScript and the client configuration below.
+# `variant: debug` loads the JavaScript from a Metro server on the tester's machine (through
+# `adb reverse tcp:8081 tcp:<metro port>`), which allows the dev sign-in and is how native
+# modules that Expo Go lacks (LiveKit voice rooms, ADR-0039) are tried against a local API. Runs on Linux because Windows builds hit MAX_PATH in the native
 # CMake step. Public client configuration comes in as inputs; secrets are never needed here
 # (the app only ever embeds the Firebase Web API key, ADR-0028, or the Supabase PUBLISHABLE key,
 # ADR-0020).
@@ -35,6 +38,12 @@ on:
         description: Comma-separated ABIs
         required: true
         default: x86_64,arm64-v8a
+      variant:
+        description: release (self-contained) or debug (JavaScript from a local Metro server)
+        required: true
+        default: release
+        type: choice
+        options: [release, debug]
 
 permissions:
   contents: read
@@ -49,7 +58,7 @@ defaults:
 
 jobs:
   apk:
-    name: release APK
+    name: ${{ inputs.variant }} APK
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -96,15 +105,18 @@ jobs:
       - name: Generate the native Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Gradle release build
+      - name: Gradle ${{ inputs.variant }} build
         working-directory: mobile/android
         env:
           ABIS: ${{ inputs.architectures }}
-        run: ./gradlew assembleRelease --no-daemon "-PreactNativeArchitectures=$ABIS"
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          task="assemble$(printf '%s' "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
+          ./gradlew "$task" --no-daemon "-PreactNativeArchitectures=$ABIS"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: travel-buddy-apk
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          name: travel-buddy-${{ inputs.variant }}-apk
+          path: mobile/android/app/build/outputs/apk/${{ inputs.variant }}/app-${{ inputs.variant }}.apk
           retention-days: 14
           if-no-files-found: error

@@ -38,6 +38,7 @@ const TYPE_ICONS: Record<string, IoniconName> = {
   group_announcement: 'megaphone-outline',
   challenge_started: 'trophy-outline',
   challenge_result: 'trophy-outline',
+  voice_room_started: 'mic-outline',
   post_reaction: 'heart-outline',
   post_comment: 'chatbubble-outline',
   new_follower: 'person-add-outline',

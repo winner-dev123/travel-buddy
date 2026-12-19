@@ -21,7 +21,8 @@ export type NotificationType =
   | 'provider_application'
   | 'provider_inquiry'
   | 'provider_inquiry_update'
-  | 'provider_review';
+  | 'provider_review'
+  | 'voice_room_started';
 
 export interface ChannelSettings {
   push?: boolean;
@@ -57,7 +58,7 @@ export const preferencesKey = ['me', 'preferences'] as const;
 export const NOTIFICATION_GROUPS = {
   messages: ['new_message'],
   people: ['connection_request', 'connection_accepted', 'new_follower', 'follow_request'],
-  groups: ['group_invitation', 'group_announcement'],
+  groups: ['group_invitation', 'group_announcement', 'voice_room_started'],
   challenges: ['challenge_started', 'challenge_result'],
   stories: ['post_reaction', 'post_comment'],
   planning: ['ai_generation_ready'],

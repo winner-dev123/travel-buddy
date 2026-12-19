@@ -25,7 +25,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
+      ],
       "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
     "web": {
@@ -59,7 +64,7 @@
         {
           "photosPermission": "Travel Buddy opens your photo library only when you choose photos to share in a story.",
           "cameraPermission": "Travel Buddy uses the camera when you take a photo to share in a story.",
-          "microphonePermission": false
+          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room, and only while you are in one."
         }
       ],
       "expo-web-browser",
@@ -75,7 +80,15 @@
         }
       ],
       "expo-status-bar",
-      "expo-video"
+      "expo-video",
+      "@livekit/react-native-expo-plugin",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Travel Buddy uses the camera when you take a photo to share in a story.",
+          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room, and only while you are in one."
+        }
+      ]
     ],
     "locales": {
       "en": "./native-locales/en.json",

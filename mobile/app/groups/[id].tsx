@@ -9,6 +9,7 @@ import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice, SwitchRow, TextField } from '@/components/Form';
 import { Avatar } from '@/features/feed/PostCard';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import {
   answerTransfer,
   createInviteLink,
@@ -18,6 +19,7 @@ import {
   listMembers,
   postAnnouncement,
 } from '@/features/groups/api';
+import { VoiceRoomsSection } from '@/features/voice/VoiceRoomsSection';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-091 Group: details, members, the group chat, invite links (admins), leave. */
@@ -44,6 +46,7 @@ export default function GroupScreen() {
     },
   });
   const meId = useSessionStore((state) => state.me?.account.id);
+  const isOn = useServerFlags();
   const answer = useMutation({
     mutationFn: ({
       transferId,
@@ -137,6 +140,12 @@ export default function GroupScreen() {
           }
           testID="group-open-chat"
         />
+        {isOn('voice_rooms') && data.my_membership ? (
+          <VoiceRoomsSection
+            groupId={data.id}
+            canStart={data.status === 'active' && data.my_membership.status === 'active'}
+          />
+        ) : null}
         {pending && pending.to_user.id === meId ? (
           <View style={{ gap: theme.spacing[2] }} testID="group-transfer-offer">
             <Notice tone="info">

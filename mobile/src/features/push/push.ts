@@ -13,7 +13,8 @@ export type NotificationRoute =
         | '/chat/[id]'
         | '/challenges/[id]'
         | '/groups/[id]'
-        | '/provider-requests/[id]';
+        | '/provider-requests/[id]'
+        | '/voice/[id]';
       params: { id: string };
     }
   | { pathname: '/trips/review'; params: { generation: string } }
@@ -43,8 +44,12 @@ export function notificationRoute(
       challenge: '/challenges/[id]',
       group: '/groups/[id]',
       provider_inquiry: '/provider-requests/[id]',
+      voice_room: '/voice/[id]',
     } as const
-  )[entityType as 'post' | 'user' | 'conversation' | 'challenge' | 'group' | 'provider_inquiry'];
+  )[
+    entityType as
+      'post' | 'user' | 'conversation' | 'challenge' | 'group' | 'provider_inquiry' | 'voice_room'
+  ];
   return pathname ? { pathname, params: { id: entityId } } : null;
 }
 

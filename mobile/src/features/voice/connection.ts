@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+
+import type { VoiceRoomJoin } from './api';
+
+/**
+ * The LiveKit side of a voice room (ADR-0039). `@livekit/react-native` and its WebRTC module are
+ * native: Expo Go and builds made before they were added don't have them, so they load lazily and
+ * a missing module only means "voice needs the full app" instead of a crash.
+ */
+
+type LiveKitClient = typeof import('livekit-client');
+type LiveKitNative = typeof import('@livekit/react-native');
+type Room = InstanceType<LiveKitClient['Room']>;
+
+export interface VoiceEngine {
+  client: LiveKitClient;
+  native: LiveKitNative;
+}
+
+let engine: VoiceEngine | null | undefined;
+
+/** Whether this build has LiveKit's native modules (looked up the way the packages do). Loading
+ * the packages without them throws while the module initialises, which Metro reports as a fatal
+ * error even inside a try/catch, so they are checked first. */
+export function voiceSupported(): boolean {
+  return Boolean(NativeModules.LKRNWebRTCModule && NativeModules.LivekitReactNativeModule);
+}
+
+/* eslint-disable @typescript-eslint/no-require-imports -- lazy on purpose: the native modules
+   are absent from Expo Go and older builds. */
+export function loadVoiceEngine(): VoiceEngine | null {
+  if (engine !== undefined) return engine;
+  if (!voiceSupported()) {
+    engine = null;
+    return engine;
+  }
+  try {
+    const native = require('@livekit/react-native') as LiveKitNative;
+    const client = require('livekit-client') as LiveKitClient;
+    native.registerGlobals();
+    engine = { client, native };
+  } catch {
+    engine = null;
+  }
+  return engine;
+}
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+/** For tests: forget the loaded engine. */
+export function resetVoiceEngine(): void {
+  engine = undefined;
+}
+
+export type VoiceState =
+  'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'failed' | 'unsupported';
+
+export interface VoiceConnection {
+  state: VoiceState;
+  /** User ids (LiveKit identities) talking right now. */
+  speaking: string[];
+  muted: boolean;
+  /** The phone refused the microphone: listening only. */
+  micDenied: boolean;
+  toggleMute: () => void;
+}
+
+async function microphoneAllowed(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true; // iOS asks when the microphone is first used
+  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+}
+
+interface Status {
+  /** The ticket this status belongs to: a new ticket starts over at "connecting". */
+  join: VoiceRoomJoin;
+  state: VoiceState;
+  speaking: string[];
+  muted: boolean;
+  micDenied: boolean;
+}
+
+/** Connected while `join` is set; leaving (or unmounting) disconnects. */
+export function useVoiceConnection(join: VoiceRoomJoin | null): VoiceConnection {
+  const [status, setStatus] = useState<Status | null>(null);
+  const roomRef = useRef<Room | null>(null);
+  const supported = join ? loadVoiceEngine() !== null : true;
+
+  useEffect(() => {
+    const voice = join ? loadVoiceEngine() : null;
+    if (!join || !voice) return undefined;
+    const update = (patch: Partial<Status>) =>
+      setStatus((previous) => ({
+        ...(previous?.join === join
+          ? previous
+          : { join, state: 'connecting', speaking: [], muted: false, micDenied: false }),
+        ...patch,
+      }));
+    const { Room: RoomClass, RoomEvent } = voice.client;
+    const { AudioSession } = voice.native;
+    const room = new RoomClass({ adaptiveStream: false, dynacast: false });
+    roomRef.current = room;
+    let active = true;
+    room
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        if (active) update({ speaking: speakers.map((participant) => participant.identity) });
+      })
+      .on(RoomEvent.Reconnecting, () => {
+        if (active) update({ state: 'reconnecting' });
+      })
+      .on(RoomEvent.Reconnected, () => {
+        if (active) update({ state: 'connected' });
+      })
+      .on(RoomEvent.Disconnected, () => {
+        if (active) update({ state: 'disconnected' });
+      });
+    void (async () => {
+      try {
+        await AudioSession.startAudioSession();
+        await room.connect(join.server_url, join.token);
+        const micDenied = join.can_speak && !(await microphoneAllowed());
+        const speakNow = join.can_speak && !micDenied;
+        if (speakNow) await room.localParticipant.setMicrophoneEnabled(true);
+        if (active) update({ state: 'connected', muted: !speakNow, micDenied });
+      } catch {
+        if (active) update({ state: 'failed' });
+      }
+    })();
+    return () => {
+      active = false;
+      roomRef.current = null;
+      void room.disconnect().finally(() => AudioSession.stopAudioSession());
+    };
+  }, [join]);
+
+  const current = join && status?.join === join ? status : null;
+  const state: VoiceState = !join
+    ? 'idle'
+    : !supported
+      ? 'unsupported'
+      : (current?.state ?? 'connecting');
+  const muted = current?.muted ?? false;
+  const micDenied = current?.micDenied ?? false;
+
+  const toggleMute = useCallback(() => {
+    const room = roomRef.current;
+    if (!room || !join?.can_speak || micDenied) return;
+    const next = !muted;
+    setStatus((previous) => (previous ? { ...previous, muted: next } : previous));
+    room.localParticipant.setMicrophoneEnabled(!next).catch(() => {
+      setStatus((previous) => (previous ? { ...previous, muted: !next } : previous));
+    });
+  }, [join, micDenied, muted]);
+
+  return { state, speaking: current?.speaking ?? [], muted, micDenied, toggleMute };
+}

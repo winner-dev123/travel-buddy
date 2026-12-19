@@ -250,6 +250,7 @@ Offline: **Works offline** (fully functional from local data) · **Cached read-o
 | SCR-071 | Join requests review | `/groups/[groupId]/requests` | 3 | Group role | Online only | join-request endpoints | GRP |
 | SCR-072 | Group settings and ownership transfer | `/groups/[groupId]/settings` | 3 | Group owner/admin | Online only | `PATCH /v1/groups/{id}`, transfer endpoints | GRP, BILL |
 | SCR-073 | Invitation landing (deep link) | `/invite/[token]` | 3 | User | Online only | redeem invitation endpoint | GRP |
+| SCR-074 | Group voice room (ADR-0039) | `/voice/[id]`; live rooms listed on SCR-067 | 5 | Group member | Online only | `GET/POST /v1/groups/{id}/voice-rooms`, `POST /v1/voice-rooms/{id}/join`, `…/end`, LiveKit | VOICE |
 
 ### Messages
 
@@ -361,6 +362,7 @@ screen was folded into another one; ✅ built, ⚠️ partly, ⬜ not yet (reaso
 | SCR-119 chat settings | ✅ | `/settings/chat`, from Profile → Preferences → Chat and the palette button in a chat: send button on the right or the left (left-handed use) with a live preview; background None, Coast or Mountains (built-in CC0 trip photos, `assets/chat-backgrounds/CREDITS.md`) or one of the traveller's own story photos, downloaded into the app's documents (`state/chatPreferences.ts`, `chat-preferences.json`) |
 | SCR-083 reply thread | ✅ | `/chat/thread` in group chats, opened from a message's reply count or "Reply in thread"; replies also stay quoted in the chat |
 | SCR-084 pinned messages | ✅ | Pinned bar in `/chat/[id]` |
+| SCR-074 voice rooms | 🟡 | Group screen: live rooms with who is in them, "Start a voice room" with a title (not for restricted members). `/voice/[id]`: joins on arrival from the list, who is in the room with a gold ring on whoever is talking, mute, leave, and "End the room for everyone" for the host and group owners, admins and moderators; restricted members listen only; a "voice room started" notification opens it; live updates over `voice_room.updated`. LiveKit is native: development and store builds only, Expo Go shows that voice needs the full app. Waiting on the LiveKit Cloud project (BL-6.16) |
 | SCR-085..090 challenges | ✅ | `/challenges`, `/challenges/[id]`, `/challenges/new`, `/challenges/review`, `/challenges/fulfillments`, `/rewards`; team threads in `/chat/[id]` |
 | SCR-100 my profile, SCR-106 settings home | ✅ | `/(tabs)/profile` (profile summary, then settings grouped as Account, Your travels, Preferences, Safety and support) |
 | SCR-101 edit profile, SCR-107 privacy | ✅ | `/settings/profile`, `/settings/privacy`; follow requests at `/settings/follow-requests` |

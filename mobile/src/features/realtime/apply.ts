@@ -7,6 +7,7 @@ import {
   type Message,
   type MessageList,
 } from '@/features/messages/api';
+import { voiceKeys } from '@/features/voice/api';
 
 import type { ServerFrame } from './client';
 import { useRealtimeStore } from './store';
@@ -183,6 +184,14 @@ export function applyFrame(frame: ServerFrame, context: ApplyContext): void {
         void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
       }
       if (notification) context.onNotification?.(notification);
+      return;
+    }
+    case 'voice_room.updated': {
+      // A room in one of my groups started, ended, or someone came or went (ADR-0039).
+      const groupId = String(data.group_id ?? '');
+      const roomId = String(data.room_id ?? '');
+      if (groupId) void queryClient.invalidateQueries({ queryKey: voiceKeys.group(groupId) });
+      if (roomId) void queryClient.invalidateQueries({ queryKey: voiceKeys.room(roomId) });
       return;
     }
     default:
