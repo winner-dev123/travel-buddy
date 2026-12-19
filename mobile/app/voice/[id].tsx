@@ -3,7 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
@@ -18,9 +26,12 @@ import {
   type VoiceRoomJoin,
 } from '@/features/voice/api';
 import { useVoiceConnection, voiceSupported } from '@/features/voice/connection';
+import { RoomChat } from '@/features/voice/RoomChat';
+import { Seat } from '@/features/voice/Seat';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** A group voice room (ADR-0039): who is in it, who is talking, mute, leave and end. */
+/** A group voice room (ADR-0039): eight seats in two rows, the waiting queue below them, who is
+ * talking, mute, leave and end, and the group's chat (VOICE-007..009). */
 export default function VoiceRoomScreen() {
   const { id, join: joinNow } = useLocalSearchParams<{ id: string; join?: string }>();
   const { t } = useTranslation();
@@ -83,7 +94,13 @@ export default function VoiceRoomScreen() {
         ? t('voice.joinFailed')
         : null;
   const speaking = new Set(connection.speaking);
-  const people = data.participants;
+  const seated = data.participants.filter((p) => p.seated);
+  const waiting = data.participants.filter((p) => !p.seated);
+  // Two rows of four: the seated in the order they came in, then the free seats.
+  const seats = Array.from({ length: data.seats }, (_, i) => seated[i]?.user ?? null);
+  const myPlace = waiting.findIndex((p) => p.user.id === meId);
+  // In the queue while seats are free: restricted, so listening only.
+  const listenOnly = inRoom && !connection.canSpeak && seated.length < data.seats;
   const leave = () => {
     setTicket(null);
     router.back();
@@ -95,116 +112,162 @@ export default function VoiceRoomScreen() {
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
       <Stack.Screen options={{ headerShown: true, title: t('voice.title') }} />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
-        <Text
-          style={[theme.typography.overline, { color: theme.colors.primary }]}
-          testID="voice-room-status"
-        >
-          {live ? t('voice.live') : t('voice.endedLabel')}
-        </Text>
-        <Text
-          style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
-          testID="voice-room-title"
-        >
-          {data.title}
-        </Text>
-        {data.created_by ? (
-          <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-            {t('voice.hostedBy', { name: data.created_by.display_name })}
-          </Text>
-        ) : null}
-
-        {!live ? (
-          <Notice tone="info" testID="voice-room-ended">
-            {t('voice.ended')}
-          </Notice>
-        ) : null}
-        {live && !supported ? (
-          <Notice tone="info" testID="voice-needs-build">
-            {t('voice.needsBuild')}
-          </Notice>
-        ) : null}
-        {inRoom && connection.state === 'connecting' ? (
-          <Notice tone="info" testID="voice-connecting">
-            {t('voice.connecting')}
-          </Notice>
-        ) : null}
-        {inRoom && connection.state === 'reconnecting' ? (
-          <Notice tone="info">{t('voice.reconnecting')}</Notice>
-        ) : null}
-        {inRoom && (connection.state === 'failed' || connection.state === 'disconnected') ? (
-          <Notice tone="error" testID="voice-connection-lost">
-            {t('voice.connectionLost')}
-          </Notice>
-        ) : null}
-        {inRoom && !ticket.can_speak ? (
-          <Notice tone="info" testID="voice-listen-only">
-            {t('voice.listenOnly')}
-          </Notice>
-        ) : null}
-        {connection.micDenied ? (
-          <Notice tone="info" testID="voice-mic-denied">
-            {t('voice.micDenied')}
-          </Notice>
-        ) : null}
-        {joinError ? (
-          <Notice tone="error" testID="voice-join-error">
-            {joinError}
-          </Notice>
-        ) : null}
-
-        <Text
-          accessibilityRole="header"
-          style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
-        >
-          {t('voice.inRoom', { count: people.length })}
-        </Text>
-        {people.length === 0 ? (
-          <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
-            {t('voice.nobodyYet')}
-          </Text>
-        ) : null}
-        <View style={styles.grid}>
-          {people.map(({ user }) => {
-            const talking = speaking.has(user.id);
-            const mutedMe = user.id === meId && connection.muted;
-            return (
-              <View
-                key={user.id}
-                style={styles.person}
-                testID={`voice-person-${user.id}`}
-                accessibilityLabel={
-                  talking ? t('voice.speakingA11y', { name: user.display_name }) : user.display_name
-                }
-              >
-                <Avatar user={user} size={64} ring={talking} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 96 : 0}
+        style={styles.fill}
+      >
+        <View style={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
+          <View style={styles.header}>
+            <View style={styles.fill}>
+              <View style={styles.titleRow}>
                 <Text
-                  numberOfLines={1}
-                  style={[theme.typography.caption, { color: theme.colors.textPrimary }]}
+                  style={[
+                    theme.typography.overline,
+                    styles.chip,
+                    {
+                      color: live ? theme.colors.primary : theme.colors.textSecondary,
+                      borderColor: theme.colors.borderAccent,
+                    },
+                  ]}
+                  testID="voice-room-status"
                 >
-                  {user.id === meId ? t('voice.you') : user.display_name}
+                  {live ? t('voice.live') : t('voice.endedLabel')}
                 </Text>
-                {mutedMe ? (
-                  <View testID="voice-me-muted" accessibilityLabel={t('voice.mutedA11y')}>
-                    <Ionicons name="mic-off" size={14} color={theme.colors.textSecondary} />
-                  </View>
-                ) : null}
+                <Text
+                  style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                  testID="voice-seats-taken"
+                >
+                  {t('voice.seatsTaken', { taken: seated.length, seats: data.seats })}
+                  {waiting.length ? ` · ${t('voice.waiting', { count: waiting.length })}` : ''}
+                </Text>
               </View>
-            );
-          })}
-        </View>
+              <Text
+                numberOfLines={2}
+                style={[theme.typography.title2, { color: theme.colors.textPrimary }]}
+                testID="voice-room-title"
+              >
+                {data.title}
+              </Text>
+              {data.created_by ? (
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  {t('voice.hostedBy', { name: data.created_by.display_name })}
+                </Text>
+              ) : null}
+            </View>
+            {inRoom ? (
+              <Pressable
+                onPress={leave}
+                accessibilityRole="button"
+                accessibilityLabel={t('voice.leave')}
+                hitSlop={8}
+                style={[
+                  styles.small,
+                  { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.surface },
+                ]}
+                testID="voice-leave"
+              >
+                <Ionicons name="power" size={20} color={theme.colors.primary} />
+              </Pressable>
+            ) : null}
+          </View>
 
-        {live && supported && !inRoom ? (
-          <Button
-            label={t('voice.join')}
-            onPress={() => join.mutate()}
-            busy={join.isPending}
-            testID="voice-join"
-          />
-        ) : null}
-        {inRoom ? (
+          {!live ? (
+            <Notice tone="info" testID="voice-room-ended">
+              {t('voice.ended')}
+            </Notice>
+          ) : null}
+          {live && !supported ? (
+            <Notice tone="info" testID="voice-needs-build">
+              {t('voice.needsBuild')}
+            </Notice>
+          ) : null}
+          {inRoom && connection.state === 'connecting' ? (
+            <Notice tone="info" testID="voice-connecting">
+              {t('voice.connecting')}
+            </Notice>
+          ) : null}
+          {inRoom && connection.state === 'reconnecting' ? (
+            <Notice tone="info">{t('voice.reconnecting')}</Notice>
+          ) : null}
+          {inRoom && (connection.state === 'failed' || connection.state === 'disconnected') ? (
+            <Notice tone="error" testID="voice-connection-lost">
+              {t('voice.connectionLost')}
+            </Notice>
+          ) : null}
+          {listenOnly ? (
+            <Notice tone="info" testID="voice-listen-only">
+              {t('voice.listenOnly')}
+            </Notice>
+          ) : null}
+          {connection.micDenied ? (
+            <Notice tone="info" testID="voice-mic-denied">
+              {t('voice.micDenied')}
+            </Notice>
+          ) : null}
+          {joinError ? (
+            <Notice tone="error" testID="voice-join-error">
+              {joinError}
+            </Notice>
+          ) : null}
+
+          {live ? (
+            <View style={styles.seats} testID="voice-seats">
+              {seats.map((user, i) => (
+                <Seat
+                  key={user?.id ?? `free-${i}`}
+                  user={user}
+                  number={i + 1}
+                  isMe={user?.id === meId}
+                  speaking={user ? speaking.has(user.id) : false}
+                  muted={inRoom && user?.id === meId && connection.muted}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {live && waiting.length > 0 ? (
+            <View
+              style={[
+                styles.queue,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderAccent },
+              ]}
+              testID="voice-queue"
+              accessibilityLabel={t('voice.waiting', { count: waiting.length })}
+            >
+              <View style={styles.queueFaces}>
+                {waiting.slice(0, 6).map(({ user }) => (
+                  <View key={user.id} testID={`voice-waiting-${user.id}`}>
+                    <Avatar user={user} size={26} />
+                  </View>
+                ))}
+              </View>
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {t('voice.waiting', { count: waiting.length })}
+              </Text>
+            </View>
+          ) : null}
+          {inRoom && myPlace >= 0 && !listenOnly ? (
+            <Text
+              style={[theme.typography.caption, { color: theme.colors.primary }]}
+              testID="voice-my-place"
+            >
+              {t('voice.queuePlace', { place: myPlace + 1 })}
+            </Text>
+          ) : null}
+
           <View style={styles.controls}>
-            {ticket.can_speak && !connection.micDenied ? (
+            {live && supported && !inRoom ? (
+              <View style={styles.fill}>
+                <Button
+                  label={t('voice.join')}
+                  onPress={() => join.mutate()}
+                  busy={join.isPending}
+                  testID="voice-join"
+                />
+              </View>
+            ) : null}
+            {inRoom && connection.canSpeak && !connection.micDenied ? (
               <Pressable
                 onPress={connection.toggleMute}
                 disabled={connection.state !== 'connected'}
@@ -223,32 +286,28 @@ export default function VoiceRoomScreen() {
               >
                 <Ionicons
                   name={connection.muted ? 'mic-off' : 'mic'}
-                  size={28}
+                  size={24}
                   color={theme.colors.primary}
                 />
               </Pressable>
             ) : null}
-            <View style={styles.fill}>
-              <Button
-                label={t('voice.leave')}
-                variant="secondary"
-                onPress={leave}
-                testID="voice-leave"
-              />
-            </View>
+            {live && data.can_end ? (
+              <View style={styles.fill}>
+                <Button
+                  label={t('voice.end')}
+                  variant="secondary"
+                  onPress={() => end.mutate()}
+                  busy={end.isPending}
+                  testID="voice-end"
+                />
+              </View>
+            ) : null}
           </View>
-        ) : null}
-        {live && data.can_end ? (
-          <Button
-            label={t('voice.end')}
-            variant="secondary"
-            onPress={() => end.mutate()}
-            busy={end.isPending}
-            testID="voice-end"
-          />
-        ) : null}
-        {end.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
-      </ScrollView>
+          {end.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
+        </View>
+
+        {live ? <RoomChat groupId={data.group_id} /> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -256,13 +315,39 @@ export default function VoiceRoomScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   loading: { marginTop: 32 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  person: { width: 76, alignItems: 'center', gap: 4 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  chip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
+  seats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+  queue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  queueFaces: { flexDirection: 'row', gap: 4 },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  small: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   round: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

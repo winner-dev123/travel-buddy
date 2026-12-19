@@ -7,6 +7,8 @@ import type { UserSummary } from '@/features/feed/types';
 export interface VoiceRoomParticipant {
   user: UserSummary;
   joined_at: string;
+  /** On a seat (talking); otherwise listening in the waiting queue. */
+  seated: boolean;
 }
 
 /** Contract `VoiceRoom`. */
@@ -18,7 +20,10 @@ export interface VoiceRoom {
   created_by: UserSummary | null;
   created_at: string;
   ended_at: string | null;
+  /** The seated first, then the waiting queue, each in the order they came in. */
   participants: VoiceRoomParticipant[];
+  /** How many can talk at a time (8). */
+  seats: number;
   max_participants: number;
   can_end: boolean;
 }
@@ -28,6 +33,7 @@ export interface VoiceRoomJoin {
   room: VoiceRoom;
   server_url: string;
   token: string;
+  /** A seat now; false means the waiting queue (or restricted: listen only). */
   can_speak: boolean;
   expires_at: string;
 }

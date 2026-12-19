@@ -1870,6 +1870,17 @@
     "unmute": "Mikrofon an",
     "leave": "Verlassen",
     "end": "Raum für alle beenden",
-    "mutedA11y": "Dein Mikrofon ist aus"
+    "mutedA11y": "Dein Mikrofon ist aus",
+    "seatsTaken": "{{taken}}/{{seats}} am Mikro",
+    "waiting_one": "{{count}} wartet",
+    "waiting_other": "{{count}} warten",
+    "queuePlace": "Du bist Nummer {{place}} in der Warteschlange. Du kannst schon zuhören und bekommst das Mikrofon, sobald ein Platz frei wird.",
+    "freeSeatA11y": "Platz {{number}}, frei",
+    "chatRules": "Willkommen im Sprachraum. Sei freundlich: keine Belästigung, kein Hass, kein Betrug und keine expliziten Inhalte. Nachrichten hier landen im Gruppenchat, wo jeder sie melden kann.",
+    "chatPlaceholder": "Schreib etwas…",
+    "chatSend": "Senden",
+    "chatPhoto": "hat ein Foto gesendet",
+    "chatGift": "hat ein Geschenk gesendet",
+    "chatReadOnly": "Du kannst den Gruppenchat hier lesen, aber gerade nicht schreiben."
   }
 }

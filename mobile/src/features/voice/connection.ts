@@ -57,6 +57,9 @@ export type VoiceState =
 
 export interface VoiceConnection {
   state: VoiceState;
+  /** Has a seat: the voice server lets this phone talk. Changes while connected, when a seat
+   * frees up for someone waiting (or a seat taken at the same moment goes back to the queue). */
+  canSpeak: boolean;
   /** User ids (LiveKit identities) talking right now. */
   speaking: string[];
   muted: boolean;
@@ -75,6 +78,7 @@ interface Status {
   /** The ticket this status belongs to: a new ticket starts over at "connecting". */
   join: VoiceRoomJoin;
   state: VoiceState;
+  canSpeak: boolean;
   speaking: string[];
   muted: boolean;
   micDenied: boolean;
@@ -102,10 +106,27 @@ export function useVoiceConnection(
       setStatus((previous) => ({
         ...(previous?.join === join
           ? previous
-          : { join, state: 'connecting', speaking: [], muted: false, micDenied: false }),
+          : {
+              join,
+              state: 'connecting',
+              canSpeak: join.can_speak,
+              speaking: [],
+              muted: false,
+              micDenied: false,
+            }),
         ...patch,
       }));
     const { Room: RoomClass, RoomEvent } = voice.client;
+    // Talk when there's a seat and the phone lets us use the microphone.
+    const takeSeat = async (seat: boolean) => {
+      if (!seat) {
+        if (active) update({ canSpeak: false, muted: true });
+        return;
+      }
+      const micDenied = !(await microphoneAllowed());
+      if (!micDenied) await room.localParticipant.setMicrophoneEnabled(true);
+      if (active) update({ canSpeak: true, muted: micDenied, micDenied });
+    };
     const { AudioSession } = voice.native;
     const room = new RoomClass({ adaptiveStream: false, dynacast: false });
     roomRef.current = room;
@@ -116,6 +137,14 @@ export function useVoiceConnection(
     room
       .on(RoomEvent.ParticipantConnected, changed)
       .on(RoomEvent.ParticipantDisconnected, changed)
+      .on(RoomEvent.ParticipantPermissionsChanged, (previous, participant) => {
+        // The server gave us a seat from the queue, or took back a seat taken at the same time.
+        if (participant !== room.localParticipant) return;
+        const seat = participant.permissions?.canPublish === true;
+        if (previous?.canPublish === seat) return; // nothing changed for us: no reload
+        void takeSeat(seat).catch(() => undefined);
+        changed();
+      })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         if (active) update({ speaking: speakers.map((participant) => participant.identity) });
       })
@@ -132,10 +161,8 @@ export function useVoiceConnection(
       try {
         await AudioSession.startAudioSession();
         await room.connect(join.server_url, join.token);
-        const micDenied = join.can_speak && !(await microphoneAllowed());
-        const speakNow = join.can_speak && !micDenied;
-        if (speakNow) await room.localParticipant.setMicrophoneEnabled(true);
-        if (active) update({ state: 'connected', muted: !speakNow, micDenied });
+        if (active) update({ state: 'connected', muted: !join.can_speak });
+        await takeSeat(join.can_speak);
         changed();
       } catch {
         if (active) update({ state: 'failed' });
@@ -154,18 +181,19 @@ export function useVoiceConnection(
     : !supported
       ? 'unsupported'
       : (current?.state ?? 'connecting');
+  const canSpeak = current?.canSpeak ?? join?.can_speak ?? false;
   const muted = current?.muted ?? false;
   const micDenied = current?.micDenied ?? false;
 
   const toggleMute = useCallback(() => {
     const room = roomRef.current;
-    if (!room || !join?.can_speak || micDenied) return;
+    if (!room || !canSpeak || micDenied) return;
     const next = !muted;
     setStatus((previous) => (previous ? { ...previous, muted: next } : previous));
     room.localParticipant.setMicrophoneEnabled(!next).catch(() => {
       setStatus((previous) => (previous ? { ...previous, muted: !next } : previous));
     });
-  }, [join, micDenied, muted]);
+  }, [canSpeak, micDenied, muted]);
 
-  return { state, speaking: current?.speaking ?? [], muted, micDenied, toggleMute };
+  return { state, canSpeak, speaking: current?.speaking ?? [], muted, micDenied, toggleMute };
 }

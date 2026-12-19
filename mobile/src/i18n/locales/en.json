@@ -1870,6 +1870,17 @@
     "unmute": "Unmute",
     "leave": "Leave",
     "end": "End the room for everyone",
-    "mutedA11y": "Your microphone is off"
+    "mutedA11y": "Your microphone is off",
+    "seatsTaken": "{{taken}}/{{seats}} on the mic",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting",
+    "queuePlace": "You're number {{place}} in the queue. You can listen now, and you'll get the microphone when a seat frees up.",
+    "freeSeatA11y": "Seat {{number}}, free",
+    "chatRules": "Welcome to the voice room. Be kind: no harassment, hate, scams or explicit content. Messages here go to the group chat, where anyone can report them.",
+    "chatPlaceholder": "Say something…",
+    "chatSend": "Send",
+    "chatPhoto": "sent a photo",
+    "chatGift": "sent a gift",
+    "chatReadOnly": "You can read the group chat here, but you can't write in it right now."
   }
 }

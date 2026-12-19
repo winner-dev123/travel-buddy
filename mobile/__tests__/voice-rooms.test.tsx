@@ -1,13 +1,15 @@
-// req: VOICE-001, VOICE-002, VOICE-003
+// req: VOICE-001, VOICE-002, VOICE-003, VOICE-007, VOICE-008, VOICE-009
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { NativeModules } from 'react-native';
+import { AccessibilityInfo, NativeModules } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiProblem } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
+import type { Message } from '@/features/messages/api';
+import { useOutboxStore } from '@/features/messages/outbox';
 import { notificationRoute } from '@/features/push/push';
 import { applyFrame } from '@/features/realtime/apply';
 import type { VoiceRoom, VoiceRoomJoin } from '@/features/voice/api';
@@ -43,7 +45,10 @@ class MockRoom {
   handlers = new Map<string, (...args: unknown[]) => void>();
   connect = jest.fn(async () => undefined);
   disconnect = jest.fn(async () => undefined);
-  localParticipant = { setMicrophoneEnabled: jest.fn(async () => undefined) };
+  localParticipant = {
+    setMicrophoneEnabled: jest.fn(async () => undefined),
+    permissions: { canPublish: true },
+  };
   constructor() {
     mockLiveKit.rooms.push(this);
   }
@@ -58,6 +63,7 @@ class MockRoom {
 jest.mock('livekit-client', () => ({
   Room: jest.fn().mockImplementation(() => new MockRoom()),
   RoomEvent: {
+    ParticipantPermissionsChanged: 'participantPermissionsChanged',
     ParticipantConnected: 'participantConnected',
     ParticipantDisconnected: 'participantDisconnected',
     ActiveSpeakersChanged: 'activeSpeakersChanged',
@@ -123,7 +129,8 @@ function room(overrides: Partial<VoiceRoom> = {}): VoiceRoom {
     created_by: ana,
     created_at: '2026-12-19T12:00:00Z',
     ended_at: null,
-    participants: [{ user: ana, joined_at: '2026-12-19T12:00:00Z' }],
+    participants: [{ user: ana, joined_at: '2026-12-19T12:00:00Z', seated: true }],
+    seats: 8,
     max_participants: 25,
     can_end: false,
     ...overrides,
@@ -141,8 +148,70 @@ function ticket(overrides: Partial<VoiceRoomJoin> = {}): VoiceRoomJoin {
   };
 }
 
+/** The room screen loads the room, and for its chat the group and its conversation. */
+let mockMessages: Message[] = [];
+let mockCanSend = true;
+function serve(roomFor: (load: number) => VoiceRoom) {
+  let loads = 0;
+  mockApi.get.mockImplementation(async (path: string) => {
+    if (path === '/v1/voice-rooms/r1') return roomFor(++loads);
+    if (path === '/v1/groups/g1') return { id: 'g1', conversation_id: 'c1' };
+    if (path === '/v1/conversations/c1') {
+      return {
+        id: 'c1',
+        kind: 'group',
+        can_send: mockCanSend,
+        send_restriction: mockCanSend ? null : 'member_restricted',
+      };
+    }
+    if (path === '/v1/conversations/c1/messages') {
+      return { data: mockMessages, page: { has_more: false, oldest_seq: null, newest_seq: null } };
+    }
+    throw new Error(`unexpected GET ${path}`);
+  });
+}
+const roomLoads = () =>
+  mockApi.get.mock.calls.filter(([path]) => path === '/v1/voice-rooms/r1').length;
+
+function message(id: string, sender: typeof ana, body: string): Message {
+  return {
+    id,
+    conversation_id: 'c1',
+    seq: Number(id.replace(/\D/g, '')) || 1,
+    sender,
+    kind: 'text',
+    body,
+    attachments: [],
+    reply_to: null,
+    reactions: [],
+    pinned: false,
+    moderation_state: 'visible',
+    edited_at: null,
+    deleted_at: null,
+    created_at: '2026-12-19T12:01:00Z',
+  } as unknown as Message;
+}
+
+function seatedRoom(seated: (typeof ana)[], waiting: (typeof ana)[] = []): VoiceRoom {
+  return room({
+    participants: [
+      ...seated.map((user) => ({ user, joined_at: 'x', seated: true })),
+      ...waiting.map((user) => ({ user, joined_at: 'y', seated: false })),
+    ],
+  });
+}
+const people = Array.from({ length: 9 }, (_, i) => ({
+  id: `p${i + 1}`,
+  handle: `p${i + 1}`,
+  display_name: `Person ${i + 1}`,
+  avatar: null,
+}));
+
 beforeEach(async () => {
   jest.clearAllMocks();
+  mockMessages = [];
+  mockCanSend = true;
+  useOutboxStore.getState().replace([]);
   mockLiveKit.rooms = [];
   mockParams = {};
   resetVoiceEngine();
@@ -159,7 +228,7 @@ describe('voice rooms on the group screen', () => {
     await renderUi(<VoiceRoomsSection groupId="g1" canStart />);
 
     expect(await screen.findByText('Dinner plans')).toBeTruthy();
-    expect(screen.getByText('1 person in the room')).toBeTruthy();
+    expect(screen.getByTestId('voice-room-count-r1')).toHaveTextContent('1');
     expect(mockApi.get).toHaveBeenCalledWith('/v1/groups/g1/voice-rooms');
     await fireEvent.press(screen.getByTestId('voice-room-r1'));
     expect(mockRouter.push).toHaveBeenCalledWith({
@@ -213,13 +282,13 @@ describe('the voice room screen', () => {
     const joined = ticket({
       room: room({
         participants: [
-          { user: ana, joined_at: 'x' },
-          { user: mine, joined_at: 'y' },
+          { user: ana, joined_at: 'x', seated: true },
+          { user: mine, joined_at: 'y', seated: true },
         ],
       }),
     });
     // Loaded again once connected, the room lists this member too.
-    mockApi.get.mockResolvedValueOnce(room()).mockResolvedValue(joined.room);
+    serve((load) => (load === 1 ? room() : joined.room));
     mockApi.post.mockResolvedValue(joined);
     await renderUi(<VoiceRoomScreen />);
 
@@ -249,33 +318,31 @@ describe('the voice room screen', () => {
 
   it('reloads who is in the room when someone comes or goes', async () => {
     mockParams = { id: 'r1', join: '1' };
-    mockApi.get.mockResolvedValue(room());
+    let current = room();
+    serve(() => current);
     mockApi.post.mockResolvedValue(ticket());
     await renderUi(<VoiceRoomScreen />);
     await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
     const lk = mockLiveKit.rooms[0]!;
     // Once connected, the room is loaded again (the server checks the list against LiveKit).
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(roomLoads()).toBe(2));
 
-    mockApi.get.mockResolvedValue(
-      room({
-        participants: [
-          { user: ana, joined_at: 'x' },
-          { user: mine, joined_at: 'y' },
-        ],
-      }),
-    );
+    current = room({
+      participants: [
+        { user: ana, joined_at: 'x', seated: true },
+        { user: mine, joined_at: 'y', seated: true },
+      ],
+    });
     await lk.emit('participantConnected', { identity: 'u9' });
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(roomLoads()).toBe(3));
     expect(await screen.findByText('You')).toBeTruthy();
     await lk.emit('participantDisconnected', { identity: 'u1' });
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(4));
-    expect(mockApi.get).toHaveBeenLastCalledWith('/v1/voice-rooms/r1');
+    await waitFor(() => expect(roomLoads()).toBe(4));
   });
 
   it('lets restricted members listen without a microphone', async () => {
     mockParams = { id: 'r1', join: '1' };
-    mockApi.get.mockResolvedValue(room());
+    serve(() => room());
     mockApi.post.mockResolvedValue(ticket({ can_speak: false }));
     await renderUi(<VoiceRoomScreen />);
 
@@ -288,7 +355,7 @@ describe('the voice room screen', () => {
   it('says voice needs the full app where LiveKit is missing (Expo Go)', async () => {
     delete NativeModules.LKRNWebRTCModule; // Expo Go: loading the package would throw
     mockParams = { id: 'r1', join: '1' };
-    mockApi.get.mockResolvedValue(room());
+    serve(() => room());
     mockApi.post.mockResolvedValue(ticket());
     await renderUi(<VoiceRoomScreen />);
 
@@ -301,7 +368,7 @@ describe('the voice room screen', () => {
 
   it('lets the host end the room for everyone', async () => {
     mockParams = { id: 'r1' };
-    mockApi.get.mockResolvedValue(room({ can_end: true }));
+    serve(() => room({ can_end: true }));
     mockApi.post.mockResolvedValue(
       room({ status: 'ended', ended_at: '2026-12-19T12:30:00Z', participants: [] }),
     );
@@ -316,13 +383,116 @@ describe('the voice room screen', () => {
 
   it('shows a friendly message when the room filled up', async () => {
     mockParams = { id: 'r1' };
-    mockApi.get.mockResolvedValue(room());
+    serve(() => room());
     mockApi.post.mockRejectedValue(
       new ApiProblem({ type: 'x', status: 409, code: 'voice_room_limit', title: 'Conflict' }, 'r'),
     );
     await renderUi(<VoiceRoomScreen />);
     await fireEvent.press(await screen.findByTestId('voice-join'));
     expect(await screen.findByText('This voice room is full.')).toBeTruthy();
+  });
+});
+
+describe('seats, the waiting queue and the room chat', () => {
+  it('shows eight seats in two rows of four, then the queue as small icons', async () => {
+    mockParams = { id: 'r1' };
+    serve(() => seatedRoom([ana, people[0]!, people[1]!], [people[2]!, people[3]!]));
+    await renderUi(<VoiceRoomScreen />);
+
+    expect(await screen.findByTestId('voice-person-u1')).toBeTruthy();
+    expect(screen.getByTestId('voice-person-p1')).toBeTruthy();
+    expect(screen.getByTestId('voice-person-p2')).toBeTruthy();
+    for (const free of [4, 5, 6, 7, 8])
+      expect(screen.getByTestId(`voice-seat-${free}`)).toBeTruthy();
+    expect(screen.getByLabelText('Seat 4, free')).toBeTruthy();
+    expect(screen.getByTestId('voice-queue')).toBeTruthy();
+    expect(screen.getByTestId('voice-waiting-p3')).toBeTruthy();
+    expect(screen.getByTestId('voice-waiting-p4')).toBeTruthy();
+    expect(screen.queryByTestId('voice-person-p3')).toBeNull(); // waiting: no seat
+    expect(screen.getByTestId('voice-seats-taken')).toHaveTextContent('3/8 on the mic · 2 waiting');
+  });
+
+  it('puts a ninth person in the queue, then gives them the microphone when a seat frees up', async () => {
+    mockParams = { id: 'r1', join: '1' };
+    const full = seatedRoom(people.slice(0, 8), [mine]);
+    serve(() => full);
+    mockApi.post.mockResolvedValue(ticket({ room: full, can_speak: false }));
+    await renderUi(<VoiceRoomScreen />);
+
+    await waitFor(() => expect(mockLiveKit.rooms[0]?.connect).toHaveBeenCalled());
+    const lk = mockLiveKit.rooms[0]!;
+    expect(await screen.findByTestId('voice-my-place')).toHaveTextContent(
+      "You're number 1 in the queue. You can listen now, and you'll get the microphone when a seat frees up.",
+    );
+    expect(screen.queryByTestId('voice-listen-only')).toBeNull(); // waiting, not restricted
+    expect(screen.queryByTestId('voice-mute')).toBeNull();
+    expect(lk.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+
+    // A seat frees up: the server gives this phone the microphone.
+    lk.localParticipant.permissions = { canPublish: true };
+    await lk.emit('participantPermissionsChanged', { canPublish: false }, lk.localParticipant);
+    await waitFor(() =>
+      expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true),
+    );
+    expect(await screen.findByTestId('voice-mute')).toBeTruthy();
+
+    // The same permission sent again changes nothing and doesn't reload the room.
+    const loads = roomLoads();
+    await lk.emit('participantPermissionsChanged', { canPublish: true }, lk.localParticipant);
+    expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(1);
+    expect(roomLoads()).toBe(loads);
+  });
+
+  it('animates a ring around whoever is talking, and keeps it still for reduced motion', async () => {
+    mockParams = { id: 'r1', join: '1' };
+    serve(() => room());
+    mockApi.post.mockResolvedValue(ticket());
+    const view = await renderUi(<VoiceRoomScreen />);
+    await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
+    const lk = mockLiveKit.rooms[0]!;
+    expect(screen.queryByTestId('voice-speaking-ring')).toBeNull();
+    await lk.emit('activeSpeakersChanged', [{ identity: 'u1' }]);
+    expect(await screen.findByTestId('voice-speaking-ring')).toBeTruthy();
+    expect(screen.getByTestId('voice-speaking-pulse')).toBeTruthy();
+    expect(screen.getByLabelText('Ana, speaking')).toBeTruthy();
+    await view.unmount();
+
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    mockLiveKit.rooms = [];
+    await renderUi(<VoiceRoomScreen />);
+    await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
+    await mockLiveKit.rooms[0]!.emit('activeSpeakersChanged', [{ identity: 'u1' }]);
+    expect(await screen.findByTestId('voice-speaking-ring')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('voice-speaking-pulse')).toBeNull());
+  });
+
+  it("shows the group's chat with the room rules, and sends to it", async () => {
+    mockParams = { id: 'r1' };
+    mockMessages = [message('m1', ana, 'Who is coming to the fado night?')];
+    serve(() => room());
+    mockApi.post.mockResolvedValue(message('m2', mine, 'Me!'));
+    await renderUi(<VoiceRoomScreen />);
+
+    expect(await screen.findByText('Ana: Who is coming to the fado night?')).toBeTruthy();
+    expect(screen.getByTestId('voice-chat-rules')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('voice-chat-input'), '  Me!  ');
+    await fireEvent.press(screen.getByTestId('voice-chat-send'));
+    await waitFor(() =>
+      expect(
+        mockApi.post.mock.calls.some(([path]) => path === '/v1/conversations/c1/messages'),
+      ).toBe(true),
+    );
+    const sent = mockApi.post.mock.calls.find(([path]) => path === '/v1/conversations/c1/messages');
+    expect(JSON.stringify(sent)).toContain('"Me!"');
+  });
+
+  it('lets members who may not write read the chat only', async () => {
+    mockParams = { id: 'r1' };
+    mockCanSend = false;
+    serve(() => room());
+    await renderUi(<VoiceRoomScreen />);
+    expect(await screen.findByTestId('voice-chat-readonly')).toBeTruthy();
+    expect(screen.queryByTestId('voice-chat-input')).toBeNull();
   });
 });
 

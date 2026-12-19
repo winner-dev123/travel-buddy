@@ -12,7 +12,8 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 import { listVoiceRooms, startVoiceRoom, TITLE_MAX, voiceKeys, type VoiceRoom } from './api';
 
-/** The group screen's live voice rooms (ADR-0039): join one, or start one. */
+/** The group screen's live voice rooms (ADR-0039): a card per room with who is in it, to join
+ * one, or start one. */
 export function VoiceRoomsSection({
   groupId,
   canStart,
@@ -72,40 +73,77 @@ export function VoiceRoomsSection({
           {t('voice.noneLive')}
         </Text>
       ) : null}
-      {live.map((room) => (
-        <Pressable
-          key={room.id}
-          onPress={() => open(room)}
-          accessibilityRole="button"
-          accessibilityLabel={t('voice.joinA11y', { title: room.title })}
-          style={[
-            styles.card,
-            { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.surface },
-          ]}
-          testID={`voice-room-${room.id}`}
-        >
-          <Ionicons name="radio-outline" size={22} color={theme.colors.primary} />
-          <View style={styles.fill}>
-            <Text
-              numberOfLines={1}
-              style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}
-            >
-              {room.title}
-            </Text>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              {t('voice.listening', { count: room.participants.length })}
-            </Text>
-          </View>
-          <View style={styles.faces}>
-            {room.participants.slice(0, 3).map(({ user }) => (
-              <Avatar key={user.id} user={user} size={24} />
-            ))}
-          </View>
-          <Text style={[theme.typography.bodyStrong, { color: theme.colors.primary }]}>
-            {t('voice.join')}
-          </Text>
-        </Pressable>
-      ))}
+      {live.map((room) => {
+        const faces = room.participants.slice(0, 5);
+        const more = room.participants.length - faces.length;
+        return (
+          <Pressable
+            key={room.id}
+            onPress={() => open(room)}
+            accessibilityRole="button"
+            accessibilityLabel={t('voice.joinA11y', { title: room.title })}
+            style={({ pressed }) => [
+              styles.card,
+              {
+                borderColor: theme.colors.borderAccent,
+                backgroundColor: pressed ? theme.colors.surfaceRaised : theme.colors.surface,
+              },
+            ]}
+            testID={`voice-room-${room.id}`}
+          >
+            <View style={styles.top}>
+              <Waveform color={theme.colors.primary} />
+              <Text style={[theme.typography.overline, { color: theme.colors.primary }]}>
+                {t('voice.live')}
+              </Text>
+              <View style={[styles.count, { backgroundColor: theme.colors.surfaceRaised }]}>
+                <Ionicons name="people" size={12} color={theme.colors.textSecondary} />
+                <Text
+                  style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                  testID={`voice-room-count-${room.id}`}
+                >
+                  {room.participants.length}
+                </Text>
+              </View>
+              <View style={styles.fill} />
+              <Text style={[theme.typography.bodyStrong, { color: theme.colors.primary }]}>
+                {t('voice.join')}
+              </Text>
+            </View>
+            {faces.length ? (
+              <View style={styles.faces}>
+                {faces.map(({ user }) => (
+                  <Avatar key={user.id} user={user} size={36} />
+                ))}
+                {more > 0 ? (
+                  <View style={[styles.more, { backgroundColor: theme.colors.surfaceRaised }]}>
+                    <Text style={[theme.typography.caption, { color: theme.colors.textPrimary }]}>
+                      +{more}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {t('voice.nobodyYet')}
+              </Text>
+            )}
+            <View style={styles.titleRow}>
+              <Ionicons name="chatbubble-ellipses-outline" size={16} color={theme.colors.primary} />
+              <Text
+                numberOfLines={1}
+                style={[
+                  theme.typography.bodyStrong,
+                  styles.fill,
+                  { color: theme.colors.textPrimary },
+                ]}
+              >
+                {room.title}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
       {canStart ? (
         title === null ? (
           <Button
@@ -149,15 +187,43 @@ export function VoiceRoomsSection({
   );
 }
 
+/** Four bars of a sound wave: the mark of a live voice room. */
+function Waveform({ color }: { color: string }) {
+  return (
+    <View style={styles.wave} accessibilityElementsHidden importantForAccessibility="no">
+      {[8, 14, 10, 16].map((height, i) => (
+        <View key={i} style={[styles.bar, { height, backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: {
+    gap: 10,
+    padding: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 18,
+  },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wave: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 16 },
+  bar: { width: 3, borderRadius: 2 },
+  count: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
   },
-  faces: { flexDirection: 'row', gap: 2 },
+  faces: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  more: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

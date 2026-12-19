@@ -1906,6 +1906,18 @@
     "unmute": "Activer le micro",
     "leave": "Quitter",
     "end": "Fermer le salon pour tout le monde",
-    "mutedA11y": "Votre micro est coupé"
+    "mutedA11y": "Votre micro est coupé",
+    "seatsTaken": "{{taken}}/{{seats}} au micro",
+    "waiting_one": "{{count}} en attente",
+    "waiting_many": "{{count}} en attente",
+    "waiting_other": "{{count}} en attente",
+    "queuePlace": "Vous êtes numéro {{place}} dans la file d'attente. Vous pouvez déjà écouter, et vous aurez le micro dès qu'une place se libère.",
+    "freeSeatA11y": "Place {{number}}, libre",
+    "chatRules": "Bienvenue dans le salon vocal. Restez courtois : pas de harcèlement, de haine, d'arnaques ni de contenu explicite. Les messages d'ici vont dans le chat du groupe, où chacun peut les signaler.",
+    "chatPlaceholder": "Écrivez quelque chose…",
+    "chatSend": "Envoyer",
+    "chatPhoto": "a envoyé une photo",
+    "chatGift": "a envoyé un cadeau",
+    "chatReadOnly": "Vous pouvez lire le chat du groupe ici, mais pas y écrire pour le moment."
   }
 }
