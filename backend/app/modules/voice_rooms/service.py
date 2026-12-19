@@ -6,7 +6,9 @@ checked against LiveKit itself when the room screen loads and before an "empty" 
 a lost webhook can't leave the list wrong or end a room people are talking in. A room ends when
 someone allowed ends it, when LiveKit closes it, or EMPTY_GRACE after the last person left (or
 after it started, if nobody came). Members who leave or are removed from the group are taken out
-of its rooms.
+of its rooms. SEATS people talk at a time; everyone after them listens in a waiting queue and takes
+the first seat that frees up. LiveKit enforces the seats: the API gives and takes the microphone
+permission there.
 """
 
 from __future__ import annotations
@@ -31,10 +33,12 @@ from app.modules.voice_rooms.domain import (
     LIVEKIT_EMPTY_TIMEOUT_S,
     MAX_LIVE_ROOMS_PER_GROUP,
     MAX_PARTICIPANTS,
+    SEATS,
     can_end,
     can_speak,
     livekit_room,
     room_id_from_livekit,
+    seating,
 )
 from app.modules.voice_rooms.livekit import (
     LiveKitConfig,
@@ -199,13 +203,17 @@ class VoiceRoomService:
             if room.status != "live" or not access.group_active:
                 raise _ended()
             present = await self._present(session, [room.id])
-            others = [p for p in present.get(room.id, []) if p.user_id != user_id]
+            others = [p.user_id for p in present.get(room.id, []) if p.user_id != user_id]
             if len(others) >= MAX_PARTICIPANTS:
                 raise AppError(ErrorCode.VOICE_ROOM_LIMIT, "This voice room is full.")
             # Joining counts as activity: the room doesn't end while people are connecting.
             room.last_activity_at = now
             me = (await profiles.authors(session, [user_id])).get(user_id)
-            speak = can_speak(restricted=access.restricted)
+            # A free seat means talking now; otherwise listen in the queue until one frees up.
+            seated, _ = seating(
+                others, listen_only=await self._listen_only(session, room.group_id, others)
+            )
+            speak = can_speak(restricted=access.restricted) and len(seated) < SEATS
             token = join_token(
                 config,
                 room=livekit_room(room.id),
@@ -299,6 +307,8 @@ class VoiceRoomService:
                 room.last_activity_at = now
         if kick and user_id is not None:
             await self._remove_from_livekit(room_id, user_id)
+        if kind != "room_finished":
+            await self._apply_seats(room_id)
         await self._announce(group_id, [room_id])
 
     async def member_gone(self, group_id: uuid.UUID, user_id: uuid.UUID) -> int:
@@ -328,6 +338,7 @@ class VoiceRoomService:
                 )
         for room_id in rooms:
             await self._remove_from_livekit(room_id, user_id)
+            await self._apply_seats(room_id)  # their seat goes to the next in the queue
         await self._announce(group_id, rooms)
         return len(rooms)
 
@@ -390,7 +401,7 @@ class VoiceRoomService:
                 return False
             rows = (await self._present(session, [room_id])).get(room_id, [])
             here = {row.user_id for row in rows}
-            for user_id in sorted(seen - here):
+            for user_id in sorted(set(seen) - here):
                 access = await groups.member_access(session, room.group_id, user_id, now=asked)
                 if access is None or not access.group_active:
                     kick.append(user_id)
@@ -415,7 +426,65 @@ class VoiceRoomService:
                 changed = True
         for user_id in kick:
             await self._remove_from_livekit(room_id, user_id)
+        # Seats follow from who is here, so they don't change the room's list. Whoever's seat
+        # changed hears it from LiveKit; announcing it would have every screen reload the room.
+        await self._enforce_seats(room_id, seen)
         return changed
+
+    async def _apply_seats(self, room_id: uuid.UUID) -> bool:
+        """After someone came or went: make LiveKit's microphone permissions match the seats."""
+        if self._rooms is None:
+            return False
+        try:
+            seen = await self._rooms.participants(livekit_room(room_id))
+        except LiveKitError as exc:
+            logger.warning("LiveKit participants not listed: %s", exc)
+            return False
+        return await self._enforce_seats(room_id, seen)
+
+    async def _enforce_seats(self, room_id: uuid.UUID, seen: Mapping[uuid.UUID, bool]) -> bool:
+        """Give the microphone to the seated and take it from the queue, where LiveKit differs.
+        Whether anyone's seat changed."""
+        if self._rooms is None or not seen:
+            return False
+        async with self._sessionmaker() as session, session.begin():
+            room = await session.get(VoiceRoom, room_id)
+            if room is None or room.status != "live":
+                return False
+            seated, _ = await self._seating(session, room)
+        changed = False
+        for user_id, may_talk in seen.items():
+            talk = user_id in seated
+            if may_talk == talk:
+                continue
+            try:
+                await self._rooms.set_can_speak(livekit_room(room_id), user_id, talk)
+                changed = True
+            except LiveKitError as exc:
+                logger.warning("LiveKit seat not changed: %s", exc)
+        return changed
+
+    async def _listen_only(
+        self, session: AsyncSession, group_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
+    ) -> set[uuid.UUID]:
+        """Who among them may not talk here (restricted members)."""
+        now = self._clock.now()
+        quiet: set[uuid.UUID] = set()
+        for user_id in user_ids:
+            access = await groups.member_access(session, group_id, user_id, now=now)
+            if access is None or not can_speak(restricted=access.restricted):
+                quiet.add(user_id)
+        return quiet
+
+    async def _seating(
+        self, session: AsyncSession, room: VoiceRoom
+    ) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        present = [
+            row.user_id for row in (await self._present(session, [room.id])).get(room.id, [])
+        ]
+        return seating(
+            present, listen_only=await self._listen_only(session, room.group_id, present)
+        )
 
     async def _still_in_use(self, room_id: uuid.UUID) -> bool:
         """Whether LiveKit has people in a room this API thinks is empty (a lost webhook)."""
@@ -482,6 +551,9 @@ class VoiceRoomService:
             p.user_id for rows in present.values() for p in rows
         }
         users = await profiles.authors(session, list(people))
+        seats: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for room in rooms:
+            seats[room.id], _ = await self._seating(session, room)
         return [
             VoiceRoomOut(
                 id=room.id,
@@ -495,13 +567,20 @@ class VoiceRoomService:
                 ),
                 created_at=room.created_at,
                 ended_at=room.ended_at,
-                participants=[
-                    VoiceRoomParticipantOut(
-                        user=profiles.user_summary(users[p.user_id]), joined_at=p.joined_at
-                    )
-                    for p in present.get(room.id, [])
-                    if p.user_id in users
-                ],
+                # The seated first, then the queue, each in the order they came in.
+                participants=sorted(
+                    (
+                        VoiceRoomParticipantOut(
+                            user=profiles.user_summary(users[p.user_id]),
+                            joined_at=p.joined_at,
+                            seated=p.user_id in seats[room.id],
+                        )
+                        for p in present.get(room.id, [])
+                        if p.user_id in users
+                    ),
+                    key=lambda p: not p.seated,
+                ),
+                seats=SEATS,
                 max_participants=MAX_PARTICIPANTS,
                 can_end=room.status == "live"
                 and can_end(role, is_creator=room.created_by == viewer),

@@ -11471,13 +11471,14 @@ components:
         title: { type: string, minLength: 1, maxLength: 60, description: Runs of whitespace are collapsed; blank titles are rejected. }
     VoiceRoomParticipant:
       type: object
-      required: [user, joined_at]
+      required: [user, joined_at, seated]
       properties:
         user: { $ref: '#/components/schemas/UserSummary' }
         joined_at: { $ref: '#/components/schemas/Timestamp' }
+        seated: { type: boolean, description: 'On one of the seats, so they can talk. Otherwise they listen in the waiting queue and take the first seat that frees up, in the order they came in (VOICE-007). Restricted members always listen.' }
     VoiceRoom:
       type: object
-      required: [id, group_id, title, status, created_by, created_at, ended_at, participants, max_participants, can_end]
+      required: [id, group_id, title, status, created_by, created_at, ended_at, participants, seats, max_participants, can_end]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         group_id: { $ref: '#/components/schemas/Uuid' }
@@ -11490,9 +11491,10 @@ components:
         ended_at: { $ref: '#/components/schemas/NullableTimestamp' }
         participants:
           type: array
-          description: Who is in the room now, by when they joined. Empty once the room has ended.
+          description: Who is in the room now. The seated first, then the waiting queue, each by when they joined. Empty once the room has ended.
           items: { $ref: '#/components/schemas/VoiceRoomParticipant' }
-        max_participants: { type: integer, minimum: 1 }
+        seats: { type: integer, minimum: 1, description: How many people can talk at a time (8). }
+        max_participants: { type: integer, minimum: 1, description: 'Everyone in the room: the seated and the waiting queue.' }
         can_end: { type: boolean, description: Whether the caller may end the room for everyone. }
     VoiceRoomList:
       type: object
@@ -11506,7 +11508,7 @@ components:
         room: { $ref: '#/components/schemas/VoiceRoom' }
         server_url: { type: string, description: 'LiveKit server URL (`wss://…`) for the client SDK.' }
         token: { type: string, description: LiveKit access token (JWT) for this room only. Never store it. }
-        can_speak: { type: boolean, description: False for restricted members, who join listen-only. }
+        can_speak: { type: boolean, description: 'Whether they get a seat now. False when the seats are full (they join the waiting queue and are given the microphone when a seat frees up) and for restricted members, who only listen.' }
         expires_at: { $ref: '#/components/schemas/Timestamp' }
     LiveKitWebhookEvent:
       type: object

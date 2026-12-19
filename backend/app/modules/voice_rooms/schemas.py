@@ -33,6 +33,8 @@ class CreateVoiceRoomRequest(BaseModel):
 class VoiceRoomParticipantOut(_Model):
     user: UserSummary
     joined_at: datetime
+    # On one of the seats (talking); otherwise listening in the waiting queue.
+    seated: bool
 
 
 class VoiceRoomOut(_Model):
@@ -44,6 +46,7 @@ class VoiceRoomOut(_Model):
     created_at: datetime
     ended_at: datetime | None
     participants: list[VoiceRoomParticipantOut]
+    seats: int
     max_participants: int
     can_end: bool
 

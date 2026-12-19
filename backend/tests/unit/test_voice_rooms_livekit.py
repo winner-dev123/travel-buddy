@@ -170,22 +170,42 @@ def test_participants_are_the_connected_user_ids() -> None:
             200,
             json={
                 "participants": [
-                    {"identity": str(uuid.UUID(int=1)), "state": "ACTIVE"},
+                    {
+                        "identity": str(uuid.UUID(int=1)),
+                        "state": "ACTIVE",
+                        "permission": {"can_subscribe": True, "can_publish": True},  # LiveKit
+                    },
                     {"identity": str(uuid.UUID(int=2))},  # JOINING: the default, left out
+                    {
+                        "identity": str(uuid.UUID(int=4)),
+                        "state": "ACTIVE",
+                        "permission": {"canPublish": True},  # camelCase is read too
+                    },
+                    {
+                        "identity": str(uuid.UUID(int=5)),
+                        "state": "ACTIVE",
+                        "permission": {"can_publish": False},
+                    },
                     {"identity": str(uuid.UUID(int=3)), "state": "DISCONNECTED"},
                     {"identity": "agent-1", "state": "ACTIVE"},  # not one of our tokens
                 ]
             },
         )
 
-    async def run() -> tuple[set[uuid.UUID], set[uuid.UUID]]:
+    async def run() -> tuple[dict[uuid.UUID, bool], dict[uuid.UUID, bool]]:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             rooms = LiveKitRooms(client, CONFIG)
             return await rooms.participants("tb-voice-x"), await rooms.participants("tb-voice-gone")
 
     here, gone = asyncio.run(run())
-    assert here == {uuid.UUID(int=1), uuid.UUID(int=2)}
-    assert gone == set()  # LiveKit has no such room: nobody is in it
+    # Who may talk.
+    assert here == {
+        uuid.UUID(int=1): True,
+        uuid.UUID(int=2): False,
+        uuid.UUID(int=4): True,
+        uuid.UUID(int=5): False,
+    }
+    assert gone == {}  # LiveKit has no such room: nobody is in it
 
 
 def test_room_service_failures_raise() -> None:

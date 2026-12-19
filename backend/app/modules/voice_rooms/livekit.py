@@ -141,7 +141,7 @@ class LiveKitRooms:
         self._config = config
 
     async def _call(
-        self, method: str, body: dict[str, str], video: dict[str, Any]
+        self, method: str, body: dict[str, Any], video: dict[str, Any]
     ) -> dict[str, Any] | None:
         """The answer's JSON, or None when LiveKit says the room (or participant) is gone."""
         token = _sign(
@@ -170,21 +170,46 @@ class LiveKitRooms:
             raise LiveKitError("not JSON") from exc
         return answer if isinstance(answer, dict) else {}
 
-    async def participants(self, room: str) -> set[uuid.UUID]:
-        """Who is connected to the room now (LiveKit identities are user ids). A room LiveKit
-        doesn't have, because nobody joined yet or everyone left, has nobody in it."""
+    async def participants(self, room: str) -> dict[uuid.UUID, bool]:
+        """Who is connected to the room now (LiveKit identities are user ids), each with whether
+        they may talk. A room LiveKit doesn't have, because nobody joined yet or everyone left,
+        has nobody in it."""
         answer = await self._call(
             "ListParticipants", {"room": room}, {"roomAdmin": True, "room": room}
         )
-        people: set[uuid.UUID] = set()
+        people: dict[uuid.UUID, bool] = {}
         for participant in (answer or {}).get("participants") or []:
             if not isinstance(participant, dict) or participant.get("state") == "DISCONNECTED":
                 continue
             try:
-                people.add(uuid.UUID(str(participant.get("identity") or "")))
+                identity = uuid.UUID(str(participant.get("identity") or ""))
             except ValueError:
                 continue  # not one of our tokens
+            permission = participant.get("permission")
+            # LiveKit answers with protobuf field names (can_publish); camelCase is accepted too,
+            # and a missing field means false.
+            people[identity] = isinstance(permission, dict) and (
+                permission.get("can_publish") is True or permission.get("canPublish") is True
+            )
         return people
+
+    async def set_can_speak(self, room: str, identity: uuid.UUID, can_speak: bool) -> None:
+        """Give someone a seat (the microphone) or take it away; LiveKit unpublishes their
+        microphone when it is taken away."""
+        await self._call(
+            "UpdateParticipant",
+            {
+                "room": room,
+                "identity": str(identity),
+                "permission": {
+                    "canSubscribe": True,
+                    "canPublish": can_speak,
+                    "canPublishData": False,
+                    "canPublishSources": ["MICROPHONE"] if can_speak else [],
+                },
+            },
+            {"roomAdmin": True, "room": room},
+        )
 
     async def delete_room(self, room: str) -> None:
         await self._call("DeleteRoom", {"room": room}, {"roomCreate": True})

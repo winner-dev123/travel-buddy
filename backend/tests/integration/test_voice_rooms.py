@@ -43,6 +43,8 @@ class FakeLiveKit:
         self.calls: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
         # Who is connected to each LiveKit room; a room missing here doesn't exist (404).
         self.people: dict[str, list[str]] = {}
+        # Who may talk (publish), as LiveKit's permission says.
+        self.talking: set[str] = set()
         self.down = False
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -62,12 +64,34 @@ class FakeLiveKit:
                 200,
                 json={
                     "participants": [
-                        {"identity": identity, "state": "ACTIVE"}
+                        {
+                            "identity": identity,
+                            "state": "ACTIVE",
+                            # As LiveKit Cloud answers: protobuf field names.
+                            "permission": {
+                                "can_subscribe": True,
+                                "can_publish": identity in self.talking,
+                            },
+                        }
                         for identity in self.people[body["room"]]
                     ]
                 },
             )
+        if method == "UpdateParticipant":
+            if body["permission"]["canPublish"]:
+                self.talking.add(body["identity"])
+            else:
+                self.talking.discard(body["identity"])
         return httpx.Response(200, json={})
+
+    def arrive(self, room_id: str, identity: str, *, talking: bool) -> None:
+        self.people.setdefault(f"tb-voice-{room_id}", []).append(identity)
+        if talking:
+            self.talking.add(identity)
+
+    def leave(self, room_id: str, identity: str) -> None:
+        self.people[f"tb-voice-{room_id}"].remove(identity)
+        self.talking.discard(identity)
 
 
 @pytest.fixture
@@ -336,6 +360,74 @@ def test_without_webhooks_the_list_follows_livekit(voice: LiveApp, livekit: Fake
     assert [p["user"]["id"] for p in shown.json()["participants"]] == [member_id]
 
 
+@pytest.mark.req("VOICE-007")
+def test_eight_seats_then_a_waiting_queue(voice: LiveApp, livekit: FakeLiveKit) -> None:
+    owner, _, _ = _premium(voice)
+    group_id = _group(voice, owner, member_capacity=20)["id"]
+    members = [_join(voice, owner, group_id) for _ in range(9)]
+    room = _start(voice, owner, group_id, "Big night").json()
+    assert room["seats"] == 8
+    name = f"tb-voice-{room['id']}"
+
+    # The first eight get a seat; the ninth joins the waiting queue, listening.
+    for n, (token, user_id) in enumerate(members):
+        ticket = voice.client.post(f"/v1/voice-rooms/{room['id']}/join", headers=_auth(token))
+        assert ticket.status_code == 200, ticket.text
+        assert ticket.json()["can_speak"] is (n < 8)
+        claims = jwt.decode(
+            ticket.json()["token"], SECRET, algorithms=["HS256"], issuer=KEY, leeway=60
+        )
+        assert claims["video"]["canPublish"] is (n < 8)
+        livekit.arrive(room["id"], user_id, talking=n < 8)
+        assert _hook(voice, "participant_joined", room["id"], user_id).status_code == 204
+        voice.clock.set(voice.clock.now() + timedelta(seconds=1))  # they come in one by one
+    assert not [call for call in livekit.calls if call[0] == "UpdateParticipant"]
+
+    shown = voice.client.get(f"/v1/voice-rooms/{room['id']}", headers=_auth(owner)).json()
+    assert_matches_contract(shown, "VoiceRoom")
+    ids = [user_id for _, user_id in members]
+    assert [p["user"]["id"] for p in shown["participants"]] == ids
+    assert [p["seated"] for p in shown["participants"]] == [True] * 8 + [False]
+
+    # A seat frees up: the first in the queue is given the microphone.
+    livekit.leave(room["id"], ids[2])
+    assert _hook(voice, "participant_left", room["id"], ids[2]).status_code == 204
+    assert livekit.calls[-1] == (
+        "UpdateParticipant",
+        {
+            "room": name,
+            "identity": ids[8],
+            "permission": {
+                "canSubscribe": True,
+                "canPublish": True,
+                "canPublishData": False,
+                "canPublishSources": ["MICROPHONE"],
+            },
+        },
+        {"roomAdmin": True, "room": name},
+    )
+    shown = voice.client.get(f"/v1/voice-rooms/{room['id']}", headers=_auth(owner)).json()
+    assert [p["user"]["id"] for p in shown["participants"] if p["seated"]] == [
+        i for i in ids if i != ids[2]
+    ]
+
+    # Two took the last seat at once: the later one goes back to the queue.
+    late, late_id = _join(voice, owner, group_id)
+    livekit.leave(room["id"], ids[0])
+    _hook(voice, "participant_left", room["id"], ids[0])
+    first = voice.client.post(f"/v1/voice-rooms/{room['id']}/join", headers=_auth(late))
+    assert first.json()["can_speak"] is True
+    livekit.arrive(room["id"], ids[0], talking=True)  # came back with an old ticket
+    _hook(voice, "participant_joined", room["id"], ids[0])
+    livekit.arrive(room["id"], late_id, talking=True)
+    _hook(voice, "participant_joined", room["id"], late_id)
+    assert late_id not in livekit.talking
+    assert ids[0] in livekit.talking
+    shown = voice.client.get(f"/v1/voice-rooms/{room['id']}", headers=_auth(owner)).json()
+    assert [p["seated"] for p in shown["participants"]] == [True] * 8 + [False]
+    assert shown["participants"][-1]["user"]["id"] == late_id
+
+
 @pytest.mark.req("VOICE-005")
 def test_webhooks_must_be_signed_by_the_project(voice: LiveApp, livekit: FakeLiveKit) -> None:
     owner, _, _, group_id = _setup(voice)
@@ -358,11 +450,11 @@ def test_webhooks_must_be_signed_by_the_project(voice: LiveApp, livekit: FakeLiv
     # Someone who is no longer a member is sent out of the room.
     _, stranger_id = _user(voice)
     assert _hook(voice, "participant_joined", room["id"], stranger_id).status_code == 204
-    assert livekit.calls[-1] == (
+    assert (
         "RemoveParticipant",
         {"room": f"tb-voice-{room['id']}", "identity": stranger_id},
         {"roomAdmin": True, "room": f"tb-voice-{room['id']}"},
-    )
+    ) in livekit.calls
     assert _rooms(voice, owner, group_id)[0]["participants"] == []
 
 

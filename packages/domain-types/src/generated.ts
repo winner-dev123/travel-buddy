@@ -6692,6 +6692,8 @@ export interface components {
         VoiceRoomParticipant: {
             user: components["schemas"]["UserSummary"];
             joined_at: components["schemas"]["Timestamp"];
+            /** @description On one of the seats, so they can talk. Otherwise they listen in the waiting queue and take the first seat that frees up, in the order they came in (VOICE-007). Restricted members always listen. */
+            seated: boolean;
         };
         VoiceRoom: {
             id: components["schemas"]["Uuid"];
@@ -6703,8 +6705,11 @@ export interface components {
             created_by: components["schemas"]["UserSummary"] | null;
             created_at: components["schemas"]["Timestamp"];
             ended_at: components["schemas"]["NullableTimestamp"];
-            /** @description Who is in the room now, by when they joined. Empty once the room has ended. */
+            /** @description Who is in the room now. The seated first, then the waiting queue, each by when they joined. Empty once the room has ended. */
             participants: components["schemas"]["VoiceRoomParticipant"][];
+            /** @description How many people can talk at a time (8). */
+            seats: number;
+            /** @description Everyone in the room: the seated and the waiting queue. */
             max_participants: number;
             /** @description Whether the caller may end the room for everyone. */
             can_end: boolean;
@@ -6718,7 +6723,7 @@ export interface components {
             server_url: string;
             /** @description LiveKit access token (JWT) for this room only. Never store it. */
             token: string;
-            /** @description False for restricted members */
+            /** @description Whether they get a seat now. False when the seats are full (they join the waiting queue and are given the microphone when a seat frees up) and for restricted members, who only listen. */
             can_speak: boolean;
             expires_at: components["schemas"]["Timestamp"];
         };
