@@ -49,6 +49,7 @@ class MockRoom {
     setMicrophoneEnabled: jest.fn(async () => undefined),
     permissions: { canPublish: true },
   };
+  remoteParticipants = new Map<string, { identity: string; isMicrophoneEnabled: boolean }>();
   constructor() {
     mockLiveKit.rooms.push(this);
   }
@@ -67,6 +68,10 @@ jest.mock('livekit-client', () => ({
     ParticipantConnected: 'participantConnected',
     ParticipantDisconnected: 'participantDisconnected',
     ActiveSpeakersChanged: 'activeSpeakersChanged',
+    TrackPublished: 'trackPublished',
+    TrackUnpublished: 'trackUnpublished',
+    TrackMuted: 'trackMuted',
+    TrackUnmuted: 'trackUnmuted',
     Reconnecting: 'reconnecting',
     Reconnected: 'reconnected',
     Disconnected: 'disconnected',
@@ -295,18 +300,24 @@ describe('the voice room screen', () => {
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/v1/voice-rooms/r1/join'));
     await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
     const lk = mockLiveKit.rooms[0]!;
-    await waitFor(() =>
-      expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true),
-    );
+    await waitFor(() => expect(lk.connect).toHaveBeenCalled());
     expect(mockLiveKit.registerGlobals).toHaveBeenCalledTimes(1);
     expect(mockLiveKit.startAudioSession).toHaveBeenCalled();
     expect(lk.connect).toHaveBeenCalledWith('wss://voice.example.test', 'lk-token');
-    expect(screen.getByText('Dinner plans')).toBeTruthy();
-    expect(screen.getByText('You')).toBeTruthy();
+    expect(await screen.findByText('Dinner plans')).toBeTruthy();
+    expect(await screen.findByText('You')).toBeTruthy();
+
+    // A seat starts muted: the microphone stays off until the member taps it.
+    expect(await screen.findByTestId('voice-me-muted')).toBeTruthy();
+    expect(screen.getByLabelText('Unmute')).toBeTruthy();
+    expect(lk.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
 
     await lk.emit('activeSpeakersChanged', [{ identity: 'u1' }]);
     expect(await screen.findByLabelText('Ana, speaking')).toBeTruthy();
 
+    await fireEvent.press(screen.getByTestId('voice-mute'));
+    expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(true);
+    await waitFor(() => expect(screen.queryByTestId('voice-me-muted')).toBeNull());
     await fireEvent.press(screen.getByTestId('voice-mute'));
     expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(false);
     expect(await screen.findByTestId('voice-me-muted')).toBeTruthy();
@@ -314,6 +325,36 @@ describe('the voice room screen', () => {
     await fireEvent.press(screen.getByTestId('voice-leave'));
     expect(mockRouter.back).toHaveBeenCalled();
     await waitFor(() => expect(lk.disconnect).toHaveBeenCalled());
+  });
+
+  it("shows a mic-off badge on other people's seats until they unmute", async () => {
+    mockParams = { id: 'r1', join: '1' };
+    const joined = ticket({
+      room: room({
+        participants: [
+          { user: ana, joined_at: 'x', seated: true },
+          { user: mine, joined_at: 'y', seated: true },
+        ],
+      }),
+    });
+    serve((load) => (load === 1 ? room() : joined.room));
+    mockApi.post.mockResolvedValue(joined);
+    await renderUi(<VoiceRoomScreen />);
+    await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
+    const lk = mockLiveKit.rooms[0]!;
+    const anaPhone = { identity: 'u1', isMicrophoneEnabled: false };
+    lk.remoteParticipants.set('u1', anaPhone);
+
+    await lk.emit('participantConnected', anaPhone);
+    expect(await screen.findByLabelText('Ana, microphone off')).toBeTruthy();
+    expect(screen.getByTestId('voice-muted-u1')).toBeTruthy();
+
+    anaPhone.isMicrophoneEnabled = true;
+    await lk.emit('trackUnmuted', {}, anaPhone);
+    await waitFor(() => expect(screen.queryByTestId('voice-muted-u1')).toBeNull());
+    anaPhone.isMicrophoneEnabled = false;
+    await lk.emit('trackMuted', {}, anaPhone);
+    expect(await screen.findByTestId('voice-muted-u1')).toBeTruthy();
   });
 
   it('reloads who is in the room when someone comes or goes', async () => {
@@ -431,15 +472,14 @@ describe('seats, the waiting queue and the room chat', () => {
     // A seat frees up: the server gives this phone the microphone.
     lk.localParticipant.permissions = { canPublish: true };
     await lk.emit('participantPermissionsChanged', { canPublish: false }, lk.localParticipant);
-    await waitFor(() =>
-      expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(true),
-    );
     expect(await screen.findByTestId('voice-mute')).toBeTruthy();
+    // Moved up muted: the microphone goes on only when they tap it.
+    expect(screen.getByLabelText('Unmute')).toBeTruthy();
+    expect(lk.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
 
     // The same permission sent again changes nothing and doesn't reload the room.
     const loads = roomLoads();
     await lk.emit('participantPermissionsChanged', { canPublish: true }, lk.localParticipant);
-    expect(lk.localParticipant.setMicrophoneEnabled).toHaveBeenCalledTimes(1);
     expect(roomLoads()).toBe(loads);
   });
 

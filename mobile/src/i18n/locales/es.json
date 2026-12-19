@@ -1907,6 +1907,7 @@
     "leave": "Salir",
     "end": "Cerrar la sala para todos",
     "mutedA11y": "Tu micrófono está apagado",
+    "micOffA11y": "{{name}}, micrófono apagado",
     "seatsTaken": "{{taken}}/{{seats}} con micrófono",
     "waiting_one": "{{count}} esperando",
     "waiting_many": "{{count}} esperando",

@@ -94,6 +94,7 @@ export default function VoiceRoomScreen() {
         ? t('voice.joinFailed')
         : null;
   const speaking = new Set(connection.speaking);
+  const micOn = new Set(connection.micOn);
   const seated = data.participants.filter((p) => p.seated);
   const waiting = data.participants.filter((p) => !p.seated);
   // Two rows of four: the seated in the order they came in, then the free seats.
@@ -220,7 +221,12 @@ export default function VoiceRoomScreen() {
                   number={i + 1}
                   isMe={user?.id === meId}
                   speaking={user ? speaking.has(user.id) : false}
-                  muted={inRoom && user?.id === meId && connection.muted}
+                  muted={
+                    inRoom &&
+                    connection.state === 'connected' &&
+                    user !== null &&
+                    (user.id === meId ? connection.muted : !micOn.has(user.id))
+                  }
                 />
               ))}
             </View>

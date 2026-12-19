@@ -62,6 +62,8 @@ export interface VoiceConnection {
   canSpeak: boolean;
   /** User ids (LiveKit identities) talking right now. */
   speaking: string[];
+  /** Other people whose microphone is on (seats start muted). */
+  micOn: string[];
   muted: boolean;
   /** The phone refused the microphone: listening only. */
   micDenied: boolean;
@@ -80,6 +82,7 @@ interface Status {
   state: VoiceState;
   canSpeak: boolean;
   speaking: string[];
+  micOn: string[];
   muted: boolean;
   micDenied: boolean;
 }
@@ -111,32 +114,46 @@ export function useVoiceConnection(
               state: 'connecting',
               canSpeak: join.can_speak,
               speaking: [],
-              muted: false,
+              micOn: [],
+              muted: true,
               micDenied: false,
             }),
         ...patch,
       }));
     const { Room: RoomClass, RoomEvent } = voice.client;
-    // Talk when there's a seat and the phone lets us use the microphone.
+    // A seat starts muted: the microphone goes live only when the member taps it, so nobody
+    // talks (or sends the noise around them) by just walking in or being moved up from the queue.
     const takeSeat = async (seat: boolean) => {
       if (!seat) {
         if (active) update({ canSpeak: false, muted: true });
         return;
       }
       const micDenied = !(await microphoneAllowed());
-      if (!micDenied) await room.localParticipant.setMicrophoneEnabled(true);
-      if (active) update({ canSpeak: true, muted: micDenied, micDenied });
+      if (active) update({ canSpeak: true, muted: true, micDenied });
     };
     const { AudioSession } = voice.native;
     const room = new RoomClass({ adaptiveStream: false, dynacast: false });
     roomRef.current = room;
     let active = true;
+    // Whose microphone is on: seats start muted, so a mic-off badge is the usual state.
+    const mics = () => {
+      if (!active) return;
+      const on = [...(room.remoteParticipants?.values() ?? [])]
+        .filter((participant) => participant.isMicrophoneEnabled)
+        .map((participant) => participant.identity);
+      update({ micOn: on });
+    };
     const changed = () => {
+      mics();
       if (active) peopleChanged.current?.();
     };
     room
       .on(RoomEvent.ParticipantConnected, changed)
       .on(RoomEvent.ParticipantDisconnected, changed)
+      .on(RoomEvent.TrackPublished, mics)
+      .on(RoomEvent.TrackUnpublished, mics)
+      .on(RoomEvent.TrackMuted, mics)
+      .on(RoomEvent.TrackUnmuted, mics)
       .on(RoomEvent.ParticipantPermissionsChanged, (previous, participant) => {
         // The server gave us a seat from the queue, or took back a seat taken at the same time.
         if (participant !== room.localParticipant) return;
@@ -161,7 +178,7 @@ export function useVoiceConnection(
       try {
         await AudioSession.startAudioSession();
         await room.connect(join.server_url, join.token);
-        if (active) update({ state: 'connected', muted: !join.can_speak });
+        if (active) update({ state: 'connected', muted: true });
         await takeSeat(join.can_speak);
         changed();
       } catch {
@@ -182,7 +199,7 @@ export function useVoiceConnection(
       ? 'unsupported'
       : (current?.state ?? 'connecting');
   const canSpeak = current?.canSpeak ?? join?.can_speak ?? false;
-  const muted = current?.muted ?? false;
+  const muted = current?.muted ?? true;
   const micDenied = current?.micDenied ?? false;
 
   const toggleMute = useCallback(() => {
@@ -195,5 +212,13 @@ export function useVoiceConnection(
     });
   }, [canSpeak, micDenied, muted]);
 
-  return { state, canSpeak, speaking: current?.speaking ?? [], muted, micDenied, toggleMute };
+  return {
+    state,
+    canSpeak,
+    speaking: current?.speaking ?? [],
+    micOn: current?.micOn ?? [],
+    muted,
+    micDenied,
+    toggleMute,
+  };
 }

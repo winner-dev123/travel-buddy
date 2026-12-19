@@ -1871,6 +1871,7 @@
     "leave": "Verlassen",
     "end": "Raum für alle beenden",
     "mutedA11y": "Dein Mikrofon ist aus",
+    "micOffA11y": "{{name}}, Mikrofon aus",
     "seatsTaken": "{{taken}}/{{seats}} am Mikro",
     "waiting_one": "{{count}} wartet",
     "waiting_other": "{{count}} warten",

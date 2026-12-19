@@ -110,8 +110,8 @@ export function Seat({
               styles.badge,
               { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.background },
             ]}
-            testID={isMe ? 'voice-me-muted' : undefined}
-            accessibilityLabel={isMe ? t('voice.mutedA11y') : undefined}
+            testID={isMe ? 'voice-me-muted' : `voice-muted-${user.id}`}
+            accessibilityLabel={isMe ? t('voice.mutedA11y') : t('voice.micOffA11y', { name })}
           >
             <Ionicons name="mic-off" size={12} color={theme.colors.textSecondary} />
           </View>
