@@ -157,6 +157,7 @@ export const exploreKeys = {
   search: (destinationId: string, q: string) => ['places', 'search', destinationId, q] as const,
   place: (id: string) => ['places', id] as const,
   placePhotos: (id: string) => ['places', id, 'photos'] as const,
+  destinationPhotos: (id: string) => ['destinations', id, 'photos'] as const,
   saved: ['places', 'saved'] as const,
   generation: (id: string) => ['ai', 'generations', id] as const,
   trips: ['trips'] as const,
@@ -226,6 +227,11 @@ export interface PlacePhoto {
 
 export async function getPlacePhotos(client: ApiClient, id: string): Promise<PlacePhoto[]> {
   return (await client.get<{ items: PlacePhoto[] }>(`/v1/places/${id}/photos`)).items;
+}
+
+/** A destination's photos from Commons: its Wikidata item's own images (ADR-0038). */
+export async function getDestinationPhotos(client: ApiClient, id: string): Promise<PlacePhoto[]> {
+  return (await client.get<{ items: PlacePhoto[] }>(`/v1/destinations/${id}/photos`)).items;
 }
 
 export async function listSavedPlaces(client: ApiClient): Promise<SavedPlace[]> {

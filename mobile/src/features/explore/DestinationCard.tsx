@@ -2,15 +2,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { DestinationSummary } from '@/features/feed/types';
+import { destinationPhotoUrl, useDestinationPhotos } from '@/features/explore/placePhotos';
+import { PhotoCredit } from '@/features/feed/PhotoGallery';
+import type { DestinationSummary, MediaRef } from '@/features/feed/types';
+import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const EMBLEM = require('../../../assets/brand/compass-emblem.png') as number;
 
+/** Left (under the name) dark, right lighter, so the photo shows and the text stays legible. */
+const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] as const;
+
 /**
  * A featured destination on Explore (design package "Popular destinations"): the name large in
- * the serif, the country under it, on a dark card with a faint compass. Destinations carry no
- * photo of their own (covers are editorial, DEST-007), so the card never pretends to have one.
+ * the serif and the country under it, over a photo of the place: its editorial cover (DEST-007)
+ * or else its Wikidata item's photo from Wikimedia Commons, credited (ADR-0038). Without either,
+ * a dark card with a faint compass; nothing stands in for a photo the place doesn't have.
  */
 export function DestinationCard({
   destination,
@@ -23,61 +30,112 @@ export function DestinationCard({
 }) {
   const theme = useAppTheme();
   const where = [destination.region_name, destination.country_name].filter(Boolean).join(', ');
+  const cover =
+    destination.cover?.status === 'ready' && destination.cover.url ? destination.cover : null;
+  const photos = useDestinationPhotos(cover ? null : destination.id);
+  const first = photos.data?.[0];
+  const photo: MediaRef | null =
+    cover ??
+    (first
+      ? {
+          id: first.url,
+          kind: 'image',
+          status: 'ready',
+          url: destinationPhotoUrl(destination.id, 0, 'large'),
+          width: first.width,
+          height: first.height,
+          alt_text: first.description,
+          attribution: first.attribution,
+        }
+      : null);
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={where ? `${destination.name}, ${where}` : destination.name}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
-        {
-          borderColor: theme.colors.borderAccent,
-          borderRadius: theme.radii.lg,
-          opacity: pressed ? 0.85 : 1,
-        },
+        photo ? styles.withPhoto : null,
+        { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.lg },
       ]}
-      testID={testID}
+      testID={testID ? `${testID}-card` : undefined}
     >
-      <LinearGradient
-        colors={[theme.colors.surfaceRaised, theme.colors.background]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Image source={EMBLEM} style={styles.watermark} resizeMode="contain" accessible={false} />
-      <View style={styles.text}>
-        <Text
-          style={[theme.typography.title1, { color: theme.colors.textPrimary }]}
-          numberOfLines={1}
-        >
-          {destination.name}
-        </Text>
-        {where ? (
+      {photo?.url ? (
+        <>
+          <Image
+            source={{ uri: photo.url }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            accessible={false}
+            testID={testID ? `${testID}-photo` : undefined}
+          />
+          <LinearGradient
+            colors={PHOTO_SCRIM}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
+      ) : (
+        <>
+          <LinearGradient
+            colors={[theme.colors.surfaceRaised, theme.colors.background]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Image source={EMBLEM} style={styles.watermark} resizeMode="contain" accessible={false} />
+        </>
+      )}
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={where ? `${destination.name}, ${where}` : destination.name}
+        style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
+        testID={testID}
+      >
+        <View style={styles.text}>
           <Text
-            style={[theme.typography.body, { color: theme.colors.textSecondary }]}
+            style={[
+              theme.typography.title1,
+              { color: photo ? scrims.onPhoto : theme.colors.textPrimary },
+            ]}
             numberOfLines={1}
           >
-            {where}
+            {destination.name}
           </Text>
-        ) : null}
-      </View>
-      <View
-        style={[
-          styles.go,
-          { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.background },
-        ]}
-      >
-        <Ionicons name="arrow-forward" size={18} color={theme.colors.primary} />
-      </View>
-    </Pressable>
+          {where ? (
+            <Text
+              style={[
+                theme.typography.body,
+                { color: photo ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+              ]}
+              numberOfLines={1}
+            >
+              {where}
+            </Text>
+          ) : null}
+        </View>
+        <View
+          style={[
+            styles.go,
+            { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.background },
+          ]}
+        >
+          <Ionicons name="arrow-forward" size={18} color={theme.colors.primary} />
+        </View>
+      </Pressable>
+      {photo ? (
+        <View style={styles.credit}>
+          <PhotoCredit media={photo} onPhoto testID={testID ? `${testID}-credit` : undefined} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 112,
-    borderWidth: 1,
-    overflow: 'hidden',
+  card: { minHeight: 112, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
+  withPhoto: { minHeight: 148, justifyContent: 'flex-end' },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -94,4 +152,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  credit: { paddingHorizontal: 20, paddingBottom: 10, marginTop: -8 },
 });

@@ -319,6 +319,49 @@ describe('explore', () => {
     expect(screen.queryByTestId('explore-featured')).toBeNull(); // a destination is chosen
   });
 
+  it("shows each featured destination's own photo with its credit", async () => {
+    process.env.EXPO_PUBLIC_API_BASE_URL = 'https://api.test';
+    const paris = { ...lisbon, id: 'd-paris', slug: 'paris-fr', name: 'Paris', country_code: 'FR' };
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/destinations/featured') return page([lisbon, paris]);
+      if (path === '/v1/destinations/d-lisbon/photos')
+        return {
+          items: [
+            {
+              url: 'https://thumb.wikimedia.org/x/1280px-Lisboa837.png',
+              thumb_url: 'https://thumb.wikimedia.org/x/330px-Lisboa837.png',
+              width: 1280,
+              height: 786,
+              description: null,
+              attribution: {
+                text: 'Lacobrigo / Wikimedia Commons',
+                license: 'CC BY-SA 4.0',
+                url: 'https://commons.wikimedia.org/wiki/File:Lisboa837.png',
+              },
+            },
+          ],
+        };
+      if (path === '/v1/destinations/d-paris/photos') return { items: [] };
+      return page([]);
+    });
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderUi(<Explore />);
+
+    const photo = await screen.findByTestId('explore-featured-lisbon-pt-photo');
+    // Loaded through the API, which fetches it from Commons (ADR-0038).
+    expect(photo.props.source).toEqual({
+      uri: 'https://api.test/v1/destinations/d-lisbon/photos/0?size=large',
+    });
+    expect(screen.getByText('Photo: Lacobrigo / Wikimedia Commons · CC BY-SA 4.0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('explore-featured-lisbon-pt-credit'));
+    expect(openURL).toHaveBeenCalledWith('https://commons.wikimedia.org/wiki/File:Lisboa837.png');
+    // Paris has none: its card keeps the compass, with nothing standing in for a photo.
+    expect(screen.getByTestId('explore-featured-paris-fr')).toBeTruthy();
+    expect(screen.queryByTestId('explore-featured-paris-fr-photo')).toBeNull();
+    expect(screen.queryByTestId('explore-featured-paris-fr-credit')).toBeNull();
+    openURL.mockRestore();
+  });
+
   it('shows places near the device position', async () => {
     // Only the nearby list returns the tower: other lists on the screen must not show it twice.
     mockApi.get.mockImplementation(async (path: string) =>

@@ -35,6 +35,8 @@ export interface DestinationSummary {
   country_name?: string | null;
   /** A town's state or province, or a neighbourhood's city (ADR-0035). */
   region_name?: string | null;
+  /** Editorial cover with verified rights (DEST-007); most destinations have none. */
+  cover?: MediaRef | null;
 }
 
 export type ReactionType = 'like' | 'love' | 'helpful' | 'wow';

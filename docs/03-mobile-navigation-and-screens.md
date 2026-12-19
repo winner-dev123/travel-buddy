@@ -461,7 +461,7 @@ Screens are built from a small set in `mobile/src/components/` so the look stays
 | `Wordmark`, `BrandLockup` | The brand: the gold compass emblem (the launcher icon's artwork, on a small black disc so it shows on the light theme too) and "Travel **Buddy**" (last word gold) in a screen header; the full emblem, gold name and ornament rule on sign-in |
 | `UnderlineTabs` | Section tabs in small capitals, the current one gold with a gold underline (Home: For you, Nearby, Following) |
 | `NotificationBell` | The gold bell of a tab header with the unread count |
-| `DestinationCard` | A featured destination on Explore: serif name and region on a dark card with a faint compass |
+| `DestinationCard` | A featured destination on Explore: serif name and region over the destination's Commons photo, credited (ADR-0038); a dark card with a faint compass while it has none |
 
 The web app can adopt the same token values later; nothing in `packages/` changed.
 
