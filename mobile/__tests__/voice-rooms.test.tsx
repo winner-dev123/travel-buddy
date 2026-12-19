@@ -58,6 +58,8 @@ class MockRoom {
 jest.mock('livekit-client', () => ({
   Room: jest.fn().mockImplementation(() => new MockRoom()),
   RoomEvent: {
+    ParticipantConnected: 'participantConnected',
+    ParticipantDisconnected: 'participantDisconnected',
     ActiveSpeakersChanged: 'activeSpeakersChanged',
     Reconnecting: 'reconnecting',
     Reconnected: 'reconnected',
@@ -216,7 +218,8 @@ describe('the voice room screen', () => {
         ],
       }),
     });
-    mockApi.get.mockResolvedValue(room());
+    // Loaded again once connected, the room lists this member too.
+    mockApi.get.mockResolvedValueOnce(room()).mockResolvedValue(joined.room);
     mockApi.post.mockResolvedValue(joined);
     await renderUi(<VoiceRoomScreen />);
 
@@ -242,6 +245,32 @@ describe('the voice room screen', () => {
     await fireEvent.press(screen.getByTestId('voice-leave'));
     expect(mockRouter.back).toHaveBeenCalled();
     await waitFor(() => expect(lk.disconnect).toHaveBeenCalled());
+  });
+
+  it('reloads who is in the room when someone comes or goes', async () => {
+    mockParams = { id: 'r1', join: '1' };
+    mockApi.get.mockResolvedValue(room());
+    mockApi.post.mockResolvedValue(ticket());
+    await renderUi(<VoiceRoomScreen />);
+    await waitFor(() => expect(mockLiveKit.rooms).toHaveLength(1));
+    const lk = mockLiveKit.rooms[0]!;
+    // Once connected, the room is loaded again (the server checks the list against LiveKit).
+    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(2));
+
+    mockApi.get.mockResolvedValue(
+      room({
+        participants: [
+          { user: ana, joined_at: 'x' },
+          { user: mine, joined_at: 'y' },
+        ],
+      }),
+    );
+    await lk.emit('participantConnected', { identity: 'u9' });
+    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(3));
+    expect(await screen.findByText('You')).toBeTruthy();
+    await lk.emit('participantDisconnected', { identity: 'u1' });
+    await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(4));
+    expect(mockApi.get).toHaveBeenLastCalledWith('/v1/voice-rooms/r1');
   });
 
   it('lets restricted members listen without a microphone', async () => {

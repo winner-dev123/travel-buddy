@@ -80,10 +80,19 @@ interface Status {
   micDenied: boolean;
 }
 
-/** Connected while `join` is set; leaving (or unmounting) disconnects. */
-export function useVoiceConnection(join: VoiceRoomJoin | null): VoiceConnection {
+/** Connected while `join` is set; leaving (or unmounting) disconnects. `onPeopleChanged` runs
+ * when this phone connects and when someone else comes or goes, so the room's list can catch up
+ * without waiting for the server to hear from LiveKit. */
+export function useVoiceConnection(
+  join: VoiceRoomJoin | null,
+  onPeopleChanged?: () => void,
+): VoiceConnection {
   const [status, setStatus] = useState<Status | null>(null);
   const roomRef = useRef<Room | null>(null);
+  const peopleChanged = useRef(onPeopleChanged);
+  useEffect(() => {
+    peopleChanged.current = onPeopleChanged;
+  }, [onPeopleChanged]);
   const supported = join ? loadVoiceEngine() !== null : true;
 
   useEffect(() => {
@@ -101,7 +110,12 @@ export function useVoiceConnection(join: VoiceRoomJoin | null): VoiceConnection 
     const room = new RoomClass({ adaptiveStream: false, dynacast: false });
     roomRef.current = room;
     let active = true;
+    const changed = () => {
+      if (active) peopleChanged.current?.();
+    };
     room
+      .on(RoomEvent.ParticipantConnected, changed)
+      .on(RoomEvent.ParticipantDisconnected, changed)
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         if (active) update({ speaking: speakers.map((participant) => participant.identity) });
       })
@@ -122,6 +136,7 @@ export function useVoiceConnection(join: VoiceRoomJoin | null): VoiceConnection 
         const speakNow = join.can_speak && !micDenied;
         if (speakNow) await room.localParticipant.setMicrophoneEnabled(true);
         if (active) update({ state: 'connected', muted: !speakNow, micDenied });
+        changed();
       } catch {
         if (active) update({ state: 'failed' });
       }

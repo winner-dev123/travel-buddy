@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,8 +51,12 @@ export default function VoiceRoomScreen() {
   });
 
   const live = room.data?.status === 'live';
+  // Someone came or went: the server checks the list against LiveKit when the room is loaded.
+  const refreshPeople = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: voiceKeys.room(id) });
+  }, [queryClient, id]);
   // Ended by someone else, or by LiveKit: hang up.
-  const connection = useVoiceConnection(live ? ticket : null);
+  const connection = useVoiceConnection(live ? ticket : null, refreshPeople);
   const supported = voiceSupported(); // Expo Go: no LiveKit, so no token is asked for
   useEffect(() => {
     if (joinNow === '1' && supported && live && !ticket && join.isIdle) join.mutate();
