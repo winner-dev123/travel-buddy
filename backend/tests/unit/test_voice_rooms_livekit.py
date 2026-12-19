@@ -153,6 +153,41 @@ def test_room_service_calls_use_https_and_a_narrow_grant() -> None:
     ]
 
 
+def test_participants_are_the_connected_user_ids() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        claims = jwt.decode(
+            request.headers["authorization"].removeprefix("Bearer "),
+            CONFIG.api_secret,
+            algorithms=["HS256"],
+            issuer="APIkey",
+        )
+        room = json.loads(request.content)["room"]
+        assert request.url.path.endswith("/ListParticipants")
+        assert claims["video"] == {"roomAdmin": True, "room": room}
+        if room == "tb-voice-gone":
+            return httpx.Response(404, json={"code": "not_found"})
+        return httpx.Response(
+            200,
+            json={
+                "participants": [
+                    {"identity": str(uuid.UUID(int=1)), "state": "ACTIVE"},
+                    {"identity": str(uuid.UUID(int=2))},  # JOINING: the default, left out
+                    {"identity": str(uuid.UUID(int=3)), "state": "DISCONNECTED"},
+                    {"identity": "agent-1", "state": "ACTIVE"},  # not one of our tokens
+                ]
+            },
+        )
+
+    async def run() -> tuple[set[uuid.UUID], set[uuid.UUID]]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            rooms = LiveKitRooms(client, CONFIG)
+            return await rooms.participants("tb-voice-x"), await rooms.participants("tb-voice-gone")
+
+    here, gone = asyncio.run(run())
+    assert here == {uuid.UUID(int=1), uuid.UUID(int=2)}
+    assert gone == set()  # LiveKit has no such room: nobody is in it
+
+
 def test_room_service_failures_raise() -> None:
     async def run() -> None:
         transport = httpx.MockTransport(lambda _: httpx.Response(500))

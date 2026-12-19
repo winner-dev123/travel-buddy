@@ -133,13 +133,17 @@ def verify_webhook(
 
 
 class LiveKitRooms:
-    """The parts of LiveKit's room service the API uses: end a room, remove a participant."""
+    """The parts of LiveKit's room service the API uses: see who is in a room, end a room,
+    remove a participant."""
 
     def __init__(self, client: httpx.AsyncClient, config: LiveKitConfig) -> None:
         self._client = client
         self._config = config
 
-    async def _call(self, method: str, body: dict[str, str], video: dict[str, Any]) -> None:
+    async def _call(
+        self, method: str, body: dict[str, str], video: dict[str, Any]
+    ) -> dict[str, Any] | None:
+        """The answer's JSON, or None when LiveKit says the room (or participant) is gone."""
         token = _sign(
             self._config,
             {"video": video},
@@ -156,8 +160,31 @@ class LiveKitRooms:
         except httpx.HTTPError as exc:
             raise LiveKitError(type(exc).__name__) from exc
         # Twirp answers 404 when the room (or participant) is already gone: nothing to do.
-        if response.status_code not in (200, 404):
+        if response.status_code == 404:
+            return None
+        if response.status_code != 200:
             raise LiveKitError(f"HTTP {response.status_code}")
+        try:
+            answer = response.json()
+        except ValueError as exc:
+            raise LiveKitError("not JSON") from exc
+        return answer if isinstance(answer, dict) else {}
+
+    async def participants(self, room: str) -> set[uuid.UUID]:
+        """Who is connected to the room now (LiveKit identities are user ids). A room LiveKit
+        doesn't have, because nobody joined yet or everyone left, has nobody in it."""
+        answer = await self._call(
+            "ListParticipants", {"room": room}, {"roomAdmin": True, "room": room}
+        )
+        people: set[uuid.UUID] = set()
+        for participant in (answer or {}).get("participants") or []:
+            if not isinstance(participant, dict) or participant.get("state") == "DISCONNECTED":
+                continue
+            try:
+                people.add(uuid.UUID(str(participant.get("identity") or "")))
+            except ValueError:
+                continue  # not one of our tokens
+        return people
 
     async def delete_room(self, room: str) -> None:
         await self._call("DeleteRoom", {"room": room}, {"roomCreate": True})

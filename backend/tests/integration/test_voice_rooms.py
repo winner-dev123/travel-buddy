@@ -41,6 +41,9 @@ class FakeLiveKit:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+        # Who is connected to each LiveKit room; a room missing here doesn't exist (404).
+        self.people: dict[str, list[str]] = {}
+        self.down = False
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         assert request.url.host == "voice.example.test"
@@ -48,7 +51,22 @@ class FakeLiveKit:
         token = request.headers["authorization"].removeprefix("Bearer ")
         claims = jwt.decode(token, SECRET, algorithms=["HS256"], issuer=KEY)
         method = request.url.path.rsplit("/", 1)[-1]
-        self.calls.append((method, json.loads(request.content), claims["video"]))
+        body = json.loads(request.content)
+        self.calls.append((method, body, claims["video"]))
+        if self.down:
+            return httpx.Response(503, json={"code": "unavailable"})
+        if method == "ListParticipants":
+            if body["room"] not in self.people:
+                return httpx.Response(404, json={"code": "not_found"})
+            return httpx.Response(
+                200,
+                json={
+                    "participants": [
+                        {"identity": identity, "state": "ACTIVE"}
+                        for identity in self.people[body["room"]]
+                    ]
+                },
+            )
         return httpx.Response(200, json={})
 
 
@@ -263,6 +281,59 @@ def test_rooms_end_when_empty_or_closed_by_livekit(voice: LiveApp) -> None:
     closed = _start(voice, owner, group_id, "Closed by LiveKit").json()
     assert _hook(voice, "room_finished", closed["id"]).status_code == 204
     assert _rooms(voice, owner, group_id) == []
+
+
+@pytest.mark.req("VOICE-002", "VOICE-004")
+def test_without_webhooks_the_list_follows_livekit(voice: LiveApp, livekit: FakeLiveKit) -> None:
+    owner, member, member_id, group_id = _setup(voice)
+    room = _start(voice, owner, group_id, "Webhooks lost").json()
+    name = f"tb-voice-{room['id']}"
+    url = f"/v1/voice-rooms/{room['id']}"
+    assert voice.client.post(f"{url}/join", headers=_auth(member)).status_code == 200
+
+    # The member is talking, but no webhook says so: the room screen asks LiveKit.
+    livekit.people[name] = [member_id]
+    shown = voice.client.get(url, headers=_auth(owner))
+    assert shown.status_code == 200, shown.text
+    assert_matches_contract(shown.json(), "VoiceRoom")
+    assert [p["user"]["id"] for p in shown.json()["participants"]] == [member_id]
+    assert ("ListParticipants", {"room": name}, {"roomAdmin": True, "room": name}) in livekit.calls
+    assert [p["user"]["id"] for p in _rooms(voice, owner, group_id)[0]["participants"]] == [
+        member_id
+    ]
+
+    # They hang up and the webhook is lost too: the next look drops them.
+    livekit.people[name] = []
+    assert voice.client.get(url, headers=_auth(owner)).json()["participants"] == []
+
+    # A room this API thinks is empty isn't ended while LiveKit still has people in it.
+    livekit.people[name] = [member_id]
+    voice.clock.set(voice.clock.now() + timedelta(minutes=11))
+    assert [r["id"] for r in _rooms(voice, owner, group_id)] == [room["id"]]
+    del livekit.people[name]  # LiveKit closed it once everyone left
+    voice.clock.set(voice.clock.now() + timedelta(minutes=11))
+    assert _rooms(voice, owner, group_id) == []
+
+    # Someone LiveKit has who isn't a member is sent out, and LiveKit being down changes nothing.
+    other = _start(voice, owner, group_id, "Second").json()
+    other_name = f"tb-voice-{other['id']}"
+    _, stranger_id = _user(voice)
+    livekit.people[other_name] = [stranger_id]
+    assert (
+        voice.client.get(f"/v1/voice-rooms/{other['id']}", headers=_auth(owner)).json()[
+            "participants"
+        ]
+        == []
+    )
+    assert livekit.calls[-1] == (
+        "RemoveParticipant",
+        {"room": other_name, "identity": stranger_id},
+        {"roomAdmin": True, "room": other_name},
+    )
+    _hook(voice, "participant_joined", other["id"], member_id)
+    livekit.down = True
+    shown = voice.client.get(f"/v1/voice-rooms/{other['id']}", headers=_auth(owner))
+    assert [p["user"]["id"] for p in shown.json()["participants"]] == [member_id]
 
 
 @pytest.mark.req("VOICE-005")

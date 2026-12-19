@@ -1,10 +1,12 @@
 """Group voice rooms (ADR-0039).
 
 Members of a travel group start rooms and join them; the API checks membership and hands out a
-LiveKit join token, and LiveKit carries the audio. Who is in a room comes from LiveKit's webhooks.
-A room ends when someone allowed ends it, when LiveKit closes it, or EMPTY_GRACE after the last
-person left (or after it started, if nobody came). Members who leave or are removed from the group
-are taken out of its rooms.
+LiveKit join token, and LiveKit carries the audio. Who is in a room comes from LiveKit's webhooks,
+checked against LiveKit itself when the room screen loads and before an "empty" room is ended, so
+a lost webhook can't leave the list wrong or end a room people are talking in. A room ends when
+someone allowed ends it, when LiveKit closes it, or EMPTY_GRACE after the last person left (or
+after it started, if nobody came). Members who leave or are removed from the group are taken out
+of its rooms.
 """
 
 from __future__ import annotations
@@ -113,8 +115,15 @@ class VoiceRoomService:
             room = await self._room(session, room_id)
             access = await self._access(session, room.group_id, user_id)
             ended = await self._sweep(session, room.group_id)
+            group_id, live = room.group_id, room.status == "live"
             [out] = await self._out(session, [room], user_id, access.role)
-        await self._announce(room.group_id, ended)
+        # The room screen is where an accurate list matters: check it against LiveKit.
+        if live and await self._reconcile(room_id):
+            async with self._sessionmaker() as session, session.begin():
+                room = await self._room(session, room_id)
+                [out] = await self._out(session, [room], user_id, access.role)
+            ended = [*ended, room_id]
+        await self._announce(group_id, ended)
         return out
 
     # ─────────────────────────────── changes ───────────────────────────────
@@ -360,8 +369,67 @@ class VoiceRoomService:
             .values(left_at=now)
         )
 
+    async def _reconcile(self, room_id: uuid.UUID) -> bool:
+        """Make who is in a live room match LiveKit, for webhooks that were lost or can't reach
+        the API. Members LiveKit has are added, people it doesn't have are marked gone, and
+        non-members are sent out. Whether anything changed; LiveKit being unreachable changes
+        nothing."""
+        if self._rooms is None:
+            return False
+        asked = self._clock.now()
+        try:
+            seen = await self._rooms.participants(livekit_room(room_id))
+        except LiveKitError as exc:
+            logger.warning("LiveKit participants not listed: %s", exc)
+            return False
+        kick: list[uuid.UUID] = []
+        changed = False
+        async with self._sessionmaker() as session, session.begin():
+            room = await session.get(VoiceRoom, room_id, with_for_update=True)
+            if room is None or room.status != "live":
+                return False
+            rows = (await self._present(session, [room_id])).get(room_id, [])
+            here = {row.user_id for row in rows}
+            for user_id in sorted(seen - here):
+                access = await groups.member_access(session, room.group_id, user_id, now=asked)
+                if access is None or not access.group_active:
+                    kick.append(user_id)
+                else:
+                    await self._arrived(session, room, user_id)
+                    changed = True
+            # Someone who arrived while LiveKit was being asked isn't gone.
+            gone = [
+                row.user_id for row in rows if row.user_id not in seen and row.joined_at <= asked
+            ]
+            if gone:
+                await session.execute(
+                    update(VoiceRoomParticipant)
+                    .where(
+                        VoiceRoomParticipant.room_id == room_id,
+                        VoiceRoomParticipant.user_id.in_(gone),
+                        VoiceRoomParticipant.left_at.is_(None),
+                    )
+                    .values(left_at=self._clock.now())
+                )
+                room.last_activity_at = self._clock.now()
+                changed = True
+        for user_id in kick:
+            await self._remove_from_livekit(room_id, user_id)
+        return changed
+
+    async def _still_in_use(self, room_id: uuid.UUID) -> bool:
+        """Whether LiveKit has people in a room this API thinks is empty (a lost webhook)."""
+        if self._rooms is None:
+            return False
+        try:
+            return bool(await self._rooms.participants(livekit_room(room_id)))
+        except LiveKitError as exc:
+            logger.warning("LiveKit participants not listed: %s", exc)
+            return False  # can't tell: the grace period has passed, so end it as before
+
     async def _sweep(self, session: AsyncSession, group_id: uuid.UUID) -> list[uuid.UUID]:
-        """End the group's live rooms that have been empty for EMPTY_GRACE."""
+        """End the group's live rooms that have been empty for EMPTY_GRACE, once LiveKit agrees
+        they're empty."""
         cutoff = self._clock.now() - EMPTY_GRACE
         present = (
             select(VoiceRoomParticipant.room_id)
@@ -380,9 +448,15 @@ class VoiceRoomService:
                 .with_for_update(skip_locked=True)
             )
         )
+        ended: list[uuid.UUID] = []
         for room in stale:
+            if await self._still_in_use(room.id):
+                # People are talking; the room screen's check will list them.
+                room.last_activity_at = self._clock.now()
+                continue
             await self._close(session, room, reason="empty")
-        return [room.id for room in stale]
+            ended.append(room.id)
+        return ended
 
     async def _present(
         self, session: AsyncSession, room_ids: Sequence[uuid.UUID]
