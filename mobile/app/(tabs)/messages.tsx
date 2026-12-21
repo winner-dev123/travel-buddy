@@ -53,7 +53,9 @@ function Preview({ conversation }: { conversation: Conversation }) {
         ? t('messages.photo')
         : last.kind === 'gift'
           ? `🎁 ${t('messages.giftPreview')}`
-          : (last.snippet ?? '');
+          : last.kind === 'voice'
+            ? `🎤 ${t('messages.voicePreview')}`
+            : (last.snippet ?? '');
   return (
     <Text
       numberOfLines={1}

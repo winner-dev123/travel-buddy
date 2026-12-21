@@ -560,6 +560,24 @@ describe('seats, the waiting queue and the room chat', () => {
     expect(JSON.stringify(sent)).toContain('"Me!"');
   });
 
+  it('shows a voice message from the group chat with its player', async () => {
+    mockParams = { id: 'r1' };
+    mockMessages = [
+      {
+        ...message('m3', ana, ''),
+        kind: 'voice',
+        body: null,
+        attachments: [
+          { id: 'clip-3', kind: 'audio', status: 'processing', url: null, duration_ms: 5000 },
+        ],
+      } as unknown as Message,
+    ];
+    serve(() => room());
+    await renderUi(<VoiceRoomScreen />);
+    expect(await screen.findByTestId('voice-chat-clip-m3')).toBeTruthy();
+    expect(screen.getByText('Voice message · 0:05')).toBeTruthy();
+  });
+
   it('lets members who may not write read the chat only', async () => {
     mockParams = { id: 'r1' };
     mockCanSend = false;

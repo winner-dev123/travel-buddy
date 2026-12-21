@@ -5,8 +5,12 @@ export interface MediaRef {
   kind: 'image' | 'video' | 'audio';
   status: 'ready' | 'processing' | 'unavailable';
   url: string | null;
+  /** Signed private media (chat photos, voice clips): when ``url`` stops working. */
+  url_expires_at?: string | null;
   width?: number | null;
   height?: number | null;
+  /** Video and audio: the length read from the file by the server (voice messages, DM-017). */
+  duration_ms?: number | null;
   alt_text?: string | null;
   /** Who took a third-party photo and under which licence; shown wherever the photo is. */
   attribution?: MediaAttribution | null;

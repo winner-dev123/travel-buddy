@@ -8,7 +8,7 @@ export interface MessagePreview {
   id: string;
   seq: number;
   sender_id: string | null;
-  kind: 'text' | 'image' | 'system' | 'announcement' | 'gift';
+  kind: 'text' | 'image' | 'system' | 'announcement' | 'gift' | 'voice';
   snippet: string | null;
   deleted: boolean;
   created_at: string;
@@ -133,6 +133,25 @@ export function sendMessage(
       client_message_id: clientMessageId,
       ...(body ? { body } : {}),
       ...(attachmentIds.length ? { kind: 'image', attachment_media_ids: attachmentIds } : {}),
+      ...(replyToId ? { reply_to_message_id: replyToId } : {}),
+    },
+  });
+}
+
+/** DM-017: a voice message is one uploaded clip and no text; idempotent like any send. */
+export function sendVoiceMessage(
+  client: ApiClient,
+  id: string,
+  clientMessageId: string,
+  mediaId: string,
+  replyToId?: string,
+): Promise<Message> {
+  return client.post<Message>(`/v1/conversations/${id}/messages`, {
+    idempotencyKey: clientMessageId,
+    body: {
+      client_message_id: clientMessageId,
+      kind: 'voice',
+      attachment_media_ids: [mediaId],
       ...(replyToId ? { reply_to_message_id: replyToId } : {}),
     },
   });

@@ -93,6 +93,19 @@ function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** DM-017: a recorded voice clip (AAC in M4A) for a chat. The server reads its real length from
+ * the file; ``durationMs`` is only what the phone measured. */
+export async function uploadVoiceClip(
+  client: ApiClient,
+  uri: string,
+  durationMs: number,
+): Promise<string> {
+  return uploadFile(client, uri, 'message', {
+    mime_type: 'audio/mp4',
+    ...(durationMs > 0 ? { duration_ms: Math.min(Math.round(durationMs), 180_000) } : {}),
+  });
+}
+
 /** POST-002: presigned upload. Declare size and hash, PUT the bytes to quarantine storage, then
  * finalize; the server scans and re-encodes before anyone else can see the photo. */
 export async function uploadPhoto(
@@ -100,17 +113,23 @@ export async function uploadPhoto(
   photo: DraftPhoto,
   purpose: MediaPurpose = 'post',
 ): Promise<string> {
-  const file = new File(photo.uri);
+  return uploadFile(client, photo.uri, purpose, {
+    mime_type: photo.mimeType,
+    ...(photo.width > 0 && photo.height > 0 ? { width: photo.width, height: photo.height } : {}),
+  });
+}
+
+async function uploadFile(
+  client: ApiClient,
+  uri: string,
+  purpose: MediaPurpose,
+  details: { mime_type: string } & Record<string, unknown>,
+): Promise<string> {
+  const file = new File(uri);
   const bytes = await file.bytes();
   const sha256 = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
   const target = await client.post<MediaUpload>('/v1/media/uploads', {
-    body: {
-      purpose,
-      mime_type: photo.mimeType,
-      bytes: bytes.byteLength,
-      sha256,
-      ...(photo.width > 0 && photo.height > 0 ? { width: photo.width, height: photo.height } : {}),
-    },
+    body: { purpose, bytes: bytes.byteLength, sha256, ...details },
   });
   const sent = await file.upload(target.upload.url, {
     httpMethod: 'PUT',

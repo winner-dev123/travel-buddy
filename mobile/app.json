@@ -31,7 +31,9 @@
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS"
       ],
-      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -42,8 +44,20 @@
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": ["en", "es", "pt-BR", "fr", "de"],
-            "android": ["en", "es", "pt-BR", "fr", "de"]
+            "ios": [
+              "en",
+              "es",
+              "pt-BR",
+              "fr",
+              "de"
+            ],
+            "android": [
+              "en",
+              "es",
+              "pt-BR",
+              "fr",
+              "de"
+            ]
           },
           "supportsRTL": true
         }
@@ -64,7 +78,7 @@
         {
           "photosPermission": "Travel Buddy opens your photo library only when you choose photos to share in a story.",
           "cameraPermission": "Travel Buddy uses the camera when you take a photo to share in a story.",
-          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room, and only while you are in one."
+          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room or record a voice message, and only while you do."
         }
       ],
       "expo-web-browser",
@@ -86,7 +100,16 @@
         "@config-plugins/react-native-webrtc",
         {
           "cameraPermission": "Travel Buddy uses the camera when you take a photo to share in a story.",
-          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room, and only while you are in one."
+          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room or record a voice message, and only while you do."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room or record a voice message, and only while you do.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
         }
       ]
     ],

@@ -7,7 +7,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Avatar } from '@/features/feed/PostCard';
-import type { UserSummary } from '@/features/feed/types';
+import type { MediaRef, UserSummary } from '@/features/feed/types';
 import { getGroup, groupKeys } from '@/features/groups/api';
 import {
   getConversation,
@@ -18,6 +18,7 @@ import {
   type Message,
 } from '@/features/messages/api';
 import { enqueueMessage, sendQueuedMessages, useOutboxStore } from '@/features/messages/outbox';
+import { VoiceBubble } from '@/features/messages/VoiceBubble';
 import { useRealtimeStore } from '@/features/realtime/store';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -28,6 +29,8 @@ interface Line {
   text: string;
   mine: boolean;
   quiet: boolean;
+  /** A voice message (DM-017): played right here. */
+  voice?: MediaRef;
 }
 
 /** The group's chat inside a voice room (VOICE-008): the same messages, rights and moderation as
@@ -92,6 +95,7 @@ export function RoomChat({
       key: message.id,
       sender: message.sender,
       text: textOf(message),
+      voice: message.kind === 'voice' ? message.attachments[0] : undefined,
       mine: message.sender?.id === me,
       quiet: message.kind === 'system' || message.kind === 'announcement',
     })),
@@ -175,6 +179,15 @@ export function RoomChat({
                 ) : null}
                 {item.text}
               </Text>
+              {item.voice ? (
+                <View style={styles.voice}>
+                  <VoiceBubble
+                    media={item.voice}
+                    mine={false}
+                    testID={`voice-chat-clip-${item.key}`}
+                  />
+                </View>
+              ) : null}
             </View>
           </View>
         )}
@@ -238,6 +251,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  voice: { marginTop: 6 },
   bubble: {
     flexShrink: 1,
     paddingHorizontal: 10,

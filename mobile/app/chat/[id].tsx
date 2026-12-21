@@ -30,6 +30,7 @@ import {
   takePhoto,
   UnsupportedPhotoError,
   uploadPhoto,
+  uploadVoiceClip,
   type DraftPhoto,
 } from '@/features/media/upload';
 import {
@@ -47,6 +48,7 @@ import {
   POLL_CHAT_MS,
   QUICK_REACTIONS,
   sendMessage,
+  sendVoiceMessage,
   setMessageReaction,
   unpinMessage,
   type Conversation,
@@ -74,6 +76,9 @@ import {
   type OutboxItem,
 } from '@/features/messages/outbox';
 import { TypingIndicator } from '@/features/messages/TypingIndicator';
+import { loadAudio } from '@/features/messages/voice';
+import { VoiceBubble } from '@/features/messages/VoiceBubble';
+import { type RecorderProblem, VoiceRecorder } from '@/features/messages/VoiceRecorder';
 import { realtimeHandle, reportTyping } from '@/features/realtime/handle';
 import { useRealtimeStore } from '@/features/realtime/store';
 import { useChatPreferences } from '@/state/chatPreferences';
@@ -273,6 +278,43 @@ export default function ChatScreen() {
       void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
     },
   });
+  // DM-017: voice messages. The recorder replaces the message bar while it is open; the clip is
+  // uploaded like a photo (quarantine, scan, private storage) and sent as a voice message.
+  const audio = loadAudio();
+  const [recording, setRecording] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const sendVoice = useMutation({
+    mutationFn: async ({ uri, durationMs }: { uri: string; durationMs: number }) => {
+      const client = getApiClient();
+      const mediaId = await uploadVoiceClip(client, uri, durationMs);
+      return sendVoiceMessage(client, id, pending.current, mediaId, replyTo?.id);
+    },
+    onSuccess: (message) => {
+      setRecording(false);
+      setReplyTo(null);
+      pending.current = getApiClient().newIdempotencyKey();
+      void showSent(message);
+      void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
+    },
+  });
+  const startVoice = () => {
+    setVoiceNotice(null);
+    sendVoice.reset();
+    setTrayOpen(false);
+    setRecording(true);
+  };
+  const closeVoice = (problem?: RecorderProblem) => {
+    setRecording(false);
+    setVoiceNotice(
+      problem === 'denied'
+        ? t('messages.voiceDenied')
+        : problem === 'too_short'
+          ? t('messages.voiceTooShort')
+          : problem === 'failed'
+            ? t('messages.voiceRecorderFailed')
+            : null,
+    );
+  };
   const addPhoto = (source: 'library' | 'camera') => {
     setPhotoNotice(null);
     void (async () => {
@@ -867,11 +909,19 @@ export default function ChatScreen() {
                           ? t('messages.deleted')
                           : item.reply_to.kind === 'gift' && !item.reply_to.snippet
                             ? t('messages.giftPreview')
-                            : (item.reply_to.snippet ?? '')
+                            : item.reply_to.kind === 'voice' && !item.reply_to.snippet
+                              ? `🎤 ${t('messages.voicePreview')}`
+                              : (item.reply_to.snippet ?? '')
                       }`}
                     </Text>
                   ) : null}
-                  {!hidden && item.attachments.length > 0 ? (
+                  {!hidden && item.kind === 'voice' && item.attachments[0] ? (
+                    <VoiceBubble
+                      media={item.attachments[0]}
+                      mine={mine}
+                      testID={`message-voice-${item.id}`}
+                    />
+                  ) : !hidden && item.attachments.length > 0 ? (
                     <View style={styles.attachments} testID={`message-photos-${item.id}`}>
                       {item.attachments.map((media) => (
                         <MediaPreview key={media.id} media={media} />
@@ -1079,22 +1129,42 @@ export default function ChatScreen() {
                 </Notice>
               ) : null}
               {sendPhoto.isError ? <Notice tone="error">{t('compose.uploadFailed')}</Notice> : null}
+              {voiceNotice ? (
+                <Notice tone="info" testID="chat-voice-notice">
+                  {voiceNotice}
+                </Notice>
+              ) : null}
+              {sendVoice.isError ? (
+                <Notice tone="error" testID="chat-voice-failed">
+                  {t('messages.voiceFailed')}
+                </Notice>
+              ) : null}
               {unwrap.isError ? (
                 <Notice tone="error" testID="gift-open-failed">
                   {t('messages.giftOpenFailed')}
                 </Notice>
               ) : null}
-              <Composer
-                value={draft}
-                onChangeText={changeDraft}
-                onSend={submit}
-                onPhoto={choosePhoto}
-                photoBusy={sendPhoto.isPending}
-                sendSide={sendSide}
-                onToggleTray={toggleTray}
-                trayOpen={trayOpen}
-                onFocusField={() => setTrayOpen(false)}
-              />
+              {recording && audio ? (
+                <VoiceRecorder
+                  audio={audio}
+                  onSend={(uri, durationMs) => sendVoice.mutate({ uri, durationMs })}
+                  onClose={closeVoice}
+                  busy={sendVoice.isPending}
+                />
+              ) : (
+                <Composer
+                  value={draft}
+                  onChangeText={changeDraft}
+                  onSend={submit}
+                  onPhoto={choosePhoto}
+                  photoBusy={sendPhoto.isPending}
+                  sendSide={sendSide}
+                  onToggleTray={toggleTray}
+                  trayOpen={trayOpen}
+                  onFocusField={() => setTrayOpen(false)}
+                  onVoice={audio ? startVoice : undefined}
+                />
+              )}
             </>
           )}
         </View>

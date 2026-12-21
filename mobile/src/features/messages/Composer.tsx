@@ -19,6 +19,8 @@ export interface ComposerProps {
   trayOpen?: boolean;
   /** The text field got focus (the keyboard replaces the panel). */
   onFocusField?: () => void;
+  /** DM-017: with nothing typed, the send button records a voice message instead. */
+  onVoice?: () => void;
   placeholder?: string;
   testID?: string;
 }
@@ -40,6 +42,7 @@ export function Composer({
   onToggleTray,
   trayOpen = false,
   onFocusField,
+  onVoice,
   placeholder,
   testID = 'chat-input',
 }: ComposerProps) {
@@ -130,32 +133,49 @@ export function Composer({
     </View>
   );
 
-  const send = (
-    <Pressable
-      key="send"
-      onPress={onSend}
-      disabled={!canSend}
-      accessibilityRole="button"
-      accessibilityLabel={t('messages.send')}
-      accessibilityState={{ disabled: !canSend }}
-      hitSlop={6}
-      style={({ pressed }) => [
-        styles.round,
-        styles.send,
-        {
-          backgroundColor: canSend ? theme.colors.primary : theme.colors.surfaceRaised,
-          opacity: pressed ? 0.75 : 1,
-        },
-      ]}
-      testID="chat-send"
-    >
-      <Ionicons
-        name="paper-plane"
-        size={20}
-        color={canSend ? theme.colors.onPrimary : theme.colors.textSecondary}
-      />
-    </Pressable>
-  );
+  const send =
+    !canSend && onVoice ? (
+      <Pressable
+        key="send"
+        onPress={onVoice}
+        accessibilityRole="button"
+        accessibilityLabel={t('messages.voiceRecord')}
+        hitSlop={6}
+        style={({ pressed }) => [
+          styles.round,
+          styles.send,
+          { backgroundColor: theme.colors.primary, opacity: pressed ? 0.75 : 1 },
+        ]}
+        testID="chat-voice"
+      >
+        <Ionicons name="mic" size={22} color={theme.colors.onPrimary} />
+      </Pressable>
+    ) : (
+      <Pressable
+        key="send"
+        onPress={onSend}
+        disabled={!canSend}
+        accessibilityRole="button"
+        accessibilityLabel={t('messages.send')}
+        accessibilityState={{ disabled: !canSend }}
+        hitSlop={6}
+        style={({ pressed }) => [
+          styles.round,
+          styles.send,
+          {
+            backgroundColor: canSend ? theme.colors.primary : theme.colors.surfaceRaised,
+            opacity: pressed ? 0.75 : 1,
+          },
+        ]}
+        testID="chat-send"
+      >
+        <Ionicons
+          name="paper-plane"
+          size={20}
+          color={canSend ? theme.colors.onPrimary : theme.colors.textSecondary}
+        />
+      </Pressable>
+    );
 
   return (
     <View style={styles.row} testID="chat-composer">
