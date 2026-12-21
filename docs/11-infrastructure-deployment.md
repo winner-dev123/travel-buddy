@@ -385,8 +385,8 @@ Railway's trial project and the first Supabase project are gone. Staging runs on
 * **Jobs.** There is no worker process. `JOBS_INLINE_AFTER_RESPONSE=true` runs due jobs after each response, and the daily Vercel cron calls `/internal/jobs/tick` with `CRON_SECRET` (§1.1).
 * **Migrations** are applied from a workstation before deploying code that needs them: `DATABASE_URL=<session pooler URL> alembic upgrade head` in `backend/`.
 * **Variables** are set per name with `vercel env add|update <NAME> --environment production` from the linked project; secrets are piped in and never printed. Supabase pauses a free project after a week without traffic; restore it from its dashboard.
-* **Seeded on 2026-12-21:** 44 destinations, 2 guides and 42 editorial posts (`python -m app.modules.{destinations,guides,social}.seeding`). The world gazetteer (§1.6) needs the owner's approval before loading.
-* **Still to do:** point the staff console at the API (`admin/scripts/deploy-hosting.mjs --api https://travel-buddy-api-jet.vercel.app`), build a new APK (the workflow default now points here), grant the staff role again on the new database once the staff account signs in, and add the LiveKit webhook `https://travel-buddy-api-jet.vercel.app/v1/voice-rooms/webhooks/livekit`.
+* **Seeded on 2026-12-21:** 44 destinations, 2 guides and 42 editorial posts (`python -m app.modules.{destinations,guides,social}.seeding`), then the world gazetteer with the owner's approval (§1.6: 225 countries, 64,273 towns, 53,199 places; database 127 MB of 500 MB).
+* **Done on 2026-12-21:** the staff console was redeployed against this API (`admin/scripts/deploy-hosting.mjs --api https://travel-buddy-api-jet.vercel.app`), Android 1.0.0 was published as GitHub Release `v1.0.0`, and the LiveKit webhook points at `https://travel-buddy-api-jet.vercel.app/v1/voice-rooms/webhooks/livekit`. **Still to do:** grant the staff role again on the new database once the staff account signs in.
 
 ## 2. Runtime topology (production reference)
 
