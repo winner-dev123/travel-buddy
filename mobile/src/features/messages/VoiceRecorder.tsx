@@ -11,6 +11,22 @@ import { type AudioEngine, clock, VOICE_MAX_MS } from './voice';
 const BUTTON = 44;
 // Shorter than this is a slip of the thumb, not a message.
 const MIN_MS = 800;
+// How often the recorder reports its time and the microphone's level.
+const POLL_MS = 150;
+// The level meter: the last few readings, newest on the right.
+const BARS = 24;
+// Digital silence for this long means the microphone isn't delivering sound at all (a real one
+// always picks up some noise): say so while there is still time to fix it.
+const SILENT_WARN_MS = 3000;
+// The time left is shown near the end.
+const LEFT_SHOWN_MS = 15_000;
+// Android reports -160 dBFS for exact silence.
+const SILENCE_DB = -159;
+
+/** A level in dBFS as a bar height between 0 and 1 (speech sits roughly between -40 and -5). */
+function barLevel(db: number): number {
+  return Math.min(1, Math.max(0, (db + 55) / 50));
+}
 
 export type RecorderProblem = 'denied' | 'failed' | 'too_short';
 
@@ -38,9 +54,10 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
     ...audio.RecordingPresets.HIGH_QUALITY,
     numberOfChannels: 1,
     bitRate: 64_000,
+    isMeteringEnabled: true,
   }));
   const recorder = audio.useAudioRecorder(options);
-  const status = audio.useAudioRecorderState(recorder, 250);
+  const status = audio.useAudioRecorderState(recorder, POLL_MS);
   const [phase, setPhase] = useState<'starting' | 'recording' | 'stopped'>('starting');
   const [stoppedAt, setStoppedAt] = useState(0);
   // Stopped by the three-minute limit (not by a send that then failed).
@@ -81,7 +98,23 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
     };
   }, [audio, recorder]);
 
+  // Each new reading from the recorder: keep the last few levels, and how long it has been silent.
+  // (Adjusted while rendering, React's pattern for state that follows another value.)
+  const [seen, setSeen] = useState(status);
+  const [levels, setLevels] = useState<number[]>([]);
+  const [silentReadings, setSilentReadings] = useState(0);
+  if (status !== seen) {
+    setSeen(status);
+    if (phase === 'recording' && status.metering !== undefined) {
+      const db = status.metering;
+      setLevels((previous) => [...previous.slice(1 - BARS), barLevel(db)]);
+      setSilentReadings((count) => (db <= SILENCE_DB ? count + 1 : 0));
+    }
+  }
+  const silent = phase === 'recording' && silentReadings * POLL_MS >= SILENT_WARN_MS;
+
   const elapsed = phase === 'stopped' ? stoppedAt : status.durationMillis;
+  const left = VOICE_MAX_MS - elapsed;
   // Three minutes: stop, and keep the clip for sending.
   const atMax = phase === 'recording' && status.durationMillis >= VOICE_MAX_MS;
   useEffect(() => {
@@ -179,16 +212,46 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
           ]}
         />
         <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>{time}</Text>
-        <Text
-          numberOfLines={1}
-          style={[theme.typography.caption, styles.hint, { color: theme.colors.textSecondary }]}
-        >
-          {phase === 'starting'
-            ? t('messages.voiceStarting')
-            : phase === 'stopped'
-              ? t(full ? 'messages.voiceMaxReached' : 'messages.voiceStopped')
-              : t('messages.voiceHint', { max: clock(VOICE_MAX_MS) })}
-        </Text>
+        {phase === 'recording' && !silent && left > LEFT_SHOWN_MS && levels.length > 0 ? (
+          <View style={styles.meter} testID="voice-meter">
+            {Array.from({ length: BARS }, (_, index) => {
+              const level = levels[levels.length - BARS + index] ?? 0;
+              return (
+                <View
+                  key={index}
+                  style={[
+                    styles.level,
+                    {
+                      height: 3 + level * 19,
+                      backgroundColor: theme.colors.danger,
+                      opacity: levels.length - BARS + index < 0 ? 0.25 : 0.9,
+                    },
+                  ]}
+                />
+              );
+            })}
+          </View>
+        ) : (
+          <Text
+            numberOfLines={1}
+            style={[
+              theme.typography.caption,
+              styles.hint,
+              { color: silent ? theme.colors.danger : theme.colors.textSecondary },
+            ]}
+            testID="voice-hint"
+          >
+            {phase === 'starting'
+              ? t('messages.voiceStarting')
+              : phase === 'stopped'
+                ? t(full ? 'messages.voiceMaxReached' : 'messages.voiceStopped')
+                : silent
+                  ? t('messages.voiceSilent')
+                  : left <= LEFT_SHOWN_MS
+                    ? t('messages.voiceTimeLeft', { time: clock(left) })
+                    : t('messages.voiceHint', { max: clock(VOICE_MAX_MS) })}
+          </Text>
+        )}
       </View>
       <Pressable
         onPress={() => void send()}
@@ -237,4 +300,6 @@ const styles = StyleSheet.create({
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
   hint: { flex: 1 },
+  meter: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2, height: 22 },
+  level: { flex: 1, borderRadius: 1.5 },
 });

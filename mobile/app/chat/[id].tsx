@@ -349,6 +349,7 @@ export default function ChatScreen() {
   const typingIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const changeDraft = (text: string) => {
     setDraft(text);
+    if (text) setVoiceNotice(null); // a voice tip is done with once they write instead
     const typing = text.trim().length > 0;
     reportTyping(id, typing);
     if (typingIdle.current) clearTimeout(typingIdle.current);

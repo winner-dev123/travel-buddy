@@ -1,7 +1,7 @@
 // req: DM-017
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { act, useState, type ReactElement } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -42,18 +42,30 @@ const mockRecorder = {
   uri: 'file:///cache/clip.m4a' as string | null,
   isRecording: false,
 };
-const mockRecorderState = { durationMillis: 4200, isRecording: true, canRecord: true };
+const mockRecorderState: {
+  durationMillis: number;
+  isRecording: boolean;
+  canRecord: boolean;
+  metering?: number;
+} = { durationMillis: 4200, isRecording: true, canRecord: true };
+// A new reading from the recorder, as its poll would deliver one.
+let mockPushRecorderState: ((state: typeof mockRecorderState) => void) | null = null;
 const mockPlayer = {
   play: jest.fn(),
   pause: jest.fn(),
   seekTo: jest.fn(async () => undefined),
   replace: jest.fn(),
+  setPlaybackRate: jest.fn(),
 };
 const mockPlayerStatus = { playing: false, currentTime: 0, duration: 7.25, didJustFinish: false };
 const mockAudio = {
   RecordingPresets: { HIGH_QUALITY: { extension: '.m4a', bitRate: 128000 } },
   useAudioRecorder: jest.fn(() => mockRecorder),
-  useAudioRecorderState: () => mockRecorderState,
+  useAudioRecorderState: () => {
+    const [state, setState] = useState(mockRecorderState);
+    mockPushRecorderState = setState;
+    return state;
+  },
   requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })),
   setAudioModeAsync: jest.fn(async () => undefined),
   useAudioPlayer: jest.fn(() => mockPlayer),
@@ -200,6 +212,8 @@ beforeEach(async () => {
   mockRecorder.uri = 'file:///cache/clip.m4a';
   mockRecorderState.durationMillis = 4200;
   mockPlayerStatus.playing = false;
+  mockPlayerStatus.currentTime = 0;
+  delete mockRecorderState.metering;
   mockAudio.requestRecordingPermissionsAsync.mockResolvedValue({ granted: true });
   mockApi.put.mockResolvedValue({});
   await i18n.changeLanguage('en');
@@ -327,6 +341,45 @@ describe('recording a voice message', () => {
     expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the microphone level, and warns when it hears nothing at all', async () => {
+    serve(conversation(), [message('m1', 1, bo)]);
+    await renderUi(<Chat />);
+    await screen.findByText('Hi!');
+    await fireEvent.press(screen.getByTestId('chat-voice'));
+    await waitFor(() => expect(mockRecorder.record).toHaveBeenCalled());
+    // Until the first reading, the limit.
+    expect(screen.getByTestId('voice-hint')).toHaveTextContent('Recording · up to 3:00');
+
+    const reading = (durationMillis: number, metering: number) =>
+      act(() => mockPushRecorderState?.({ ...mockRecorderState, durationMillis, metering }));
+    await reading(4350, -12);
+    expect(screen.getByTestId('voice-meter')).toBeTruthy();
+
+    // Three seconds of exact silence: the microphone isn't delivering sound.
+    for (let step = 1; step <= 19; step += 1) await reading(4350 + step * 150, -160);
+    expect(screen.queryByTestId('voice-meter')).toBeTruthy();
+    await reading(7350, -160);
+    expect(screen.getByTestId('voice-hint')).toHaveTextContent('No sound: check your microphone');
+    // Any sound clears it.
+    await reading(7650, -30);
+    expect(screen.getByTestId('voice-meter')).toBeTruthy();
+
+    // Near the limit: the time left.
+    await reading(170_000, -30);
+    expect(screen.getByTestId('voice-hint')).toHaveTextContent('0:10 left');
+  });
+
+  it('clears a voice tip once something is typed', async () => {
+    serve(conversation(), [message('m1', 1, bo)]);
+    mockAudio.requestRecordingPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    await renderUi(<Chat />);
+    await screen.findByText('Hi!');
+    await fireEvent.press(screen.getByTestId('chat-voice'));
+    expect(await screen.findByTestId('chat-voice-notice')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'Fine, I will write');
+    expect(screen.queryByTestId('chat-voice-notice')).toBeNull();
+  });
+
   it('offers no microphone where the app has no audio module (an older build)', async () => {
     mockAudioAvailable = false;
     serve(conversation(), [voice('m1', 1, bo)]);
@@ -360,6 +413,34 @@ describe('playing a voice message', () => {
     expect(pause).toHaveProp('accessibilityLabel', 'Pause voice message');
     await fireEvent.press(pause);
     expect(mockPlayer.pause).toHaveBeenCalled();
+  });
+
+  it('keeps its place when paused, and changes speed', async () => {
+    mockPlayerStatus.currentTime = 2.1;
+    serve(conversation(), [voice('m1', 1, bo)]);
+    await renderUi(<Chat />);
+    // Paused at 0:02 of 0:07: the bar and the time stay there.
+    expect(await screen.findByTestId('message-voice-m1-time')).toHaveTextContent('0:02');
+    const speed = screen.getByTestId('message-voice-m1-speed');
+    expect(speed).toHaveTextContent('1×');
+    await fireEvent.press(speed);
+    expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1.5);
+    expect(screen.getByTestId('message-voice-m1-speed')).toHaveTextContent('1.5×');
+    await fireEvent.press(speed);
+    await fireEvent.press(speed);
+    expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1);
+  });
+
+  it('jumps to where the bar is tapped', async () => {
+    serve(conversation(), [voice('m1', 1, bo)]);
+    await renderUi(<Chat />);
+    const bar = await screen.findByTestId('message-voice-m1-seek');
+    // No speed control before it has started.
+    expect(screen.queryByTestId('message-voice-m1-speed')).toBeNull();
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 200, height: 24 } } });
+    await fireEvent.press(bar, { nativeEvent: { locationX: 100 } });
+    // Halfway through a 7.25 s clip.
+    expect(mockPlayer.seekTo).toHaveBeenCalledWith(3.625);
   });
 
   it('says a clip is still being checked', async () => {

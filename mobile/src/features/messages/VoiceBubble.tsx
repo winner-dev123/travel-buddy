@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { MediaRef } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -23,7 +23,7 @@ interface Props {
   testID?: string;
 }
 
-/** A voice message in a chat (DM-017): play or pause, how far it got, and its length. */
+/** A voice message in a chat (DM-017): play or pause, seek, speed, how far it got, its length. */
 export function VoiceBubble({ media, mine, testID }: Props) {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -31,19 +31,35 @@ export function VoiceBubble({ media, mine, testID }: Props) {
   const length = media.duration_ms ?? 0;
   const color = mine ? theme.colors.onPrimary : theme.colors.textPrimary;
   const quiet = mine ? theme.colors.onPrimary : theme.colors.textSecondary;
+  // The icon inside the filled play button takes the bubble's own colour.
+  const bubble = mine ? theme.colors.primary : theme.colors.surfaceRaised;
 
-  const note = !audio
-    ? t('messages.voiceNeedsUpdate')
+  const state: 'update' | 'processing' | 'unavailable' | null = !audio
+    ? 'update'
     : media.status === 'processing'
-      ? t('messages.voiceProcessing')
+      ? 'processing'
       : media.status !== 'ready' || !media.url
-        ? t('messages.voiceUnavailable')
+        ? 'unavailable'
         : null;
-  if (!audio || note) {
+  if (!audio || state) {
+    const note =
+      state === 'processing'
+        ? t('messages.voiceProcessing')
+        : state === 'unavailable'
+          ? t('messages.voiceUnavailable')
+          : t('messages.voiceNeedsUpdate');
     return (
       <View style={styles.row} testID={testID}>
-        <View style={[styles.button, { borderColor: quiet }]}>
-          <Ionicons name="mic-outline" size={18} color={quiet} />
+        <View style={[styles.button, styles.outline, { borderColor: quiet }]}>
+          {state === 'processing' ? (
+            <ActivityIndicator size="small" color={quiet} />
+          ) : (
+            <Ionicons
+              name={state === 'unavailable' ? 'alert-circle-outline' : 'mic-outline'}
+              size={20}
+              color={quiet}
+            />
+          )}
         </View>
         <View style={styles.fill}>
           <Text style={[theme.typography.label, { color }]}>
@@ -62,9 +78,16 @@ export function VoiceBubble({ media, mine, testID }: Props) {
       length={length}
       color={color}
       quiet={quiet}
+      bubble={bubble}
       testID={testID}
     />
   );
+}
+
+const SPEEDS = [1, 1.5, 2] as const;
+
+function speedLabel(rate: number): string {
+  return `${rate}×`;
 }
 
 function VoicePlayer({
@@ -73,6 +96,7 @@ function VoicePlayer({
   length,
   color,
   quiet,
+  bubble,
   testID,
 }: {
   audio: AudioEngine;
@@ -80,6 +104,7 @@ function VoicePlayer({
   length: number;
   color: string;
   quiet: string;
+  bubble: string;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -90,6 +115,8 @@ function VoicePlayer({
   const [source, setSource] = useState(first);
   const player = audio.useAudioPlayer(first.url ?? undefined);
   const status = audio.useAudioPlayerStatus(player);
+  const [rate, setRate] = useState<number>(1);
+  const [width, setWidth] = useState(0);
 
   useEffect(
     () => () => {
@@ -101,6 +128,19 @@ function VoicePlayer({
   const total = length || Math.round((status.duration || 0) * 1000);
   const position = Math.round((status.currentTime || 0) * 1000);
   const finished = status.didJustFinish || (total > 0 && position >= total - 50);
+  // Started and not at the end: paused clips keep their place on the bar.
+  const started = !finished && (status.playing || position > 0);
+
+  const fresh = () => {
+    const expires = source.expires ? Date.parse(source.expires) : Number.POSITIVE_INFINITY;
+    if (media.url && media.url !== source.url && expires - Date.now() < EXPIRY_MARGIN_MS) {
+      player.replace(media.url);
+      setSource({ url: media.url, expires: media.url_expires_at });
+      player.setPlaybackRate(rate);
+      return true;
+    }
+    return false;
+  };
 
   const toggle = () => {
     if (status.playing) {
@@ -109,19 +149,26 @@ function VoicePlayer({
     }
     if (playing && playing !== player) playing.pause();
     playing = player;
-    const expires = source.expires ? Date.parse(source.expires) : Number.POSITIVE_INFINITY;
-    if (media.url && media.url !== source.url && expires - Date.now() < EXPIRY_MARGIN_MS) {
-      player.replace(media.url);
-      setSource({ url: media.url, expires: media.url_expires_at });
-    } else if (finished) {
-      void player.seekTo(0);
-    }
+    if (!fresh() && finished) void player.seekTo(0);
     void audio.setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
     player.play();
   };
 
-  const progress = total > 0 && status.playing ? Math.min(1, position / total) : 0;
-  const time = clock(status.playing ? position : total);
+  // Tap anywhere on the bar to jump there.
+  const seek = (x: number) => {
+    if (width <= 0 || total <= 0) return;
+    const fraction = Math.min(1, Math.max(0, x / width));
+    void player.seekTo((fraction * total) / 1000);
+  };
+
+  const changeSpeed = () => {
+    const next = SPEEDS[(SPEEDS.findIndex((speed) => speed === rate) + 1) % SPEEDS.length] ?? 1;
+    setRate(next);
+    player.setPlaybackRate(next);
+  };
+
+  const progress = total > 0 && started ? Math.min(1, position / total) : 0;
+  const time = clock(started ? position : total);
   return (
     <View style={styles.row} testID={testID}>
       <Pressable
@@ -133,14 +180,36 @@ function VoicePlayer({
             : t('messages.voicePlay', { time: clock(total) })
         }
         hitSlop={6}
-        style={({ pressed }) => [styles.button, { borderColor: color, opacity: pressed ? 0.6 : 1 }]}
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: color, opacity: pressed ? 0.7 : 1 },
+        ]}
         testID={testID ? `${testID}-play` : undefined}
       >
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={color} />
+        <Ionicons
+          name={status.playing ? 'pause' : 'play'}
+          size={18}
+          color={bubble}
+          style={status.playing ? undefined : styles.playIcon}
+        />
       </Pressable>
       <View style={styles.fill}>
-        <View style={styles.bar}>
-          <View style={[styles.track, { backgroundColor: quiet, opacity: 0.35 }]} />
+        <Pressable
+          onPress={(event) => seek(event.nativeEvent.locationX)}
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+          accessibilityRole="adjustable"
+          accessibilityLabel={t('messages.voiceSeek')}
+          accessibilityValue={{ text: `${clock(started ? position : 0)} / ${clock(total)}` }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(event) => {
+            const step = event.nativeEvent.actionName === 'increment' ? 5000 : -5000;
+            const target = Math.min(total, Math.max(0, (started ? position : 0) + step));
+            void player.seekTo(target / 1000);
+          }}
+          style={styles.bar}
+          testID={testID ? `${testID}-seek` : undefined}
+        >
+          <View style={[styles.track, { backgroundColor: quiet, opacity: 0.3 }]} />
           <View
             style={[
               styles.track,
@@ -148,31 +217,71 @@ function VoicePlayer({
               { backgroundColor: color, width: `${progress * 100}%` },
             ]}
           />
+          <View style={[styles.thumb, { backgroundColor: color, left: `${progress * 100}%` }]} />
+        </Pressable>
+        <View style={styles.meta}>
+          <Text
+            style={[theme.typography.caption, { color: quiet }]}
+            testID={testID ? `${testID}-time` : undefined}
+          >
+            {time}
+          </Text>
+          {started ? (
+            <Pressable
+              onPress={changeSpeed}
+              accessibilityRole="button"
+              accessibilityLabel={t('messages.voiceSpeed', { speed: speedLabel(rate) })}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.speed,
+                { borderColor: quiet, opacity: pressed ? 0.6 : 1 },
+              ]}
+              testID={testID ? `${testID}-speed` : undefined}
+            >
+              <Text style={[theme.typography.caption, styles.speedText, { color }]}>
+                {speedLabel(rate)}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
-        <Text
-          style={[theme.typography.caption, styles.time, { color: quiet }]}
-          testID={testID ? `${testID}-time` : undefined}
-        >
-          {time}
-        </Text>
       </View>
     </View>
   );
 }
 
+const BUTTON = 40;
+const THUMB = 10;
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 200 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 220 },
   button: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
+    width: BUTTON,
+    height: BUTTON,
+    borderRadius: BUTTON / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  outline: { borderWidth: 1.5 },
+  // The play triangle looks off-centre without a nudge to the right.
+  playIcon: { marginLeft: 2 },
   fill: { flex: 1, justifyContent: 'center' },
-  bar: { height: 3, justifyContent: 'center' },
+  // A tall touch area around a thin track.
+  bar: { height: 24, justifyContent: 'center' },
   track: { height: 3, borderRadius: 2 },
-  progress: { position: 'absolute', top: 0, left: 0 },
-  time: { marginTop: 6 },
+  progress: { position: 'absolute', left: 0 },
+  thumb: {
+    position: 'absolute',
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    marginLeft: -THUMB / 2,
+  },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 20,
+  },
+  speed: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 },
+  speedText: { fontWeight: '600' },
 });
