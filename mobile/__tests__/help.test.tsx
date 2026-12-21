@@ -12,6 +12,10 @@ const mockApi = { get: jest.fn() };
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null } }));
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { version: '9.8.7' } },
+}));
 
 const openURL = jest.spyOn(Linking, 'openURL');
 
@@ -65,13 +69,13 @@ it('drafts a support email with the app version only, never account details', as
   expect(url.startsWith('mailto:support@travelbuddy.app?subject=Travel%20Buddy%20support')).toBe(
     true,
   );
-  expect(decodeURIComponent(url)).toContain('Travel Buddy 0.1.0 · ios');
+  expect(decodeURIComponent(url)).toContain('Travel Buddy 9.8.7 · ios');
   expect(decodeURIComponent(url)).not.toMatch(/@(?!travelbuddy\.app)/); // no user email
   expect(screen.getByTestId('help-email')).toHaveTextContent(
     'You can also write to support@travelbuddy.app.',
   );
   expect(mockApi.get).toHaveBeenCalledWith('/v1/client-config', {
-    query: { platform: 'ios', app_version: '0.1.0' },
+    query: { platform: 'ios', app_version: '9.8.7' },
   });
 });
 
@@ -90,7 +94,7 @@ it('links the help centre only once it is published', async () => {
   await renderHelp();
   await screen.findByTestId('help-contact');
   expect(screen.queryByTestId('help-center')).toBeNull();
-  expect(screen.getByTestId('help-version')).toHaveTextContent('Version 0.1.0');
+  expect(screen.getByTestId('help-version')).toHaveTextContent('Version 9.8.7');
 });
 
 it('opens the help centre and the legal documents', async () => {

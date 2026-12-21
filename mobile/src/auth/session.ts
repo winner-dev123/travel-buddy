@@ -1,4 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
+import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -16,7 +17,8 @@ import type { AuthResult, LegalDocuments, Me, SessionTokens, SupportContact } fr
  * ONCE for platform tokens; only those are kept (refresh token in secure storage).
  */
 
-export const APP_VERSION = '0.1.0';
+/** The version in app.json, sent to the API and shown in Help. */
+export const APP_VERSION = Constants.expoConfig?.version ?? '0.0.0';
 const DEVICE_ID_KEY = 'travelbuddy.device_id';
 
 export type ExchangeOutcome = { kind: 'signed_in'; me: Me } | { kind: 'registration_required' };
