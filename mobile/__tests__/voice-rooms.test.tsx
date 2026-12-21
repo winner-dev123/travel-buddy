@@ -1,8 +1,8 @@
 // req: VOICE-001, VOICE-002, VOICE-003, VOICE-007, VOICE-008, VOICE-009
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { AccessibilityInfo, NativeModules } from 'react-native';
+import { AccessibilityInfo, Alert, NativeModules } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiProblem } from '@/api';
@@ -416,7 +416,16 @@ describe('the voice room screen', () => {
     await renderUi(<VoiceRoomScreen />);
 
     expect(await screen.findByTestId('voice-join')).toBeTruthy(); // not joined without asking
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId('voice-end'));
+    // Asks first: nothing ends until it is confirmed.
+    expect(alert).toHaveBeenCalledWith('End the room for everyone?', expect.any(String), [
+      expect.objectContaining({ style: 'cancel' }),
+      expect.objectContaining({ text: 'End room', style: 'destructive' }),
+    ]);
+    expect(mockApi.post).not.toHaveBeenCalledWith('/v1/voice-rooms/r1/end');
+    await act(async () => alert.mock.calls[0]?.[2]?.[1]?.onPress?.());
+    alert.mockRestore();
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/v1/voice-rooms/r1/end'));
     expect(await screen.findByTestId('voice-room-ended')).toBeTruthy();
     expect(screen.queryByTestId('voice-join')).toBeNull();

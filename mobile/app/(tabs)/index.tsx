@@ -86,6 +86,8 @@ function HomeFeed() {
   };
   const status = useSessionStore((state) => state.status);
   const signedIn = status === 'signed_in';
+  // While the saved sign-in is checked, the screen is neither signed in nor a guest's.
+  const restoring = status === 'restoring';
   const [tab, setTab] = useState<HomeTab>('for_you');
   const [category, setCategory] = useState<PostKind | null>(null);
   const [searching, setSearching] = useState(false);
@@ -189,7 +191,7 @@ function HomeFeed() {
           selected={tab}
           onSelect={setTab}
         />
-      ) : (
+      ) : restoring ? null : (
         <Notice tone="info" testID="feed-guest-notice">
           {t('feed.guestNotice')}
         </Notice>
@@ -267,7 +269,7 @@ function HomeFeed() {
             : t(`feed.source.${context.source}`, { place: '' })}
         </Text>
       ) : null}
-      {!signedIn ? (
+      {!signedIn && !restoring ? (
         <Button
           label={t('account.goToSignIn')}
           onPress={() => router.push('/sign-in')}
@@ -310,7 +312,7 @@ function HomeFeed() {
           />
         }
         ListEmptyComponent={
-          query.isLoading || (nearby && position.isPending) ? (
+          restoring || query.isLoading || (nearby && position.isPending) ? (
             <ActivityIndicator color={theme.colors.primary} testID="feed-loading" />
           ) : nearby &&
             (uncovered || position.data?.status !== 'granted') ? undefined : query.isError ? (

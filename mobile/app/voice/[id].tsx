@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -314,7 +315,17 @@ export default function VoiceRoomScreen() {
                 <Button
                   label={t('voice.end')}
                   variant="secondary"
-                  onPress={() => end.mutate()}
+                  onPress={() =>
+                    // Everyone is cut off at once: ask first, like blocking someone.
+                    Alert.alert(t('voice.endTitle'), t('voice.endBody'), [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      {
+                        text: t('voice.endConfirm'),
+                        style: 'destructive',
+                        onPress: () => end.mutate(),
+                      },
+                    ])
+                  }
                   busy={end.isPending}
                   testID="voice-end"
                 />

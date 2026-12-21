@@ -22,6 +22,8 @@ import {
   block,
   fetchProfile,
   fetchUserPosts,
+  listConnectionRequests,
+  respondToRequest,
   sendConnectionRequest,
   setFollowing,
 } from '@/features/account/api';
@@ -71,6 +73,34 @@ export default function UserProfileScreen() {
         old ? { ...old, relationship: 'request_pending', can_request_connection: false } : old,
       );
       void queryClient.invalidateQueries({ queryKey: accountKeys.requests('outgoing') });
+    },
+  });
+  // Their request to me, answered right here instead of on another screen.
+  const requestReceived = profile.data?.relationship === 'request_received';
+  const incoming = useQuery({
+    queryKey: accountKeys.requests('incoming'),
+    queryFn: () => listConnectionRequests(getApiClient(), 'incoming'),
+    enabled: requestReceived,
+  });
+  const theirRequest = incoming.data?.data.find((request) => request.requester.id === id);
+  const respond = useMutation({
+    mutationFn: (action: 'accept' | 'decline') =>
+      respondToRequest(getApiClient(), theirRequest?.id ?? '', action),
+    onSuccess: (_, action) => {
+      queryClient.setQueryData(accountKeys.profile(id), (old: typeof profile.data) =>
+        old
+          ? {
+              ...old,
+              relationship: action === 'accept' ? 'connected' : 'none',
+              can_message: action === 'accept' ? true : old.can_message,
+            }
+          : old,
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: accountKeys.profile(id), exact: true });
+      void queryClient.invalidateQueries({ queryKey: ['me', 'connection-requests'] });
+      void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
     },
   });
   const blockUser = useMutation({
@@ -226,16 +256,7 @@ export default function UserProfileScreen() {
                 testID="user-follow"
               />
             </View>
-            {data.relationship === 'request_received' ? (
-              <View style={styles.fill}>
-                <Button
-                  label={t('user.respondToRequest')}
-                  variant="secondary"
-                  onPress={() => router.push('/companions')}
-                  testID="user-respond"
-                />
-              </View>
-            ) : data.relationship !== 'connected' &&
+            {data.relationship === 'request_received' ? null : data.relationship !== 'connected' &&
               data.relationship !== 'request_pending' &&
               data.can_request_connection ? (
               <View style={styles.fill}>
@@ -250,6 +271,49 @@ export default function UserProfileScreen() {
               </View>
             ) : null}
           </View>
+          {data.relationship === 'request_received' ? (
+            <View
+              style={[
+                styles.request,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider },
+              ]}
+              testID="user-respond"
+            >
+              <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
+                {t('user.requestReceived', { name: data.display_name })}
+              </Text>
+              {theirRequest?.note ? (
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  {theirRequest.note}
+                </Text>
+              ) : null}
+              <View style={styles.actions}>
+                <View style={styles.fill}>
+                  <Button
+                    label={t('companions.accept')}
+                    icon="checkmark"
+                    onPress={() => respond.mutate('accept')}
+                    busy={respond.isPending && respond.variables === 'accept'}
+                    disabled={!theirRequest || respond.isPending}
+                    testID="user-accept"
+                  />
+                </View>
+                <View style={styles.fill}>
+                  <Button
+                    label={t('companions.decline')}
+                    variant="secondary"
+                    onPress={() => respond.mutate('decline')}
+                    busy={respond.isPending && respond.variables === 'decline'}
+                    disabled={!theirRequest || respond.isPending}
+                    testID="user-decline"
+                  />
+                </View>
+              </View>
+              {respond.isError || incoming.isError ? (
+                <Notice tone="error">{t('user.actionFailed')}</Notice>
+              ) : null}
+            </View>
+          ) : null}
           {message.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
           {connect.isError ? (
             <Notice tone="error">
@@ -446,5 +510,6 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32 },
   emptyText: { textAlign: 'center' },
   safety: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  request: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 16, gap: 12 },
   quiet: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
 });

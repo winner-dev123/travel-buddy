@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { accountKeys } from '@/features/account/api';
+import { feedKeys } from '@/features/feed/api';
+import type { UserSummary } from '@/features/feed/types';
 import {
   messageKeys,
   type Conversation,
@@ -12,11 +14,20 @@ import { voiceKeys } from '@/features/voice/api';
 import type { ServerFrame } from './client';
 import { useRealtimeStore } from './store';
 
+/** Notifications that change how the actor's profile looks to me. */
+const PROFILE_CHANGES = new Set([
+  'connection_request',
+  'connection_accepted',
+  'new_follower',
+  'follow_request',
+]);
+
 /** A notification as `notification.new` carries it (mirrors `GET /v1/notifications`). */
 export interface LiveNotification {
   id: string;
   type: string;
-  actor: { id: string; handle: string; display_name: string } | null;
+  /** Contract `UserSummary`; the photo may be missing from older servers. */
+  actor: (Omit<UserSummary, 'avatar'> & { avatar?: UserSummary['avatar'] }) | null;
   entity_type: string | null;
   entity_id: string | null;
   title: string;
@@ -181,7 +192,27 @@ export function applyFrame(frame: ServerFrame, context: ApplyContext): void {
         notification?.type === 'connection_accepted'
       ) {
         void queryClient.invalidateQueries({ queryKey: accountKeys.requests('incoming') });
+        void queryClient.invalidateQueries({ queryKey: accountKeys.requests('outgoing') });
         void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
+      }
+      if (
+        notification?.entity_type === 'post' &&
+        notification.entity_id &&
+        (notification.type === 'post_reaction' || notification.type === 'post_comment')
+      ) {
+        // My story may be open: its like and comment counts (and comments) catch up.
+        const postId = notification.entity_id;
+        void queryClient.invalidateQueries({ queryKey: feedKeys.post(postId), exact: true });
+        if (notification.type === 'post_comment') {
+          void queryClient.invalidateQueries({ queryKey: feedKeys.comments(postId) });
+        }
+      }
+      if (notification?.actor && PROFILE_CHANGES.has(notification.type)) {
+        // Their profile may be open: it shows the new relationship (Message, Respond, counts).
+        void queryClient.invalidateQueries({
+          queryKey: accountKeys.profile(notification.actor.id),
+          exact: true,
+        });
       }
       if (notification) context.onNotification?.(notification);
       return;

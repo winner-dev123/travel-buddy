@@ -197,6 +197,44 @@ describe('notifications and sync', () => {
     });
   });
 
+  it("refreshes the other person's profile when they accept, so it offers Message", () => {
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const notification: LiveNotification = {
+      id: 'n2',
+      type: 'connection_accepted',
+      actor: { id: 'u2', handle: 'bo', display_name: 'Bo' },
+      entity_type: 'user',
+      entity_id: 'u2',
+      title: "You're connected",
+      body: 'Bo accepted your connection request.',
+      data: {},
+      created_at: '2026-11-11T10:05:00Z',
+    };
+    applyFrame(frame('notification.new', { notification }), { queryClient: client, me: 'u9' });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', 'u2'], exact: true });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['me', 'connection-requests', 'outgoing'],
+    });
+  });
+
+  it('refreshes my open story when someone likes or comments on it', () => {
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const notification: LiveNotification = {
+      id: 'n3',
+      type: 'post_comment',
+      actor: { id: 'u2', handle: 'bo', display_name: 'Bo' },
+      entity_type: 'post',
+      entity_id: 'p1',
+      title: 'New comment',
+      body: 'Bo commented on your story.',
+      data: {},
+      created_at: '2026-11-11T10:10:00Z',
+    };
+    applyFrame(frame('notification.new', { notification }), { queryClient: client, me: 'u9' });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['post', 'p1'], exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['post', 'p1', 'comments'] });
+  });
+
   it('asks for what was missed per cached chat and refetches what the server says changed', () => {
     cached(client, [message('m1', 1), message('m2', 2)]);
     expect(syncRequest(client)).toEqual([{ conversation_id: 'c1', last_seq: 2 }]);

@@ -24,10 +24,14 @@ const OUTBOX_TICK_MS = 4000;
 
 /** The href a live notification opens, when it has one. */
 function bannerHref(notification: LiveNotification) {
-  if (notification.type === 'connection_request') return '/(tabs)/companions' as const;
-  if (notification.type === 'connection_accepted' && notification.actor) {
+  // Their profile answers a request (Accept, Decline) and offers Message once connected.
+  if (
+    (notification.type === 'connection_request' || notification.type === 'connection_accepted') &&
+    notification.actor
+  ) {
     return { pathname: '/user/[id]' as const, params: { id: notification.actor.id } };
   }
+  if (notification.type === 'connection_request') return '/(tabs)/companions' as const;
   return '/notifications' as const;
 }
 
@@ -81,7 +85,9 @@ export function RealtimeConnection() {
               id: notification.id,
               title: notification.title,
               body: notification.body,
-              user: notification.actor ? { ...notification.actor, avatar: null } : null,
+              user: notification.actor
+                ? { ...notification.actor, avatar: notification.actor.avatar ?? null }
+                : null,
               href: bannerHref(notification),
             });
           },

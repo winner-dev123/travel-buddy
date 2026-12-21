@@ -360,6 +360,16 @@ describe('guest mode', () => {
     expect(screen.queryByTestId('feed-compose')).toBeNull();
     expect(screen.getByTestId('post-like-g1')).toBeDisabled();
   });
+
+  it('waits for the saved sign-in instead of showing the guest version', async () => {
+    useSessionStore.setState({ status: 'restoring', me: null });
+    await renderScreen(<Home />);
+    expect(screen.getByTestId('feed-loading')).toBeTruthy();
+    expect(screen.queryByTestId('feed-guest-notice')).toBeNull();
+    expect(screen.queryByTestId('feed-empty')).toBeNull();
+    expect(screen.queryByText('Sign in')).toBeNull();
+    expect(mockApi.get).not.toHaveBeenCalled();
+  });
 });
 
 describe('post detail', () => {

@@ -491,6 +491,44 @@ describe('connections', () => {
     );
     expect(await screen.findByTestId('user-request-sent')).toBeTruthy();
   });
+
+  it("answers someone's request right on their profile", async () => {
+    useSessionStore.getState().setSignedIn(makeMe());
+    mockParams = { id: 'u2' };
+    let relationship = 'request_received';
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/users/u2'
+        ? {
+            ...bo,
+            bio: null,
+            account_visibility: 'public',
+            is_restricted: false,
+            counts: { posts: 0, followers: 0, following: 0 },
+            follow_status: 'none',
+            relationship,
+            can_request_connection: false,
+            can_message: relationship === 'connected',
+          }
+        : path === '/v1/connections/requests'
+          ? { data: [request('r7')], page: { next_cursor: null, has_more: false } }
+          : { data: [], page: { next_cursor: null, has_more: false } },
+    );
+    mockApi.post.mockImplementation(async () => {
+      relationship = 'connected';
+      return {};
+    });
+    await renderScreen(<UserProfile />);
+    expect(await screen.findByText('Bo wants to connect with you.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('user-accept')).toBeEnabled());
+    await fireEvent.press(screen.getByTestId('user-accept'));
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests/r7/accept'),
+    );
+    expect(await screen.findByTestId('user-connected')).toBeTruthy();
+    expect(screen.getByTestId('user-message')).toBeTruthy();
+    expect(screen.queryByTestId('user-respond')).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalledWith('/companions');
+  });
 });
 
 it('shows the badges a traveller earned on their profile', async () => {
