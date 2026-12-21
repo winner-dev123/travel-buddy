@@ -174,6 +174,23 @@ describe('home feed (signed in)', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'p1' } });
   });
 
+  it('moves the compose button aside while scrolling down, and back on the way up', async () => {
+    await renderScreen(<Home />);
+    await screen.findByText('Story p1');
+    const list = screen.getByTestId('feed-list');
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y } } });
+    expect(screen.getByTestId('feed-compose')).toBeOnTheScreen();
+    await scrollTo(200);
+    await scrollTo(400);
+    expect(screen.queryByTestId('feed-compose')).toBeNull(); // hidden, also from screen readers
+    await scrollTo(300);
+    expect(screen.getByTestId('feed-compose')).toBeOnTheScreen();
+    await scrollTo(500);
+    await scrollTo(20); // the top
+    expect(screen.getByTestId('feed-compose')).toBeOnTheScreen();
+  });
+
   it('reverts the like when the request fails', async () => {
     mockApi.post.mockRejectedValueOnce(new Error('offline'));
     await renderScreen(<Home />);

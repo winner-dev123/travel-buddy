@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Linking,
   Pressable,
@@ -32,8 +33,14 @@ import type { FeedPage, Post, PostKind } from '@/features/feed/types';
 import type { Suggestion } from '@/features/search/api';
 import { PlaceSearchSheet } from '@/features/search/PlaceSearchSheet';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { useReduceMotion } from '@/theme/useReduceMotion';
 
 /** SCR-020 Home: destination-based travel feed (Phase 1). */
+// The compose button: how far it slides out, and the scrolling that moves it.
+const COMPOSE_HIDE_DISTANCE = 120;
+const COMPOSE_TOP_ZONE = 80;
+const COMPOSE_SCROLL_STEP = 6;
+
 export default function HomeScreen() {
   return (
     <FeatureGate feature="feed">
@@ -56,6 +63,27 @@ function HomeFeed() {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
+  const reduceMotion = useReduceMotion();
+  // The compose button steps aside while scrolling down (it would cover the stories' buttons)
+  // and comes back on the way up, or at the top.
+  const [composeHidden, setComposeHidden] = useState(false);
+  const [composeOffset] = useState(() => new Animated.Value(0));
+  const lastY = useRef(0);
+  const showCompose = (show: boolean) => {
+    if (show === !composeHidden) return;
+    setComposeHidden(!show);
+    const to = show ? 0 : COMPOSE_HIDE_DISTANCE;
+    if (reduceMotion) composeOffset.setValue(to);
+    else
+      Animated.timing(composeOffset, { toValue: to, duration: 200, useNativeDriver: true }).start();
+  };
+  const onFeedScroll = (y: number) => {
+    const delta = y - lastY.current;
+    lastY.current = y;
+    if (y < COMPOSE_TOP_ZONE) showCompose(true);
+    else if (delta > COMPOSE_SCROLL_STEP) showCompose(false);
+    else if (delta < -COMPOSE_SCROLL_STEP) showCompose(true);
+  };
   const status = useSessionStore((state) => state.status);
   const signedIn = status === 'signed_in';
   const [tab, setTab] = useState<HomeTab>('for_you');
@@ -305,6 +333,8 @@ function HomeFeed() {
         ListFooterComponent={
           query.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} /> : undefined
         }
+        onScroll={(event) => onFeedScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={32}
         testID="feed-list"
       />
       <PlaceSearchSheet
@@ -314,25 +344,32 @@ function HomeFeed() {
         testID="feed-search-sheet"
       />
       {signedIn ? (
-        <Pressable
-          onPress={() => router.push('/compose')}
-          accessibilityRole="button"
-          accessibilityLabel={t('compose.open')}
-          style={({ pressed }) => [
-            styles.fab,
-            theme.elevation[3],
-            { backgroundColor: theme.colors.primary, opacity: pressed ? 0.85 : 1 },
-          ]}
-          testID="feed-compose"
+        <Animated.View
+          pointerEvents={composeHidden ? 'none' : 'auto'}
+          accessibilityElementsHidden={composeHidden}
+          importantForAccessibility={composeHidden ? 'no-hide-descendants' : 'auto'}
+          style={[styles.fabSlot, { transform: [{ translateY: composeOffset }] }]}
         >
-          <LinearGradient
-            colors={theme.accentGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[StyleSheet.absoluteFill, styles.fabFill]}
-          />
-          <Ionicons name="add" size={28} color={theme.colors.onPrimary} />
-        </Pressable>
+          <Pressable
+            onPress={() => router.push('/compose')}
+            accessibilityRole="button"
+            accessibilityLabel={t('compose.open')}
+            style={({ pressed }) => [
+              styles.fab,
+              theme.elevation[3],
+              { backgroundColor: theme.colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+            testID="feed-compose"
+          >
+            <LinearGradient
+              colors={theme.accentGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[StyleSheet.absoluteFill, styles.fabFill]}
+            />
+            <Ionicons name="add" size={28} color={theme.colors.onPrimary} />
+          </Pressable>
+        </Animated.View>
       ) : null}
     </SafeAreaView>
   );
@@ -343,10 +380,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  fabSlot: { position: 'absolute', right: 20, bottom: 20 },
   fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
     width: 60,
     height: 60,
     borderRadius: 30,
