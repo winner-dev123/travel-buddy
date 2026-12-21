@@ -1,15 +1,12 @@
 name: deploy-staging
 
-# Deploys the backend to the Railway staging services (ADR-0028) after the backend workflow passes
-# on main. The api service runs `alembic upgrade head` as its pre-deploy command, then the worker
-# is redeployed from the same commit. Needs the RAILWAY_TOKEN secret: a Railway PROJECT token for
-# the travel-buddy project's environment (scoped to that project only); skipped until it is set.
+# Manual only. Staging runs on Vercel since 2026-12-21 (docs/11 §1.17): Vercel's Git integration
+# deploys every push to main by itself, and migrations are applied by hand through the Supabase
+# session pooler. The Railway project this workflow deployed to (ADR-0028) is gone, so it no longer
+# runs after the backend workflow. It is kept for a future long-running host: it needs the
+# RAILWAY_TOKEN secret (a Railway PROJECT token) and skips the deploy when the secret is unset.
 
 on:
-  workflow_run:
-    workflows: [backend]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +19,6 @@ concurrency:
 jobs:
   deploy:
     name: railway
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -33,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
       - name: Check the deploy token
         id: token
         run: |
