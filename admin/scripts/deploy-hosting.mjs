@@ -4,7 +4,7 @@
  *
  *   FIREBASE_ACCESS_TOKEN=$(gcloud auth print-access-token) \
  *     node scripts/deploy-hosting.mjs --project travel-buddy-tb --site travel-buddy-admin \
- *       --api https://api-production-9dfc555a.up.railway.app [--create-site] [--dry-run]
+ *       --api https://travel-buddy-api-jet.vercel.app [--create-site] [--dry-run]
  *
  * The token needs Firebase Hosting Admin on the project. The site gets a strict Content Security
  * Policy whose connect-src allows only the API and Firebase Authentication, and is never indexed.

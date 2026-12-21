@@ -44,7 +44,7 @@ jobs:
       - name: Build (staging values are public)
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://api-production-9dfc555a.up.railway.app
+          VITE_API_BASE_URL: https://travel-buddy-api-jet.vercel.app
           VITE_FIREBASE_API_KEY: AIzaSyCZvEdF4YFoKIWs2QPz1P7RI6kINcQ7G2s
           VITE_ENVIRONMENT_LABEL: staging
       - name: Dependency audit (runtime packages)

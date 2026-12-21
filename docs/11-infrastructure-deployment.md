@@ -377,14 +377,16 @@ The API enforces 30 minutes idle and 12 hours in total per staff session (ADM-00
 * **Keep the API and the worker in the database's region.** Every request makes several database round trips, so the distance between them multiplies. Measured on 2026-11-12 with the API in Railway US West and Supabase in us-east-1: about 0.4 s for a request without the database, 2–4 s for one with it. To fix it, in Railway open each service (api, worker) → Settings → Deploy → Region, choose **US East (Virginia)** and redeploy. Expect database requests to drop well under a second. (§1.0 already assumes US East.)
 * **Push for a closed app** is separate from realtime: it needs the Expo (EAS) project ID and FCM credentials for Android (§1.9, docs/14 §6). Until then, the app sees new messages and requests while it's open, and catches up when it's opened.
 
-### 1.17 Staging on Render's free plan (2026-12-21)
+### 1.17 Staging on Vercel with a new Supabase project (2026-12-21)
 
-Railway's trial project and the first Supabase project are gone. Staging now runs as one Render web service (`render.yaml`, Blueprint, region Virginia, plan **free**) on a new Supabase project `gbsolbpjnjazhjenynji` (organization "Travel Buddy", Free plan, us-east-1, Data API off). Identity stays on Firebase (`travel-buddy-tb`).
+Railway's trial project and the first Supabase project are gone. Staging runs on the Vercel project `travel-buddy-api` (https://travel-buddy-api-jet.vercel.app, root `backend`, `iad1`, serverless entry point `backend/index.py`, ADR-0019) against a new Supabase project `gbsolbpjnjazhjenynji` (organization "Travel Buddy", Free plan, us-east-1, Data API off). Identity stays on Firebase (`travel-buddy-tb`). Render was tried first, but its dashboard asks this account for a card even for a free service, so `render.yaml` stays as a ready alternative for when a card is available.
 
-* **What the free plan means.** The service sleeps after 15 minutes without requests and the next request wakes it (about a minute). There is no separate worker: `JOBS_INLINE_AFTER_RESPONSE=true` runs due jobs after each response, so notifications, photo processing and sweeps happen while the app is used. A paid worker (`python -m app.worker`) can be added later without code changes. Supabase pauses a free project after a week without traffic; restore it from its dashboard.
-* **No pre-deploy step on the free plan.** Apply migrations from a workstation before deploying code that needs them: `DATABASE_URL=<session pooler URL> alembic upgrade head` in `backend/`.
-* **Secrets** live only on the service's Environment page in Render (listed at the top of `render.yaml`); everything else is in the Blueprint.
-* **After the first deploy:** load the catalog (`python -m app.modules.destinations.seeding`, then the world gazetteer with the owner's approval, docs/11 §1.6), point the apps at the new URL (APK workflow input and the staff console), and add the LiveKit webhook `https://<service>.onrender.com/v1/voice-rooms/webhooks/livekit`.
+* **Database.** The API uses the transaction pooler (`aws-2-us-east-1.pooler.supabase.com:6543`, `DATABASE_TRANSACTION_POOLER=true`, pool 1 + 1), which suits short-lived functions. Realtime therefore uses in-process delivery (`REALTIME_BUS=memory`): apps get new messages and notifications by polling. Loaders and migrations use the session pooler (`:5432`).
+* **Jobs.** There is no worker process. `JOBS_INLINE_AFTER_RESPONSE=true` runs due jobs after each response, and the daily Vercel cron calls `/internal/jobs/tick` with `CRON_SECRET` (§1.1).
+* **Migrations** are applied from a workstation before deploying code that needs them: `DATABASE_URL=<session pooler URL> alembic upgrade head` in `backend/`.
+* **Variables** are set per name with `vercel env add|update <NAME> --environment production` from the linked project; secrets are piped in and never printed. Supabase pauses a free project after a week without traffic; restore it from its dashboard.
+* **Seeded on 2026-12-21:** 44 destinations, 2 guides and 42 editorial posts (`python -m app.modules.{destinations,guides,social}.seeding`). The world gazetteer (§1.6) needs the owner's approval before loading.
+* **Still to do:** point the staff console at the API (`admin/scripts/deploy-hosting.mjs --api https://travel-buddy-api-jet.vercel.app`), build a new APK (the workflow default now points here), grant the staff role again on the new database once the staff account signs in, and add the LiveKit webhook `https://travel-buddy-api-jet.vercel.app/v1/voice-rooms/webhooks/livekit`.
 
 ## 2. Runtime topology (production reference)
 
@@ -414,7 +416,7 @@ flowchart TB
 
 | Component | AWS (reference) | GCP | Azure |
 |---|---|---|---|
-| Containers | **Staging API: Vercel serverless (`iad1`, ADR-0019).** Long-running roles (realtime, workers): Render Docker services (`render.yaml`, ready) or ECS Fargate | Cloud Run / GKE | Container Apps / AKS |
+| Containers | **Staging API: Vercel serverless (`iad1`, ADR-0019).** Long-running roles (realtime, workers): Render Docker services (`render.yaml`, ready; needs a card on file) or ECS Fargate | Cloud Run / GKE | Container Apps / AKS |
 | Postgres + PostGIS | **Supabase (chosen, ADR-0018)**: project `us-east-1`, Free plan now, Pro + PITR before real user data. Alternatives: RDS for PostgreSQL | Cloud SQL for PostgreSQL | Azure Database for PostgreSQL Flexible |
 | Redis | ElastiCache for Redis | Memorystore | Azure Cache for Redis |
 | Object storage + CDN | S3 + CloudFront | GCS + Cloud CDN | Blob Storage + Front Door |
