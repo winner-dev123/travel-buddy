@@ -22,6 +22,7 @@ import {
   markAllRead,
   type AppNotification,
 } from '@/features/account/api';
+import { Avatar } from '@/features/feed/PostCard';
 import { timeAgo } from '@/features/feed/time';
 import { PushBanner } from '@/features/push/PushBanner';
 import { notificationRoute } from '@/features/push/push';
@@ -101,6 +102,7 @@ export default function NotificationsScreen() {
         renderItem={({ item }) => {
           const unread = item.read_at === null;
           const when = timeAgo(item.created_at, t, i18n.language);
+          const icon = TYPE_ICONS[item.type] ?? 'notifications-outline';
           return (
             <Pressable
               onPress={() => open(item)}
@@ -119,13 +121,27 @@ export default function NotificationsScreen() {
               ]}
               testID={`notification-${item.id}`}
             >
-              <View style={[styles.ring, { borderColor: theme.colors.primary }]}>
-                <Ionicons
-                  name={TYPE_ICONS[item.type] ?? 'notifications-outline'}
-                  size={22}
-                  color={theme.colors.primary}
-                />
-              </View>
+              {item.actor ? (
+                // Who it's about, with what happened as a small badge.
+                <View testID={`notification-actor-${item.id}`}>
+                  <Avatar user={item.actor} size={48} />
+                  <View
+                    style={[
+                      styles.badge,
+                      {
+                        backgroundColor: theme.colors.primary,
+                        borderColor: theme.colors.background,
+                      },
+                    ]}
+                  >
+                    <Ionicons name={icon} size={11} color={theme.colors.onPrimary} />
+                  </View>
+                </View>
+              ) : (
+                <View style={[styles.ring, { borderColor: theme.colors.primary }]}>
+                  <Ionicons name={icon} size={22} color={theme.colors.primary} />
+                </View>
+              )}
               <View style={styles.text}>
                 <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
                   {item.title}
@@ -138,18 +154,21 @@ export default function NotificationsScreen() {
                 >
                   {item.body}
                 </Text>
-              </View>
-              <View style={styles.meta}>
-                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: unread ? theme.colors.primary : theme.colors.textSecondary },
+                  ]}
+                >
                   {when}
                 </Text>
-                {unread ? (
-                  <View
-                    style={[styles.dot, { backgroundColor: theme.colors.primary }]}
-                    testID={`notification-unread-${item.id}`}
-                  />
-                ) : null}
               </View>
+              {unread ? (
+                <View
+                  style={[styles.dot, { backgroundColor: theme.colors.primary }]}
+                  testID={`notification-unread-${item.id}`}
+                />
+              ) : null}
             </Pressable>
           );
         }}
@@ -198,7 +217,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { flex: 1, gap: 2 },
-  meta: { alignSelf: 'stretch', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  badge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dot: { width: 8, height: 8, borderRadius: 4 },
   footer: { textAlign: 'center' },
 });

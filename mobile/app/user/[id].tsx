@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -83,6 +84,7 @@ export default function UserProfileScreen() {
 
   const data = profile.data;
   const isMe = myId === id;
+  const canMessage = data?.relationship === 'connected' && data.can_message;
   const header = profile.isPending ? (
     <ActivityIndicator color={theme.colors.primary} />
   ) : !data ? (
@@ -103,6 +105,27 @@ export default function UserProfileScreen() {
           <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
             @{data.handle}
           </Text>
+          {!isMe && data.relationship === 'connected' ? (
+            <View
+              style={[styles.chip, { backgroundColor: theme.colors.successSurface }]}
+              testID="user-connected"
+            >
+              <Ionicons name="checkmark-circle" size={14} color={theme.colors.onSuccessSurface} />
+              <Text style={[theme.typography.caption, { color: theme.colors.onSuccessSurface }]}>
+                {t('user.connectedShort')}
+              </Text>
+            </View>
+          ) : !isMe && data.relationship === 'request_pending' ? (
+            <View
+              style={[styles.chip, { backgroundColor: theme.colors.surface }]}
+              testID="user-request-sent"
+            >
+              <Ionicons name="time-outline" size={14} color={theme.colors.textSecondary} />
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {t('user.requestSent')}
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
       {data.bio ? (
@@ -173,58 +196,61 @@ export default function UserProfileScreen() {
       ) : null}
       {restricted ? <Notice tone="info">{t('user.private')}</Notice> : null}
       {!isMe ? (
-        <View style={{ gap: theme.spacing[2] }}>
-          <Button
-            label={
-              data.follow_status === 'following'
-                ? t('user.unfollow')
-                : data.follow_status === 'requested'
-                  ? t('user.requested')
-                  : t('user.follow')
-            }
-            variant={data.follow_status === 'none' ? 'primary' : 'secondary'}
-            onPress={() => follow.mutate(data.follow_status === 'none')}
-            busy={follow.isPending}
-            testID="user-follow"
-          />
-          {data.relationship === 'connected' ? (
-            <>
-              <Notice tone="success" testID="user-connected">
-                {t('user.connected')}
-              </Notice>
-              {data.can_message ? (
+        <View style={{ gap: theme.spacing[3] }}>
+          {/* The main actions side by side; once connected, writing to them comes first. */}
+          <View style={styles.actions}>
+            {canMessage ? (
+              <View style={styles.fill}>
                 <Button
                   label={t('user.message')}
+                  icon="chatbubble-ellipses-outline"
                   onPress={() => message.mutate()}
                   busy={message.isPending}
                   testID="user-message"
                 />
-              ) : null}
-              {message.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
-            </>
-          ) : data.relationship === 'request_received' ? (
-            <Button
-              label={t('user.respondToRequest')}
-              variant="secondary"
-              onPress={() => router.push('/companions')}
-              testID="user-respond"
-            />
-          ) : data.relationship === 'request_pending' ? (
-            <Text
-              style={[theme.typography.label, { color: theme.colors.textSecondary }]}
-              testID="user-request-sent"
-            >
-              {t('user.requestSent')}
-            </Text>
-          ) : data.can_request_connection ? (
-            <Button
-              label={t('user.connect')}
-              variant="secondary"
-              onPress={() => connect.mutate()}
-              busy={connect.isPending}
-              testID="user-connect"
-            />
-          ) : null}
+              </View>
+            ) : null}
+            <View style={styles.fill}>
+              <Button
+                label={
+                  data.follow_status === 'following'
+                    ? t('user.unfollow')
+                    : data.follow_status === 'requested'
+                      ? t('user.requested')
+                      : t('user.follow')
+                }
+                icon={data.follow_status === 'none' ? 'add' : undefined}
+                variant={data.follow_status === 'none' && !canMessage ? 'primary' : 'secondary'}
+                onPress={() => follow.mutate(data.follow_status === 'none')}
+                busy={follow.isPending}
+                testID="user-follow"
+              />
+            </View>
+            {data.relationship === 'request_received' ? (
+              <View style={styles.fill}>
+                <Button
+                  label={t('user.respondToRequest')}
+                  variant="secondary"
+                  onPress={() => router.push('/companions')}
+                  testID="user-respond"
+                />
+              </View>
+            ) : data.relationship !== 'connected' &&
+              data.relationship !== 'request_pending' &&
+              data.can_request_connection ? (
+              <View style={styles.fill}>
+                <Button
+                  label={t('user.connect')}
+                  icon="person-add-outline"
+                  variant="secondary"
+                  onPress={() => connect.mutate()}
+                  busy={connect.isPending}
+                  testID="user-connect"
+                />
+              </View>
+            ) : null}
+          </View>
+          {message.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
           {connect.isError ? (
             <Notice tone="error">
               {connect.error instanceof ApiProblem &&
@@ -233,46 +259,43 @@ export default function UserProfileScreen() {
                 : t('user.actionFailed')}
             </Notice>
           ) : null}
-          <View style={styles.actions}>
-            <View style={styles.fill}>
-              <Button
-                label={t('user.report')}
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/report',
-                    params: { type: 'user', target: id, name: data.display_name },
-                  })
-                }
-                testID="user-report"
-              />
-            </View>
-            <View style={styles.fill}>
-              <Button
-                label={t('user.block')}
-                variant="secondary"
-                onPress={() =>
-                  Alert.alert(
-                    t('user.blockTitle', { name: data.display_name }),
-                    t('user.blockBody'),
-                    [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      {
-                        text: t('user.block'),
-                        style: 'destructive',
-                        onPress: () => blockUser.mutate(),
-                      },
-                    ],
-                  )
-                }
-                busy={blockUser.isPending}
-                testID="user-block"
-              />
-            </View>
-          </View>
           {follow.isError || blockUser.isError ? (
             <Notice tone="error">{t('user.actionFailed')}</Notice>
           ) : null}
+          {/* Safety actions: always there, but quieter than the ones above. */}
+          <View style={styles.safety}>
+            <QuietAction
+              icon="flag-outline"
+              label={t('user.report')}
+              onPress={() =>
+                router.push({
+                  pathname: '/report',
+                  params: { type: 'user', target: id, name: data.display_name },
+                })
+              }
+              testID="user-report"
+            />
+            <QuietAction
+              icon="ban-outline"
+              label={t('user.block')}
+              busy={blockUser.isPending}
+              onPress={() =>
+                Alert.alert(
+                  t('user.blockTitle', { name: data.display_name }),
+                  t('user.blockBody'),
+                  [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    {
+                      text: t('user.block'),
+                      style: 'destructive',
+                      onPress: () => blockUser.mutate(),
+                    },
+                  ],
+                )
+              }
+              testID="user-block"
+            />
+          </View>
         </View>
       ) : null}
     </View>
@@ -288,6 +311,22 @@ export default function UserProfileScreen() {
         data={posts.data?.data ?? []}
         keyExtractor={(post) => post.id}
         ListHeaderComponent={header}
+        ListEmptyComponent={
+          data && !restricted && posts.isSuccess ? (
+            <View style={styles.empty} testID="user-no-stories">
+              <Ionicons name="images-outline" size={28} color={theme.colors.textSecondary} />
+              <Text
+                style={[
+                  theme.typography.body,
+                  styles.emptyText,
+                  { color: theme.colors.textSecondary },
+                ]}
+              >
+                {isMe ? t('user.noStoriesMine') : t('user.noStories', { name: data.display_name })}
+              </Text>
+            </View>
+          ) : undefined
+        }
         contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}
         renderItem={({ item }) => (
           <PostCard
@@ -297,6 +336,45 @@ export default function UserProfileScreen() {
         )}
       />
     </SafeAreaView>
+  );
+}
+
+/** A small text action with an icon (report, block). */
+function QuietAction({
+  icon,
+  label,
+  onPress,
+  busy = false,
+  testID,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+  busy?: boolean;
+  testID: string;
+}) {
+  const theme = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: busy, busy }}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.quiet,
+        { minHeight: theme.minTouchTarget, opacity: busy ? 0.5 : pressed ? 0.6 : 1 },
+      ]}
+      testID={testID}
+    >
+      {busy ? (
+        <ActivityIndicator size="small" color={theme.colors.textSecondary} />
+      ) : (
+        <Ionicons name={icon} size={16} color={theme.colors.textSecondary} />
+      )}
+      <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -355,4 +433,18 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   actions: { flexDirection: 'row', gap: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 32 },
+  emptyText: { textAlign: 'center' },
+  safety: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  quiet: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
 });

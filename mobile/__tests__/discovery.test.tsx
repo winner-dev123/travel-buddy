@@ -405,7 +405,8 @@ describe('companions map', () => {
     await renderUi(<DiscoverSection />);
     await pageSays({ type: 'ready' });
     expect(await screen.findByText('Choose a city to start')).toBeTruthy();
-    expect(screen.getByTestId('discovery-search-companions')).toBeDisabled();
+    // No search button before there is a city to search in.
+    expect(screen.queryByTestId('discovery-search-companions')).toBeNull();
     await pickDestination('discovery-city', 'lis', 'lisbon-pt');
     await waitFor(() =>
       expect(mockApi.put).toHaveBeenCalledWith('/v1/users/me/discovery-location', {
@@ -436,7 +437,7 @@ describe('companions map', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText('Around Porto, Portugal')).toBeTruthy();
-    expect(screen.getByTestId('discovery-search-companions')).toBeDisabled();
+    expect(screen.queryByTestId('discovery-search-companions')).toBeNull();
     expect(screen.getByTestId('discovery-city')).toBeTruthy();
   });
 

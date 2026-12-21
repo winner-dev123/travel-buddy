@@ -488,15 +488,19 @@ export function DiscoverSection() {
   return (
     <View style={{ gap: theme.spacing[4] }} testID="discovery-on">
       {map}
-      <Button
-        label={scan.isPending ? t('discovery.scanning') : t('discovery.search')}
-        icon="radio-outline"
-        onPress={() => {
-          if (!scan.isPending) scan.mutate();
-        }}
-        disabled={!canSearch && !scan.isPending}
-        testID="discovery-search-companions"
-      />
+      {/* Until a city is shared there is nothing to search: the steps below come first, rather
+          than a button that can't be used yet. */}
+      {canSearch || scan.isPending || current ? (
+        <Button
+          label={scan.isPending ? t('discovery.scanning') : t('discovery.search')}
+          icon="radio-outline"
+          onPress={() => {
+            if (!scan.isPending) scan.mutate();
+          }}
+          disabled={!canSearch && !scan.isPending}
+          testID="discovery-search-companions"
+        />
+      ) : null}
       {uncovered ? (
         <Notice tone="info" testID="discovery-not-covered">
           {t('discovery.notCovered', { place: here?.label ?? '' })}
