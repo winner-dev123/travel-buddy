@@ -1,5 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useLocales } from 'expo-localization';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,9 +15,8 @@ import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCach
 import { hydrateOutbox } from '@/features/messages/outbox';
 import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
 import { UpdateGate } from '@/features/update/UpdateGate';
-import { i18n, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
+import { useAppLanguage } from '@/i18n/appLanguage';
 import { useLaunchScreen } from '@/launch/launchScreen';
-import { resolveSupportedLocale } from '@/i18n/resolveLocale';
 import { bindQueryOnlineManager } from '@/offline/connectivity';
 import { createQueryClient, refetchWhenForegrounded } from '@/query/queryClient';
 import { hydrateChatPreferences } from '@/state/chatPreferences';
@@ -45,15 +43,8 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   useLaunchScreen(fontsReady);
   const themePreference = useSettingsStore((state) => state.themePreference);
-  const localeOverride = useSettingsStore((state) => state.localeOverride);
-  // The language saved to the account (I18N-002) wins over the device's after a restart.
-  const accountLocale = useSessionStore((state) => state.me?.preferences.ui_locale);
-  const savedLocale = SUPPORTED_LOCALES.includes(accountLocale as SupportedLocale)
-    ? (accountLocale as SupportedLocale)
-    : null;
-  // Re-renders when the OS language changes while the app is running.
-  const deviceLocales = useLocales();
-  const deviceLocale = resolveSupportedLocale(deviceLocales.map((locale) => locale.languageTag));
+  // The picked language, else the phone's; re-renders when the phone's language changes.
+  useAppLanguage(queryClient);
 
   // Native surfaces (keyboard, pickers, system dialogs) follow the app's appearance too.
   useEffect(() => {
@@ -97,13 +88,6 @@ export default function RootLayout() {
         .catch(() => useSessionStore.getState().setSignedOut());
     }
   }, []);
-
-  useEffect(() => {
-    const target = localeOverride ?? savedLocale ?? deviceLocale;
-    if (i18n.language !== target) {
-      void i18n.changeLanguage(target);
-    }
-  }, [localeOverride, savedLocale, deviceLocale]);
 
   if (!fontsReady) {
     // A few frames at most: the typefaces ship inside the app.

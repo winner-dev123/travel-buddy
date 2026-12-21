@@ -1238,6 +1238,9 @@
   "languageSettings": {
     "title": "Language and region",
     "language": "App language",
+    "phoneLanguage": "Phone language ({{language}})",
+    "phoneLanguageHint": "Changes when your phone's language changes.",
+    "chosenHint": "Stays in this language whatever your phone's language is.",
     "timeZone": "Time zone",
     "useDeviceZone": "Use this phone's time zone ({{zone}})",
     "timeZoneHint": "Used for quiet hours and challenge deadlines.",

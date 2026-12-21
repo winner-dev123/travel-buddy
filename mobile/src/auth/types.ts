@@ -42,7 +42,8 @@ export interface Me {
     account_visibility: 'public' | 'private';
     avatar?: { id: string; status: string; url: string | null } | null;
   };
-  preferences: { ui_locale: string; time_zone: string };
+  /** `ui_locale_automatic`: true (or absent) until the person picks a language. */
+  preferences: { ui_locale: string; ui_locale_automatic?: boolean; time_zone: string };
   privacy: { discovery_enabled: boolean; search_engine_indexing: boolean };
   roles: string[];
   onboarding_completed: boolean;

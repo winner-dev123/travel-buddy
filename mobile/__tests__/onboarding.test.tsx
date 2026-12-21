@@ -156,7 +156,17 @@ describe('onboarding wizard', () => {
   it('lets optional steps be skipped without saving them', async () => {
     await renderWizard();
     await fireEvent.press(screen.getByTestId('onboarding-next'));
-    await fireEvent.press(await screen.findByTestId('onboarding-next')); // language: keep English
+    // Language: "Phone language" is picked already, so the app keeps following the phone.
+    expect(
+      (await screen.findByTestId('onboarding-language-device')).props.accessibilityState,
+    ).toEqual({ checked: true });
+    expect(screen.getByText('Phone language (English)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith('/v1/users/me/preferences', {
+        body: { ui_locale: 'en', ui_locale_automatic: true },
+      }),
+    );
     await fireEvent.press(await screen.findByTestId('onboarding-skip')); // interests
     await fireEvent.press(await screen.findByTestId('onboarding-skip')); // destination
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));

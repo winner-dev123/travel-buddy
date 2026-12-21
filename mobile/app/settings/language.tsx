@@ -17,6 +17,11 @@ import {
   updatePreferences,
 } from '@/features/account/preferences';
 import { i18n, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
+import {
+  rememberAccountLanguage,
+  useDeviceLocale,
+  useFollowsDeviceLanguage,
+} from '@/i18n/appLanguage';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -49,10 +54,23 @@ export default function LanguageScreen() {
       void refreshMe(getApiClient()).catch(() => undefined);
     },
   });
+  const deviceLocale = useDeviceLocale();
+  const followsDevice = useFollowsDeviceLanguage();
   const chooseLanguage = (locale: SupportedLocale) => {
     setLocaleOverride(locale);
     void i18n.changeLanguage(locale);
-    if (signedIn) save.mutate({ ui_locale: locale });
+    if (signedIn) {
+      rememberAccountLanguage(locale, false);
+      save.mutate({ ui_locale: locale });
+    }
+  };
+  const followDevice = () => {
+    setLocaleOverride(null);
+    void i18n.changeLanguage(deviceLocale);
+    if (signedIn) {
+      rememberAccountLanguage(deviceLocale, true);
+      save.mutate({ ui_locale: deviceLocale, ui_locale_automatic: true });
+    }
   };
   const data = preferences.data;
   const device = deviceTimeZone();
@@ -68,17 +86,27 @@ export default function LanguageScreen() {
           {t('languageSettings.language')}
         </Text>
         <View style={styles.chips} accessibilityRole="radiogroup">
+          <Chip
+            label={t('languageSettings.phoneLanguage', { language: LANGUAGE_NAMES[deviceLocale] })}
+            onPress={followDevice}
+            selected={followsDevice}
+            accessibilityRole="radio"
+            testID="language-device"
+          />
           {SUPPORTED_LOCALES.map((locale) => (
             <Chip
               key={locale}
               label={LANGUAGE_NAMES[locale]}
               onPress={() => chooseLanguage(locale)}
-              selected={i18n.language === locale}
+              selected={!followsDevice && i18n.language === locale}
               accessibilityRole="radio"
               testID={`language-${locale}`}
             />
           ))}
         </View>
+        <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+          {t(followsDevice ? 'languageSettings.phoneLanguageHint' : 'languageSettings.chosenHint')}
+        </Text>
         {signedIn && preferences.isPending ? <ActivityIndicator /> : null}
         {save.isError ? (
           <Notice tone="error" testID="language-error">

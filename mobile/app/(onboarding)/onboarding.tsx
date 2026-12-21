@@ -12,6 +12,7 @@ import { Button, Notice, TextField } from '@/components/Form';
 import { refreshMe, updateProfile } from '@/features/account/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import type { DestinationSummary } from '@/features/feed/types';
+import { useDeviceLocale, useFollowsDeviceLanguage } from '@/i18n/appLanguage';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n/locales';
 import { useSettingsStore } from '@/state/settingsStore';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -92,6 +93,9 @@ function OnboardingWizard() {
   const router = useRouter();
   const me = useSessionStore((state) => state.me);
   const setLocaleOverride = useSettingsStore((state) => state.setLocaleOverride);
+  const localeOverride = useSettingsStore((state) => state.localeOverride);
+  const deviceLocale = useDeviceLocale();
+  const followsDevice = useFollowsDeviceLanguage();
   const [index, setIndex] = useState(0);
   const [displayName, setDisplayName] = useState(me?.profile.display_name ?? '');
   const [interests, setInterests] = useState<string[]>([]);
@@ -147,7 +151,10 @@ function OnboardingWizard() {
       void save(
         () =>
           getApiClient().patch('/v1/users/me/preferences', {
-            body: { ui_locale: i18n.language },
+            // Unless a language was picked, the app keeps following the phone's.
+            body: followsDevice
+              ? { ui_locale: deviceLocale, ui_locale_automatic: true }
+              : { ui_locale: localeOverride ?? i18n.language },
           }),
         advance,
       );
@@ -205,11 +212,22 @@ function OnboardingWizard() {
           <>
             {title(t('onboarding.languageTitle'), t('onboarding.languageHint'))}
             <View style={styles.wrap} accessibilityRole="radiogroup">
+              <Choice
+                label={t('languageSettings.phoneLanguage', {
+                  language: LANGUAGE_NAMES[deviceLocale],
+                })}
+                selected={followsDevice}
+                onPress={() => {
+                  setLocaleOverride(null);
+                  void i18n.changeLanguage(deviceLocale);
+                }}
+                testID="onboarding-language-device"
+              />
               {SUPPORTED_LOCALES.map((locale) => (
                 <Choice
                   key={locale}
                   label={LANGUAGE_NAMES[locale]}
-                  selected={i18n.language === locale}
+                  selected={!followsDevice && i18n.language === locale}
                   onPress={() => {
                     setLocaleOverride(locale);
                     void i18n.changeLanguage(locale);

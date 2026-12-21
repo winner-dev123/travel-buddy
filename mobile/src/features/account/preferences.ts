@@ -38,6 +38,8 @@ export interface QuietHours {
 /** Contract `Preferences`. */
 export interface Preferences {
   ui_locale: string;
+  /** True until the person picks a language: the app follows the phone's (absent = true). */
+  ui_locale_automatic?: boolean;
   content_languages: string[];
   time_zone: string;
   currency_code: string;

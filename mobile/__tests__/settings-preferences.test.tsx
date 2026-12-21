@@ -166,6 +166,57 @@ describe('language and region', () => {
     );
   });
 
+  it("follows the phone's language until one is picked, and can go back to it", async () => {
+    // The account as the server keeps it: each save is what the next sign-in check returns.
+    let saved = preferences();
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/users/me/preferences' ? saved : { ...me, preferences: saved },
+    );
+    mockApi.patch.mockImplementation(async (_path: string, { body }: { body: object }) => {
+      const change = body as Partial<Preferences>;
+      saved = {
+        ...saved,
+        ui_locale_automatic: 'ui_locale_automatic' in change ? change.ui_locale_automatic : false,
+        ...change,
+      };
+      return saved;
+    });
+    await renderUi(<LanguageScreen />);
+    const phone = await screen.findByTestId('language-device');
+    expect(phone).toHaveTextContent('Phone language (English)');
+    expect(phone.props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByTestId('language-en').props.accessibilityState).toEqual({
+      selected: false,
+    });
+    expect(screen.getByText("Changes when your phone's language changes.")).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('language-de'));
+    expect(i18n.language).toBe('de');
+    expect(useSessionStore.getState().me?.preferences.ui_locale_automatic).toBe(false);
+    expect(screen.getByTestId('language-device').props.accessibilityState).toEqual({
+      selected: false,
+    });
+    expect(screen.getByTestId('language-de').props.accessibilityState).toEqual({
+      selected: true,
+    });
+
+    await fireEvent.press(screen.getByTestId('language-device'));
+    expect(i18n.language).toBe('en');
+    expect(useSettingsStore.getState().localeOverride).toBeNull();
+    expect(useSessionStore.getState().me?.preferences).toMatchObject({
+      ui_locale: 'en',
+      ui_locale_automatic: true,
+    });
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenLastCalledWith('/v1/users/me/preferences', {
+        body: { ui_locale: 'en', ui_locale_automatic: true },
+      }),
+    );
+    expect(screen.getByTestId('language-device').props.accessibilityState).toEqual({
+      selected: true,
+    });
+  });
+
   it("offers this phone's time zone and the distance unit", async () => {
     mockApi.get.mockImplementation(async (path: string) =>
       path === '/v1/users/me/preferences' ? preferences() : me,

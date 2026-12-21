@@ -1260,6 +1260,9 @@
   "languageSettings": {
     "title": "Langue et région",
     "language": "Langue de l'app",
+    "phoneLanguage": "Langue du téléphone ({{language}})",
+    "phoneLanguageHint": "Change quand la langue du téléphone change.",
+    "chosenHint": "Reste dans cette langue, quelle que soit celle du téléphone.",
     "timeZone": "Fuseau horaire",
     "useDeviceZone": "Utiliser le fuseau de ce téléphone ({{zone}})",
     "timeZoneHint": "Utilisé pour les heures calmes et les échéances des défis.",

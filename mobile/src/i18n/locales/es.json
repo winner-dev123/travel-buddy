@@ -1260,6 +1260,9 @@
   "languageSettings": {
     "title": "Idioma y región",
     "language": "Idioma de la app",
+    "phoneLanguage": "Idioma del teléfono ({{language}})",
+    "phoneLanguageHint": "Cambia cuando cambia el idioma del teléfono.",
+    "chosenHint": "Se queda en este idioma, sea cual sea el del teléfono.",
     "timeZone": "Zona horaria",
     "useDeviceZone": "Usar la zona horaria de este teléfono ({{zone}})",
     "timeZoneHint": "Se usa para las horas de silencio y los plazos de los retos.",
