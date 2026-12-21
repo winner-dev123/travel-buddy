@@ -150,10 +150,13 @@ it('refreshes the token and retries soon after a 4001 close', async () => {
   expect(sockets[1]!.sent[0]).toMatchObject({ type: 'auth', data: { access_token: 'access-2' } });
 });
 
-it('stops for good on a final close code (signed out elsewhere)', async () => {
+it.each([
+  [4003, 'signed out elsewhere'],
+  [4012, 'no realtime on this server'],
+])('stops for good on a final close code (%i, %s)', async (code) => {
   const { client, sockets, statuses, connect } = setup();
   const socket = await connect();
-  socket.drop(4003);
+  socket.drop(code);
   expect(statuses.at(-1)).toBe('idle');
   jest.advanceTimersByTime(120_000);
   client.reconnectNow();

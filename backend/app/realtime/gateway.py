@@ -118,6 +118,11 @@ class Connection:
     # ─────────────────────────────── lifecycle ───────────────────────────────
 
     async def run(self) -> None:
+        if not self.settings.realtime_gateway_enabled:
+            offered = PROTOCOL in (self.ws.scope.get("subprotocols") or [])
+            await self.ws.accept(subprotocol=PROTOCOL if offered else None)
+            await self._close(4012)
+            return
         if PROTOCOL not in (self.ws.scope.get("subprotocols") or []):
             await self.ws.accept()
             await self._close(4010)

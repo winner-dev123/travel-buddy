@@ -123,6 +123,10 @@ class Settings(BaseSettings):
     # and test; elsewhere Redis fanout when REDIS_URL is set, otherwise PostgreSQL LISTEN/NOTIFY
     # (in-process behind a transaction pooler, which can't LISTEN).
     realtime_bus: Literal["auto", "memory", "redis", "postgres"] = "auto"
+    # False where sockets can be opened but events can't reach them: serverless hosts (Vercel)
+    # with the in-process bus run each socket in its own instance. The gateway then closes every
+    # connection with 4012 so clients stop trying and keep polling (docs/06 §9).
+    realtime_gateway_enabled: bool = True
     realtime_auth_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     realtime_idle_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
 

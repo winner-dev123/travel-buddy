@@ -48,8 +48,11 @@ export interface RealtimeOptions {
 const OPEN = 1;
 const MAX_BACKOFF_MS = 30_000;
 const HEALTHY_AFTER_MS = 60_000;
-/** docs/06 §9: stop for good (sign-out, suspension, upgrade, replaced, bad origin). */
-const FINAL_CLOSES = new Set([4003, 4004, 4005, 4009, 4010]);
+/**
+ * docs/06 §9: stop for good (sign-out, suspension, bad origin, replaced, upgrade, or no realtime
+ * on this server, where the app keeps polling instead).
+ */
+const FINAL_CLOSES = new Set([4003, 4004, 4005, 4009, 4010, 4012]);
 
 interface Pending {
   resolve: (frame: ServerFrame) => void;

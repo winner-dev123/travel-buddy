@@ -103,7 +103,7 @@ Subscriptions are **implicit**. After `auth.ok`, the connection receives events 
 ### 5.4 Reconnect strategy (client)
 
 * **Backoff:** exponential with full jitter. `delay = random(0, min(30 s, 1 s × 2^attempt))`. Reset `attempt` after a connection has stayed healthy for 60 s.
-* **Close-code handling** (§9): `4001` → refresh tokens (mobile) or get a new ticket (web), then reconnect. `4003` / `4004` → stop and sign out or show the notice. `4010` → prompt an upgrade. `1001` / `4011` → reconnect after a short jittered delay (0–5 s). `4008` → wait at least 60 s.
+* **Close-code handling** (§9): `4001` → refresh tokens (mobile) or get a new ticket (web), then reconnect. `4003` / `4004` → stop and sign out or show the notice. `4010` → prompt an upgrade. `4012` → stop and poll. `1001` / `4011` → reconnect after a short jittered delay (0–5 s). `4008` → wait at least 60 s.
 * **Network change:** on regaining connectivity or foregrounding the app, reconnect immediately (attempt counter preserved).
 * **Background (mobile):** sockets close when the app is backgrounded. Push notifications cover delivery while closed.
 * **Resume:** after `auth.ok`, send `sync.request` with the highest contiguous `seq` held per locally cached conversation, then follow `sync.required`.
@@ -202,6 +202,7 @@ sequenceDiagram
 | 4009 | replaced | Connection limit exceeded, oldest connection closed | Do not auto-reconnect on this tab or device |
 | 4010 | unsupported_protocol | Unknown subprotocol or `v` | Prompt an app upgrade |
 | 4011 | server_draining | Instance draining (rolling restart) | Reconnect after a 0–5 s jitter |
+| 4012 | realtime_unavailable | This deployment has no realtime gateway (`REALTIME_GATEWAY_ENABLED=false`, e.g. serverless staging) | **Do not reconnect** until the app restarts. Poll instead |
 
 ## 10. Limits
 
