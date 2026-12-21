@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -18,6 +19,7 @@ import {
   tokenFrom,
   type InvitationPreview,
 } from '@/features/groups/api';
+import { Avatar } from '@/features/feed/PostCard';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-090 Groups: my groups, invitations to answer, join with a link, create (premium). */
@@ -130,18 +132,36 @@ export default function GroupsScreen() {
             key={group.id}
             onPress={() => router.push({ pathname: '/groups/[id]', params: { id: group.id } })}
             accessibilityRole="button"
-            style={[styles.card, { borderColor: theme.colors.divider }]}
+            style={({ pressed }) => [
+              styles.card,
+              styles.groupRow,
+              {
+                borderColor: theme.colors.borderAccent,
+                backgroundColor: pressed ? theme.colors.surface : theme.colors.surfaceRaised,
+              },
+            ]}
             testID={`group-${group.id}`}
           >
-            <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
-              {group.name}
-            </Text>
-            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-              {t('groups.summary', {
-                place: group.primary_destination.name,
-                count: group.member_count,
-              })}
-            </Text>
+            <Avatar
+              user={{ id: group.id, handle: '', display_name: group.name, avatar: group.cover }}
+              size={44}
+              ring
+            />
+            <View style={styles.groupText}>
+              <Text
+                numberOfLines={1}
+                style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}
+              >
+                {group.name}
+              </Text>
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {t('groups.summary', {
+                  place: group.primary_destination.name,
+                  count: group.member_count,
+                })}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
           </Pressable>
         ))}
 
@@ -221,5 +241,7 @@ export default function GroupsScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  groupText: { flex: 1, gap: 2 },
   actions: { flexDirection: 'row', gap: 8 },
 });
