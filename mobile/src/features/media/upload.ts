@@ -45,9 +45,39 @@ export class PhotoUploadError extends Error {}
 /** The recorder heard nothing: its file is empty or only the container's header. */
 export class SilentClipError extends Error {}
 
-// A real clip of a second or more at 64 kbit/s is several KB; a recorder that got no sound from
-// the microphone leaves a file well under this.
-const SILENT_CLIP_BYTES = 1024;
+function boxType(bytes: Uint8Array, at: number): string {
+  return String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+}
+
+/**
+ * Whether a recorded M4A holds sound. Android writes the container before any audio; when the
+ * microphone delivers nothing (the recorder then fails to stop), the file has no `moov` index or
+ * an empty `mdat`. Only the top-level boxes are read.
+ */
+export function hasSound(bytes: Uint8Array): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = bytes.byteLength;
+  let at = 0;
+  let movie = false;
+  let samples = 0;
+  while (at + 8 <= end) {
+    let size = view.getUint32(at);
+    let header = 8;
+    if (size === 1) {
+      if (at + 16 > end) break;
+      size = view.getUint32(at + 8) * 2 ** 32 + view.getUint32(at + 12);
+      header = 16;
+    } else if (size === 0) {
+      size = end - at; // the last box runs to the end of the file
+    }
+    if (size < header) break;
+    const type = boxType(bytes, at);
+    if (type === 'moov') movie = true;
+    if (type === 'mdat') samples += Math.min(size, end - at) - header;
+    at += size;
+  }
+  return movie && samples > 0;
+}
 
 function mimeOf(asset: ImagePicker.ImagePickerAsset): string | null {
   const declared = asset.mimeType?.toLowerCase();
@@ -114,7 +144,9 @@ export async function uploadVoiceClip(
       mime_type: 'audio/mp4',
       ...(durationMs > 0 ? { duration_ms: Math.min(Math.round(durationMs), 180_000) } : {}),
     },
-    SILENT_CLIP_BYTES,
+    (bytes) => {
+      if (!hasSound(bytes)) throw new SilentClipError();
+    },
   );
 }
 
@@ -136,11 +168,11 @@ async function uploadFile(
   uri: string,
   purpose: MediaPurpose,
   details: { mime_type: string } & Record<string, unknown>,
-  minBytes = 0,
+  check?: (bytes: Uint8Array) => void,
 ): Promise<string> {
   const file = new File(uri);
   const bytes = await file.bytes();
-  if (bytes.byteLength < minBytes) throw new SilentClipError();
+  check?.(bytes);
   const sha256 = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
   // The server requires the key; the client reuses it if it retries this request.
   const target = await client.post<MediaUpload>('/v1/media/uploads', {
