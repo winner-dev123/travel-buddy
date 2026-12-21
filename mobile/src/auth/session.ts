@@ -71,6 +71,39 @@ async function applyTokens(tokens: SessionTokens): Promise<void> {
   await tokenStore.setRefreshToken(tokens.refresh_token);
 }
 
+/**
+ * The server refused the session itself (revoked, expired, reused or invalid token). Anything
+ * else (5xx, 429, a timeout) is temporary: the session is kept and the refresh is tried again.
+ */
+export function isSessionRefused(error: unknown): boolean {
+  return error instanceof ApiProblem && (error.status === 401 || error.status === 403);
+}
+
+let rotating: { refreshToken: string; tokens: Promise<SessionTokens> } | null = null;
+
+/**
+ * `POST /v1/auth/refresh`, once per refresh token: launch restore, the API client and the
+ * realtime client can all ask at the same moment, and they share one rotation.
+ */
+function rotate(client: ApiClient, refreshToken: string): Promise<SessionTokens> {
+  if (rotating?.refreshToken === refreshToken) {
+    return rotating.tokens;
+  }
+  const tokens = client
+    .post<SessionTokens>('/v1/auth/refresh', { body: { refresh_token: refreshToken } })
+    .then(async (fresh) => {
+      await applyTokens(fresh);
+      return fresh;
+    })
+    .finally(() => {
+      if (rotating?.tokens === tokens) {
+        rotating = null;
+      }
+    });
+  rotating = { refreshToken, tokens };
+  return tokens;
+}
+
 async function signedIn(result: AuthResult): Promise<Me> {
   await applyTokens(result.tokens);
   useSessionStore.getState().setSignedIn(result.user);
@@ -136,7 +169,7 @@ function resumeWhenOnline(client: ApiClient): void {
         }
       })
       .catch((error: unknown) => {
-        if (error instanceof ApiProblem || useSessionStore.getState().status !== 'signed_in') {
+        if (isSessionRefused(error) || useSessionStore.getState().status !== 'signed_in') {
           return;
         }
         setTimeout(() => resumeWhenOnline(client), RESUME_RETRY_MS);
@@ -170,22 +203,19 @@ export async function restoreSession(client: ApiClient): Promise<void> {
     return;
   }
   try {
-    const tokens = await client.post<SessionTokens>('/v1/auth/refresh', {
-      body: { refresh_token: refreshToken },
-    });
-    await applyTokens(tokens);
+    await rotate(client, refreshToken);
     store.setSignedIn(await client.get<Me>('/v1/users/me'));
   } catch (error) {
     if (__DEV__) {
       console.warn('[session] restore failed', error);
     }
-    if (error instanceof ApiProblem) {
+    if (isSessionRefused(error)) {
       await tokenStore.clear(); // revoked, expired or reused: the session is gone
       endDeviceSession();
       store.setSignedOut();
       return;
     }
-    // Network errors keep the refresh token: carry on with this device's copy of `Me`.
+    // Network and server errors keep the refresh token: carry on with this device's copy of `Me`.
     const cached = readCachedMe();
     if (cached) {
       store.setSignedIn(cached);
@@ -198,7 +228,7 @@ export async function restoreSession(client: ApiClient): Promise<void> {
 
 /**
  * Rotate the refresh token for a new access token (the API client calls this on
- * `401 token_expired`). A rejected refresh ends the session; a network error keeps it.
+ * `401 token_expired`). A refused refresh ends the session; network and server errors keep it.
  */
 export async function refreshAccessToken(client: ApiClient): Promise<boolean> {
   const refreshToken = await tokenStore.getRefreshToken().catch(() => null);
@@ -211,13 +241,10 @@ export async function refreshAccessToken(client: ApiClient): Promise<boolean> {
     return false;
   }
   try {
-    const tokens = await client.post<SessionTokens>('/v1/auth/refresh', {
-      body: { refresh_token: refreshToken },
-    });
-    await applyTokens(tokens);
+    await rotate(client, refreshToken);
     return true;
   } catch (error) {
-    if (error instanceof ApiProblem) {
+    if (isSessionRefused(error)) {
       await tokenStore.clear();
       endDeviceSession();
       useSessionStore.getState().setSignedOut();

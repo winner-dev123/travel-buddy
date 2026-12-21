@@ -69,6 +69,20 @@ async def session_by_retired_hash(session: AsyncSession, token_hash: bytes) -> U
     return found
 
 
+async def session_id_for_refresh_hash(session: AsyncSession, token_hash: bytes) -> uuid.UUID | None:
+    """The session a refresh token (current, previous or retired) belongs to, without locking."""
+    for column in (UserSession.refresh_token_hash, UserSession.previous_refresh_token_hash):
+        found: uuid.UUID | None = await session.scalar(
+            select(UserSession.id).where(column == token_hash)
+        )
+        if found is not None:
+            return found
+    retired: uuid.UUID | None = await session.scalar(
+        select(RetiredRefreshToken.session_id).where(RetiredRefreshToken.token_hash == token_hash)
+    )
+    return retired
+
+
 async def active_sessions(
     session: AsyncSession, user_id: uuid.UUID, now: datetime
 ) -> list[UserSession]:

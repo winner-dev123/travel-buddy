@@ -371,6 +371,13 @@ class IdentityService:
         now = self._clock.now()
         leeway = timedelta(seconds=self._settings.refresh_reuse_leeway_seconds)
         reuse_detected = False
+        # Rate-limit before taking the row lock: the limiter may use its own pooled connection,
+        # and holding a lock while waiting for one stalls concurrent refreshes of the same session
+        # on a small pool (two connections per serverless instance).
+        async with self._sessionmaker() as session:
+            session_id = await repo.session_id_for_refresh_hash(session, token_hash)
+        if session_id is not None:  # raising here leaves the token unrotated
+            await self._limit("auth_refresh", f"session:{session_id}")
         async with self._sessionmaker() as session, session.begin():
             match, record = RefreshMatch.NONE, None
             for candidate_match, finder in (
@@ -382,8 +389,6 @@ class IdentityService:
                 if record is not None:
                     match = candidate_match
                     break
-            if record is not None:  # raising here rolls back before anything rotates
-                await self._limit("auth_refresh", f"session:{record.id}")
             state = (
                 SessionTokenState(
                     revoked=record.revoked_at is not None,

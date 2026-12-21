@@ -185,3 +185,50 @@ it('wipes queued messages and the saved profile on sign-out', async () => {
   expect([...fs.mockFiles.keys()]).toEqual(['doc/chat-outbox.json']);
   expect(fs.mockFiles.get('doc/chat-outbox.json')).toBe('[]');
 });
+
+it('stays signed in when the server fails at launch (5xx is not a refusal)', async () => {
+  useSessionStore.getState().setSignedIn(ME);
+  await tokenStore.setRefreshToken('refresh-1');
+  await relaunch();
+  const { api } = client(() =>
+    json(
+      503,
+      { type: 'x', title: 'Unavailable', status: 503, code: 'service_unavailable' },
+      'application/problem+json',
+    ),
+  );
+  await restoreSession(api);
+  expect(useSessionStore.getState().status).toBe('signed_in');
+  await expect(tokenStore.getRefreshToken()).resolves.toBe('refresh-1'); // kept
+  expect(readCachedMe()?.account.id).toBe('u1');
+});
+
+it('sends one refresh when launch, the API client and realtime all ask at once', async () => {
+  useSessionStore.getState().setSignedIn(ME);
+  await tokenStore.setRefreshToken('refresh-1');
+  await relaunch();
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const calls: { url: string }[] = [];
+  const slow = new ApiClient({
+    baseUrl: 'https://api.test',
+    getAccessToken: () => tokenStore.getAccessToken(),
+    getLocale: () => 'en',
+    generateId: () => '00000000-0000-4000-8000-000000000000',
+    fetchImpl: async (input) => {
+      const url = String(input);
+      calls.push({ url });
+      await gate;
+      return url.endsWith('/v1/auth/refresh') ? json(200, TOKENS) : json(200, ME);
+    },
+  });
+  const all = Promise.all([refreshAccessToken(slow), refreshAccessToken(slow)]);
+  const restored = restoreSession(slow);
+  release();
+  await expect(all).resolves.toEqual([true, true]);
+  await restored;
+  expect(calls.filter((call) => call.url.endsWith('/v1/auth/refresh'))).toHaveLength(1);
+  expect(tokenStore.getAccessToken()).toBe('access-1');
+});

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -149,3 +151,40 @@ def test_reports_have_their_own_daily_bucket(limited: LiveApp) -> None:
     )
     assert second.status_code == 429
     assert second.headers["RateLimit-Limit"] == "1"
+
+
+@pytest.mark.req("AUTH-003")
+def test_concurrent_refreshes_on_a_tiny_pool_do_not_stall(schema_db_url: str) -> None:
+    """Serverless staging runs two pooled connections per instance with the PostgreSQL limiter.
+    An app at launch refreshes from several places at once; the refresh used to hold the session
+    row lock while the limiter waited for a connection, stalling until the 30 s pool timeout."""
+    _truncate_users(schema_db_url)
+
+    async def ok() -> bool:
+        return True
+
+    app = create_app(
+        make_settings(
+            database_url=schema_db_url,
+            dev_idp_enabled=True,
+            database_pool_size=1,
+            database_max_overflow=1,
+            rate_limit_store="postgres",
+        ),
+        identity_settings=make_identity_settings(),
+        readiness_checks={"db": ok},
+    )
+    with TestClient(app, raise_server_exceptions=False) as client:
+        live = LiveApp(client=client, clock=FixedClock(datetime.now(tz=UTC)), db_url=schema_db_url)
+        registered = _register(live, _id_token(live))
+        assert registered.status_code == 201, registered.text
+        refresh = registered.json()["tokens"]["refresh_token"]
+
+        def call() -> int:
+            return client.post("/v1/auth/refresh", json={"refresh_token": refresh}).status_code
+
+        started = time.monotonic()
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            statuses = list(pool.map(lambda _: call(), range(4)))
+        assert time.monotonic() - started < 10
+        assert statuses == [200, 200, 200, 200]  # same token in flight: all get the successor
