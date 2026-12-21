@@ -599,11 +599,11 @@ These codes are reserved so that client-side error handling can share the `Error
 |---|---|---|---|
 | `post` | JPEG, PNG, WebP, HEIC. MP4 / QuickTime (≤ 60 s at launch, contract max 180 s) | 25 MB image, 200 MB video | 10 per post |
 | `avatar` | JPEG, PNG, WebP, HEIC | 10 MB | 1 |
-| `message` | JPEG, PNG, WebP, HEIC | 25 MB | 10 per message |
+| `message` | JPEG, PNG, WebP, HEIC. Voice clips: AAC in MP4/M4A (`audio/mp4`, ≤ 180 s by the file's own length; DM-017) | 25 MB image, 10 MB voice clip | 10 photos per message, or 1 voice clip |
 | `group_cover` | JPEG, PNG, WebP | 10 MB | 1 |
 | `challenge` | JPEG, PNG, WebP | 10 MB | 1 |
 
-The server checks declared values against actual values (magic bytes, size, sha256) at finalize time. EXIF and GPS metadata are stripped from every image and video before it becomes `ready`.
+The server checks declared values against actual values (magic bytes, size, sha256) at finalize time. EXIF and GPS metadata are stripped from every image and video before it becomes `ready`. Voice clips aren't re-encoded: the server checks that the MP4 holds sound tracks only and blanks its metadata boxes instead (ADR-0040).
 
 ---
 

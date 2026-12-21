@@ -1488,6 +1488,8 @@ export interface paths {
          *     `purpose = editorial` (destination covers, guide imagery) is for content staff only (`403 forbidden`
          *     otherwise) and requires `attribution`; other purposes refuse it (`422 validation_failed`). Editorial
          *     media is published only after staff verify its rights (`POST /v1/admin/media/{mediaId}/rights`).
+         *     Voice clips (`audio/mp4`, `purpose = message`, up to 10 MB) are checked rather than re-encoded:
+         *     sound tracks only, at most 3 minutes by the file's own length, metadata blanked (DM-017, ADR-0040).
          */
         post: operations["createMediaUpload"];
         delete?: never;
@@ -1860,7 +1862,9 @@ export interface paths {
          * @description Persisted before acknowledgement. Idempotent on `(conversation, sender, client_message_id)`: a retry
          *     returns the original message with `200` and the `Idempotent-Replayed: true` header. Authorization is
          *     re-checked on every send (membership, block state, connection for direct, member restriction,
-         *     `chat_mode`). Attachments must be media with purpose `message`. In a direct chat with a connection
+         *     `chat_mode`). Attachments must be media with purpose `message`. A voice message (`kind = voice`,
+         *     DM-017) carries one voice clip and nothing else; its attachment is an `audio` MediaRef whose
+         *     `duration_ms` is read from the file by the server. In a direct chat with a connection
          *     made less than `new_connection_days` ago (default 7), a body with a term from the staff-managed filter
          *     is refused (`422 validation_failed`, `errors[].code = message_filtered`; SAFE-006).
          */
@@ -4877,7 +4881,7 @@ export interface components {
         /** @enum {string} */
         ConversationKind: "direct" | "group" | "challenge_team" | "provider";
         /** @enum {string} */
-        MessageKind: "text" | "image" | "system" | "announcement" | "gift";
+        MessageKind: "text" | "image" | "system" | "announcement" | "gift" | "voice";
         /**
          * @description DM-016 gift catalog. Free presents with no money value; the apps ship the pictures. The gold gifts (romance_rose onwards) open with their own clip.
          * @enum {string}
@@ -5687,8 +5691,11 @@ export interface components {
         };
         CreateMediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
-            /** @enum {string} */
-            mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "video/mp4" | "video/quicktime";
+            /**
+             * @description `audio/mp4` (AAC in an MP4/M4A container) is a voice clip, accepted for `purpose = message` only (DM-017).
+             * @enum {string}
+             */
+            mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "video/mp4" | "video/quicktime" | "audio/mp4";
             bytes: number;
             sha256: string;
             width?: number;
@@ -6152,10 +6159,11 @@ export interface components {
         SendMessageRequest: {
             client_message_id: components["schemas"]["Uuid"];
             /**
+             * @description `voice`: exactly one `audio/mp4` attachment and no `body` (DM-017). Voice clips are refused in other kinds.
              * @default text
              * @enum {string}
              */
-            kind?: "text" | "image" | "gift";
+            kind?: "text" | "image" | "gift" | "voice";
             body?: string;
             /** @description With `kind` gift only, and then without `body` or attachments. Direct chats only (DM-016). */
             gift?: components["schemas"]["GiftCode"];

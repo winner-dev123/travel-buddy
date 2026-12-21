@@ -353,8 +353,13 @@ async def _new_message(session: AsyncSession, data: Mapping[str, Any]) -> bool:
             payload={
                 "conversation_id": str(conversation),
                 "seq": data.get("seq"),
-                # A gift reads "sent you a gift" (DM-016); other kinds keep the generic text.
-                **({"message_kind": "gift"} if data.get("kind") == "gift" else {}),
+                # A gift reads "sent you a gift" (DM-016), a voice message "sent you a voice
+                # message" (DM-017); other kinds keep the generic text.
+                **(
+                    {"message_kind": data.get("kind")}
+                    if data.get("kind") in ("gift", "voice")
+                    else {}
+                ),
             },
             dedupe_key=f"new_message:{message}",
         )

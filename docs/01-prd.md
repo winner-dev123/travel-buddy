@@ -13,6 +13,7 @@
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-09 | Initial PRD derived from Master Development Prompt v1.0. Requirement IDs established. |
+| 1.8 | 2026-12-20 | Added DM-017: voice messages in direct and group chats, asked for by the product owner. Additive. |
 | 1.7 | 2026-12-19 | Added VOICE-007..009: eight seats with a waiting queue, the group chat inside the room, and an animated ring for whoever is talking, asked for by the product owner. VOICE-004 now also checks the voice server directly. All additive. |
 | 1.6 | 2026-12-19 | Added §4.23 VOICE-001..006: live group voice rooms over LiveKit (ADR-0039), asked for by the product owner. All additive. |
 | 1.5 | 2026-11-16 | Added §4.22 PROV-001..018: guides and travel companies marketplace (ADR-0036, docs/18). Providers apply and are approved by staff; travelers send requests through a provider chat (a DM-001 exception); paid bookings and provider revenue are phase 8b. Narrowed the §1.2 booking non-goal and added provider rows to the §3 access matrix. |
@@ -246,6 +247,7 @@ destination_match = 1.0 exact, 0.8 child (neighborhood within city), 0.5 parent,
 | DM-014 | Works on poor networks: a message written without a connection shows at once, is kept on the device across restarts, and is sent (same `client_message_id`) when a connection is back. Refused messages stay with their reason for retry or delete | S | 3 | Offline send → queued bubble → sent once on reconnect, no duplicate |
 | DM-015 | Chat appearance on the device: send button on the right or left (left-handed use) and a background from at least two built-in trip photos or the traveller's own story photos | S | 3 | Kept on the device; a chosen photo is copied into the app and shows offline |
 | DM-016 | Emoji and gifts in direct chats: an emoji panel beside the message field, and gifts from a fixed catalog (illustrated ones, gold roses and gold keepsakes; free, no money value, can't be bought, sold or converted). The recipient receives a wrapped gift and opens it; the sender sees that it was opened. The sender picks the effect that plays on screen when it is opened (flower petals, a water splash, confetti or hearts) | S | 3 | Gift sent → wrapped on the recipient's phone → opened, with the sender's chosen effect playing over the chat → "Opened" on the sender's, live (the effect plays there too if the chat is open); refused in group chats |
+| DM-017 | Voice messages in direct and group chats: record a short clip (up to 3 minutes), then throw it away or send it in place of text; the others play it in the chat with its length shown. Clips are private like photos, served through signed URLs, and carry no recorder metadata | S | 3 | Record → send → the other phone plays it, with its length; a clip with video or longer than 3 minutes is refused |
 
 ### 4.10 Travel groups: GRP
 

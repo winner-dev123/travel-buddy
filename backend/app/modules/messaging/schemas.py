@@ -13,7 +13,7 @@ from app.modules.media.schemas import MediaRef
 from app.modules.profiles.schemas import UserSummary
 
 Kind = Literal["direct", "group", "challenge_team", "provider"]
-MessageKindName = Literal["text", "image", "system", "announcement", "gift"]
+MessageKindName = Literal["text", "image", "system", "announcement", "gift", "voice"]
 # DM-016: the gift catalog (mirrors ``domain.Gift``; the app ships the pictures).
 GiftCode = Literal[
     "coffee",
@@ -77,7 +77,7 @@ class OpenDirectConversationRequest(_Request):
 
 class SendMessageRequest(_Request):
     client_message_id: uuid.UUID
-    kind: Literal["text", "image", "gift"] = "text"
+    kind: Literal["text", "image", "gift", "voice"] = "text"
     body: str | None = Field(default=None, min_length=1, max_length=4000)
     gift: GiftCode | None = None
     gift_effect: GiftEffectName | None = None
@@ -100,6 +100,12 @@ class SendMessageRequest(_Request):
             raise ValueError("gift and gift_effect are only for gift messages")
         if self.body is None and not self.attachment_media_ids:
             raise ValueError("a message needs a body or attachments")
+        if self.kind == "voice" and (
+            self.body is not None
+            or self.attachment_media_ids is None
+            or len(self.attachment_media_ids) != 1
+        ):
+            raise ValueError("a voice message is one voice clip, without a body")
         if self.kind == "image" and not self.attachment_media_ids:
             raise ValueError("image messages need attachment_media_ids")
         if self.mentions and len(set(self.mentions)) != len(self.mentions):

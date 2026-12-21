@@ -140,7 +140,8 @@ class Message(Base):
             "ix_messages__orphaned",
             "id",
             postgresql_where=text(
-                "sender_id IS NULL AND deleted_at IS NULL AND kind IN ('text', 'image', 'gift')"
+                "sender_id IS NULL AND deleted_at IS NULL"
+                " AND kind IN ('text', 'image', 'gift', 'voice')"
             ),
         ),
     )

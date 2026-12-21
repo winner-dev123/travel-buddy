@@ -23,6 +23,7 @@ class MessageKind(StrEnum):
     SYSTEM = "system"
     ANNOUNCEMENT = "announcement"
     GIFT = "gift"
+    VOICE = "voice"  # DM-017: one recorded voice clip, no text
 
 
 class Gift(StrEnum):
@@ -102,8 +103,8 @@ class SendRestriction(StrEnum):
 EDIT_WINDOW: Final = timedelta(minutes=15)  # DM-010
 MAX_PINS: Final = 10  # GCHAT-006
 SNIPPET_LENGTH: Final = 140
-USER_CONTENT: Final = (MessageKind.TEXT, MessageKind.IMAGE, MessageKind.GIFT)
-# A gift can be unsent (deleted) but not edited: there is no text to change.
+USER_CONTENT: Final = (MessageKind.TEXT, MessageKind.IMAGE, MessageKind.GIFT, MessageKind.VOICE)
+# A gift or a voice message can be unsent (deleted) but not edited: there is no text to change.
 EDITABLE: Final = (MessageKind.TEXT, MessageKind.IMAGE)
 
 # Reactions are single emoji from a short allow-list (docs/04 §7: ≤ 16 bytes). The heart is

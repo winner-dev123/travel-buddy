@@ -26,6 +26,7 @@ from tests.integration.test_identity_flows import _auth
 from tests.integration.test_messaging import _connect
 from tests.integration.test_posts import CRON, _problem, _tick, _user
 from tests.unit.test_media_processing import jpeg_with_gps
+from tests.voice_clips import LOCATION, voice_clip
 
 pytestmark = [pytest.mark.integration, pytest.mark.req("POST-004", "SAFE-004")]
 
@@ -469,6 +470,116 @@ def test_message_photos_are_private_and_served_through_short_lived_urls(media: L
     assert deleted.status_code == 204
     _tick(media)
     assert not any(media_id in key for key in _local(media).private)
+
+
+def _send(live: LiveApp, token: str, conversation: str, **body: Any) -> Any:
+    return live.client.post(
+        f"/v1/conversations/{conversation}/messages",
+        headers={**_auth(token), "Idempotency-Key": str(uuid.uuid4())},
+        json={"client_message_id": str(uuid.uuid4()), **body},
+    )
+
+
+def _direct(live: LiveApp) -> tuple[str, str, str, str]:
+    """Two connected people and their direct chat: (ana, ana_id, bo, conversation)."""
+    ana, ana_id = _user(live)
+    bo, bo_id = _user(live)
+    _connect(live, ana_id, bo_id)
+    conversation = live.client.post(
+        "/v1/conversations", headers=_auth(ana), json={"kind": "direct", "user_id": bo_id}
+    ).json()["id"]
+    return ana, ana_id, bo, str(conversation)
+
+
+def _voice_upload(live: LiveApp, token: str, clip: bytes) -> str:
+    media_id = _upload(live, token, clip, purpose="message", mime_type="audio/mp4")
+    assert _finalize(live, token, media_id).status_code == 202
+    _tick(live)
+    return media_id
+
+
+@pytest.mark.security
+@pytest.mark.req("DM-017")
+def test_voice_messages_are_private_clips_with_their_real_length(media: LiveApp) -> None:
+    ana, ana_id, bo, conversation = _direct(media)
+    # The phone claims 2 s; the file says 7.25 s, and the file wins.
+    media_id = _upload(
+        media, ana, voice_clip(7.25), purpose="message", mime_type="audio/mp4", duration_ms=2000
+    )
+    assert _finalize(media, ana, media_id).status_code == 202
+    _tick(media)
+    asset = _asset(media, ana, media_id)
+    assert (asset["status"], asset["ref"]["kind"]) == ("ready", "audio")
+
+    sent = _send(media, ana, conversation, kind="voice", attachment_media_ids=[media_id])
+    assert sent.status_code == 201, sent.text
+    assert_matches_contract(sent.json(), "Message")
+    [message] = media.client.get(
+        f"/v1/conversations/{conversation}/messages", headers=_auth(bo)
+    ).json()["data"]
+    assert (message["kind"], message["body"]) == ("voice", None)
+    [clip] = message["attachments"]
+    assert (clip["kind"], clip["status"], clip["duration_ms"]) == ("audio", "ready", 7250)
+    assert "/_dev/storage/private/" in clip["url"]
+    served = media.client.get(clip["url"])
+    assert served.status_code == 200
+    assert served.headers["content-type"] == "audio/mp4"
+    assert LOCATION not in served.content  # the recorder's metadata is gone
+    assert not any(key.startswith(f"m/{ana_id}") for key in _local(media).public)
+
+
+@pytest.mark.security
+@pytest.mark.req("DM-017")
+def test_voice_clips_stay_voice_clips(media: LiveApp) -> None:
+    ana, _ana_id, _bo, conversation = _direct(media)
+    clip = voice_clip()
+    # Only for messages, and only so big.
+    refused = _request(media, ana, clip, purpose="post", mime_type="audio/mp4")
+    _problem(refused, 415, "unsupported_media_type")
+    too_big = _request(
+        media, ana, clip, purpose="message", mime_type="audio/mp4", bytes=10 * 1024 * 1024 + 1
+    )
+    _problem(too_big, 413, "payload_too_large")
+
+    # A "voice clip" with a video track, or longer than 3 minutes, never becomes ready.
+    for bad, reason in (
+        (voice_clip(handlers=(b"soun", b"vide")), "type_mismatch"),
+        (voice_clip(240), "too_large"),
+    ):
+        rejected = _asset(media, ana, _voice_upload(media, ana, bad))
+        assert (rejected["status"], rejected["rejection_reason"]) == ("rejected", reason)
+
+    # A clip goes in a voice message, a photo in an image message, never the other way.
+    voice = _voice_upload(media, ana, clip)
+    photo = _upload(media, ana, jpeg_with_gps(64, 64), purpose="message")
+    assert _finalize(media, ana, photo).status_code == 202
+    _tick(media)
+    for body in (
+        {"kind": "voice", "attachment_media_ids": [photo]},
+        {"kind": "image", "attachment_media_ids": [voice]},
+        {"body": "listen", "attachment_media_ids": [voice]},
+    ):
+        _problem(_send(media, ana, conversation, **body), 422, "validation_failed")
+    _problem(
+        _send(media, ana, conversation, kind="voice", body="hi", attachment_media_ids=[voice]),
+        422,
+        "validation_failed",
+    )
+
+    # A voice message can be deleted, not edited.
+    sent = _send(media, ana, conversation, kind="voice", attachment_media_ids=[voice]).json()
+    edited = media.client.patch(
+        f"/v1/conversations/{conversation}/messages/{sent['id']}",
+        headers=_auth(ana),
+        json={"body": "typed instead"},
+    )
+    assert edited.status_code == 403, edited.text  # like a gift: nothing to edit
+    deleted = media.client.delete(
+        f"/v1/conversations/{conversation}/messages/{sent['id']}", headers=_auth(ana)
+    )
+    assert deleted.status_code == 204
+    _tick(media)
+    assert not any(voice in key for key in _local(media).private)
 
 
 def _local(live: LiveApp) -> Any:

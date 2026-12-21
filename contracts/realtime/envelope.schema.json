@@ -207,7 +207,8 @@
         "image",
         "system",
         "announcement",
-        "gift"
+        "gift",
+        "voice"
       ]
     },
     "GiftCode": {

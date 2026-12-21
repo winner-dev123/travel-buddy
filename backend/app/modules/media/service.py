@@ -5,7 +5,9 @@
 2. ``finalize`` checks the object arrived and queues processing (``scanning``).
 3. The ``media.process`` job verifies size, SHA-256 and magic bytes, runs the malware scanner,
    re-encodes to metadata-free WebP variants in the public bucket and marks the asset ``ready``,
-   or ``rejected`` with a reason. Quarantine objects are deleted either way.
+   or ``rejected`` with a reason. Quarantine objects are deleted either way. Voice clips for
+   messages (DM-017, ADR-0040) are checked structurally instead of re-encoded: sound tracks only,
+   metadata blanked, their real length stored.
 
 Video and HEIC are accepted by the contract but not processed yet (415 until the transcoding
 service lands); rejected media never becomes reachable.
@@ -28,7 +30,13 @@ from app.core.ids import uuid7
 from app.core.security.principal import Permission, Principal
 from app.modules.media.config import MediaSettings as MediaSettings  # re-export for other modules
 from app.modules.media.models import MediaAsset, MediaPurpose, MediaStatus, RejectionReason
-from app.modules.media.processing import RejectedMediaError, process_image, sniff, verify
+from app.modules.media.processing import (
+    RejectedMediaError,
+    process_audio,
+    process_image,
+    sniff,
+    verify,
+)
 from app.modules.media.schemas import (
     CreateMediaUploadRequest,
     EditorialMedia,
@@ -51,19 +59,23 @@ MB = 1024 * 1024
 IMAGES = frozenset({"image/jpeg", "image/png", "image/webp", "image/heic"})
 STILL_IMAGES = frozenset({"image/jpeg", "image/png", "image/webp"})
 VIDEOS = frozenset({"video/mp4", "video/quicktime"})
+# Voice messages (DM-017): AAC in an MP4/M4A container, what both phones record natively.
+AUDIO = frozenset({"audio/mp4"})
 
 # docs/05 §7: purpose → (allowed types, max image bytes, max video bytes)
 LIMITS: Mapping[str, tuple[frozenset[str], int, int]] = {
     MediaPurpose.POST: (IMAGES | VIDEOS, 25 * MB, 200 * MB),
     MediaPurpose.AVATAR: (IMAGES, 10 * MB, 0),
-    MediaPurpose.MESSAGE: (IMAGES, 25 * MB, 0),
+    MediaPurpose.MESSAGE: (IMAGES | AUDIO, 25 * MB, 0),
     MediaPurpose.GROUP_COVER: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.CHALLENGE: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.EDITORIAL: (STILL_IMAGES, 25 * MB, 0),
     MediaPurpose.PROVIDER: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.PROVIDER_DOCUMENT: (IMAGES, 15 * MB, 0),
 }
-PROCESSABLE = STILL_IMAGES  # HEIC needs a decoder, video a transcoding service
+# Voice clips: 3 minutes of AAC is about 3 MB at 128 kbit/s (the apps record at 64 kbit/s mono).
+AUDIO_MAX_BYTES: Mapping[str, int] = {MediaPurpose.MESSAGE: 10 * MB}
+PROCESSABLE = STILL_IMAGES | AUDIO  # HEIC needs a decoder, video a transcoding service
 
 
 class MalwareScanner(Protocol):
@@ -193,7 +205,7 @@ class MediaService:
         if request.mime_type not in PROCESSABLE:
             raise AppError(
                 ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-                "Only JPEG, PNG and WebP images can be uploaded for now.",
+                "Only JPEG, PNG and WebP images and voice clips can be uploaded for now.",
             )
         if request.purpose == "editorial":
             # Content staff only; the credit is part of the upload (DEST-007).
@@ -223,7 +235,13 @@ class MediaService:
                     )
                 ],
             )
-        max_bytes = video_max if request.mime_type in VIDEOS else image_max
+        max_bytes = (
+            video_max
+            if request.mime_type in VIDEOS
+            else AUDIO_MAX_BYTES.get(request.purpose, 0)
+            if request.mime_type in AUDIO
+            else image_max
+        )
         if request.bytes > max_bytes:
             raise AppError(
                 ErrorCode.PAYLOAD_TOO_LARGE,
@@ -325,6 +343,62 @@ class MediaService:
             return _out(asset)
 
 
+async def _store_image(
+    storage: ObjectStorage,
+    data: bytes,
+    owner: uuid.UUID | None,
+    media_id: uuid.UUID,
+    private: bool,
+    prefix: str,
+    variants: list[dict[str, object]],
+) -> tuple[int, int]:
+    """Re-encodes to WebP variants; each written variant is recorded in ``variants`` at once, so a
+    later failure can delete it. Returns the original size."""
+    processed = process_image(data)
+    for variant in processed.variants:
+        if private:  # message attachments: never in the public bucket (BL-3.05)
+            private_key = f"pm/{owner}/{media_id}/{variant.width}.webp"
+            await storage.write_private(private_key, variant.data, "image/webp")
+            variants.append(
+                {
+                    "width": variant.width,
+                    "height": variant.height,
+                    "key": private_key,
+                    "private": True,
+                }
+            )
+            continue
+        public_key = f"{prefix}/{media_id}/{variant.width}.webp"
+        await storage.write_public(public_key, variant.data, "image/webp")
+        variants.append(
+            {
+                "width": variant.width,
+                "height": variant.height,
+                "key": public_key,
+                "url": storage.public_url(public_key),
+            }
+        )
+    return processed.width, processed.height
+
+
+async def _store_audio(
+    storage: ObjectStorage,
+    data: bytes,
+    owner: uuid.UUID | None,
+    media_id: uuid.UUID,
+    private: bool,
+    variants: list[dict[str, object]],
+) -> int:
+    """A checked voice clip (DM-017, ADR-0040) in private storage; returns its real length."""
+    if not private:  # voice clips are message attachments only (LIMITS)
+        raise RejectedMediaError(RejectionReason.PROCESSING_FAILED)
+    audio = process_audio(data)
+    private_key = f"pm/{owner}/{media_id}/voice.m4a"
+    await storage.write_private(private_key, audio.data, "audio/mp4")
+    variants.append({"key": private_key, "private": True})
+    return audio.duration_ms
+
+
 async def process(
     sessionmaker: async_sessionmaker[AsyncSession],
     storage: ObjectStorage,
@@ -342,7 +416,7 @@ async def process(
         expected_bytes, expected_sha = asset.bytes, asset.sha256
     reason: str | None = None
     variants: list[dict[str, object]] = []
-    width = height = None
+    width = height = duration_ms = None
     try:
         data = await storage.read_quarantine(key, max_bytes=expected_bytes)
         if data is None:
@@ -355,30 +429,11 @@ async def process(
         )
         if not await scanner.scan(data):
             raise RejectedMediaError(RejectionReason.MALWARE)
-        processed = process_image(data)
-        width, height = processed.width, processed.height
-        for variant in processed.variants:
-            if private:  # message attachments: never in the public bucket (BL-3.05)
-                private_key = f"pm/{owner}/{media_id}/{variant.width}.webp"
-                await storage.write_private(private_key, variant.data, "image/webp")
-                variants.append(
-                    {
-                        "width": variant.width,
-                        "height": variant.height,
-                        "key": private_key,
-                        "private": True,
-                    }
-                )
-                continue
-            public_key = f"{prefix}/{media_id}/{variant.width}.webp"
-            await storage.write_public(public_key, variant.data, "image/webp")
-            variants.append(
-                {
-                    "width": variant.width,
-                    "height": variant.height,
-                    "key": public_key,
-                    "url": storage.public_url(public_key),
-                }
+        if declared in AUDIO:
+            duration_ms = await _store_audio(storage, data, owner, media_id, private, variants)
+        else:
+            width, height = await _store_image(
+                storage, data, owner, media_id, private, prefix, variants
             )
     except ObjectTooLargeError:
         reason = RejectionReason.TOO_LARGE
@@ -393,6 +448,7 @@ async def process(
                 "variants": variants,
                 "width": width,
                 "height": height,
+                **({"duration_ms": duration_ms} if duration_ms is not None else {}),
             }
         else:
             values |= {"status": MediaStatus.REJECTED, "rejection_reason": reason}
@@ -684,6 +740,23 @@ async def usable_ids(
         )
     )
     return set(rows)
+
+
+async def usable_types(
+    session: AsyncSession, owner_id: uuid.UUID, media_ids: Sequence[uuid.UUID], purpose: str
+) -> dict[uuid.UUID, str]:
+    """Like ``usable_ids``, with each one's type (a message tells photos from voice clips)."""
+    if not media_ids:
+        return {}
+    rows = await session.execute(
+        select(MediaAsset.id, MediaAsset.mime_type).where(
+            MediaAsset.id.in_(set(media_ids)),
+            MediaAsset.owner_id == owner_id,
+            MediaAsset.purpose == purpose,
+            MediaAsset.status.in_([MediaStatus.SCANNING, MediaStatus.READY]),
+        )
+    )
+    return dict(rows.tuples())
 
 
 async def purge_expired(session: AsyncSession) -> int:

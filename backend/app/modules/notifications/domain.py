@@ -507,6 +507,25 @@ GIFT_TEXTS: Final[tuple[Text, Text]] = (
 )
 
 
+# new_message whose message is a voice message (payload.message_kind == "voice"; DM-017).
+VOICE_MESSAGE_TEXTS: Final[tuple[Text, Text]] = (
+    {
+        "en": "New voice message",
+        "es": "Nuevo mensaje de voz",
+        "pt-BR": "Nova mensagem de voz",
+        "fr": "Nouveau message vocal",
+        "de": "Neue Sprachnachricht",
+    },
+    {
+        "en": "{actor} sent you a voice message.",
+        "es": "{actor} te envió un mensaje de voz.",
+        "pt-BR": "{actor} enviou uma mensagem de voz para você.",
+        "fr": "{actor} vous a envoyé un message vocal.",
+        "de": "{actor} hat dir eine Sprachnachricht geschickt.",
+    },
+)
+
+
 # Guides and travel companies (ADR-0036, docs/18 §6): (kind, payload.variant) → (title, body).
 # Bodies may use {provider} (payload.provider_name) and {actor}.
 _REQUEST_UPDATE: Final[Text] = {
@@ -700,8 +719,8 @@ def render(
         return _pick(texts[0], locale), _pick(texts[1], locale).format(
             actor=name, provider=provider
         )
-    if kind == "new_message" and payload.get("message_kind") == "gift":
-        title, body = GIFT_TEXTS
+    if kind == "new_message" and payload.get("message_kind") in ("gift", "voice"):
+        title, body = GIFT_TEXTS if payload.get("message_kind") == "gift" else VOICE_MESSAGE_TEXTS
         name = actor or _pick(SOMEONE, locale)
         return _pick(title, locale), _pick(body, locale).format(actor=name)
     if kind == "subscription_notice":

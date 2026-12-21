@@ -2390,8 +2390,10 @@ paths:
         `purpose = editorial` (destination covers, guide imagery) is for content staff only (`403 forbidden`
         otherwise) and requires `attribution`; other purposes refuse it (`422 validation_failed`). Editorial
         media is published only after staff verify its rights (`POST /v1/admin/media/{mediaId}/rights`).
+        Voice clips (`audio/mp4`, `purpose = message`, up to 10 MB) are checked rather than re-encoded:
+        sound tracks only, at most 3 minutes by the file's own length, metadata blanked (DM-017, ADR-0040).
       x-phase: 1
-      x-requirements: [POST-002, SAFE-005, POST-004, SAFE-004, DEST-007]
+      x-requirements: [POST-002, SAFE-005, POST-004, SAFE-004, DEST-007, DM-017]
       x-rate-limit-class: media_upload
       x-idempotency: required
       parameters:
@@ -2973,11 +2975,13 @@ paths:
         Persisted before acknowledgement. Idempotent on `(conversation, sender, client_message_id)`: a retry
         returns the original message with `200` and the `Idempotent-Replayed: true` header. Authorization is
         re-checked on every send (membership, block state, connection for direct, member restriction,
-        `chat_mode`). Attachments must be media with purpose `message`. In a direct chat with a connection
+        `chat_mode`). Attachments must be media with purpose `message`. A voice message (`kind = voice`,
+        DM-017) carries one voice clip and nothing else; its attachment is an `audio` MediaRef whose
+        `duration_ms` is read from the file by the server. In a direct chat with a connection
         made less than `new_connection_days` ago (default 7), a body with a term from the staff-managed filter
         is refused (`422 validation_failed`, `errors[].code = message_filtered`; SAFE-006).
       x-phase: 3
-      x-requirements: [DM-004, DM-005, DM-012, DM-013, GCHAT-002, SAFE-005, SAFE-006]
+      x-requirements: [DM-004, DM-005, DM-012, DM-013, DM-017, GCHAT-002, SAFE-005, SAFE-006]
       x-rate-limit-class: message
       x-idempotency: required
       parameters:
@@ -9237,7 +9241,7 @@ components:
     ConnectionRequestStatus: { type: string, enum: [pending, accepted, declined, cancelled, expired] }
     ConnectionContext: { type: string, enum: [discovery, group, profile, post] }
     ConversationKind: { type: string, enum: [direct, group, challenge_team, provider] }
-    MessageKind: { type: string, enum: [text, image, system, announcement, gift] }
+    MessageKind: { type: string, enum: [text, image, system, announcement, gift, voice] }
     GiftCode:
       type: string
       description: DM-016 gift catalog. Free presents with no money value; the apps ship the pictures. The gold gifts (romance_rose onwards) open with their own clip.
@@ -10179,7 +10183,10 @@ components:
       required: [purpose, mime_type, bytes, sha256]
       properties:
         purpose: { $ref: '#/components/schemas/MediaPurpose' }
-        mime_type: { type: string, enum: [image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime] }
+        mime_type:
+          type: string
+          description: '`audio/mp4` (AAC in an MP4/M4A container) is a voice clip, accepted for `purpose = message` only (DM-017).'
+          enum: [image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, audio/mp4]
         bytes: { type: integer, minimum: 1, maximum: 524288000 }
         sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
         width: { type: integer, minimum: 1, maximum: 20000 }
@@ -10780,7 +10787,11 @@ components:
         - { required: [gift] }
       properties:
         client_message_id: { $ref: '#/components/schemas/Uuid' }
-        kind: { type: string, enum: [text, image, gift], default: text }
+        kind:
+          type: string
+          description: '`voice`: exactly one `audio/mp4` attachment and no `body` (DM-017). Voice clips are refused in other kinds.'
+          enum: [text, image, gift, voice]
+          default: text
         body: { type: string, minLength: 1, maxLength: 4000 }
         gift:
           description: With `kind` gift only, and then without `body` or attachments. Direct chats only (DM-016).

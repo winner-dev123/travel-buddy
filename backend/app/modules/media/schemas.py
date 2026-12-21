@@ -20,7 +20,13 @@ Purpose = Literal[
     "provider_document",
 ]
 MimeType = Literal[
-    "image/jpeg", "image/png", "image/webp", "image/heic", "video/mp4", "video/quicktime"
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "video/mp4",
+    "video/quicktime",
+    "audio/mp4",
 ]
 
 

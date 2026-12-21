@@ -1083,9 +1083,16 @@ class MessagingService:
                     raise _invalid("/thread_root_id", "Threads are available in group chats.")
             attachment_ids = request.attachment_media_ids or []
             if attachment_ids:
-                usable = await media.usable_ids(session, me, attachment_ids, "message")
-                if usable != set(attachment_ids):
+                usable = await media.usable_types(session, me, attachment_ids, "message")
+                if set(usable) != set(attachment_ids):
                     raise _invalid("/attachment_media_ids", "Upload each image for messages first.")
+                # DM-017: a voice message carries its clip and nothing else; photos go as images.
+                voice = request.kind == "voice"
+                if any((mime in media.AUDIO) != voice for mime in usable.values()):
+                    raise _invalid(
+                        "/attachment_media_ids",
+                        "Send a voice clip as a voice message, and photos as an image message.",
+                    )
             mentions: list[uuid.UUID] = []
             if request.mentions:
                 members = set(

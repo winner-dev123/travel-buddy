@@ -201,3 +201,42 @@ def test_a_gift_notification_says_gift(locale: str, title: str, body: str) -> No
         "New message",
         "Ana sent you a message.",
     )
+
+
+@pytest.mark.req("DM-017")
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"kind": "voice"},
+        {"kind": "voice", "body": "hi", "attachment_media_ids": [str(uuid.uuid4())]},
+        {"kind": "voice", "attachment_media_ids": [str(uuid.uuid4()), str(uuid.uuid4())]},
+    ],
+)
+def test_a_voice_message_is_one_clip_without_text(body: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        SendMessageRequest.model_validate({"client_message_id": str(uuid.uuid4()), **body})
+
+
+@pytest.mark.req("DM-017")
+def test_a_voice_message_request() -> None:
+    clip = str(uuid.uuid4())
+    request = SendMessageRequest.model_validate(
+        {"client_message_id": str(uuid.uuid4()), "kind": "voice", "attachment_media_ids": [clip]}
+    )
+    assert (request.kind, [str(i) for i in request.attachment_media_ids or []]) == ("voice", [clip])
+
+
+@pytest.mark.req("DM-017")
+@pytest.mark.parametrize(
+    ("locale", "title", "body"),
+    [
+        ("en", "New voice message", "Ana sent you a voice message."),
+        ("es", "Nuevo mensaje de voz", "Ana te envió un mensaje de voz."),
+        ("fr", "Nouveau message vocal", "Ana vous a envoyé un message vocal."),
+    ],
+)
+def test_a_voice_message_notification_says_so(locale: str, title: str, body: str) -> None:
+    assert render("new_message", {"message_kind": "voice"}, actor="Ana", locale=locale) == (
+        title,
+        body,
+    )

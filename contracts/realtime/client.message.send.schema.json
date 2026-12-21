@@ -29,7 +29,8 @@
           "enum": [
             "text",
             "image",
-            "gift"
+            "gift",
+            "voice"
           ],
           "default": "text"
         },
