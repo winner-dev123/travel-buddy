@@ -667,6 +667,7 @@
     "sendGift": "Send gift",
     "giftPreview": "Gift",
     "voicePreview": "Voice message",
+    "openPeerHint": "Opens their profile",
     "voiceRecord": "Record a voice message",
     "voiceDiscard": "Delete the recording",
     "voiceSend": "Send the voice message",

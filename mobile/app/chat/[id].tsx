@@ -534,6 +534,13 @@ export default function ChatScreen() {
   };
 
   const data = conversation.data;
+  const peerId = data?.kind === 'direct' ? data.counterpart?.id : undefined;
+  const peerGroupId = data?.kind === 'group' ? groupId : null;
+  const openPeer = peerId
+    ? () => router.push({ pathname: '/user/[id]', params: { id: peerId } })
+    : peerGroupId
+      ? () => router.push({ pathname: '/groups/[id]', params: { id: peerGroupId } })
+      : undefined;
   const persisted = history.data?.data ?? [];
   // Messages still in the outbox show after the persisted ones until the server has them.
   const known = new Set(persisted.map((m) => m.client_message_id).filter(Boolean));
@@ -581,8 +588,16 @@ export default function ChatScreen() {
               ? `${data.counterpart.display_name} · ${data.title ?? ''}`
               : (data?.title ?? data?.counterpart?.display_name ?? t('messages.chatTitle')),
           // The person (or group) beside the name, as in the design package.
+          // Tapping the name opens the person (or the group) behind the chat.
           headerTitle: ({ children }) => (
-            <View style={styles.headerTitle} testID="chat-header">
+            <Pressable
+              onPress={openPeer}
+              disabled={!openPeer}
+              accessibilityRole={openPeer ? 'link' : undefined}
+              accessibilityHint={openPeer ? t('messages.openPeerHint') : undefined}
+              style={({ pressed }) => [styles.headerTitle, { opacity: pressed ? 0.7 : 1 }]}
+              testID="chat-header"
+            >
               <Avatar
                 user={
                   data?.counterpart ??
@@ -604,18 +619,47 @@ export default function ChatScreen() {
               >
                 {children}
               </Text>
-            </View>
+            </Pressable>
           ),
           headerRight: () => (
-            <Pressable
-              onPress={() => router.push('/settings/chat')}
-              accessibilityRole="button"
-              accessibilityLabel={t('chatSettings.title')}
-              hitSlop={10}
-              testID="chat-settings"
-            >
-              <Ionicons name="color-palette-outline" size={22} color={theme.colors.primary} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              {data ? (
+                <Pressable
+                  onPress={() => (muted ? mute.mutate(null) : chooseMute())}
+                  accessibilityRole="button"
+                  accessibilityLabel={muted ? t('messages.unmute') : t('messages.mute')}
+                  accessibilityState={{ selected: muted }}
+                  hitSlop={8}
+                  testID="chat-mute"
+                >
+                  <Ionicons
+                    name={muted ? 'notifications-off' : 'notifications-outline'}
+                    size={22}
+                    color={muted ? theme.colors.primary : theme.colors.textSecondary}
+                  />
+                </Pressable>
+              ) : null}
+              {data && newest > 0 ? (
+                <Pressable
+                  onPress={() => confirmClear(newest)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('messages.clear')}
+                  hitSlop={8}
+                  testID="chat-clear"
+                >
+                  <Ionicons name="trash-outline" size={21} color={theme.colors.textSecondary} />
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={() => router.push('/settings/chat')}
+                accessibilityRole="button"
+                accessibilityLabel={t('chatSettings.title')}
+                hitSlop={8}
+                testID="chat-settings"
+              >
+                <Ionicons name="color-palette-outline" size={22} color={theme.colors.primary} />
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -623,50 +667,24 @@ export default function ChatScreen() {
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {data ? (
+        {data && muted ? (
           <View style={[styles.muteBar, { borderBottomColor: theme.colors.divider }]}>
-            {muted ? (
-              <Text
-                style={[
-                  styles.fill,
-                  theme.typography.caption,
-                  { color: theme.colors.textSecondary },
-                ]}
-                testID="chat-muted"
-              >
-                {t('messages.mutedUntil', {
-                  when: new Date(mutedUntil as string).toLocaleString(i18n.language, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }),
-                })}
-              </Text>
-            ) : (
-              <View style={styles.fill} />
-            )}
-            {newest > 0 ? (
-              <Pressable
-                onPress={() => confirmClear(newest)}
-                accessibilityRole="button"
-                hitSlop={8}
-                testID="chat-clear"
-              >
-                <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>
-                  {t('messages.clear')}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={() => (muted ? mute.mutate(null) : chooseMute())}
-              accessibilityRole="button"
-              accessibilityLabel={muted ? t('messages.unmute') : t('messages.mute')}
-              hitSlop={8}
-              testID="chat-mute"
+            <Ionicons
+              name="notifications-off-outline"
+              size={14}
+              color={theme.colors.textSecondary}
+            />
+            <Text
+              style={[styles.fill, theme.typography.caption, { color: theme.colors.textSecondary }]}
+              testID="chat-muted"
             >
-              <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
-                {muted ? `🔔 ${t('messages.unmute')}` : `🔕 ${t('messages.mute')}`}
-              </Text>
-            </Pressable>
+              {t('messages.mutedUntil', {
+                when: new Date(mutedUntil as string).toLocaleString(i18n.language, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              })}
+            </Text>
           </View>
         ) : null}
         {mute.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
@@ -1198,7 +1216,8 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 230 },
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 200 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   clip: { overflow: 'hidden' },
   center: { textAlign: 'center' },
   bubble: { maxWidth: '80%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, gap: 2 },

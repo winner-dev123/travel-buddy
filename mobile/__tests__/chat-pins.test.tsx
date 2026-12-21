@@ -31,7 +31,11 @@ jest.mock('@/features/media/upload', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => ({ id: 'c1' }),
-  Stack: { Screen: () => null },
+  // The header's buttons (mute, clear) are part of the screen.
+  Stack: {
+    Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
+      options?.headerRight ? options.headerRight() : null,
+  },
 }));
 
 const user = (id: string, name: string) => ({

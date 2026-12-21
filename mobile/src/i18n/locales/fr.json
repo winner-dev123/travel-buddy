@@ -680,6 +680,7 @@
     "sendGift": "Envoyer le cadeau",
     "giftPreview": "Cadeau",
     "voicePreview": "Message vocal",
+    "openPeerHint": "Ouvre le profil",
     "voiceRecord": "Enregistrer un message vocal",
     "voiceDiscard": "Supprimer l'enregistrement",
     "voiceSend": "Envoyer le message vocal",
