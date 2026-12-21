@@ -31,9 +31,7 @@
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS"
       ],
-      "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
-      ]
+      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -44,20 +42,8 @@
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": [
-              "en",
-              "es",
-              "pt-BR",
-              "fr",
-              "de"
-            ],
-            "android": [
-              "en",
-              "es",
-              "pt-BR",
-              "fr",
-              "de"
-            ]
+            "ios": ["en", "es", "pt-BR", "fr", "de"],
+            "android": ["en", "es", "pt-BR", "fr", "de"]
           },
           "supportsRTL": true
         }

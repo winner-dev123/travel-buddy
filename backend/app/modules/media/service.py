@@ -756,7 +756,8 @@ async def usable_types(
             MediaAsset.status.in_([MediaStatus.SCANNING, MediaStatus.READY]),
         )
     )
-    return dict(rows.tuples())
+    # A list, not the result itself: dict() would read the result's keys() as a mapping.
+    return dict(rows.tuples().all())
 
 
 async def purge_expired(session: AsyncSession) -> int:
