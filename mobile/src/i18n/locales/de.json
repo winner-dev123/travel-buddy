@@ -338,6 +338,7 @@
     "deletedUser": "Gelöschtes Konto",
     "signInToComment": "Melde dich an, um Kommentare zu lesen und zu schreiben.",
     "notFound": "Diese Geschichte ist nicht verfügbar.",
+    "loadFailed": "Die Geschichte wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut.",
     "kinds": {
       "text": "Notiz",
       "photo": "Foto",

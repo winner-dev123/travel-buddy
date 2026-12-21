@@ -340,6 +340,7 @@
     "deletedUser": "Utilisateur supprimé",
     "signInToComment": "Connectez-vous pour lire et écrire des commentaires.",
     "notFound": "Ce récit n'est pas disponible.",
+    "loadFailed": "L'histoire ne s'est pas chargée. Vérifiez votre connexion et réessayez.",
     "kinds": {
       "text": "Note",
       "photo": "Photo",

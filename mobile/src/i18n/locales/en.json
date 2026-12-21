@@ -338,6 +338,7 @@
     "deletedUser": "Deleted user",
     "signInToComment": "Sign in to read and write comments.",
     "notFound": "This story is not available.",
+    "loadFailed": "This story didn't load. Check your connection and try again.",
     "kinds": {
       "text": "Note",
       "photo": "Photo",

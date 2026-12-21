@@ -340,6 +340,7 @@
     "deletedUser": "Usuario eliminado",
     "signInToComment": "Inicia sesión para leer y escribir comentarios.",
     "notFound": "Esta historia no está disponible.",
+    "loadFailed": "La historia no se ha cargado. Revisa tu conexión e inténtalo de nuevo.",
     "kinds": {
       "text": "Nota",
       "photo": "Foto",

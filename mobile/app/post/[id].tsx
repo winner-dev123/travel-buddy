@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getApiClient } from '@/api';
+import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice, TextField } from '@/components/Form';
 import {
@@ -146,9 +146,30 @@ export default function PostDetailScreen() {
             post.isPending ? (
               <ActivityIndicator color={theme.colors.primary} />
             ) : post.isError || !post.data ? (
-              <Notice tone="error" testID="post-error">
-                {t('post.notFound')}
-              </Notice>
+              // Gone or hidden says so; anything else (no connection, a server hiccup) can be
+              // tried again instead of calling a story that exists "not available".
+              post.error instanceof ApiProblem &&
+              (post.error.status === 404 || post.error.status === 403) ? (
+                <Notice tone="error" testID="post-error">
+                  {t('post.notFound')}
+                </Notice>
+              ) : (
+                <View style={{ gap: theme.spacing[3] }}>
+                  <Notice tone="error" testID="post-load-failed">
+                    {t('post.loadFailed')}
+                  </Notice>
+                  <Button
+                    label={t('common.retry')}
+                    variant="secondary"
+                    busy={post.isFetching}
+                    onPress={() => {
+                      void post.refetch();
+                      if (signedIn) void comments.refetch();
+                    }}
+                    testID="post-retry"
+                  />
+                </View>
+              )
             ) : (
               <View style={{ gap: theme.spacing[4] }}>
                 <PostCard

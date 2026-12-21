@@ -381,6 +381,51 @@ describe('post detail', () => {
   });
 });
 
+describe('a story that does not load', () => {
+  const noComments = { data: [], page: { next_cursor: null, has_more: false } };
+
+  it('offers to try again when the server could not be reached', async () => {
+    useSessionStore.getState().setSignedIn(me);
+    let online = false;
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (!online) throw new TypeError('Network request failed');
+      if (path === '/v1/posts/p1') return post('p1');
+      if (path === '/v1/posts/p1/comments') return noComments;
+      throw new Error(`unexpected GET ${path}`);
+    });
+    await renderScreen(<PostDetail />);
+
+    expect(await screen.findByTestId('post-load-failed')).toHaveTextContent(
+      "This story didn't load. Check your connection and try again.",
+    );
+    expect(screen.queryByText('This story is not available.')).toBeNull();
+
+    online = true;
+    await fireEvent.press(screen.getByTestId('post-retry'));
+    expect(await screen.findByText('Story p1')).toBeTruthy();
+    expect(screen.queryByTestId('post-load-failed')).toBeNull();
+  });
+
+  it('says a deleted or hidden story is not available, with nothing to retry', async () => {
+    useSessionStore.getState().setSignedIn(me);
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/posts/p1') {
+        throw new ApiProblem(
+          { type: 'x', status: 404, code: 'not_found', title: 'Not found' },
+          'r',
+        );
+      }
+      return noComments;
+    });
+    await renderScreen(<PostDetail />);
+
+    expect(await screen.findByTestId('post-error')).toHaveTextContent(
+      'This story is not available.',
+    );
+    expect(screen.queryByTestId('post-retry')).toBeNull();
+  });
+});
+
 describe('the same story on two screens', () => {
   // The feed and the story screen hold their own copies of the story: a like or a comment made
   // on one must show on the other, without waiting for a reload.
