@@ -142,7 +142,9 @@ async function uploadFile(
   const bytes = await file.bytes();
   if (bytes.byteLength < minBytes) throw new SilentClipError();
   const sha256 = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
+  // The server requires the key; the client reuses it if it retries this request.
   const target = await client.post<MediaUpload>('/v1/media/uploads', {
+    idempotencyKey: client.newIdempotencyKey(),
     body: { purpose, bytes: bytes.byteLength, sha256, ...details },
   });
   const sent = await file.upload(target.upload.url, {

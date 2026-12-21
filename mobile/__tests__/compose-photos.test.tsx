@@ -149,7 +149,9 @@ it('publishes a photo story: declare, upload to quarantine, finalize, attach in 
   await fireEvent.press(screen.getByTestId('compose-publish')); // no text needed with photos
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
 
+  // The server refuses an upload without an idempotency key.
   expect(postCalls('/v1/media/uploads')[0][1]).toEqual({
+    idempotencyKey: expect.stringMatching(/^key-/),
     body: {
       purpose: 'post',
       mime_type: 'image/jpeg',
