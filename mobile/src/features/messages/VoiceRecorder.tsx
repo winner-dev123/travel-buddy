@@ -43,6 +43,8 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
   const status = audio.useAudioRecorderState(recorder, 250);
   const [phase, setPhase] = useState<'starting' | 'recording' | 'stopped'>('starting');
   const [stoppedAt, setStoppedAt] = useState(0);
+  // Stopped by the three-minute limit (not by a send that then failed).
+  const [full, setFull] = useState(false);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -87,6 +89,7 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
     const stopped = () => {
       setPhase('stopped');
       setStoppedAt(VOICE_MAX_MS);
+      setFull(true);
     };
     recorder.stop().then(stopped, stopped);
   }, [atMax, recorder]);
@@ -183,7 +186,7 @@ export function VoiceRecorder({ audio, onSend, onClose, busy }: VoiceRecorderPro
           {phase === 'starting'
             ? t('messages.voiceStarting')
             : phase === 'stopped'
-              ? t('messages.voiceMaxReached')
+              ? t(full ? 'messages.voiceMaxReached' : 'messages.voiceStopped')
               : t('messages.voiceHint', { max: clock(VOICE_MAX_MS) })}
         </Text>
       </View>

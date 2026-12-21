@@ -42,6 +42,12 @@ export const MAX_PHOTOS = 10;
 
 export class UnsupportedPhotoError extends Error {}
 export class PhotoUploadError extends Error {}
+/** The recorder heard nothing: its file is empty or only the container's header. */
+export class SilentClipError extends Error {}
+
+// A real clip of a second or more at 64 kbit/s is several KB; a recorder that got no sound from
+// the microphone leaves a file well under this.
+const SILENT_CLIP_BYTES = 1024;
 
 function mimeOf(asset: ImagePicker.ImagePickerAsset): string | null {
   const declared = asset.mimeType?.toLowerCase();
@@ -100,10 +106,16 @@ export async function uploadVoiceClip(
   uri: string,
   durationMs: number,
 ): Promise<string> {
-  return uploadFile(client, uri, 'message', {
-    mime_type: 'audio/mp4',
-    ...(durationMs > 0 ? { duration_ms: Math.min(Math.round(durationMs), 180_000) } : {}),
-  });
+  return uploadFile(
+    client,
+    uri,
+    'message',
+    {
+      mime_type: 'audio/mp4',
+      ...(durationMs > 0 ? { duration_ms: Math.min(Math.round(durationMs), 180_000) } : {}),
+    },
+    SILENT_CLIP_BYTES,
+  );
 }
 
 /** POST-002: presigned upload. Declare size and hash, PUT the bytes to quarantine storage, then
@@ -124,9 +136,11 @@ async function uploadFile(
   uri: string,
   purpose: MediaPurpose,
   details: { mime_type: string } & Record<string, unknown>,
+  minBytes = 0,
 ): Promise<string> {
   const file = new File(uri);
   const bytes = await file.bytes();
+  if (bytes.byteLength < minBytes) throw new SilentClipError();
   const sha256 = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
   const target = await client.post<MediaUpload>('/v1/media/uploads', {
     body: { purpose, bytes: bytes.byteLength, sha256, ...details },

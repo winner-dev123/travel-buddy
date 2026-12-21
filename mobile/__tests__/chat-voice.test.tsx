@@ -6,6 +6,7 @@ import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSessionStore } from '@/auth/sessionStore';
+import { SilentClipError } from '@/features/media/upload';
 import type { Me } from '@/auth/types';
 import type { Conversation, Message } from '@/features/messages/api';
 import { useOutboxStore } from '@/features/messages/outbox';
@@ -284,6 +285,46 @@ describe('recording a voice message', () => {
       'Too short to send. Tap the microphone and talk.',
     );
     expect(mockUploadVoiceClip).not.toHaveBeenCalled();
+  });
+
+  it('says so when the microphone recorded no sound', async () => {
+    serve(conversation(), [message('m1', 1, bo)]);
+    mockUploadVoiceClip.mockRejectedValueOnce(new SilentClipError());
+    await renderUi(<Chat />);
+    await screen.findByText('Hi!');
+    await fireEvent.press(screen.getByTestId('chat-voice'));
+    await waitFor(() => expect(mockRecorder.record).toHaveBeenCalled());
+    await fireEvent.press(screen.getByTestId('voice-send'));
+    expect(await screen.findByTestId('chat-voice-notice')).toHaveTextContent(
+      'No sound was recorded. Check that your microphone works, then try again.',
+    );
+    // Nothing to retry: the recorder closes, and no "wasn't sent" error is shown.
+    expect(screen.getByTestId('chat-voice')).toBeTruthy();
+    expect(screen.queryByTestId('chat-voice-failed')).toBeNull();
+  });
+
+  it('keeps a clip that failed to send, ready to send again', async () => {
+    serve(conversation(), [message('m1', 1, bo)]);
+    mockUploadVoiceClip.mockRejectedValueOnce(new Error('offline'));
+    await renderUi(<Chat />);
+    await screen.findByText('Hi!');
+    await fireEvent.press(screen.getByTestId('chat-voice'));
+    await waitFor(() => expect(mockRecorder.record).toHaveBeenCalled());
+    await fireEvent.press(screen.getByTestId('voice-send'));
+    expect(await screen.findByTestId('chat-voice-failed')).toHaveTextContent(
+      "Your voice message wasn't sent. Try again.",
+    );
+    // Stopped by the send, not by the three-minute limit.
+    expect(screen.getByText('Recorded: send it or delete it')).toBeTruthy();
+    expect(screen.queryByText('3 minutes reached: send it or delete it')).toBeNull();
+    expect(screen.getByTestId('voice-timer')).toHaveProp(
+      'accessibilityLabel',
+      expect.stringContaining('0:04'),
+    );
+
+    await fireEvent.press(screen.getByTestId('voice-send'));
+    await waitFor(() => expect(mockUploadVoiceClip).toHaveBeenCalledTimes(2));
+    expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
   });
 
   it('offers no microphone where the app has no audio module (an older build)', async () => {

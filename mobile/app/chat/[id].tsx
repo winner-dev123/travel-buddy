@@ -27,6 +27,7 @@ import { Avatar } from '@/features/feed/PostCard';
 import { getGroup, groupKeys } from '@/features/groups/api';
 import {
   pickPhotos,
+  SilentClipError,
   takePhoto,
   UnsupportedPhotoError,
   uploadPhoto,
@@ -295,6 +296,12 @@ export default function ChatScreen() {
       pending.current = getApiClient().newIdempotencyKey();
       void showSent(message);
       void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
+    },
+    // The microphone gave no sound (nothing to retry): close the recorder and say so.
+    onError: (error) => {
+      if (!(error instanceof SilentClipError)) return;
+      setRecording(false);
+      setVoiceNotice(t('messages.voiceNoSound'));
     },
   });
   const startVoice = () => {
@@ -1134,7 +1141,7 @@ export default function ChatScreen() {
                   {voiceNotice}
                 </Notice>
               ) : null}
-              {sendVoice.isError ? (
+              {sendVoice.isError && !(sendVoice.error instanceof SilentClipError) ? (
                 <Notice tone="error" testID="chat-voice-failed">
                   {t('messages.voiceFailed')}
                 </Notice>
