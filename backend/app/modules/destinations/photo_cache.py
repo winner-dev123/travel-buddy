@@ -20,7 +20,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import AppError, ErrorCode
 from app.core.time import Clock
 from app.modules.destinations.models import CommonsPhoto
-from app.modules.destinations.place_photos import FetchedPhoto, PhotoSource, PhotoSourceError
+from app.modules.destinations.place_photos import (
+    FetchedPhoto,
+    PhotoSource,
+    PhotoSourceError,
+    credit_name,
+)
 from app.modules.destinations.schemas import PlacePhoto, PlacePhotoList
 from app.modules.media.schemas import MediaAttribution
 
@@ -151,7 +156,7 @@ class CommonsPhotoCache:
                     height=row.height,
                     description=row.description,
                     attribution=MediaAttribution(
-                        text=f"{row.author} / Wikimedia Commons",
+                        text=f"{credit_name(row.author)} / Wikimedia Commons",
                         license=row.license,
                         url=row.page_url,
                     ),

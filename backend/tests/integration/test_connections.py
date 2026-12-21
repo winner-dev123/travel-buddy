@@ -144,6 +144,40 @@ def test_decline_cooldown_cancel_and_crossed_requests(app: LiveApp) -> None:  # 
     assert _inbox(app, bo) == []
 
 
+@pytest.mark.req("CONN-003", "NOTIF-001")
+def test_a_request_that_is_no_longer_pending_stops_asking(app: LiveApp) -> None:  # noqa: F811
+    ana, _ = _user(app)
+    bo, bo_id = _user(app)
+    cy, _ = _user(app)
+
+    def notices(token: str) -> list[tuple[str, bool]]:
+        data = app.client.get("/v1/notifications", headers=_auth(token)).json()["data"]
+        return [(n["data"]["request_id"], n["read_at"] is not None) for n in data]
+
+    withdrawn = _send(app, ana, bo_id).json()["id"]
+    _tick(app)
+    assert notices(bo) == [(withdrawn, False)]
+    app.client.post(f"/v1/connections/requests/{withdrawn}/cancel", headers=_auth(ana))
+    _tick(app)
+    assert notices(bo) == []  # a withdrawn request no longer asks for an answer
+
+    accepted = _send(app, ana, bo_id).json()["id"]
+    declined = _send(app, cy, bo_id).json()["id"]
+    _tick(app)
+    assert app.client.get("/v1/notifications/unread-count", headers=_auth(bo)).json() == {
+        "count": 2
+    }
+    app.client.post(f"/v1/connections/requests/{accepted}/accept", headers=_auth(bo))
+    app.client.post(f"/v1/connections/requests/{declined}/decline", headers=_auth(bo))
+    _tick(app)
+    assert sorted(notices(bo)) == sorted([(accepted, True), (declined, True)])
+    assert app.client.get("/v1/notifications/unread-count", headers=_auth(bo)).json() == {
+        "count": 0
+    }
+    assert notices(ana) == [(accepted, False)]  # the requester still hears about the accept
+    assert notices(cy) == []  # a decline stays silent (CONN-003)
+
+
 @pytest.mark.req("CONN-004")
 @pytest.mark.security
 def test_recipient_policy_and_blocks_get_the_same_generic_refusal(app: LiveApp) -> None:  # noqa: F811

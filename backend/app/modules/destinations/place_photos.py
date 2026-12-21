@@ -45,6 +45,14 @@ _LICENSE: Final = re.compile(
 _QID: Final = re.compile(r"^Q[1-9][0-9]{0,11}$")
 _TAG: Final = re.compile(r"<[^>]*>")
 _SPACE: Final = re.compile(r"\s+")
+# Wiki markup left in Commons "Artist" fields once the HTML is gone: links, "User:name" page
+# names and "(pt)" wiki language tags.
+_CREDIT_NOISE: Final = re.compile(
+    r"https?://\S+|\b(?:user|usu[aá]rio|utilisateur|benutzer|usuario)\s*:\s*\S+|\((?:[a-z]{2,3}(?:-[a-z]+)?)\)",
+    re.IGNORECASE,
+)
+_CREDIT_EDGES: Final = re.compile(r"^[\s,;:/·\-\u2013\u2014]+|[\s,;:/·\-\u2013\u2014]+$")
+_CREDIT_SEPARATORS: Final = re.compile(r"\s*([,;])\s*(?:[,;]\s*)*")
 _THUMB_STEP: Final = re.compile(r"/(\d+)px-([^/]+)$")
 _ORIGINAL: Final = re.compile(
     r"^(https://upload\.wikimedia\.org/wikipedia/[a-z]+/)([0-9a-f]/[0-9a-f]{2}/)([^/]+)$"
@@ -85,6 +93,15 @@ def plain_text(value: str | None, *, limit: int) -> str:
         return ""
     text = _SPACE.sub(" ", html.unescape(_TAG.sub(" ", value))).strip()
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def credit_name(author: str) -> str:
+    """The name to credit, without the wiki links and page names Commons often puts around it:
+    "Filipe Rocha,user:sacavem (pt) http://pt.wikipedia.org/…" credits "Filipe Rocha". Falls
+    back to the text as given when nothing but markup is left."""
+    cleaned = _CREDIT_SEPARATORS.sub(r"\1 ", _CREDIT_NOISE.sub(" ", author))
+    cleaned = _CREDIT_EDGES.sub("", _SPACE.sub(" ", cleaned))
+    return cleaned or author
 
 
 def small_url(url: str, width: int) -> str:
@@ -135,8 +152,8 @@ def photo_from_page(page: Mapping[str, Any], *, lead: bool = False) -> FetchedPh
     license_name = plain_text(_meta(info, "LicenseShortName"), limit=100)
     if not _LICENSE.match(license_name):
         return None
-    author = plain_text(_meta(info, "Artist"), limit=200) or plain_text(
-        _meta(info, "Credit"), limit=200
+    author = credit_name(
+        plain_text(_meta(info, "Artist"), limit=200) or plain_text(_meta(info, "Credit"), limit=200)
     )
     if not author:
         if not license_name.lower().startswith(("public domain", "pd", "cc0")):

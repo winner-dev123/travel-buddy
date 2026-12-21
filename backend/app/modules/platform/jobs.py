@@ -296,7 +296,8 @@ class JobRunner:
                 AsyncJob.queue.in_(self._queues),
                 AsyncJob.run_at <= func.now(),
             )
-            .order_by(AsyncJob.priority.desc(), AsyncJob.run_at)
+            # UUIDv7 ids break run_at ties (jobs made in one transaction) in creation order.
+            .order_by(AsyncJob.priority.desc(), AsyncJob.run_at, AsyncJob.id)
             .limit(1)
             .with_for_update(skip_locked=True)
             .scalar_subquery()

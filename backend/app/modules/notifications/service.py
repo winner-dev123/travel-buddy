@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from typing import Any
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.sql.elements import ColumnElement
@@ -100,6 +100,24 @@ def _uuid(value: Any) -> uuid.UUID | None:
         return None
 
 
+async def _settle_connection_request(
+    session: AsyncSession, *, recipient_id: uuid.UUID, request_id: uuid.UUID, withdrawn: bool
+) -> None:
+    """A connection request stopped asking for an answer: the recipient's notification
+    disappears when the requester withdrew it, and counts as read once they answered."""
+    asked = (Notification.user_id == recipient_id) & (
+        Notification.dedupe_key == f"connection_request:{request_id}"
+    )
+    if withdrawn:
+        await session.execute(delete(Notification).where(asked))
+    else:
+        await session.execute(
+            update(Notification)
+            .where(asked, Notification.read_at.is_(None))
+            .values(read_at=func.now())
+        )
+
+
 async def notify_from_event(
     session: AsyncSession, event_type: str, event_id: str, data: Mapping[str, Any]
 ) -> bool:
@@ -144,6 +162,17 @@ async def notify_from_event(
             payload={"post_id": str(post), "comment_id": data.get("comment_id")},
             dedupe_key=f"post_comment:{data.get('comment_id') or event_id}",
         )
+    if event_type in ("connection.cancelled", "connection.declined", "connection.accepted"):
+        recipient, request = _uuid(data.get("recipient_id")), _uuid(data.get("request_id"))
+        if recipient is not None and request is not None:
+            await _settle_connection_request(
+                session,
+                recipient_id=recipient,
+                request_id=request,
+                withdrawn=event_type == "connection.cancelled",
+            )
+        if event_type != "connection.accepted":
+            return False
     if event_type in ("connection.requested", "connection.accepted"):
         requester, recipient = _uuid(data.get("requester_id")), _uuid(data.get("recipient_id"))
         if requester is None or recipient is None:
@@ -389,6 +418,8 @@ EVENTS = (
     "moderation.action_applied",
     "connection.requested",
     "connection.accepted",
+    "connection.cancelled",
+    "connection.declined",
 )
 
 

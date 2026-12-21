@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from app.modules.destinations.place_photos import (
+    credit_name,
     is_wikidata_id,
     photo_from_page,
     pick_photos,
@@ -88,6 +89,25 @@ def test_the_items_own_image_may_be_a_png() -> None:
     # are mostly coats of arms.
     assert photo_from_page(page(mime="image/png"), lead=True) is not None
     assert photo_from_page(page(mime="image/svg+xml"), lead=True) is None
+
+
+@pytest.mark.parametrize(
+    ("artist", "credited"),
+    [
+        (
+            "Filipe Rocha,user:sacavem (pt) http://pt.wikipedia.org/wiki/Usu%C3%A1rio:Sacavem",
+            "Filipe Rocha",
+        ),
+        ("Tony Hisgett from Birmingham, UK", "Tony Hisgett from Birmingham, UK"),
+        ("Pedro (pt) / http://example.org/pedro", "Pedro"),
+        ("User:Sacavem", "User:Sacavem"),  # nothing else to credit: keep what was given
+    ],
+)
+def test_credits_name_the_author_without_wiki_markup(artist: str, credited: str) -> None:
+    assert credit_name(artist) == credited
+    photo = photo_from_page(page(meta={"Artist": {"value": artist}}))
+    assert photo is not None
+    assert photo.author == credited
 
 
 def test_public_domain_photos_need_no_author() -> None:

@@ -477,10 +477,22 @@ class ConnectionService:
                 expired = True
             else:
                 row.responded_at = now
-            if status is not RequestStatus.ACCEPTED:
-                connection = None
-            else:
+            if status is RequestStatus.ACCEPTED:
                 connection = await self._connect(session, row, now)
+            elif status in (RequestStatus.CANCELLED, RequestStatus.DECLINED):
+                # Settles the recipient's "wants to connect" notification (notifications
+                # module): withdrawn, or answered. Acceptance has its own event.
+                platform.record_event(
+                    session,
+                    aggregate_type="connection_request",
+                    aggregate_id=row.id,
+                    event_type=f"connection.{status.value}",
+                    payload={
+                        "request_id": str(row.id),
+                        "requester_id": str(row.requester_id),
+                        "recipient_id": str(row.recipient_id),
+                    },
+                )
         if expired:
             raise AppError(ErrorCode.CONFLICT, "This request has expired.")
         return connection
