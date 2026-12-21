@@ -116,6 +116,9 @@ class UpdatePreferencesRequest(_Patch):
     nullable_fields: ClassVar[frozenset[str]] = frozenset({"quiet_hours"})
 
     ui_locale: LocaleTag | None = None
+    # true = follow the device language (sent with the device's ui_locale); ui_locale alone is
+    # a choice and turns this off.
+    ui_locale_automatic: StrictBool | None = None
     content_languages: list[LocaleTag] | None = Field(default=None, max_length=10)
     time_zone: str | None = Field(default=None, max_length=64)
     currency_code: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
@@ -162,6 +165,7 @@ class MyProfile(_Model):
 
 class Preferences(_Model):
     ui_locale: str
+    ui_locale_automatic: bool = True
     content_languages: list[str]
     time_zone: str
     currency_code: str

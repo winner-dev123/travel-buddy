@@ -99,6 +99,9 @@ class UserPreferences(Base):
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     ui_locale: Mapped[str] = mapped_column(Text)
+    # True until the person picks a language: apps follow the phone's language and keep
+    # ui_locale in step with it (I18N-001).
+    ui_locale_automatic: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     content_languages: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     time_zone: Mapped[str] = mapped_column(Text, server_default=text("'UTC'"))
     currency_code: Mapped[str] = mapped_column(Text, server_default=text("'USD'"))

@@ -169,6 +169,7 @@ async def get_profile_bundle(session: AsyncSession, user_id: uuid.UUID) -> Profi
         ),
         preferences=Preferences(
             ui_locale=preferences.ui_locale,
+            ui_locale_automatic=preferences.ui_locale_automatic,
             content_languages=list(preferences.content_languages),
             time_zone=preferences.time_zone,
             currency_code=preferences.currency_code,
@@ -353,6 +354,11 @@ async def update_preferences(
     for field in ("ui_locale", "time_zone", "currency_code", "distance_unit", "auto_translate"):
         if field in changes:
             setattr(preferences, field, changes[field])
+    if "ui_locale_automatic" in changes:
+        preferences.ui_locale_automatic = changes["ui_locale_automatic"]
+    elif "ui_locale" in changes:
+        # A language sent on its own is the person's choice: stop following the device.
+        preferences.ui_locale_automatic = False
     if "content_languages" in changes:
         preferences.content_languages = dedupe(changes["content_languages"])
     if "notification_settings" in changes:

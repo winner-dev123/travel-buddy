@@ -372,7 +372,8 @@ export interface paths {
         head?: never;
         /**
          * Update my preferences
-         * @description `ui_locale` must be one of `client-config.supported_locales` (`errors[].code = unsupported`). `time_zone` must
+         * @description `ui_locale` must be one of `client-config.supported_locales` (`errors[].code = unsupported`). Sending
+         *     `ui_locale` alone records a chosen language (`ui_locale_automatic` becomes false). `time_zone` must
          *     be an IANA zone (`errors[].code = unknown`). `notification_settings` is **merged** per notification type and
          *     channel: only the channels sent change. The response returns explicit choices only; clients apply their
          *     defaults to missing entries.
@@ -5263,6 +5264,8 @@ export interface components {
         };
         Preferences: {
             ui_locale: components["schemas"]["LocaleTag"];
+            /** @description True until the person picks a language. While true, apps show the device's language and keep `ui_locale` in step with it (so notifications and emails match). Absent from older servers = true. */
+            ui_locale_automatic?: boolean;
             /** @description Empty = all languages. */
             content_languages: components["schemas"]["LocaleTag"][];
             time_zone: components["schemas"]["TimeZone"];
@@ -5283,6 +5286,8 @@ export interface components {
         };
         UpdatePreferencesRequest: {
             ui_locale?: components["schemas"]["LocaleTag"];
+            /** @description `true` = follow the device language (send it with the device's `ui_locale`); `false` = keep `ui_locale`. Sending `ui_locale` without this field is a choice and sets it to `false`. */
+            ui_locale_automatic?: boolean;
             content_languages?: components["schemas"]["LocaleTag"][];
             time_zone?: components["schemas"]["TimeZone"];
             currency_code?: components["schemas"]["CurrencyCode"];

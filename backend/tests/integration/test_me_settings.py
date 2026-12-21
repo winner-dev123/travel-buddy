@@ -237,6 +237,7 @@ def test_preferences_round_trip_and_notification_merge(live_app: LiveApp) -> Non
         {"notification_settings": {"new_message": {"sms": True}}},
         {"notification_settings": {"new_message": {"push": None}}},
         {"auto_translate": "yes"},
+        {"ui_locale_automatic": "yes"},
     ],
 )
 def test_invalid_preferences_are_rejected(live_app: LiveApp, body: dict[str, Any]) -> None:
@@ -250,6 +251,35 @@ def test_registration_locale_is_negotiated_to_a_supported_ui_locale(live_app: Li
     assert response.status_code == 201, response.text
     assert response.json()["user"]["preferences"]["ui_locale"] == "pt-BR"
     assert response.json()["user"]["account"]["primary_locale"] == "pt-PT"
+
+
+def test_language_follows_the_device_until_one_is_chosen(live_app: LiveApp) -> None:
+    response = _register(live_app, _id_token(live_app), locale="fr-CA")
+    assert response.status_code == 201, response.text
+    token = str(response.json()["tokens"]["access_token"])
+    assert response.json()["user"]["preferences"]["ui_locale"] == "fr"
+    assert response.json()["user"]["preferences"]["ui_locale_automatic"] is True
+
+    def patch(body: dict[str, Any]) -> dict[str, Any]:
+        result = live_app.client.patch("/v1/users/me/preferences", headers=_auth(token), json=body)
+        assert result.status_code == 200, result.text
+        prefs: dict[str, Any] = result.json()
+        assert_matches_contract(prefs, "Preferences")
+        return prefs
+
+    # The phone switched to Spanish: the app keeps following it.
+    synced = patch({"ui_locale": "es", "ui_locale_automatic": True})
+    assert (synced["ui_locale"], synced["ui_locale_automatic"]) == ("es", True)
+    # Other settings leave the flag alone.
+    assert patch({"distance_unit": "mi"})["ui_locale_automatic"] is True
+    # Picking a language is a choice.
+    chosen = patch({"ui_locale": "de"})
+    assert (chosen["ui_locale"], chosen["ui_locale_automatic"]) == ("de", False)
+    # "Phone language" again.
+    back = patch({"ui_locale": "en", "ui_locale_automatic": True})
+    assert (back["ui_locale"], back["ui_locale_automatic"]) == ("en", True)
+    me = live_app.client.get("/v1/users/me", headers=_auth(token))
+    assert me.json()["preferences"]["ui_locale_automatic"] is True
 
 
 # ─────────────────────────────────── privacy & consents ───────────────────────────────────

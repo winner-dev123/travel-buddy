@@ -583,7 +583,8 @@ paths:
       operationId: updateMyPreferences
       summary: Update my preferences
       description: |
-        `ui_locale` must be one of `client-config.supported_locales` (`errors[].code = unsupported`). `time_zone` must
+        `ui_locale` must be one of `client-config.supported_locales` (`errors[].code = unsupported`). Sending
+        `ui_locale` alone records a chosen language (`ui_locale_automatic` becomes false). `time_zone` must
         be an IANA zone (`errors[].code = unknown`). `notification_settings` is **merged** per notification type and
         channel: only the channels sent change. The response returns explicit choices only; clients apply their
         defaults to missing entries.
@@ -9676,6 +9677,11 @@ components:
       required: [ui_locale, content_languages, time_zone, currency_code, distance_unit, auto_translate, notification_settings]
       properties:
         ui_locale: { $ref: '#/components/schemas/LocaleTag' }
+        ui_locale_automatic:
+          type: boolean
+          description: >-
+            True until the person picks a language. While true, apps show the device's language and keep
+            `ui_locale` in step with it (so notifications and emails match). Absent from older servers = true.
         content_languages: { type: array, items: { $ref: '#/components/schemas/LocaleTag' }, description: Empty = all languages. }
         time_zone: { $ref: '#/components/schemas/TimeZone' }
         currency_code: { $ref: '#/components/schemas/CurrencyCode' }
@@ -9704,6 +9710,11 @@ components:
       minProperties: 1
       properties:
         ui_locale: { $ref: '#/components/schemas/LocaleTag' }
+        ui_locale_automatic:
+          type: boolean
+          description: >-
+            `true` = follow the device language (send it with the device's `ui_locale`); `false` = keep
+            `ui_locale`. Sending `ui_locale` without this field is a choice and sets it to `false`.
         content_languages: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/LocaleTag' } }
         time_zone: { $ref: '#/components/schemas/TimeZone' }
         currency_code: { $ref: '#/components/schemas/CurrencyCode' }
