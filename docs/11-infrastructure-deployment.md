@@ -377,6 +377,15 @@ The API enforces 30 minutes idle and 12 hours in total per staff session (ADM-00
 * **Keep the API and the worker in the database's region.** Every request makes several database round trips, so the distance between them multiplies. Measured on 2026-11-12 with the API in Railway US West and Supabase in us-east-1: about 0.4 s for a request without the database, 2–4 s for one with it. To fix it, in Railway open each service (api, worker) → Settings → Deploy → Region, choose **US East (Virginia)** and redeploy. Expect database requests to drop well under a second. (§1.0 already assumes US East.)
 * **Push for a closed app** is separate from realtime: it needs the Expo (EAS) project ID and FCM credentials for Android (§1.9, docs/14 §6). Until then, the app sees new messages and requests while it's open, and catches up when it's opened.
 
+### 1.17 Staging on Render's free plan (2026-12-21)
+
+Railway's trial project and the first Supabase project are gone. Staging now runs as one Render web service (`render.yaml`, Blueprint, region Virginia, plan **free**) on a new Supabase project `gbsolbpjnjazhjenynji` (organization "Travel Buddy", Free plan, us-east-1, Data API off). Identity stays on Firebase (`travel-buddy-tb`).
+
+* **What the free plan means.** The service sleeps after 15 minutes without requests and the next request wakes it (about a minute). There is no separate worker: `JOBS_INLINE_AFTER_RESPONSE=true` runs due jobs after each response, so notifications, photo processing and sweeps happen while the app is used. A paid worker (`python -m app.worker`) can be added later without code changes. Supabase pauses a free project after a week without traffic; restore it from its dashboard.
+* **No pre-deploy step on the free plan.** Apply migrations from a workstation before deploying code that needs them: `DATABASE_URL=<session pooler URL> alembic upgrade head` in `backend/`.
+* **Secrets** live only on the service's Environment page in Render (listed at the top of `render.yaml`); everything else is in the Blueprint.
+* **After the first deploy:** load the catalog (`python -m app.modules.destinations.seeding`, then the world gazetteer with the owner's approval, docs/11 §1.6), point the apps at the new URL (APK workflow input and the staff console), and add the LiveKit webhook `https://<service>.onrender.com/v1/voice-rooms/webhooks/livekit`.
+
 ## 2. Runtime topology (production reference)
 
 ```mermaid
