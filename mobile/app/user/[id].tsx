@@ -19,6 +19,7 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice } from '@/components/Form';
 import {
   accountKeys,
+  settleRequestNotifications,
   block,
   fetchProfile,
   fetchUserPosts,
@@ -102,7 +103,7 @@ export default function UserProfileScreen() {
       void queryClient.invalidateQueries({ queryKey: ['me', 'connection-requests'] });
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
       // Answering settles their "wants to connect" notification.
-      void queryClient.invalidateQueries({ queryKey: accountKeys.notifications });
+      settleRequestNotifications(queryClient, id);
     },
   });
   const blockUser = useMutation({

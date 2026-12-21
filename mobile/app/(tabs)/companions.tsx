@@ -16,6 +16,7 @@ import { Button, Notice } from '@/components/Form';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import {
   accountKeys,
+  settleRequestNotifications,
   listConnectionRequests,
   listConnections,
   respondToRequest,
@@ -102,13 +103,21 @@ function Companions() {
     enabled: signedIn,
   });
   const respond = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'accept' | 'decline' | 'cancel' }) =>
-      respondToRequest(getApiClient(), id, action),
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string;
+      action: 'accept' | 'decline' | 'cancel';
+      requesterId?: string;
+    }) => respondToRequest(getApiClient(), id, action),
+    onSuccess: (_, { requesterId }) => {
+      // Answering settles their "wants to connect" notification.
+      if (requesterId) settleRequestNotifications(queryClient, requesterId);
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['me', 'connection-requests'] });
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
-      // Answering settles their "wants to connect" notification.
-      void queryClient.invalidateQueries({ queryKey: accountKeys.notifications });
     },
   });
   // Requests also arrive live (realtime `notification.new`); pulling down catches up after a
@@ -240,7 +249,13 @@ function Companions() {
                       <View style={styles.fill}>
                         <Button
                           label={t('companions.accept')}
-                          onPress={() => respond.mutate({ id: request.id, action: 'accept' })}
+                          onPress={() =>
+                            respond.mutate({
+                              id: request.id,
+                              action: 'accept',
+                              requesterId: request.requester.id,
+                            })
+                          }
                           busy={busy(request)}
                           testID={`accept-${request.id}`}
                         />
@@ -249,7 +264,13 @@ function Companions() {
                         <Button
                           label={t('companions.decline')}
                           variant="secondary"
-                          onPress={() => respond.mutate({ id: request.id, action: 'decline' })}
+                          onPress={() =>
+                            respond.mutate({
+                              id: request.id,
+                              action: 'decline',
+                              requesterId: request.requester.id,
+                            })
+                          }
                           testID={`decline-${request.id}`}
                         />
                       </View>

@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiProblem } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
+import { settleRequestNotifications } from '@/features/account/api';
 import { i18n } from '@/i18n';
 
 import Notifications from '../app/notifications';
@@ -650,4 +651,41 @@ it('finds people by name once two characters are typed', async () => {
   await fireEvent.press(await screen.findByTestId('people-u5'));
   expect(mockApi.get).toHaveBeenCalledWith('/v1/users/search', { query: { q: 'mar', limit: 20 } });
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/user/[id]', params: { id: 'u5' } });
+});
+
+it("shows an answered request's notification as read at once, then refreshes", async () => {
+  jest.useFakeTimers();
+  try {
+    const client = new QueryClient();
+    const request = (id: string, actorId: string, readAt: string | null = null) => ({
+      id,
+      type: 'connection_request',
+      actor: { id: actorId, handle: actorId, display_name: actorId, avatar: null },
+      entity_type: 'user',
+      entity_id: actorId,
+      title: 'Connection request',
+      body: '',
+      read_at: readAt,
+      created_at: '2026-12-21T10:00:00Z',
+    });
+    client.setQueryData(['me', 'notifications'], {
+      data: [request('n1', 'bo'), request('n2', 'cy')],
+      page: { next_cursor: null },
+    });
+    const refresh = jest.spyOn(client, 'invalidateQueries');
+    settleRequestNotifications(client, 'bo');
+    const page = client.getQueryData<{ data: { id: string; read_at: string | null }[] }>([
+      'me',
+      'notifications',
+    ]);
+    expect(page?.data.map((n) => [n.id, n.read_at !== null])).toEqual([
+      ['n1', true],
+      ['n2', false],
+    ]);
+    expect(refresh).not.toHaveBeenCalled(); // the server settles it from the answer's event
+    jest.advanceTimersByTime(1500);
+    expect(refresh).toHaveBeenCalledWith({ queryKey: ['me', 'notifications'] });
+  } finally {
+    jest.useRealTimers();
+  }
 });

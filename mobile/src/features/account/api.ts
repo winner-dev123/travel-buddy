@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 import type { ApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
@@ -117,6 +119,35 @@ export interface AppNotification {
 
 export function fetchNotifications(client: ApiClient): Promise<Page<AppNotification>> {
   return client.get<Page<AppNotification>>('/v1/notifications', { query: { limit: 50 } });
+}
+
+/** How long the server takes to settle notifications from an event (the job queue). */
+const SETTLE_MS = 1500;
+
+/**
+ * Someone's request was answered: their "wants to connect" notification no longer asks for
+ * anything. It shows as read here at once; the server settles it from the answer's event moments
+ * later, and the list and badge are refreshed from it then.
+ */
+export function settleRequestNotifications(queryClient: QueryClient, requesterId: string): void {
+  const now = new Date().toISOString();
+  queryClient.setQueryData<Page<AppNotification>>(accountKeys.notifications, (page) =>
+    page
+      ? {
+          ...page,
+          data: page.data.map((notification) =>
+            notification.type === 'connection_request' &&
+            notification.actor?.id === requesterId &&
+            !notification.read_at
+              ? { ...notification, read_at: now }
+              : notification,
+          ),
+        }
+      : page,
+  );
+  setTimeout(() => {
+    void queryClient.invalidateQueries({ queryKey: accountKeys.notifications });
+  }, SETTLE_MS);
 }
 
 export async function unreadCount(client: ApiClient): Promise<number> {
