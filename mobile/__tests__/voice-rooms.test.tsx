@@ -453,6 +453,34 @@ describe('seats, the waiting queue and the room chat', () => {
     expect(screen.getByTestId('voice-seats-taken')).toHaveTextContent('3/8 on the mic · 2 waiting');
   });
 
+  it('opens the profile of anyone in the room: on a seat, in the queue, or my own', async () => {
+    mockParams = { id: 'r1' };
+    serve(() => seatedRoom([ana, mine], [people[2]!]));
+    await renderUi(<VoiceRoomScreen />);
+
+    await fireEvent.press(await screen.findByTestId('voice-person-u1'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/user/[id]',
+      params: { id: 'u1' },
+    });
+    expect(screen.getByTestId('voice-person-u1')).toHaveProp(
+      'accessibilityHint',
+      'Opens their profile',
+    );
+
+    await fireEvent.press(screen.getByTestId('voice-person-u9'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/user/[id]',
+      params: { id: 'u9' },
+    });
+
+    await fireEvent.press(screen.getByTestId('voice-waiting-p3'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/user/[id]',
+      params: { id: 'p3' },
+    });
+  });
+
   it('puts a ninth person in the queue, then gives them the microphone when a seat frees up', async () => {
     mockParams = { id: 'r1', join: '1' };
     const full = seatedRoom(people.slice(0, 8), [mine]);
@@ -515,6 +543,12 @@ describe('seats, the waiting queue and the room chat', () => {
 
     expect(await screen.findByText('Ana: Who is coming to the fado night?')).toBeTruthy();
     expect(screen.getByTestId('voice-chat-rules')).toBeTruthy();
+    // The writer's picture opens their profile.
+    await fireEvent.press(screen.getByTestId('voice-chat-avatar-m1'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/user/[id]',
+      params: { id: 'u1' },
+    });
     await fireEvent.changeText(screen.getByTestId('voice-chat-input'), '  Me!  ');
     await fireEvent.press(screen.getByTestId('voice-chat-send'));
     await waitFor(() =>

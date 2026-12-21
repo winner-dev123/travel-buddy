@@ -32,7 +32,14 @@ interface Line {
 
 /** The group's chat inside a voice room (VOICE-008): the same messages, rights and moderation as
  * the group chat, so people can write while they talk. */
-export function RoomChat({ groupId }: { groupId: string }) {
+export function RoomChat({
+  groupId,
+  onOpenProfile,
+}: {
+  groupId: string;
+  /** Tapping a writer's picture opens their profile. */
+  onOpenProfile?: (userId: string) => void;
+}) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const queryClient = useQueryClient();
@@ -128,7 +135,20 @@ export function RoomChat({ groupId }: { groupId: string }) {
         }
         renderItem={({ item }) => (
           <View style={styles.line} testID={`voice-chat-${item.key}`}>
-            <Avatar user={item.sender} size={24} />
+            {item.sender && onOpenProfile ? (
+              <Pressable
+                onPress={() => item.sender && onOpenProfile(item.sender.id)}
+                accessibilityRole="button"
+                accessibilityLabel={item.mine ? t('voice.you') : item.sender.display_name}
+                accessibilityHint={t('voice.profileHint')}
+                hitSlop={4}
+                testID={`voice-chat-avatar-${item.key}`}
+              >
+                <Avatar user={item.sender} size={24} />
+              </Pressable>
+            ) : (
+              <Avatar user={item.sender} size={24} />
+            )}
             <View
               style={[
                 styles.bubble,

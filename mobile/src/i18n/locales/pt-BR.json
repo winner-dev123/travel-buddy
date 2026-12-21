@@ -1909,6 +1909,7 @@
     "end": "Encerrar a sala para todos",
     "mutedA11y": "Seu microfone está desligado",
     "micOffA11y": "{{name}}, microfone desligado",
+    "profileHint": "Abre o perfil",
     "seatsTaken": "{{taken}}/{{seats}} no microfone",
     "waiting_one": "{{count}} esperando",
     "waiting_many": "{{count}} esperando",

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/features/feed/PostCard';
 import type { UserSummary } from '@/features/feed/types';
@@ -64,12 +64,15 @@ export function Seat({
   isMe,
   speaking,
   muted,
+  onOpen,
 }: {
   user: UserSummary | null;
   number: number;
   isMe: boolean;
   speaking: boolean;
   muted: boolean;
+  /** Tapping the person opens their profile. */
+  onOpen?: (userId: string) => void;
 }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -96,8 +99,12 @@ export function Seat({
   }
   const name = isMe ? t('voice.you') : user.display_name;
   return (
-    <View
-      style={styles.seat}
+    <Pressable
+      onPress={onOpen ? () => onOpen(user.id) : undefined}
+      disabled={!onOpen}
+      accessibilityRole={onOpen ? 'button' : undefined}
+      accessibilityHint={onOpen ? t('voice.profileHint') : undefined}
+      style={({ pressed }) => [styles.seat, pressed ? styles.pressed : null]}
       testID={`voice-person-${user.id}`}
       accessibilityLabel={speaking ? t('voice.speakingA11y', { name }) : name}
     >
@@ -126,12 +133,13 @@ export function Seat({
       >
         {name}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   seat: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  pressed: { opacity: 0.7 },
   face: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   ring: {
     position: 'absolute',

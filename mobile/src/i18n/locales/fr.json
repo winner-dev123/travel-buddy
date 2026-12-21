@@ -1909,6 +1909,7 @@
     "end": "Fermer le salon pour tout le monde",
     "mutedA11y": "Votre micro est coupé",
     "micOffA11y": "{{name}}, micro coupé",
+    "profileHint": "Ouvre son profil",
     "seatsTaken": "{{taken}}/{{seats}} au micro",
     "waiting_one": "{{count}} en attente",
     "waiting_many": "{{count}} en attente",

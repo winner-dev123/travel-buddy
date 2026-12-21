@@ -1873,6 +1873,7 @@
     "end": "End the room for everyone",
     "mutedA11y": "Your microphone is off",
     "micOffA11y": "{{name}}, microphone off",
+    "profileHint": "Opens their profile",
     "seatsTaken": "{{taken}}/{{seats}} on the mic",
     "waiting_one": "{{count}} waiting",
     "waiting_other": "{{count}} waiting",

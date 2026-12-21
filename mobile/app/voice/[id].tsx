@@ -106,6 +106,9 @@ export default function VoiceRoomScreen() {
     setTicket(null);
     router.back();
   };
+  // Anyone in the room (seated, waiting or writing) opens their profile; the call keeps going.
+  const openProfile = (userId: string) =>
+    router.push({ pathname: '/user/[id]', params: { id: userId } });
 
   return (
     <SafeAreaView
@@ -220,6 +223,7 @@ export default function VoiceRoomScreen() {
                   user={user}
                   number={i + 1}
                   isMe={user?.id === meId}
+                  onOpen={openProfile}
                   speaking={user ? speaking.has(user.id) : false}
                   muted={
                     inRoom &&
@@ -243,9 +247,17 @@ export default function VoiceRoomScreen() {
             >
               <View style={styles.queueFaces}>
                 {waiting.slice(0, 6).map(({ user }) => (
-                  <View key={user.id} testID={`voice-waiting-${user.id}`}>
+                  <Pressable
+                    key={user.id}
+                    onPress={() => openProfile(user.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={user.id === meId ? t('voice.you') : user.display_name}
+                    accessibilityHint={t('voice.profileHint')}
+                    hitSlop={4}
+                    testID={`voice-waiting-${user.id}`}
+                  >
                     <Avatar user={user} size={26} />
-                  </View>
+                  </Pressable>
                 ))}
               </View>
               <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
@@ -312,7 +324,7 @@ export default function VoiceRoomScreen() {
           {end.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
         </View>
 
-        {live ? <RoomChat groupId={data.group_id} /> : null}
+        {live ? <RoomChat groupId={data.group_id} onOpenProfile={openProfile} /> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
