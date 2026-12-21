@@ -330,11 +330,26 @@ def test_without_webhooks_the_list_follows_livekit(voice: LiveApp, livekit: Fake
     livekit.people[name] = []
     assert voice.client.get(url, headers=_auth(owner)).json()["participants"] == []
 
+    # The group's room list checks too (an app killed mid-room), at most once a minute a room.
+    livekit.people[name] = [member_id]
+    voice.clock.set(voice.clock.now() + timedelta(minutes=2))
+    asked = len(livekit.calls)
+    [listed] = _rooms(voice, owner, group_id)
+    assert [p["user"]["id"] for p in listed["participants"]] == [member_id]
+    livekit.people[name] = []
+    again = _rooms(voice, owner, group_id)[0]["participants"]  # checked just now
+    assert [p["user"]["id"] for p in again] == [member_id]
+    assert [call[0] for call in livekit.calls[asked:]] == ["ListParticipants"]
+    voice.clock.set(voice.clock.now() + timedelta(minutes=1))
+    assert _rooms(voice, owner, group_id)[0]["participants"] == []
+
     # A room this API thinks is empty isn't ended while LiveKit still has people in it.
     livekit.people[name] = [member_id]
     voice.clock.set(voice.clock.now() + timedelta(minutes=11))
     assert [r["id"] for r in _rooms(voice, owner, group_id)] == [room["id"]]
     del livekit.people[name]  # LiveKit closed it once everyone left
+    voice.clock.set(voice.clock.now() + timedelta(minutes=11))
+    assert _rooms(voice, owner, group_id)[0]["participants"] == []  # gone as of now
     voice.clock.set(voice.clock.now() + timedelta(minutes=11))
     assert _rooms(voice, owner, group_id) == []
 

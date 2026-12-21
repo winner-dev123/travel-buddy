@@ -19,6 +19,9 @@ MAX_PARTICIPANTS: Final = 25
 SEATS: Final = 8
 # A live room nobody is in ends after this long (nobody joined, or the last one left).
 EMPTY_GRACE: Final = timedelta(minutes=10)
+# How often a group's room list checks a live room against LiveKit: someone whose leaving never
+# reached the API (a lost webhook, an app that was killed) stops showing within about a minute.
+LIST_RECHECK: Final = timedelta(minutes=1)
 # LiveKit closes an empty room after this many seconds, and drops a vanished participant after
 # the departure timeout.
 LIVEKIT_EMPTY_TIMEOUT_S: Final = 300

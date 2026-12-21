@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, text, update
@@ -29,6 +30,7 @@ from app.modules.profiles import service as profiles
 from app.modules.voice_rooms.domain import (
     EMPTY_GRACE,
     JOIN_TOKEN_TTL,
+    LIST_RECHECK,
     LIVEKIT_DEPARTURE_TIMEOUT_S,
     LIVEKIT_EMPTY_TIMEOUT_S,
     MAX_LIVE_ROOMS_PER_GROUP,
@@ -94,6 +96,8 @@ class VoiceRoomService:
         self._livekit = livekit
         self._rooms = rooms
         self._publish = publish
+        # When each live room was last checked against LiveKit for a room list (this process).
+        self._list_checked: dict[uuid.UUID, datetime] = {}
 
     # ─────────────────────────────── reading ───────────────────────────────
 
@@ -103,16 +107,40 @@ class VoiceRoomService:
             if not access.group_active:
                 return VoiceRoomList(items=[])
             ended = await self._sweep(session, group_id)
-            rows = list(
-                await session.scalars(
-                    select(VoiceRoom)
-                    .where(VoiceRoom.group_id == group_id, VoiceRoom.status == "live")
-                    .order_by(VoiceRoom.created_at)
-                )
-            )
+            rows = await self._live_rooms(session, group_id)
             items = await self._out(session, rows, user_id, access.role)
-        await self._announce(group_id, ended)
+        changed = [room.id for room in rows if self._list_check_due(room.id)]
+        changed = [room_id for room_id in changed if await self._reconcile(room_id)]
+        if changed:
+            # Someone shown as here had left: list the rooms as LiveKit has them.
+            async with self._sessionmaker() as session, session.begin():
+                rows = await self._live_rooms(session, group_id)
+                items = await self._out(session, rows, user_id, access.role)
+        await self._announce(group_id, [*ended, *changed])
         return VoiceRoomList(items=items)
+
+    async def _live_rooms(self, session: AsyncSession, group_id: uuid.UUID) -> list[VoiceRoom]:
+        return list(
+            await session.scalars(
+                select(VoiceRoom)
+                .where(VoiceRoom.group_id == group_id, VoiceRoom.status == "live")
+                .order_by(VoiceRoom.created_at)
+            )
+        )
+
+    def _list_check_due(self, room_id: uuid.UUID) -> bool:
+        """Whether a room list should check this room against LiveKit (at most every
+        LIST_RECHECK per room, so busy group pages don't call LiveKit on every load)."""
+        now = self._clock.now()
+        last = self._list_checked.get(room_id)
+        if last is not None and now - last < LIST_RECHECK:
+            return False
+        if len(self._list_checked) > 10_000:  # rooms end; don't keep them forever
+            self._list_checked = {
+                k: v for k, v in self._list_checked.items() if now - v < LIST_RECHECK
+            }
+        self._list_checked[room_id] = now
+        return True
 
     async def get(self, user_id: uuid.UUID, room_id: uuid.UUID) -> VoiceRoomOut:
         async with self._sessionmaker() as session, session.begin():
