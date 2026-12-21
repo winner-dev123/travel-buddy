@@ -1,11 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { getApiClient } from '@/api';
-import { accountKeys, unreadCount } from '@/features/account/api';
+import { useUnreadCount } from '@/features/account/useUnreadCount';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** The gold bell in a screen header: opens notifications and shows the unread count. */
@@ -13,10 +11,7 @@ export function NotificationBell({ testID }: { testID: string }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
-  const unread = useQuery({
-    queryKey: accountKeys.unread,
-    queryFn: () => unreadCount(getApiClient()),
-  });
+  const unread = useUnreadCount();
   return (
     <Pressable
       onPress={() => router.push('/notifications')}

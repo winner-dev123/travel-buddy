@@ -18,7 +18,7 @@ import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
 import { UpdateGate } from '@/features/update/UpdateGate';
 import { useAppLanguage } from '@/i18n/appLanguage';
 import { useLaunchScreen } from '@/launch/launchScreen';
-import { bindQueryOnlineManager } from '@/offline/connectivity';
+import { bindQueryFocusManager, bindQueryOnlineManager } from '@/offline/connectivity';
 import { createQueryClient, refetchWhenForegrounded } from '@/query/queryClient';
 import { hydrateChatPreferences } from '@/state/chatPreferences';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -78,6 +78,7 @@ export default function RootLayout() {
   }, [theme]);
 
   useEffect(() => bindQueryOnlineManager(), []);
+  useEffect(() => bindQueryFocusManager(), []);
   useEffect(() => refetchWhenForegrounded(), []);
   useEffect(() => persistChatCache(queryClient), [queryClient]);
   usePush();

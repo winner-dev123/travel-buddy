@@ -13,12 +13,8 @@ import type { Me } from '@/auth/types';
 import { Button, Notice } from '@/components/Form';
 import { MenuGroup, MenuRow } from '@/components/MenuRow';
 import { ScreenTitle } from '@/components/ScreenTitle';
-import {
-  accountKeys,
-  cancelDeletion,
-  fetchEntitlements,
-  unreadCount,
-} from '@/features/account/api';
+import { accountKeys, cancelDeletion, fetchEntitlements } from '@/features/account/api';
+import { useUnreadCount } from '@/features/account/useUnreadCount';
 import { Avatar } from '@/features/feed/PostCard';
 import type { UserSummary } from '@/features/feed/types';
 import { useServerFlags } from '@/features/flags/serverFlags';
@@ -71,10 +67,7 @@ function SignedInProfile({ me }: { me: Me }) {
   const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const unread = useQuery({
-    queryKey: accountKeys.unread,
-    queryFn: () => unreadCount(getApiClient()),
-  });
+  const unread = useUnreadCount();
   // Only offered while billing is on and the member is on the free plan (BILL-004).
   const entitlements = useQuery({
     queryKey: accountKeys.entitlements,

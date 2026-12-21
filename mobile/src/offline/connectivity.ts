@@ -1,5 +1,6 @@
 import NetInfo, { useNetInfo, type NetInfoState } from '@react-native-community/netinfo';
-import { onlineManager } from '@tanstack/react-query';
+import { focusManager, onlineManager } from '@tanstack/react-query';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 type ConnectivitySnapshot = Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>;
 
@@ -25,4 +26,26 @@ export function bindQueryOnlineManager(): () => void {
     NetInfo.addEventListener((state) => setOnline(isOnlineState(state))),
   );
   return () => onlineManager.setEventListener(() => undefined);
+}
+
+/** Whether an app state counts as "focused" for TanStack Query. */
+export function isFocusedAppState(status: AppStateStatus): boolean {
+  return status === 'active';
+}
+
+/**
+ * Lets TanStack Query refetch stale queries when the app comes back to the
+ * foreground (React Native has no window focus events). This matters most when
+ * the realtime connection is unavailable, as on the serverless staging API.
+ * Call once at app start. Returns the unsubscribe function.
+ */
+export function bindQueryFocusManager(): () => void {
+  if (Platform.OS === 'web') return () => undefined;
+  focusManager.setEventListener((setFocused) => {
+    const subscription = AppState.addEventListener('change', (status) =>
+      setFocused(isFocusedAppState(status)),
+    );
+    return () => subscription.remove();
+  });
+  return () => focusManager.setEventListener(() => undefined);
 }
