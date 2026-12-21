@@ -301,7 +301,7 @@ describe('companions map', () => {
         body: { mode: 'destination', destination_id: 'd-helsinki', visibility: 'visible' },
       }),
     );
-    expect(await screen.findByText('2 travellers in Helsinki')).toBeTruthy();
+    expect(await screen.findByText('2 travelers in Helsinki')).toBeTruthy();
     const types = commands().map((command) => command.type);
     expect(types.lastIndexOf('scan')).toBeGreaterThan(-1);
     expect(types.lastIndexOf('pins')).toBeGreaterThan(types.lastIndexOf('scan'));
@@ -345,7 +345,7 @@ describe('companions map', () => {
       }),
     );
     expect(
-      await screen.findByText("While you're invisible, you can't see other travellers either."),
+      await screen.findByText("While you're invisible, you can't see other travelers either."),
     ).toBeTruthy();
     expect(screen.queryByTestId('traveler-u2')).toBeNull();
     expect(screen.getByTestId('discovery-search-companions')).toBeDisabled();

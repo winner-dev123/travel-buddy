@@ -220,6 +220,10 @@
     "readPrivacy": "Ler a Política de Privacidade"
   },
   "account": {
+    "addPhoto": "Adicionar uma foto",
+    "changePhoto": "Trocar foto",
+    "removePhoto": "Remover foto",
+    "photoChecking": "Sua nova foto aparece assim que for verificada, geralmente em menos de um minuto.",
     "signedOutTitle": "Seu perfil",
     "signedOutBody": "Entre para ver seu perfil e suas configurações.",
     "goToSignIn": "Entrar",
@@ -822,6 +826,7 @@
     "destination": "Destino",
     "where": "Lugares em {{place}}",
     "searchPlaces": "Buscar lugares em {{place}}",
+    "searchPlacesPlaceholder": "Um museu, um café, um mirante…",
     "nearMe": "Lugares perto de mim",
     "locationDenied": "Permita o acesso à localização para ver lugares por perto ou escolha um destino.",
     "approximate": "Seu celular compartilhou só a localização aproximada, então estes lugares podem estar a alguns quilômetros. Ative a localização precisa do Travel Buddy nas Configurações.",
@@ -1142,7 +1147,9 @@
       "individual": "Enigma individual",
       "team": "Enigma em equipe"
     },
-    "endsOn": "Termina em {{date}}"
+    "endsOn": "Termina em {{date}}",
+    "startsOn": "Começa em {{date}}",
+    "endedOn": "Terminou em {{date}}"
   },
   "help": {
     "title": "Ajuda e informações legais",
@@ -1205,6 +1212,13 @@
     "error": "Não conseguimos carregar sua assinatura. Verifique sua conexão e tente de novo."
   },
   "tripEditor": {
+    "place": "Onde (opcional)",
+    "addPlace": "Adicionar um lugar",
+    "removePlace": "Remover {{place}}",
+    "pickPlace": "Escolha um lugar",
+    "savedPlaces": "Seus lugares salvos aqui",
+    "noSavedPlaces": "Nenhum lugar salvo aqui ainda. Busque um acima.",
+    "noPlacesFound": "Nenhum lugar encontrado. Tente outro nome.",
     "add": "Adicionar a este dia",
     "edit": "Editar",
     "editA11y": "Editar {{title}}",
@@ -1265,7 +1279,7 @@
     "chosenHint": "Fica neste idioma, seja qual for o idioma do celular.",
     "timeZone": "Fuso horário",
     "useDeviceZone": "Usar o fuso horário deste celular ({{zone}})",
-    "timeZoneHint": "Usado no horário de silêncio e nos prazos dos desafios.",
+    "timeZoneHint": "Segue o seu celular. Usado no horário de silêncio e nos prazos dos desafios.",
     "distance": "Distâncias",
     "units": {
       "km": "Quilômetros",
@@ -1416,11 +1430,14 @@
     "error": "Não conseguimos carregar suas próximas viagens. Verifique sua conexão e tente de novo."
   },
   "profileMenu": {
+    "viewProfile": "Ver meu perfil",
     "account": "Conta",
     "travel": "Suas viagens",
     "preferences": "Preferências",
     "support": "Segurança e ajuda",
     "describe": {
+      "viewProfile": "Veja seu perfil e suas histórias como os outros veem",
+      "upcoming": "Histórias de para onde você vai, antes de chegar",
       "notifications": "Seus alertas e atividades",
       "privacy": "Controle quem vê seu perfil e seus dados",
       "blocked": "Veja e gerencie sua lista de bloqueios",

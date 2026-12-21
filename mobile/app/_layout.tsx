@@ -11,6 +11,7 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { usePush } from '@/features/push/usePush';
 import { ActionSheetHost } from '@/components/ActionSheet';
 import { InAppBannerHost } from '@/components/InAppBanner';
+import { useAccountTimeZone } from '@/features/account/timeZone';
 import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCache';
 import { hydrateOutbox } from '@/features/messages/outbox';
 import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
@@ -45,6 +46,8 @@ export default function RootLayout() {
   const themePreference = useSettingsStore((state) => state.themePreference);
   // The picked language, else the phone's; re-renders when the phone's language changes.
   useAppLanguage(queryClient);
+  // Quiet hours and deadlines follow the phone's time zone.
+  useAccountTimeZone(queryClient);
 
   // Native surfaces (keyboard, pickers, system dialogs) follow the app's appearance too.
   useEffect(() => {

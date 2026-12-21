@@ -189,11 +189,15 @@ export default function TripScreen() {
             editingIndex >= 0 &&
             editingIndex < editingDay.items.length - 1
           }
-          onSave={(fields) =>
+          destinations={(data?.destinations ?? []).map(({ destination }) => ({
+            id: destination.id,
+            name: destination.name,
+          }))}
+          onSave={(fields, place) =>
             editor.edit(
               editing.item
-                ? newEdit('update', editing.item.id, fields)
-                : newEdit('create', null, fields, editing.dayId),
+                ? newEdit('update', editing.item.id, fields, null, place)
+                : newEdit('create', null, fields, editing.dayId, place),
             )
           }
           onDelete={

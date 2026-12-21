@@ -15,7 +15,6 @@ import {
 
 import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
-import { DiscoverySafetyNotice } from '@/components/DiscoverySafetyNotice';
 import { Button, Notice } from '@/components/Form';
 import { refreshMe, sendConnectionRequest } from '@/features/account/api';
 import { exploreKeys, getDestination, type DestinationDetail } from '@/features/explore/api';
@@ -457,7 +456,8 @@ export function DiscoverSection() {
             {t('discovery.offTitle')}
           </Text>
           {body(t('discovery.offBody'))}
-          <DiscoverySafetyNotice />
+          {/* The full safety guidance comes on the next screen, before discovery is turned on
+              (DISC-010); here it would only be read twice. */}
           <Button
             label={t('discovery.turnOn')}
             icon="radio-outline"

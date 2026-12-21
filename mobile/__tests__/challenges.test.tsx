@@ -184,12 +184,28 @@ describe('group challenges', () => {
     });
     await renderUi(<ChallengesScreen />);
     expect(await screen.findByTestId('challenge-c1')).toBeTruthy();
+    expect(screen.getByText('Ends Nov 11')).toBeTruthy();
     expect(screen.queryByTestId('challenge-c2')).toBeNull();
     await fireEvent.press(screen.getByTestId('challenges-shelf-finished'));
     expect(screen.getByTestId('challenge-c2')).toBeTruthy();
+    expect(screen.getByText('Ended Nov 11')).toBeTruthy(); // not "Ends" once it's over
     expect(screen.queryByTestId('challenge-c1')).toBeNull();
     await fireEvent.press(screen.getByTestId('challenges-shelf-upcoming'));
     expect(screen.getByText('Nothing here right now.')).toBeTruthy();
+  });
+
+  it('dates upcoming challenges by when they start', async () => {
+    mockParams = { groupId: 'g1' };
+    serve({
+      '/v1/groups/g1': group([]),
+      '/v1/groups/g1/challenges': {
+        data: [challenge({ id: 'c3', status: 'scheduled' })],
+        page: { next_cursor: null },
+      },
+    });
+    await renderUi(<ChallengesScreen />);
+    expect(await screen.findByTestId('challenge-c3')).toBeTruthy();
+    expect(screen.getByText('Starts Nov 10')).toBeTruthy();
   });
 
   it('shows members no organizer tools', async () => {

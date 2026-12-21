@@ -34,6 +34,12 @@ const mockRouter = { push: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
+const mockPickPhotos = jest.fn();
+const mockUploadPhoto = jest.fn();
+jest.mock('@/features/media/upload', () => ({
+  pickPhotos: (...args: unknown[]) => mockPickPhotos(...args),
+  uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args),
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -150,6 +156,12 @@ describe('profile tab', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/settings/appearance');
     await fireEvent.press(screen.getByTestId('profile-menu-chat'));
     expect(mockRouter.push).toHaveBeenCalledWith('/settings/chat');
+    // How others see you: your own public profile, stories included.
+    await fireEvent.press(screen.getByTestId('profile-menu-view'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/user/[id]',
+      params: { id: useSessionStore.getState().me!.profile.id },
+    });
   });
 });
 
@@ -171,6 +183,38 @@ describe('settings', () => {
     );
     expect(useSessionStore.getState().me?.profile.display_name).toBe('Maria');
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('changes the profile photo as soon as one is picked, and removes it', async () => {
+    useSessionStore.getState().setSignedIn(makeMe());
+    mockPickPhotos.mockResolvedValue([
+      { uri: 'file:///me.jpg', width: 800, height: 800, mimeType: 'image/jpeg' },
+    ]);
+    mockUploadPhoto.mockResolvedValue('m1');
+    mockApi.patch.mockResolvedValue(makeMe()); // still being checked: no avatar yet
+    await renderScreen(<EditProfile />);
+    expect(screen.getByTestId('profile-photo-change')).toHaveTextContent('Add a photo');
+    expect(screen.queryByTestId('profile-photo-remove')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-photo-change'));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith('/v1/users/me', {
+        body: { avatar_media_id: 'm1' },
+      }),
+    );
+    expect(mockUploadPhoto).toHaveBeenCalledWith(mockApi, expect.anything(), 'avatar');
+    expect(await screen.findByTestId('profile-photo-checking')).toBeTruthy();
+
+    const avatar = { url: 'https://cdn.example/me.jpg', width: 256, height: 256 };
+    await act(async () => {
+      useSessionStore.getState().setMe(makeMe({ profile: { avatar } as never }));
+    });
+    expect(screen.getByTestId('profile-photo-change')).toHaveTextContent('Change photo');
+    await fireEvent.press(screen.getByTestId('profile-photo-remove'));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenLastCalledWith('/v1/users/me', {
+        body: { avatar_media_id: null },
+      }),
+    );
   });
 
   it('gathers the other privacy settings in the privacy centre', async () => {
@@ -430,7 +474,8 @@ describe('connections', () => {
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests/r3/cancel'),
     );
-    expect(screen.getByTestId('discovery-safety-notice')).toBeTruthy();
+    // Turning discovery on leads to the consent screen, which carries the safety guidance.
+    expect(screen.getByTestId('discovery-open-consent')).toBeTruthy();
   });
 
   it('pulling down on Companions shows a request that arrived since it loaded', async () => {

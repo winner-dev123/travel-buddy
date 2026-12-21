@@ -136,10 +136,10 @@
     "signInFirst": "Sign in to set up your profile.",
     "progress": "Step {{current}} of {{total}}",
     "profileTitle": "Welcome!",
-    "profileHint": "How should other travellers see your name?",
+    "profileHint": "How should other travelers see your name?",
     "languageTitle": "Choose your language",
     "languageHint": "You can change it later in your settings.",
-    "interestsTitle": "What do you love about travelling?",
+    "interestsTitle": "What do you love about traveling?",
     "interestsHint": "Pick a few so we can show you stories you'll like.",
     "destinationTitle": "Where are you exploring?",
     "destinationHint": "Choose a city you're in or heading to. Your feed starts there.",
@@ -219,6 +219,10 @@
     "readPrivacy": "Read the Privacy Policy"
   },
   "account": {
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoChecking": "Your new photo shows once it has been checked, usually within a minute.",
     "signedOutTitle": "Your profile",
     "signedOutBody": "Sign in to see your profile and settings.",
     "goToSignIn": "Sign in",
@@ -301,12 +305,12 @@
       "selected": "Stories from {{place}}",
       "upcoming_trip": "Stories for your trip to {{place}}",
       "interests": "Stories picked for your interests",
-      "global": "Popular stories from travellers everywhere",
+      "global": "Popular stories from travelers everywhere",
       "following": "Stories from people you follow"
     },
     "guestNotice": "You're browsing public stories. Sign in to react, comment and share your own.",
     "empty": "No stories yet. Be the first to share a tip.",
-    "emptyFollowing": "Follow travellers to see their stories here.",
+    "emptyFollowing": "Follow travelers to see their stories here.",
     "error": "We couldn't load stories. Pull down to try again.",
     "filters": {
       "all": "All"
@@ -399,8 +403,8 @@
     "kind": "What are you sharing?",
     "body": "Your story",
     "place": "Place",
-    "searchPlace": "Search a city or neighbourhood",
-    "placeOptional": "Optional: helps travellers there find your story.",
+    "searchPlace": "Search a city or neighborhood",
+    "placeOptional": "Optional: helps travelers there find your story.",
     "placeRequired": "Choose a place for this kind of story.",
     "changePlace": "Change",
     "audience": "Who can see it",
@@ -468,7 +472,7 @@
     "requestReceived": "{{name}} wants to connect with you.",
     "requestSent": "Connection request sent",
     "connect": "Connect",
-    "connectNotAllowed": "This traveller isn't accepting connection requests from you.",
+    "connectNotAllowed": "This traveler isn't accepting connection requests from you.",
     "message": "Message",
     "badges": "Badges",
     "blockTitle": "Block {{name}}?",
@@ -511,14 +515,14 @@
   },
   "companions": {
     "title": "Companions",
-    "discoverySoon": "Finding travellers near you is coming soon. Until then, connect with people from their profiles.",
+    "discoverySoon": "Finding travelers near you is coming soon. Until then, connect with people from their profiles.",
     "signIn": "Sign in to see your connection requests and connections.",
     "incoming": "Requests for you",
     "noIncoming": "No requests right now.",
     "outgoing": "Requests you sent",
     "cancel": "Cancel",
     "connections": "Your connections",
-    "noConnections": "Connect with travellers from their profiles.",
+    "noConnections": "Connect with travelers from their profiles.",
     "accept": "Accept",
     "decline": "Decline",
     "pillars": {
@@ -532,9 +536,9 @@
   },
   "discovery": {
     "consentTitle": "Traveler discovery",
-    "consentIntro": "Discovery lets travellers in the same city see your profile card and ask to connect. It's optional and you can turn it off at any time.",
+    "consentIntro": "Discovery lets travelers in the same city see your profile card and ask to connect. It's optional and you can turn it off at any time.",
     "points": {
-      "shared": "Others see your name, photo, bio, interests and the city (or neighbourhood, if you choose) you're sharing.",
+      "shared": "Others see your name, photo, bio, interests and the city (or neighborhood, if you choose) you're sharing.",
       "never": "Your exact location, distance and when you were last active are never shown.",
       "expires": "Sharing a city lasts up to 3 days, then stops by itself.",
       "control": "You can go invisible, stop sharing or turn discovery off whenever you like."
@@ -542,11 +546,11 @@
     "granularity": "Show me at the level of",
     "granularities": {
       "city": "City",
-      "neighborhood": "Neighbourhood"
+      "neighborhood": "Neighborhood"
     },
     "understand": "I've read the safety guidance",
     "turnOn": "Turn on discovery",
-    "offTitle": "Meet travellers in your city",
+    "offTitle": "Meet travelers in your city",
     "offBody": "Turn on discovery to see who else is exploring the same city and connect with them.",
     "shareTitle": "Share your city to see who's here.",
     "shareGps": "Use my approximate location",
@@ -558,7 +562,7 @@
     "goVisible": "Become visible",
     "stop": "Stop sharing",
     "nobody": "No one else is sharing this city right now. Check back later.",
-    "invisibleNote": "While you're invisible, you can't see other travellers either.",
+    "invisibleNote": "While you're invisible, you can't see other travelers either.",
     "turnOff": "Turn off discovery",
     "compatibility": {
       "high": "Lots in common",
@@ -568,8 +572,8 @@
     "shared": "In common: {{items}}",
     "search": "Search for companions",
     "scanning": "Scanning…",
-    "found_one": "{{count}} traveller in {{place}}",
-    "found_other": "{{count}} travellers in {{place}}",
+    "found_one": "{{count}} traveler in {{place}}",
+    "found_other": "{{count}} travelers in {{place}}",
     "mapAround": "Around {{place}}",
     "mapVisible": "Visible in {{place}}",
     "mapInvisible": "Invisible in {{place}}",
@@ -577,7 +581,7 @@
     "mapNoLocation": "Choose a city to start",
     "mapLegend": "Pins show the area people share, never where they are.",
     "mapUnavailable": "The map can't load right now. You can still search.",
-    "mapA11y": "Map around {{place}}. Travellers found are listed below it.",
+    "mapA11y": "Map around {{place}}. Travelers found are listed below it.",
     "notCovered": "Discovery isn't available in {{place}} yet. Choose a city that has it.",
     "changeCity": "Not here? Choose a city",
     "ipCredit": "IP location by DB-IP",
@@ -587,7 +591,7 @@
   },
   "messages": {
     "title": "Messages",
-    "empty": "No conversations yet. Connect with travellers, then message them from their profile.",
+    "empty": "No conversations yet. Connect with travelers, then message them from their profile.",
     "loadFailed": "Couldn't load your messages. Pull to try again.",
     "you": "You: {{text}}",
     "photo": "Photo",
@@ -808,6 +812,7 @@
     "destination": "Destination",
     "where": "Places in {{place}}",
     "searchPlaces": "Search places in {{place}}",
+    "searchPlacesPlaceholder": "A museum, a café, a viewpoint…",
     "nearMe": "Places near me",
     "locationDenied": "Allow location access to see places near you, or pick a destination.",
     "approximate": "Your phone shared only an approximate location, so these places may be a few kilometres off. Turn on precise location for Travel Buddy in Settings.",
@@ -842,7 +847,7 @@
       "transit_hub": "Transport hub",
       "other": "Other"
     },
-    "neighbourhoods": "Neighbourhoods in {{place}}",
+    "neighbourhoods": "Neighborhoods in {{place}}",
     "destinationChosen": "Destination: {{place}}",
     "popular": "Popular destinations",
     "dataSource": "Data source",
@@ -873,7 +878,7 @@
       "place": "place to visit",
       "country": "country",
       "city": "city",
-      "area": "neighbourhood"
+      "area": "neighborhood"
     },
     "open": "Search cities and places"
   },
@@ -1122,13 +1127,15 @@
       "individual": "Solo riddle",
       "team": "Team riddle"
     },
-    "endsOn": "Ends {{date}}"
+    "endsOn": "Ends {{date}}",
+    "startsOn": "Starts {{date}}",
+    "endedOn": "Ended {{date}}"
   },
   "help": {
     "title": "Help & legal",
     "getHelp": "Get help",
     "contact": "Contact support",
-    "center": "Help centre",
+    "center": "Help center",
     "emailUs": "You can also write to {{email}}.",
     "noMailApp": "No mail app is set up. Write to {{email}} from any email account.",
     "mailSubject": "Travel Buddy support",
@@ -1185,6 +1192,13 @@
     "error": "We couldn't load your subscription. Check your connection and try again."
   },
   "tripEditor": {
+    "place": "Where (optional)",
+    "addPlace": "Add a place",
+    "removePlace": "Remove {{place}}",
+    "pickPlace": "Pick a place",
+    "savedPlaces": "Your saved places here",
+    "noSavedPlaces": "No saved places here yet. Search for one above.",
+    "noPlacesFound": "No places found. Try another name.",
     "add": "Add to this day",
     "edit": "Edit",
     "editA11y": "Edit {{title}}",
@@ -1243,7 +1257,7 @@
     "chosenHint": "Stays in this language whatever your phone's language is.",
     "timeZone": "Time zone",
     "useDeviceZone": "Use this phone's time zone ({{zone}})",
-    "timeZoneHint": "Used for quiet hours and challenge deadlines.",
+    "timeZoneHint": "Follows your phone. Used for quiet hours and challenge deadlines.",
     "distance": "Distances",
     "units": {
       "km": "Kilometres",
@@ -1261,7 +1275,7 @@
     "title": "Safety center",
     "intro": "Travel Buddy is about meeting people on your own terms. These tips help you stay safe, at home and on the road.",
     "meeting": {
-      "title": "Meeting other travellers",
+      "title": "Meeting other travelers",
       "points": [
         "Meet in busy public places, in daylight when you can.",
         "Tell a friend where you're going and who you're meeting.",
@@ -1394,11 +1408,14 @@
     "error": "We couldn't load your upcoming trips. Check your connection and try again."
   },
   "profileMenu": {
+    "viewProfile": "View my profile",
     "account": "Account",
     "travel": "Your travels",
     "preferences": "Preferences",
     "support": "Safety and support",
     "describe": {
+      "viewProfile": "See your profile and stories the way others do",
+      "upcoming": "Stories from where you're going, before you arrive",
       "notifications": "Your alerts and activity",
       "privacy": "Control who sees your profile and data",
       "blocked": "View and manage your blocked list",

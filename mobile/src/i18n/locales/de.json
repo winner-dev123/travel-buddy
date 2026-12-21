@@ -219,6 +219,10 @@
     "readPrivacy": "Datenschutzerklärung lesen"
   },
   "account": {
+    "addPhoto": "Foto hinzufügen",
+    "changePhoto": "Foto ändern",
+    "removePhoto": "Foto entfernen",
+    "photoChecking": "Dein neues Foto erscheint, sobald es geprüft wurde, meist innerhalb einer Minute.",
     "signedOutTitle": "Dein Profil",
     "signedOutBody": "Melde dich an, um dein Profil und deine Einstellungen zu sehen.",
     "goToSignIn": "Anmelden",
@@ -808,6 +812,7 @@
     "destination": "Reiseziel",
     "where": "Orte in {{place}}",
     "searchPlaces": "Orte in {{place}} suchen",
+    "searchPlacesPlaceholder": "Ein Museum, ein Café, ein Aussichtspunkt…",
     "nearMe": "Orte in meiner Nähe",
     "locationDenied": "Erlaube den Standortzugriff, um Orte in der Nähe zu sehen, oder wähle ein Reiseziel.",
     "approximate": "Dein Telefon hat nur einen ungefähren Standort geteilt, daher können diese Orte einige Kilometer entfernt sein. Aktiviere den genauen Standort für Travel Buddy in den Einstellungen.",
@@ -1122,7 +1127,9 @@
       "individual": "Rätsel allein",
       "team": "Rätsel im Team"
     },
-    "endsOn": "Endet am {{date}}"
+    "endsOn": "Endet am {{date}}",
+    "startsOn": "Beginnt am {{date}}",
+    "endedOn": "Beendet am {{date}}"
   },
   "help": {
     "title": "Hilfe & Rechtliches",
@@ -1185,6 +1192,13 @@
     "error": "Dein Abo konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
   },
   "tripEditor": {
+    "place": "Wo (optional)",
+    "addPlace": "Ort hinzufügen",
+    "removePlace": "{{place}} entfernen",
+    "pickPlace": "Ort auswählen",
+    "savedPlaces": "Deine gespeicherten Orte hier",
+    "noSavedPlaces": "Hier noch keine gespeicherten Orte. Suche oben nach einem.",
+    "noPlacesFound": "Keine Orte gefunden. Versuche einen anderen Namen.",
     "add": "Zu diesem Tag hinzufügen",
     "edit": "Bearbeiten",
     "editA11y": "{{title}} bearbeiten",
@@ -1243,7 +1257,7 @@
     "chosenHint": "Bleibt in dieser Sprache, egal welche Sprache das Telefon hat.",
     "timeZone": "Zeitzone",
     "useDeviceZone": "Zeitzone dieses Telefons verwenden ({{zone}})",
-    "timeZoneHint": "Wird für Ruhezeiten und Challenge-Fristen verwendet.",
+    "timeZoneHint": "Folgt deinem Handy. Wird für Ruhezeiten und Challenge-Fristen verwendet.",
     "distance": "Entfernungen",
     "units": {
       "km": "Kilometer",
@@ -1394,11 +1408,14 @@
     "error": "Deine anstehenden Reisen konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
   },
   "profileMenu": {
+    "viewProfile": "Mein Profil ansehen",
     "account": "Konto",
     "travel": "Deine Reisen",
     "preferences": "Einstellungen",
     "support": "Sicherheit und Hilfe",
     "describe": {
+      "viewProfile": "Sieh dein Profil und deine Storys so, wie andere sie sehen",
+      "upcoming": "Storys von deinen nächsten Zielen, schon vor der Ankunft",
       "notifications": "Deine Hinweise und Aktivitäten",
       "privacy": "Lege fest, wer dein Profil und deine Daten sieht",
       "blocked": "Gesperrte Personen ansehen und verwalten",

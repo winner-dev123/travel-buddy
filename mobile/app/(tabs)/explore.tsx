@@ -268,6 +268,7 @@ function Explore() {
             label={t('explore.searchPlaces', { place: destination.name })}
             value={q}
             onChangeText={setQ}
+            placeholder={t('explore.searchPlacesPlaceholder')}
             autoCorrect={false}
             testID="explore-search"
           />

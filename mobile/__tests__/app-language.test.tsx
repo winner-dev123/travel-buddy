@@ -4,6 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
+import { useAccountTimeZone } from '@/features/account/timeZone';
 import { i18n } from '@/i18n';
 import { useAppLanguage } from '@/i18n/appLanguage';
 import { useSettingsStore } from '@/state/settingsStore';
@@ -100,6 +101,37 @@ describe("the app's language", () => {
     useSessionStore.getState().setSignedIn(me({ ui_locale: 'pt-BR', time_zone: 'UTC' }));
     await run();
     await waitFor(() => expect(i18n.language).toBe('pt-BR'));
+    expect(mockApi.patch).not.toHaveBeenCalled();
+  });
+});
+
+describe("the account's time zone", () => {
+  const phone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const elsewhere = phone === 'Asia/Tokyo' ? 'America/Sao_Paulo' : 'Asia/Tokyo';
+
+  async function follow() {
+    const client = new QueryClient();
+    return await renderHook(() => useAccountTimeZone(client));
+  }
+
+  it("follows the phone's, so quiet hours are in local time", async () => {
+    useSessionStore
+      .getState()
+      .setSignedIn(me({ ui_locale: 'en', ui_locale_automatic: true, time_zone: elsewhere }));
+    await follow();
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith('/v1/users/me/preferences', {
+        body: { time_zone: phone },
+      }),
+    );
+    await waitFor(() => expect(useSessionStore.getState().me?.preferences.time_zone).toBe(phone));
+    expect(mockApi.patch).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves it alone when it already matches, or nobody is signed in', async () => {
+    await follow();
+    useSessionStore.getState().setSignedIn(me({ ui_locale: 'en', time_zone: phone }));
+    await follow();
     expect(mockApi.patch).not.toHaveBeenCalled();
   });
 });

@@ -107,6 +107,8 @@ function Companions() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['me', 'connection-requests'] });
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
+      // Answering settles their "wants to connect" notification.
+      void queryClient.invalidateQueries({ queryKey: accountKeys.notifications });
     },
   });
   // Requests also arrive live (realtime `notification.new`); pulling down catches up after a

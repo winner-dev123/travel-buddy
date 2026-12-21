@@ -220,6 +220,10 @@
     "readPrivacy": "Leer la Política de privacidad"
   },
   "account": {
+    "addPhoto": "Añadir una foto",
+    "changePhoto": "Cambiar foto",
+    "removePhoto": "Quitar foto",
+    "photoChecking": "Tu nueva foto aparecerá en cuanto se revise, normalmente en menos de un minuto.",
     "signedOutTitle": "Tu perfil",
     "signedOutBody": "Inicia sesión para ver tu perfil y tus ajustes.",
     "goToSignIn": "Iniciar sesión",
@@ -822,6 +826,7 @@
     "destination": "Destino",
     "where": "Lugares en {{place}}",
     "searchPlaces": "Buscar lugares en {{place}}",
+    "searchPlacesPlaceholder": "Un museo, un café, un mirador…",
     "nearMe": "Lugares cerca de mí",
     "locationDenied": "Permite el acceso a tu ubicación para ver lugares cercanos o elige un destino.",
     "approximate": "Tu teléfono compartió solo una ubicación aproximada, así que estos lugares pueden estar a unos kilómetros. Activa la ubicación precisa de Travel Buddy en Ajustes.",
@@ -1142,7 +1147,9 @@
       "individual": "Acertijo individual",
       "team": "Acertijo en equipo"
     },
-    "endsOn": "Termina el {{date}}"
+    "endsOn": "Termina el {{date}}",
+    "startsOn": "Empieza el {{date}}",
+    "endedOn": "Terminó el {{date}}"
   },
   "help": {
     "title": "Ayuda y legal",
@@ -1205,6 +1212,13 @@
     "error": "No pudimos cargar tu suscripción. Revisa tu conexión e inténtalo de nuevo."
   },
   "tripEditor": {
+    "place": "Dónde (opcional)",
+    "addPlace": "Añadir un lugar",
+    "removePlace": "Quitar {{place}}",
+    "pickPlace": "Elige un lugar",
+    "savedPlaces": "Tus lugares guardados aquí",
+    "noSavedPlaces": "Aún no tienes lugares guardados aquí. Busca uno arriba.",
+    "noPlacesFound": "No se encontraron lugares. Prueba con otro nombre.",
     "add": "Añadir a este día",
     "edit": "Editar",
     "editA11y": "Editar {{title}}",
@@ -1265,7 +1279,7 @@
     "chosenHint": "Se queda en este idioma, sea cual sea el del teléfono.",
     "timeZone": "Zona horaria",
     "useDeviceZone": "Usar la zona horaria de este teléfono ({{zone}})",
-    "timeZoneHint": "Se usa para las horas de silencio y los plazos de los retos.",
+    "timeZoneHint": "Sigue a tu teléfono. Se usa para las horas de silencio y los plazos de los retos.",
     "distance": "Distancias",
     "units": {
       "km": "Kilómetros",
@@ -1416,11 +1430,14 @@
     "error": "No pudimos cargar tus próximos viajes. Revisa tu conexión e inténtalo de nuevo."
   },
   "profileMenu": {
+    "viewProfile": "Ver mi perfil",
     "account": "Cuenta",
     "travel": "Tus viajes",
     "preferences": "Preferencias",
     "support": "Seguridad y ayuda",
     "describe": {
+      "viewProfile": "Mira tu perfil e historias como los ven los demás",
+      "upcoming": "Historias de adonde vas, antes de llegar",
       "notifications": "Tus avisos y actividad",
       "privacy": "Controla quién ve tu perfil y tus datos",
       "blocked": "Consulta y gestiona tu lista de bloqueos",

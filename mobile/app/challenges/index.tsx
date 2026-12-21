@@ -124,6 +124,7 @@ function ChallengeCard({
   const theme = useAppTheme();
   const team = challenge.solving_mode === 'team';
   const live = SHELF[challenge.status] === 'live';
+  const upcoming = SHELF[challenge.status] === 'upcoming';
   const reward = challenge.rewards[0]?.title ?? null;
   return (
     <Pressable
@@ -176,12 +177,18 @@ function ChallengeCard({
           </Text>
           <Ionicons name="time-outline" size={14} color={theme.colors.textSecondary} />
           <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-            {t('challenges.endsOn', {
-              date: new Date(challenge.ends_at).toLocaleDateString(locale, {
-                day: 'numeric',
-                month: 'short',
-              }),
-            })}
+            {t(
+              upcoming
+                ? 'challenges.startsOn'
+                : challenge.status === 'active'
+                  ? 'challenges.endsOn'
+                  : 'challenges.endedOn',
+              {
+                date: new Date(
+                  upcoming ? challenge.starts_at : challenge.ends_at,
+                ).toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+              },
+            )}
           </Text>
         </View>
         {reward ? (

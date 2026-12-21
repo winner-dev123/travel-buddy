@@ -313,7 +313,7 @@ describe('explore', () => {
     });
     await renderUi(<Explore />);
     await fireEvent.press(await screen.findByTestId('explore-featured-lisbon-pt'));
-    expect(await screen.findByText('Neighbourhoods in Lisbon')).toBeTruthy();
+    expect(await screen.findByText('Neighborhoods in Lisbon')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('explore-child-alfama-lisbon-pt'));
     await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/destinations/d-alfama'));
     expect(screen.queryByTestId('explore-featured')).toBeNull(); // a destination is chosen

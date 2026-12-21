@@ -32,6 +32,7 @@ export async function updateProfile(
     display_name: string;
     bio: string | null;
     account_visibility: 'public' | 'private';
+    avatar_media_id: string | null;
   }>,
 ): Promise<Me> {
   const me = await client.patch<Me>('/v1/users/me', { body: changes });

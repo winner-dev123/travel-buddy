@@ -187,6 +187,13 @@ function SignedInProfile({ me }: { me: Me }) {
         {error ? <Notice tone="error">{error}</Notice> : null}
         <MenuGroup title={t('profileMenu.account')}>
           <MenuRow
+            icon="eye-outline"
+            label={t('profileMenu.viewProfile')}
+            description={t('profileMenu.describe.viewProfile')}
+            onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.profile.id } })}
+            testID="profile-menu-view"
+          />
+          <MenuRow
             icon="notifications-outline"
             label={t('notifications.title')}
             description={t('profileMenu.describe.notifications')}
@@ -232,6 +239,7 @@ function SignedInProfile({ me }: { me: Me }) {
           <MenuRow
             icon="airplane-outline"
             label={t('upcoming.title')}
+            description={t('profileMenu.describe.upcoming')}
             onPress={() => router.push('/settings/upcoming')}
             testID="profile-menu-upcoming"
           />

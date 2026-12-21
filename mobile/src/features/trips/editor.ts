@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 
 import type { ApiClient } from '@/api';
-import type { Trip, TripItem } from '@/features/explore/api';
+import type { PlaceSummary, Trip, TripItem } from '@/features/explore/api';
 
 /** Contract `ItineraryItemKind`. */
 export const ITEM_KINDS = ['activity', 'meal', 'transit', 'lodging', 'note', 'free_time'] as const;
@@ -14,6 +14,8 @@ export interface ItemFields {
   notes?: string | null;
   start_time?: string | null;
   duration_minutes?: number | null;
+  /** A place from the catalog; `null` unlinks it. */
+  place_id?: string | null;
   day_id?: string;
   /** `null`: first in the day; left out: at the end (contract `ItineraryItemPatch`). */
   after_item_id?: string | null;
@@ -27,6 +29,8 @@ export interface PendingEdit {
   entity_id: string;
   parent_id: string | null;
   fields: ItemFields;
+  /** The linked place as picked, shown until the server's copy of the trip has it. */
+  place?: PlaceSummary | null;
   client_updated_at: string;
 }
 
@@ -40,6 +44,7 @@ export function newEdit(
   itemId: string | null,
   fields: ItemFields,
   parentId: string | null = null,
+  place?: PlaceSummary | null,
 ): PendingEdit {
   return {
     op_id: randomUUID(),
@@ -48,6 +53,7 @@ export function newEdit(
     entity_id: itemId ?? randomUUID(),
     parent_id: parentId,
     fields,
+    ...(place !== undefined ? { place } : {}),
     client_updated_at: new Date().toISOString(),
   };
 }
@@ -84,14 +90,16 @@ export function applyEdits(trip: Trip, edits: readonly PendingEdit[]): Trip {
         duration_minutes: edit.fields.duration_minutes ?? null,
         origin: 'user',
         unverified: false,
-        place: null,
+        place: edit.place ?? null,
       };
       day.items = place(day.items, created, edit.fields.after_item_id);
       continue;
     }
     if (!from || !current) continue; // deleted on the server meanwhile
-    const { day_id: dayId, after_item_id: after, ...changes } = edit.fields;
+    const { day_id: dayId, after_item_id: after, place_id: placeId, ...changes } = edit.fields;
     const updated: TripItem = { ...current, ...changes } as TripItem;
+    if (placeId !== undefined)
+      updated.place = placeId === null ? null : (edit.place ?? current.place);
     const target = days.find((day) => day.id === (dayId ?? from.id)) ?? from;
     if (target !== from || 'after_item_id' in edit.fields) {
       from.items = from.items.filter((item) => item.id !== current.id);

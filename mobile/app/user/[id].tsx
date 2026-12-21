@@ -101,6 +101,8 @@ export default function UserProfileScreen() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.profile(id), exact: true });
       void queryClient.invalidateQueries({ queryKey: ['me', 'connection-requests'] });
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
+      // Answering settles their "wants to connect" notification.
+      void queryClient.invalidateQueries({ queryKey: accountKeys.notifications });
     },
   });
   const blockUser = useMutation({

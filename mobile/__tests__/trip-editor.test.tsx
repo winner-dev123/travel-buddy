@@ -247,6 +247,80 @@ describe('trip editor', () => {
     await waitFor(() => expect(fs.mockFiles.has(EDITS)).toBe(false)); // nothing left to send
   });
 
+  it("links an item to a place saved in the trip's city or found there", async () => {
+    const at = { lat: 38.7, lng: -9.1 };
+    const tiles = {
+      id: 'p1',
+      name: 'Tile Museum',
+      category: 'museum',
+      destination_id: 'lis',
+      location: at,
+    };
+    const belem = {
+      id: 'p2',
+      name: 'Pastéis de Belém',
+      category: 'cafe',
+      destination_id: 'lis',
+      location: at,
+    };
+    const lello = {
+      id: 'p3',
+      name: 'Livraria Lello',
+      category: 'other',
+      destination_id: 'opo',
+      location: at,
+    };
+    const saved = (place: object) => ({ place, collection: 'default', note: null, created_at: '' });
+    const lisbon = {
+      id: 'lis',
+      kind: 'city',
+      slug: 'lisbon',
+      path: 'pt/lisbon',
+      name: 'Lisbon',
+      country_code: 'PT',
+    };
+    mockApi.get.mockImplementation(async (path: string, options?: { query?: { q?: string } }) => {
+      if (path === '/v1/users/me/saved-places') {
+        return { data: [saved(tiles), saved(lello)], page: { next_cursor: null } };
+      }
+      if (path === '/v1/places/search') {
+        return { data: options?.query?.q === 'past' ? [belem] : [], page: { next_cursor: null } };
+      }
+      return trip({ destinations: [{ destination: lisbon }] });
+    });
+    mockApi.post.mockResolvedValue({ trip: trip(), applied_op_ids: [], conflicts: [] });
+    await renderTrip();
+    await fireEvent.press(await screen.findByTestId('trip-add-item-0'));
+    await fireEvent.press(screen.getByTestId('item-place-add'));
+    expect(await screen.findByTestId('place-pick-p1')).toBeTruthy(); // saved in Lisbon
+    expect(screen.queryByTestId('place-pick-p3')).toBeNull(); // saved, but in another city
+    await fireEvent.changeText(screen.getByTestId('place-picker-search'), 'past');
+    await fireEvent.press(await screen.findByTestId('place-pick-p2'));
+
+    expect(screen.getByTestId('item-place')).toBeTruthy();
+    expect(screen.getByDisplayValue('Pastéis de Belém')).toBeTruthy(); // the title, if empty
+    await fireEvent.press(screen.getByTestId('item-save'));
+    await waitFor(() => expect(mockApi.post).toHaveBeenCalled());
+    const [op] = mockApi.post.mock.calls[0]![1].body.operations;
+    expect(op.fields).toEqual({ kind: 'activity', title: 'Pastéis de Belém', place_id: 'p2' });
+  });
+
+  it('shows a picked place at once and can unlink it', () => {
+    const at = { lat: 38.7, lng: -9.1 };
+    const tiles = {
+      id: 'p1',
+      name: 'Tile Museum',
+      category: 'museum' as const,
+      destination_id: 'lis',
+      location: at,
+    };
+    let view = applyEdits(trip(), [newEdit('update', 'i2', { place_id: 'p1' }, null, tiles)]);
+    expect(view.days[0]!.items[1]!.place?.name).toBe('Tile Museum');
+    expect(view.days[0]!.items[1]).not.toHaveProperty('place_id');
+    view = applyEdits(view, [newEdit('update', 'i2', { place_id: null }, null, null)]);
+    expect(view.days[0]!.items[1]!.place).toBeNull();
+  });
+
   it('keeps edits on the device while offline and shows them at once', async () => {
     mockOnline = false;
     await renderTrip();
