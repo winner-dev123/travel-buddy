@@ -1,7 +1,7 @@
 // req: FEED-001, POST-001
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { act, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Linking } from 'react-native';
 
@@ -378,6 +378,25 @@ describe('post detail', () => {
         idempotencyKey: 'key-1',
       }),
     );
+  });
+});
+
+describe('a story opened from a link on a cold start', () => {
+  it('waits for the session, then loads the signed-in version with the comment box', async () => {
+    useSessionStore.setState({ status: 'restoring', me: null });
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/posts/p1') return post('p1');
+      if (path === '/v1/posts/p1/comments')
+        return { data: [], page: { next_cursor: null, has_more: false } };
+      throw new Error(`unexpected GET ${path}`);
+    });
+    await renderScreen(<PostDetail />);
+    // Not the guest version while the session is still restoring.
+    expect(mockApi.get).not.toHaveBeenCalledWith('/v1/public/posts/p1');
+    await act(() => useSessionStore.getState().setSignedIn(me));
+    expect(await screen.findByTestId('comment-input')).toBeTruthy();
+    expect(mockApi.get).toHaveBeenCalledWith('/v1/posts/p1');
+    expect(mockApi.get).not.toHaveBeenCalledWith('/v1/public/posts/p1');
   });
 });
 

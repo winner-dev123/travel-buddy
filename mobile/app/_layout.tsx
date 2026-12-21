@@ -27,6 +27,10 @@ import { hydrateUiPreferences } from '@/state/uiPreferences';
 import { useAppFonts } from '@/theme/fonts';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+// A screen opened from a link (a shared story, a notification) sits on top of the tabs, so Back
+// leads into the app instead of out of it.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   // The saved appearance is applied before the first frame, so the app never opens in the

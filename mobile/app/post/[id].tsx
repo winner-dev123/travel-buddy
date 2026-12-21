@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -11,13 +12,14 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
-import { Button, Notice, TextField } from '@/components/Form';
+import { Button, Notice } from '@/components/Form';
 import {
   createComment,
   deleteComment,
@@ -38,6 +40,9 @@ export default function PostDetailScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  // Opened from a link on a cold start, the session may still be restoring: fetching then would
+  // load the guest version (no likes of yours, no comment box).
+  const restoring = useSessionStore((state) => state.status === 'restoring');
   const queryClient = useQueryClient();
   const router = useRouter();
   const [draft, setDraft] = useState('');
@@ -49,6 +54,7 @@ export default function PostDetailScreen() {
   const post = useQuery({
     queryKey: feedKeys.post(id),
     queryFn: () => fetchPost(getApiClient(), id, signedIn),
+    enabled: !restoring,
   });
   const comments = useQuery({
     queryKey: feedKeys.comments(id),
@@ -321,21 +327,55 @@ export default function PostDetailScreen() {
                 </Pressable>
               </View>
             ) : null}
-            <TextField
-              label={t('post.addComment')}
-              value={draft}
-              onChangeText={setDraft}
-              maxLength={2000}
-              multiline
-              testID="comment-input"
-            />
-            <Button
-              label={t('post.send')}
-              onPress={() => send.mutate(draft.trim())}
-              disabled={draft.trim().length === 0}
-              busy={send.isPending}
-              testID="comment-send"
-            />
+            {/* One compact row, like the chat's message bar. */}
+            <View style={styles.commentRow}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                maxLength={2000}
+                multiline
+                placeholder={t('post.addComment')}
+                accessibilityLabel={t('post.addComment')}
+                placeholderTextColor={theme.colors.textSecondary}
+                selectionColor={theme.colors.primary}
+                cursorColor={theme.colors.primary}
+                style={[
+                  theme.typography.body,
+                  styles.commentInput,
+                  {
+                    color: theme.colors.textPrimary,
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.borderAccent,
+                  },
+                ]}
+                testID="comment-input"
+              />
+              <Pressable
+                onPress={() => send.mutate(draft.trim())}
+                disabled={draft.trim().length === 0 || send.isPending}
+                accessibilityRole="button"
+                accessibilityLabel={t('post.send')}
+                accessibilityState={{
+                  disabled: draft.trim().length === 0 || send.isPending,
+                  busy: send.isPending,
+                }}
+                hitSlop={6}
+                style={({ pressed }) => [
+                  styles.commentSend,
+                  {
+                    backgroundColor: theme.colors.primary,
+                    opacity: draft.trim().length === 0 ? 0.4 : pressed ? 0.75 : 1,
+                  },
+                ]}
+                testID="comment-send"
+              >
+                {send.isPending ? (
+                  <ActivityIndicator color={theme.colors.onPrimary} />
+                ) : (
+                  <Ionicons name="paper-plane" size={19} color={theme.colors.onPrimary} />
+                )}
+              </Pressable>
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -393,4 +433,22 @@ const styles = StyleSheet.create({
   replies: { gap: 8, marginTop: 8 },
   comment: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   composer: { borderTopWidth: 1, gap: 8 },
+  commentRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  commentInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  commentSend: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
