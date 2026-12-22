@@ -724,7 +724,32 @@
       "classic": "Clássicos",
       "roses": "Rosas de ouro",
       "keepsakes": "Lembranças de ouro"
-    }
+    },
+    "edit": "Editar",
+    "editing": "Editando a mensagem",
+    "cancelEdit": "Cancelar a edição",
+    "editExpired": "As mensagens podem ser editadas por 15 minutos depois do envio.",
+    "editFailed": "Sua edição não foi salva. Tente de novo.",
+    "remove": "Remover a mensagem",
+    "removeTitle": "Por que você vai removê-la?",
+    "removeBody": "A mensagem some para todos. O motivo fica no registro de moderação do grupo.",
+    "chatOptions": "Opções da conversa",
+    "notifications": "Notificações",
+    "levelTitle": "Notificações desta conversa",
+    "levelBody": "Escolha quais mensagens enviam uma notificação para você.",
+    "level": {
+      "all": "Todas as mensagens",
+      "mentions": "Só quando me @mencionarem",
+      "none": "Nenhuma"
+    },
+    "blockName": "Bloquear {{name}}",
+    "blockTraveler": "Bloquear o viajante",
+    "blockTravelerTitle": "Bloquear {{name}}?",
+    "blockTravelerBody": "A pessoa não poderá enviar novos pedidos nem mensagens à sua equipe. Você pode desbloqueá-la depois nesta conversa ou no pedido dela.",
+    "unblockTraveler": "Desbloquear o viajante",
+    "mentionList": "Pessoas para mencionar",
+    "mentionA11y": "Mencionar {{name}}",
+    "mentionedYou": "{{handle}}, menciona você"
   },
   "gifts": {
     "coffee": "Café",

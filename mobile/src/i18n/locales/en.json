@@ -711,7 +711,32 @@
       "classic": "Classics",
       "roses": "Gold roses",
       "keepsakes": "Gold keepsakes"
-    }
+    },
+    "edit": "Edit",
+    "editing": "Editing message",
+    "cancelEdit": "Cancel editing",
+    "editExpired": "Messages can be edited for 15 minutes after sending.",
+    "editFailed": "Your edit wasn't saved. Try again.",
+    "remove": "Remove message",
+    "removeTitle": "Why are you removing it?",
+    "removeBody": "The message disappears for everyone. The reason is kept in the group's moderation record.",
+    "chatOptions": "Chat options",
+    "notifications": "Notifications",
+    "levelTitle": "Notifications from this chat",
+    "levelBody": "Choose which messages send you a push notification.",
+    "level": {
+      "all": "All messages",
+      "mentions": "Only when I'm @mentioned",
+      "none": "None"
+    },
+    "blockName": "Block {{name}}",
+    "blockTraveler": "Block traveler",
+    "blockTravelerTitle": "Block {{name}}?",
+    "blockTravelerBody": "They can't send your team new requests or messages. You can unblock them later from this chat or their request.",
+    "unblockTraveler": "Unblock traveler",
+    "mentionList": "People to mention",
+    "mentionA11y": "Mention {{name}}",
+    "mentionedYou": "{{handle}}, mentions you"
   },
   "gifts": {
     "coffee": "Coffee",

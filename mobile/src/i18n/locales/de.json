@@ -711,7 +711,32 @@
       "classic": "Klassiker",
       "roses": "Goldene Rosen",
       "keepsakes": "Goldene Andenken"
-    }
+    },
+    "edit": "Bearbeiten",
+    "editing": "Nachricht bearbeiten",
+    "cancelEdit": "Bearbeiten abbrechen",
+    "editExpired": "Nachrichten lassen sich bis 15 Minuten nach dem Senden bearbeiten.",
+    "editFailed": "Deine Änderung wurde nicht gespeichert. Versuch es noch einmal.",
+    "remove": "Nachricht entfernen",
+    "removeTitle": "Warum entfernst du sie?",
+    "removeBody": "Die Nachricht verschwindet für alle. Der Grund wird im Moderationsprotokoll der Gruppe festgehalten.",
+    "chatOptions": "Chat-Optionen",
+    "notifications": "Benachrichtigungen",
+    "levelTitle": "Benachrichtigungen aus diesem Chat",
+    "levelBody": "Wähle, bei welchen Nachrichten du eine Push-Benachrichtigung bekommst.",
+    "level": {
+      "all": "Alle Nachrichten",
+      "mentions": "Nur wenn ich @erwähnt werde",
+      "none": "Keine"
+    },
+    "blockName": "{{name}} blockieren",
+    "blockTraveler": "Reisende blockieren",
+    "blockTravelerTitle": "{{name}} blockieren?",
+    "blockTravelerBody": "Diese Person kann deinem Team keine neuen Anfragen oder Nachrichten mehr senden. Du kannst sie später in diesem Chat oder in ihrer Anfrage wieder freigeben.",
+    "unblockTraveler": "Reisende freigeben",
+    "mentionList": "Personen zum Erwähnen",
+    "mentionA11y": "{{name}} erwähnen",
+    "mentionedYou": "{{handle}}, erwähnt dich"
   },
   "gifts": {
     "coffee": "Kaffee",

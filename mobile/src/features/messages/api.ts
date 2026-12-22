@@ -62,6 +62,8 @@ export interface Message {
   /** Group chats: the thread this message replies in, and how many replies it has itself. */
   thread_root_id?: string | null;
   thread_reply_count?: number;
+  /** GCHAT-002: the members this message @mentions (never the sender). */
+  mentions?: string[];
   reactions: { emoji: string; count: number; reacted_by_me: boolean }[];
   pinned: boolean;
   moderation_state: 'visible' | 'removed_by_moderator' | 'removed_by_admin';
@@ -126,6 +128,7 @@ export function sendMessage(
   body: string,
   replyToId?: string,
   attachmentIds: string[] = [],
+  mentions: string[] = [],
 ): Promise<Message> {
   return client.post<Message>(`/v1/conversations/${id}/messages`, {
     idempotencyKey: clientMessageId,
@@ -134,6 +137,7 @@ export function sendMessage(
       ...(body ? { body } : {}),
       ...(attachmentIds.length ? { kind: 'image', attachment_media_ids: attachmentIds } : {}),
       ...(replyToId ? { reply_to_message_id: replyToId } : {}),
+      ...(mentions.length ? { mentions } : {}),
     },
   });
 }
@@ -267,6 +271,123 @@ export function deleteMessage(
   messageId: string,
 ): Promise<void> {
   return client.delete(`/v1/conversations/${conversationId}/messages/${messageId}`);
+}
+
+/** DM-010: the sender may edit a text message for 15 minutes after sending it. */
+export const EDIT_WINDOW_MS = 15 * 60_000;
+
+/** Whether `message` is the user's own and still editable at `now` (the server re-checks). */
+export function canEditMessage(message: Message, me: string | undefined, now: number): boolean {
+  return (
+    me !== undefined &&
+    message.sender?.id === me &&
+    message.kind === 'text' &&
+    !isHidden(message) &&
+    now - Date.parse(message.created_at) < EDIT_WINDOW_MS
+  );
+}
+
+/** `PATCH …/messages/{id}`: new text for one of my messages (shown with "edited"). */
+export function editMessage(
+  client: ApiClient,
+  conversationId: string,
+  messageId: string,
+  body: string,
+): Promise<Message> {
+  return client.patch<Message>(`/v1/conversations/${conversationId}/messages/${messageId}`, {
+    body: { body },
+  });
+}
+
+/** Why a moderator removes a message (GCHAT-004); labels reuse the report reasons. */
+export const REMOVAL_REASONS = [
+  'spam',
+  'harassment',
+  'hate',
+  'sexual_content',
+  'violence',
+  'scam',
+  'privacy_violation',
+  'other',
+] as const;
+export type RemovalReason = (typeof REMOVAL_REASONS)[number];
+
+/** A group moderator (`messages.remove`) removes someone else's message, with a reason. */
+export function removeMessage(
+  client: ApiClient,
+  conversationId: string,
+  messageId: string,
+  reason: RemovalReason,
+): Promise<void> {
+  return client.delete(`/v1/conversations/${conversationId}/messages/${messageId}`, {
+    query: { reason_code: reason },
+  });
+}
+
+export type NotificationLevel = Conversation['notification_level'];
+
+/**
+ * Per-chat push level (all, mentions only, none). The server stores it with the mute, so the
+ * current mute is sent back unchanged.
+ */
+export function setNotificationLevel(
+  client: ApiClient,
+  id: string,
+  level: NotificationLevel,
+  mutedUntil: string | null,
+): Promise<Conversation> {
+  return client.put<Conversation>(`/v1/conversations/${id}/mute`, {
+    body: { muted_until: mutedUntil, notification_level: level },
+  });
+}
+
+// ───────────────────────────── @mentions (GCHAT-002) ─────────────────────────────
+
+/** The handle being typed after a trailing `@` ("Hi @an" → "an"), or null when there is none. */
+export function mentionQuery(draft: string): string | null {
+  const match = /(?:^|\s)@([A-Za-z0-9_.]*)$/.exec(draft);
+  return match ? (match[1] ?? '') : null;
+}
+
+/** Replace the `@partial` at the end of the draft with the chosen handle. */
+export function applyMention(draft: string, handle: string): string {
+  return draft.replace(/@[A-Za-z0-9_.]*$/, `@${handle} `);
+}
+
+const MENTION = /@([A-Za-z0-9_.]+)/g;
+
+/** The ids of chosen people whose `@handle` is still in the text (at most 20, no repeats). */
+export function mentionsIn(body: string, chosen: Map<string, string>): string[] {
+  const ids = new Set<string>();
+  for (const match of body.matchAll(MENTION)) {
+    const id = chosen.get((match[1] ?? '').replace(/\.+$/, '').toLowerCase());
+    if (id) ids.add(id);
+  }
+  return [...ids].slice(0, 20);
+}
+
+export type MentionSegment = { text: string; userId?: string };
+
+/** Split a body into plain text and `@handle`s of people the message mentions. */
+export function mentionSegments(
+  body: string,
+  mentioned: readonly string[],
+  idByHandle: Map<string, string>,
+): MentionSegment[] {
+  if (mentioned.length === 0) return [{ text: body }];
+  const segments: MentionSegment[] = [];
+  let last = 0;
+  for (const match of body.matchAll(MENTION)) {
+    const handle = (match[1] ?? '').replace(/\.+$/, '');
+    const userId = idByHandle.get(handle.toLowerCase());
+    if (!userId || !mentioned.includes(userId)) continue;
+    const start = match.index ?? 0;
+    if (start > last) segments.push({ text: body.slice(last, start) });
+    segments.push({ text: `@${handle}`, userId });
+    last = start + handle.length + 1;
+  }
+  if (last < body.length) segments.push({ text: body.slice(last) });
+  return segments;
 }
 
 /** Tombstones, removed messages and messages of deleted accounts show no content. */

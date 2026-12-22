@@ -724,7 +724,32 @@
       "classic": "Classiques",
       "roses": "Roses d'or",
       "keepsakes": "Souvenirs en or"
-    }
+    },
+    "edit": "Modifier",
+    "editing": "Modification du message",
+    "cancelEdit": "Annuler la modification",
+    "editExpired": "Un message peut être modifié pendant 15 minutes après son envoi.",
+    "editFailed": "Votre modification n'a pas été enregistrée. Réessayez.",
+    "remove": "Retirer le message",
+    "removeTitle": "Pourquoi le retirer ?",
+    "removeBody": "Le message disparaît pour tout le monde. Le motif est conservé dans l'historique de modération du groupe.",
+    "chatOptions": "Options de la discussion",
+    "notifications": "Notifications",
+    "levelTitle": "Notifications de cette discussion",
+    "levelBody": "Choisissez les messages qui vous envoient une notification.",
+    "level": {
+      "all": "Tous les messages",
+      "mentions": "Seulement quand on me @mentionne",
+      "none": "Aucune"
+    },
+    "blockName": "Bloquer {{name}}",
+    "blockTraveler": "Bloquer le voyageur",
+    "blockTravelerTitle": "Bloquer {{name}} ?",
+    "blockTravelerBody": "Cette personne ne pourra plus envoyer de demandes ni de messages à votre équipe. Vous pourrez la débloquer depuis cette discussion ou sa demande.",
+    "unblockTraveler": "Débloquer le voyageur",
+    "mentionList": "Personnes à mentionner",
+    "mentionA11y": "Mentionner {{name}}",
+    "mentionedYou": "{{handle}}, vous mentionne"
   },
   "gifts": {
     "coffee": "Café",
