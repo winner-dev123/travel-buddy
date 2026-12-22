@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
+import { Chip } from '@/components/Chip';
 import { Button, Notice } from '@/components/Form';
 import {
   createComment,
@@ -199,6 +200,23 @@ export default function PostDetailScreen() {
                     }
                     testID="post-place"
                   />
+                ) : null}
+                {post.data.primary_destination ? (
+                  // SCR-024: the destination's page, with its stories, guides and more.
+                  <View style={styles.chips}>
+                    <Chip
+                      label={post.data.primary_destination.name}
+                      icon="compass-outline"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/destinations/[id]',
+                          params: { id: post.data.primary_destination?.id ?? '' },
+                        })
+                      }
+                      accessibilityRole="link"
+                      testID="post-destination"
+                    />
+                  </View>
                 ) : null}
                 {signedIn && post.data.viewer?.is_author ? <AuthorTools post={post.data} /> : null}
                 {signedIn && !post.data.viewer?.is_author ? (
@@ -429,6 +447,7 @@ function Replies({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   commentLinks: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
   replies: { gap: 8, marginTop: 8 },
   comment: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
