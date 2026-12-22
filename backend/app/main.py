@@ -1149,6 +1149,12 @@ def evidence_providers() -> dict[str, trust_safety_service.EvidenceProvider]:
         found = await groups_service.group_evidence(session, target_id, reporter_id)
         return trust_safety_service.Evidence(*found) if found else None
 
+    async def challenge(
+        session: AsyncSession, target_id: uuid.UUID, reporter_id: uuid.UUID
+    ) -> trust_safety_service.Evidence | None:
+        found = await challenges_service.challenge_evidence(session, target_id, reporter_id)
+        return trust_safety_service.Evidence(*found) if found else None
+
     async def provider(
         session: AsyncSession, target_id: uuid.UUID, reporter_id: uuid.UUID
     ) -> trust_safety_service.Evidence | None:
@@ -1173,6 +1179,7 @@ def evidence_providers() -> dict[str, trust_safety_service.EvidenceProvider]:
         "user": user,
         "message": message,
         "group": group,
+        "challenge": challenge,
         "provider": provider,
         "provider_offering": provider_offering,
         "provider_review": provider_review,

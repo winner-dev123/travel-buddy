@@ -1919,6 +1919,49 @@ class ChallengeService:
         )
 
 
+async def challenge_evidence(
+    session: AsyncSession, challenge_id: uuid.UUID, reporter_id: uuid.UUID
+) -> tuple[uuid.UUID | None, dict[str, Any]] | None:
+    """Report evidence for a challenge (SAFE-002): what members saw when it was reported, and
+    who created it. Only members of its group can report it; a draft only by its creator (members
+    don't see drafts). Answers and hints stay out (they are secrets until the results)."""
+    row = await session.get(GroupChallenge, challenge_id)
+    if row is None or not await groups.is_group_member(session, row.group_id, reporter_id):
+        return None
+    if row.status == "draft" and row.created_by != reporter_id:
+        return None
+    rewards = (
+        await session.scalars(
+            select(ChallengeReward)
+            .where(ChallengeReward.challenge_id == row.id)
+            .order_by(ChallengeReward.created_at, ChallengeReward.id)
+        )
+    ).all()
+    return row.created_by, {
+        "group_id": str(row.group_id),
+        "kind": row.kind,
+        "title": row.title,
+        "description": row.description,
+        "status": row.status,
+        "prize_description": row.prize_description,
+        "participation_rules": row.participation_rules,
+        "starts_at": row.starts_at.isoformat(),
+        "ends_at": row.ends_at.isoformat(),
+        "media_asset_id": str(row.media_asset_id) if row.media_asset_id else None,
+        "rewards": [
+            {
+                "id": str(r.id),
+                "reward_type": r.reward_type,
+                "title": r.title,
+                "sponsor_name": r.sponsor_name,
+                "terms_url": r.terms_url,
+            }
+            for r in rewards
+        ],
+        "created_by": str(row.created_by) if row.created_by else None,
+    }
+
+
 async def profile_badges(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeSummary]:
     """The badges a profile shows (``PublicProfile.badges``, CHAL-012), newest first and each
     badge once. The caller has already ruled out blocks and inactive accounts."""

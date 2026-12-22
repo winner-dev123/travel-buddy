@@ -208,9 +208,9 @@ class AdminService:
             return out
 
     async def report_media(self, staff: Staff, report_id: uuid.UUID) -> AdminReportMediaList:
-        """The photos and voice clips of the reported message or post, with 5-minute links,
-        also when its sender deleted it during the review (held, docs/08 T-MSG-11). Only media
-        the report points at; every opening is audited."""
+        """The photos and voice clips of the reported message, post or challenge, with 5-minute
+        links, also when its sender deleted it during the review (held, docs/08 T-MSG-11). Only
+        media the report points at; every opening is audited."""
         async with self._sessionmaker() as session, session.begin():
             report = await trust_safety.get_report(session, report_id)
             if report is None:
@@ -222,6 +222,10 @@ class AdminService:
                 media_ids = [i for i in map(_uuid_or_none, raw) if i is not None]
             elif report.target_type == "post":
                 media_ids = await social.post_media_ids(session, report.target_id)
+            elif report.target_type == "challenge":
+                # The challenge image as it was when reported.
+                image = _uuid_or_none(report.evidence.get("media_asset_id"))
+                media_ids = [image] if image is not None else []
             items = await media.staff_refs(
                 session, media_ids, purposes=[report.target_type], sign=self._sign
             )
