@@ -60,15 +60,18 @@ async function renderScreen() {
 beforeEach(async () => {
   fs.mockFiles.clear();
   fs.mockState.failWrites = false;
-  useSettingsStore.setState({ themePreference: 'dark' });
+  useSettingsStore.setState({ themePreference: 'light' });
   await i18n.changeLanguage('en');
 });
 
 describe('appearance settings', () => {
-  it('opens on dark, the default, and names every choice', async () => {
+  it('opens on light, the default, and names every choice', async () => {
     await renderScreen();
-    expect(screen.getByTestId('appearance-dark')).toBeSelected();
-    expect(screen.getByTestId('appearance-light')).not.toBeSelected();
+    expect(screen.getByTestId('appearance-light')).toBeSelected();
+    expect(screen.getByTestId('appearance-dark')).not.toBeSelected();
+    expect(
+      screen.getByText("Bright white with the logo's pink. The look Travel Buddy opens with."),
+    ).toBeTruthy();
     expect(screen.getByTestId('appearance-system')).not.toBeSelected();
     expect(screen.getByText('Match this phone')).toBeTruthy();
     expect(screen.getByText('Your choice is kept on this phone.')).toBeTruthy();
@@ -76,16 +79,16 @@ describe('appearance settings', () => {
 
   it('applies a choice at once and remembers it for the next launch', async () => {
     await renderScreen();
-    await fireEvent.press(screen.getByTestId('appearance-light'));
-    expect(screen.getByTestId('appearance-light')).toBeSelected();
-    expect(screen.getByTestId('appearance-dark')).not.toBeSelected();
-    expect(useSettingsStore.getState().themePreference).toBe('light');
-    expect(JSON.parse(fs.mockFiles.get(SAVED) ?? '{}')).toEqual({ theme: 'light' });
+    await fireEvent.press(screen.getByTestId('appearance-dark'));
+    expect(screen.getByTestId('appearance-dark')).toBeSelected();
+    expect(screen.getByTestId('appearance-light')).not.toBeSelected();
+    expect(useSettingsStore.getState().themePreference).toBe('dark');
+    expect(JSON.parse(fs.mockFiles.get(SAVED) ?? '{}')).toEqual({ theme: 'dark' });
 
     // A fresh launch starts from the default and then reads the saved choice.
-    useSettingsStore.setState({ themePreference: 'dark' });
+    useSettingsStore.setState({ themePreference: 'light' });
     hydrateUiPreferences();
-    expect(useSettingsStore.getState().themePreference).toBe('light');
+    expect(useSettingsStore.getState().themePreference).toBe('dark');
   });
 
   it('is translated', async () => {
@@ -100,7 +103,7 @@ describe('saved appearance', () => {
   it('keeps the default when nothing was saved', () => {
     expect(readSavedThemePreference()).toBeNull();
     hydrateUiPreferences();
-    expect(useSettingsStore.getState().themePreference).toBe('dark');
+    expect(useSettingsStore.getState().themePreference).toBe('light');
   });
 
   it('ignores a damaged or unknown saved value', () => {

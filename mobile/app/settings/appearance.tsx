@@ -12,12 +12,12 @@ import { useAppTheme } from '@/theme/useAppTheme';
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 const OPTIONS: { value: ThemePreference; icon: IoniconName }[] = [
-  { value: 'dark', icon: 'moon-outline' },
   { value: 'light', icon: 'sunny-outline' },
+  { value: 'dark', icon: 'moon-outline' },
   { value: 'system', icon: 'phone-portrait-outline' },
 ];
 
-/** SCR-117 Appearance: dark (the default), light, or follow the device. Kept on the device. */
+/** SCR-117 Appearance: light (the default), dark, or follow the device. Kept on the device. */
 export default function AppearanceScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
