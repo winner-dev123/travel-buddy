@@ -4,56 +4,70 @@ Draft for the privacy review (BL-6.05, SAFE-010). It consolidates the lawful bas
 ([docs/08 §5.1](08-privacy-security-threat-model.md)), the retention schedule
 ([docs/04 §14](04-database-erd.md)) and the discovery DPIA ([docs/13](13-dpia-traveler-discovery.md)).
 Legal review must confirm the bases, retention periods and transfer mechanisms before launch.
+Updated 2026-12-22 for the hosting as deployed (docs/11 §1.17), voice messages and voice rooms,
+gold gifts, place photos from Wikimedia Commons and offline packages. Items marked
+"Owner decision:" need an answer from the owner or counsel; they are not set in code.
 
 **Controller:** Travel Buddy (legal entity and representative to be filled in before launch).
 **Contact for data subjects:** privacy@travelbuddy.app.
-**Data subjects:** registered users (18+), people mentioned in user content, staff.
+**Data subjects:** registered users (18+), people mentioned in user content, staff, people acting for guides and travel companies (ADR-0036), photographers credited on Wikimedia Commons photos (ADR-0038).
 
 ## 1. Processing activities
 
 | # | Activity | Purpose | Data categories | Basis (Art. 6) | Retention | Recipients |
 |---|---|---|---|---|---|---|
-| 1 | Accounts and sign-in | Run the account, secure sessions | Email, birth date (age gate), IdP subject, sessions (device, platform, last IP), consents | Contract; legitimate interest (security) | Account life; deleted 30 days after a deletion request | Supabase (auth, database), Vercel (hosting) |
-| 2 | Profiles and social features | Profiles, posts, comments, reactions, follows, bookmarks | Profile fields, user content, photos and videos | Contract | Until deleted by the user (+30-day undo) | Supabase, object storage |
-| 3 | Destination feed and "nearby" | Show content for a chosen or the current city | Selected destinations; approximate device location used transiently, never stored | Contract; consent (OS permission) for device location | Selections: account life; location: not stored | – |
-| 4 | Traveler discovery | Let opted-in travellers find each other at a destination | Discovery session (destination, dates, visibility); IP address looked up in a local database to centre the Companions map, used once and never stored (LOC-010) | **Consent** (separate, withdrawable, instant effect); legitimate interest for the map's starting point | Session expiry; see DPIA. IP lookup: not stored | OpenFreeMap (map tiles requested by the device: its IP address and the area viewed) |
-| 5 | Connections and messaging | Direct, group, team chats | Messages, attachments, receipts, reactions | Contract | Life of the conversation; erased on account deletion | Supabase, object storage, push providers (Apple, Google, Expo) for notifications |
+| 1 | Accounts and sign-in | Run the account, secure sessions | Email, birth date (age gate), IdP subject, sessions (device, platform, last IP), consents | Contract; legitimate interest (security) | Account life; deleted 30 days after a deletion request | Google (Firebase Authentication, Identity Platform), Supabase (database), Vercel (API hosting) |
+| 2 | Profiles and social features | Profiles, posts, comments, reactions, follows, bookmarks | Profile fields, user content, photos and videos | Contract | Until deleted by the user (+30-day undo) | Supabase (database and Storage), Vercel |
+| 3 | Destination feed and "nearby" | Show content for a chosen or the current city | Selected destinations; approximate or (if the traveller allows it) precise device location, rounded to about 110 m on the device, resolved against our own towns-and-places catalog (GeoNames, Wikidata; ADR-0035) and never stored | Contract; consent (OS permission) for device location | Selections: account life; location: not stored | – (no geocoding provider) |
+| 4 | Traveler discovery | Let opted-in travellers find each other at a destination | Discovery session (destination, dates, visibility); IP address looked up in a local database to centre the Companions map, used once and never stored (LOC-010) | **Consent** (separate, withdrawable, instant effect); legitimate interest for the map's starting point | Session expiry; see DPIA. IP lookup: not stored | OpenFreeMap (map tiles requested by the device: its IP address and the area viewed); jsDelivr (the map's script, requested by the device: its IP address) |
+| 5 | Connections and messaging | Direct, group, team chats | Messages (text, photos, voice messages, gifts), attachments, receipts, reactions. Voice messages (ADR-0040): one AAC clip of up to 3 minutes, recorder metadata blanked, stored privately with its length. Gifts (ADR-0034): a code from a fixed catalog of 32 free presents, the chosen opening effect and when it was opened; no price or payment | Contract | Life of the conversation; an unsent message's attachments (photo or voice clip) are erased at once; erased on account deletion | Supabase (database and Storage), Vercel; push providers (Apple, Google, Expo) for notifications once push is live |
 | 6 | Travel groups | Organise group trips | Memberships, roles, invitations | Contract | Account or group life | – |
 | 7 | Trips and saved places | Plan trips, share with collaborators | Trips, itinerary items, saved places, collaborators | Contract | Until deleted | – |
 | 8 | AI itineraries and replanning | Generate trip proposals on request | Request (destination, dates, pace, interests); proposal | Contract (user-initiated) | Request until answered; proposal 30 days; metadata 13 months | Anthropic (model provider, no account data sent) |
 | 9 | Post translation | Machine-translate posts on request | Post text, target language | Consent (`post_translation`) | Cached 90 days | Anthropic |
 | 10 | Group challenges | Riddles, answers, judging, winners, rewards | Answers, attempts, teams, AI judge rationale (judges only), disputes, badges, reward fulfillment (discount codes encrypted) | Contract | Challenge life; reward records as billing-adjacent records (legal review) | Anthropic (AI judging: riddle and answer text only), sponsors (only the reward a winner receives) |
-| 11 | Subscriptions and purchases | Sell premium and paid content | Store transaction IDs, purchase history, entitlements, the money ledger (amounts, currency, refunds, disputes; no card data: Stripe's hosted Checkout collects it) | Contract; legal obligation (tax) | 7 years, pseudonymized on account deletion; Checkout session records 30 days | Apple, Google, Stripe |
-| 12 | Notifications | In-app and push notifications | Notification records, device push tokens (encrypted) | Contract; consent for marketing | Notifications per retention schedule; tokens until the session ends | Apple (APNs), Google (FCM), Expo, Web Push services |
+| 11 | Subscriptions and purchases | Sell premium and paid content | Store transaction IDs, purchase history, entitlements, the money ledger (amounts, currency, refunds, disputes; no card data: Stripe's hosted Checkout collects it). Stripe on the web only; the apps use store billing (ADR-0031) | Contract; legal obligation (tax) | 7 years, pseudonymized on account deletion; Checkout session records 30 days | Apple, Google, Stripe |
+| 12 | Notifications | In-app and push notifications | Notification records, device push tokens (encrypted) | Contract; consent for marketing | Notifications per retention schedule; tokens until the session ends | Apple (APNs), Google (FCM), Expo, Web Push services. Mobile push is not live yet (no EAS project id, docs/14 §6). A `voice_room_started` push carries who started the room, its title and the group name |
 | 13 | Safety and moderation | Handle reports, enforce guidelines | Reports, evidence snapshots, moderation actions, restrictions | Legitimate interest (LIA documented); legal obligation where required | Reports 12 months after resolution; actions 3 years | Staff only |
 | 14 | Staff audit | Accountability for staff access | Audit log (actor, action, resource, justification) | Legitimate interest; legal obligation | 24 months | Staff (superadmins) |
 | 15 | Data-subject requests | Access and deletion | Request records, export archives | Legal obligation | Requests kept for accountability; archives 7 days | – |
 | 16 | Abuse prevention | Rate limiting, abuse signals | IP prefixes, request counters, signal records | Legitimate interest | Hours to days (counters); signals per schedule | – |
-| 17 | Guides and travel companies (ADR-0036) | Verify providers before travelers see them; profiles, offerings, requests, provider chats and reviews | Provider profile (public fields); legal name, registration number (e.g. CADASTUR, CNPJ) and photos of identity and registration documents (staff only, 5-minute audited links); team memberships; requests (dates, party size, message); reviews | Contract; legitimate interest (traveler safety, LIA pending); legal obligation where a registry is required | Document files 90 days after the decision, decision records while the provider exists; requests and chats as activity 5; reviews until deleted (author shown as "Former traveler" after erasure) | Staff with `providers.verify`; Supabase, object storage |
+| 17 | Guides and travel companies (ADR-0036) | Verify providers before travelers see them; profiles, offerings, requests, provider chats and reviews | Provider profile (public fields); legal name, registration number (e.g. CADASTUR, CNPJ) and photos of identity and registration documents (staff only, 5-minute audited links); team memberships; requests (dates, party size, message); reviews | Contract; legitimate interest (traveler safety, LIA pending); legal obligation where a registry is required | Document files 90 days after the decision, decision records while the provider exists; requests and chats as activity 5; reviews until deleted (author shown as "Former traveler" after erasure) | Staff with `providers.verify`; Supabase (database and Storage). Behind the `provider_marketplace` flag, off by default |
+| 18 | Group voice rooms (ADR-0039) | Live voice rooms inside travel groups | Room (group, title, host, status, start and end times); participation (user, joined and left times, from LiveKit's webhooks); live audio, relayed and not recorded; LiveKit receives each participant's user id and display name | Contract | Rooms and participation: no retention rule in code; rows go when the group or the account is deleted (export includes them). Owner decision: retention period. Audio: not stored | LiveKit (LiveKit Cloud); other members of the group |
+| 19 | Place and destination photos (ADR-0038) | Show freely licensed photos of places with their credits | Photographers' names (as published on Wikimedia Commons), licence and file page; no traveller data | Legitimate interest (showing openly licensed photos with the attribution their licences require) | Photo lists cached 30 days, then read again; a deleted or relicensed file drops out at the refresh | – (the API fetches from Wikidata and Commons; Wikimedia receives the API's requests, not the traveller's) |
+| 20 | Offline guide packages (ADR-0026) | Download guides for use without a connection | Licences (user, package, device id, version, expiry) | Contract | Active while licensed; released licences deleted 30 days after release | Supabase (Storage) |
 
 ## 2. Processors
 
 | Processor | Service | Location | Transfer mechanism |
 |---|---|---|---|
-| Google (Firebase) | Authentication (Firebase Auth), Android push (FCM) (ADR-0028) | Global (Firebase Auth); EU options to be reviewed | Google Cloud / Firebase DPA, SCCs |
-| Railway | API and worker hosting (ADR-0028) | US East | DPA, SCCs |
-| Supabase | Postgres and object storage (ADR-0029) | `us-east-1`; EU project if the launch markets require it | DPA; SCCs if outside the EEA |
-| Vercel | API and web hosting, cron | Global edge, functions region-pinned | DPA, SCCs |
-| Object storage (S3-compatible) | Media, offline packages, export archives | To be chosen | DPA, SCCs |
+| Google (Firebase) | Sign-in (Firebase Authentication with the Identity Platform upgrade; staff TOTP), the staff console's static files (Firebase Hosting, ADR-0032), Android push through FCM once push is live (ADR-0028) | Global (Firebase Authentication); EU options to be reviewed | Google Cloud / Firebase data processing terms. Owner decision: DPF or SCCs, and DPA acceptance in the console |
+| Vercel | API (serverless functions pinned to `iad1`, Washington, D.C., US; daily cron), web app | US (functions); global edge | Owner decision: DPA, DPF or SCCs |
+| Supabase | Postgres and Storage: media, chat photos and voice clips, offline packages, export archives (ADR-0029; project on the Free plan since 2026-12-21) | `us-east-1` (US); EU project if the launch markets require it | Owner decision: DPA, DPF or SCCs |
+| LiveKit (LiveKit Cloud) | Relays group voice-room audio; receives user ids, display names and room names; nothing recorded (ADR-0039) | Owner decision: the LiveKit Cloud project's region (not set or recorded in the repository) | Owner decision: DPA, DPF or SCCs |
 | Anthropic | AI itineraries, translation, challenge judging | US | DPA, SCCs, no training on API data |
 | Apple, Google | Store billing, push notifications | US / global | Their platform terms |
-| Stripe | Web payments | US / EU | DPA, SCCs |
-| Expo | Push relay for the mobile app | US | DPA, SCCs |
+| Stripe | Web payments only; the apps use store billing (ADR-0031) | US / EU | DPA, SCCs |
+| Expo | Push relay for the mobile app (not live yet: no EAS project id) | US | DPA, SCCs |
+| Railway | **No longer used.** Hosted the API and worker until the trial project was removed; staging moved to Vercel on 2026-12-21, and the first Supabase project was deleted (docs/11 §1.17) | US East | Owner decision: confirm no data remains in the Railway account, then drop this row |
 | OpenFreeMap | Map tiles for the Companions map and the Explore, place and trip maps, fetched by the device (ADR-0030, ADR-0037). A recipient, not a processor: it receives tile requests, no account data | EU | Its public terms; review before launch |
+| jsDelivr | Serves the MapLibre script the in-app map pages load (pinned version, Subresource Integrity). A recipient, not a processor: the device's IP address, no account data | Global CDN | Its public terms; review before launch |
+| Wikimedia Foundation (Wikidata, Commons) | Source of place and destination photos (ADR-0038). A recipient of the API's requests only (Wikidata ids, the operator contact in `WIKIMEDIA_CONTACT`); no traveller data, since the app gets images through the API. The web app may load Commons images directly, which shows the browser's IP address to Wikimedia | Global (not a processor) | Not a processor; its terms of use and the files' licences |
 | DB-IP | Not a recipient: its IP-to-city data (CC BY 4.0) is downloaded into the API image and looked up locally | – | – |
+| GeoNames, Wikidata (catalog) | Not recipients: open data downloaded when the world gazetteer is built (ADR-0035) | – | – |
 
 ## 3. Security measures (Art. 32 summary)
 
-TLS 1.2+ everywhere; secrets in the platform secret store; row-level authorization in the API
+TLS 1.2+ everywhere; secrets in the hosting platform's environment variables (Vercel, marked
+sensitive), never in the apps or the repository; row-level authorization in the API
 (every query scoped to the caller); push tokens, reward codes and export links encrypted or
-HMAC-signed; staff access needs MFA, a justification and is audited; backups with point-in-time
-recovery (NFR-004, BL-6.09); dependency and secret scanning in CI (NFR-006); threat model in
-[docs/08](08-privacy-security-threat-model.md).
+HMAC-signed; private media (chat photos, voice clips, provider documents) only through
+short-lived signed URLs; voice-room join tokens per person and room, valid 10 minutes; offline
+manifests signed with Ed25519; staff access needs MFA, a justification and is audited;
+dependency and secret scanning in CI (NFR-006); threat model in
+[docs/08](08-privacy-security-threat-model.md). **Not in place yet:** backups (none on the
+Supabase Free plan; point-in-time recovery needs Pro, NFR-004, BL-6.09) and malware/CSAM scanning
+of uploads (docs/08 T-MED-01, T-MED-03).
 
 ## 4. Data-subject rights
 
@@ -79,3 +93,14 @@ a justification. The user sees each request and its status under Settings → Yo
 3. Legal confirmation of retention for billing records, reward fulfillment and moderation evidence.
 4. Legitimate interest assessments for moderation, audit and abuse prevention (referenced in docs/08).
 5. Sign-off of the discovery DPIA (docs/13) and a short DPIA screening for AI judging of answers.
+6. Owner decision: transfer mechanism (EU–US Data Privacy Framework where the vendor is certified,
+   otherwise SCCs plus a transfer impact assessment) and DPA acceptance for Google, Vercel,
+   Supabase, LiveKit, Anthropic, Stripe and Expo. Every processor holding account data is in the US
+   today.
+7. Owner decision: retention period for voice rooms and voice-room participation (activity 18).
+8. Owner decision: the LiveKit Cloud project's region, and whether LiveKit is listed in the
+   privacy policy before `voice_rooms` is turned on in production (ADR-0039).
+9. Owner decision: DPIA screening for voice rooms and voice messages, and for the provider
+   marketplace before its flag is turned on (docs/13 §7).
+10. Owner decision: upgrade Supabase to a plan with backups and point-in-time recovery before
+    real user data (docs/11 §7).

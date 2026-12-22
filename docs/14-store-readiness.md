@@ -6,12 +6,25 @@ Update it whenever the app gains a permission, an SDK or a data flow.
 **Status (2026-11-11):** the policy features exist in the backend, the app and the staff console. Before
 the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-submission).
 
+**Status (2026-12-22):** no store submission yet.
+
+* **Android** ships to testers as APKs attached to GitHub Releases (`v1.0.0` to `v1.0.3` published,
+  each with its SHA-256 in the notes). The app is at 1.0.4, versionCode 5 (`mobile/app.json`,
+  commit b7cbd55); publish its release next to the others. The APKs come from the manual
+  `mobile-apk` workflow, signed with the template debug key, and point at the staging API.
+* **Google Play:** the upload is postponed by the owner.
+* **App Store:** no iOS build exists yet.
+* **Since the last review the app gained** voice messages (ADR-0040), group voice rooms on LiveKit
+  (ADR-0039), 24 gold gifts (ADR-0034), place and destination photos from Wikimedia Commons
+  (ADR-0038) and the microphone permission. §4, §5 and §7 now include audio.
+
 ## 1. User-generated content (App Store Review Guideline 1.2, Google Play UGC policy)
 
 | Requirement | Where it lives | Status |
 |---|---|---|
-| Filter objectionable content | Moderation states on posts, comments and messages; automated checks on upload (media scanning hook); hidden content never reaches feeds (SAFE-004); staff-managed keyword filter on direct messages from connections younger than 7 days (SAFE-006) | ✅ backend |
+| Filter objectionable content | Moderation states on posts, comments and messages; automated checks on upload (media scanning hook); hidden content never reaches feeds (SAFE-004); staff-managed keyword filter on direct messages from connections younger than 7 days (SAFE-006) | ✅ backend · ⚠️ the scanning hook is the no-op stand-in in every environment, and CSAM hash matching isn't built (docs/08 T-MED-01, T-MED-03) |
 | Report content and people | `POST /v1/reports` for users, posts, comments, messages, groups and challenges (SAFE-002); the app reports profiles, stories, comments and messages from their menus (SCR-131) | ✅ |
+| Voice content (voice messages, live voice rooms) | Voice messages are messages: reported, blocked and unsent like any other. Voice rooms: report the person or the group; hosts and group moderators end rooms; restricted members only listen; nothing is recorded, so there is no audio evidence (docs/08 T-VOICE-05) | ✅ reporting · ⚠️ staff can't play a reported voice clip in the console, and unsending erases it before review (docs/08 T-MSG-11) |
 | Block abusive users | `PUT /v1/users/{id}/block` hides profiles, posts, messages, trips and challenges both ways (SAFE-001); the app blocks from the profile after a confirmation and lists blocked people | ✅ |
 | Users control their own content | Authors edit and delete their stories and comments in the app; story authors can remove comments on their stories; feed "hide / not interested"; group admins remove and restrict members | ✅ |
 | Act on reports within 24 hours | Moderation queue ordered by priority (SAFE-003), audit, and the staff console (ADR-0032, https://travel-buddy-staff.web.app): queue, evidence, actions on content and authors, the oldest waiting report on the overview | ✅ tooling · ⚠️ staffing rota and the first staff accounts needed |
@@ -25,7 +38,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Account deletion inside the app (App Store 5.1.1(v)) | Settings → Delete account (SCR-113): 30-day grace, cancellable, then full deletion (AUTH-010) | ✅ |
 | Deletion outside the app (Google Play data deletion URL) | Web route for deletion requests (web session) pointing to the same API | ⚠️ confirm the public URL with the web session |
 | Data access (GDPR Art. 15/20) | Settings → Your data: archive within minutes, 7-day link (AUTH-011, BL-6.03) | ✅ |
-| Sign in with Apple (App Store 4.8) | Required when the app offers other third-party sign-in. The apps show "Continue with Apple / Google" only for providers listed in `AUTH_SOCIAL_PROVIDERS`, with Apple first on iOS; enable Apple together with Google (docs/11 §1.12) | ✅ built · ⬜ providers to configure in Supabase |
+| Sign in with Apple (App Store 4.8) | Required when the app offers other third-party sign-in. The apps show "Continue with Apple / Google" only for providers listed in `AUTH_SOCIAL_PROVIDERS`, with Apple first on iOS; enable Apple together with Google (docs/11 §1.12). With Firebase, the native Google Sign-In and Sign in with Apple modules return the provider's token to Firebase (BL-6.12) | ✅ built · ⬜ providers to enable in Firebase Authentication and in `AUTH_SOCIAL_PROVIDERS` |
 | Minimum age | 18 by default (`MINIMUM_AGE`), birth date at sign-up, under-age sign-ups refused | ✅ |
 
 ## 3. Payments
@@ -41,12 +54,19 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Purchase history in the app | Settings → Subscription → Purchase history (SCR-118): information only, receipts open the store's or Stripe's page | ✅ |
 | Restore purchases | `POST /v1/billing/purchases/restore`; paywall has a restore action | ✅ |
 | Challenge prizes | No cash, cash equivalents, raffles, wagers or paid entry (CHAL-013); sponsored rewards reviewed by staff (CHAL-014) | ✅ |
+| Chat gifts | 32 free gifts (8 classics, 24 gold), bundled in the app; no price, coins or currency, nothing to buy, cash or convert (ADR-0034). No in-app purchase questions arise; selling gifts later would go through store billing | ✅ |
+| Guides and travel companies | Phase 1 is requests only: no payment in the app, which says so; paid bookings would be real-world services (ADR-0036, ADR-0031). Flag `provider_marketplace` off | ✅ · ⏸ flag off |
 
 ## 4. App Store privacy label ("nutrition label")
 
 Tracking: **none** (no advertising SDKs, no data shared with data brokers, no cross-app
-tracking). Third-party SDKs: Expo modules only; no analytics or crash-reporting SDK in the app
-today. If one is added, update this table and the label.
+tracking). No analytics or crash-reporting SDK in the app today. Third-party SDKs and services the
+app talks to directly (checked against `mobile/package.json` and `mobile/app.json`, 2026-12-22):
+Expo modules (including `expo-audio` for voice messages and `expo-notifications`), the LiveKit
+React Native SDK with its WebRTC module (voice-room audio goes to LiveKit Cloud), Google Sign-In
+and Sign in with Apple (social sign-in through Firebase), the Firebase Authentication REST API, and
+a map page in a WebView that loads MapLibre from jsDelivr and tiles from OpenFreeMap. Place photos
+come through our API, not from Wikimedia. If an SDK is added, update this table and the label.
 
 | Data type (Apple) | Collected | Linked to the user | Purpose |
 |---|---|---|---|
@@ -54,13 +74,16 @@ today. If one is added, update this table and the label.
 | User content: photos or videos | Yes (uploads) | Yes | App functionality |
 | User content: other (posts, comments, trips, challenge answers) | Yes | Yes | App functionality |
 | User content: messages (direct and group chats) | Yes | Yes | App functionality |
+| User content: audio data (voice or sound recordings) | Yes: voice messages are stored (private, up to 3 minutes, life of the conversation); voice-room audio is relayed live by LiveKit and not stored | Yes | App functionality |
+| Contact info: name | Yes: the display name, which people may set to their real name | Yes | App functionality |
 | Location: coarse | Yes, only while the app is open, to find the city; not stored (PROF-005, NFR-007) | No storage · used transiently | App functionality |
 | Location: precise | Yes, only while the app is open and only if the traveller allows precise location: rounded to about 110 m on the device, used for one lookup (city, places near me) and never stored (LOC-003) | No storage · used transiently | App functionality |
 | Identifiers: user ID | Yes | Yes | App functionality |
-| Identifiers: device ID | Yes (push registration, per session) | Yes | App functionality |
+| Identifiers: device ID | Yes (push registration and offline-guide licences, per session) | Yes | App functionality |
 | Purchases: purchase history | Yes | Yes | App functionality |
 | Diagnostics | No in-app crash SDK; server logs carry request IDs, no content | – | – |
 | Sensitive info, health, financial info, browsing history, contacts | No | – | – |
+| Other data: identity and registration documents | Only from people who apply as guides or travel companies, and only once `provider_marketplace` is on (staff only, files deleted 90 days after the decision, ADR-0036) | Yes | App functionality (verification). Owner decision: declare it in the first submission or only when the flag is turned on |
 
 ## 5. Google Play data safety form
 
@@ -68,18 +91,41 @@ today. If one is added, update this table and the label.
 |---|---|
 | Data encrypted in transit | Yes (TLS 1.2+, NFR-006) |
 | Users can request deletion | Yes (in the app and on the web) |
-| Data shared with third parties | No sale or sharing for advertising. Processors: Google (Firebase Auth, Cloud SQL, Cloud Storage, FCM) and Railway (hosting) after the ADR-0028 cutover, Supabase (database, auth) and Vercel (hosting) until then, Anthropic (AI itineraries and translations, only the request text, no account data), Apple and Google for purchases and push |
-| Data types | As in §4: email, photos and videos, other user content, messages, approximate and precise location (transient, rounded to about 110 m; ADR-0035), user and device IDs, purchase history |
-| Optional collection | Discovery location and post translation are opt-in (consents) |
+| Data shared with third parties | No sale or sharing for advertising. Only service providers acting for us, which Google Play does not count as sharing: Vercel (API hosting, US), Supabase (database and file storage, US), Google (Firebase Authentication; FCM once push is live), LiveKit (voice-room audio, relayed, not stored), Anthropic (AI itineraries and translations, only the request text, no account data), Expo (push relay, once live), Apple and Google for purchases. Railway and Cloud SQL are no longer used (docs/15 §2) |
+| Data types | As in §4: name (display name), email, photos and videos, **audio (voice or sound recordings: voice messages; voice-room audio)**, other user content (posts, comments, trips, answers, gifts), in-app messages, approximate and precise location (transient, rounded to about 110 m; ADR-0035), user IDs and device or other IDs, purchase history. Identity documents only once the provider marketplace is on |
+| Processed ephemerally | Voice-room audio (relayed, never stored) and device location (resolved, never stored) |
+| Optional collection | Discovery location, post translation, voice messages and voice rooms are optional (consents or the user's own action; the microphone permission is asked only when needed, §7) |
+| Final answers | Owner decision: entered in Play Console by the owner when the upload is resumed; re-check against this table then |
 
 ## 6. Gaps before the first submission
 
+**Distribution today (2026-12-22):** Android APKs on GitHub Releases for testers; the Google Play
+upload is postponed by the owner (Owner decision: when to resume it); no iOS build. Before any
+store or wider distribution:
+
+* **Signing:** the `mobile-apk` workflow (`npx expo prebuild`, then `assembleRelease`) signs with the
+  template `debug.keystore`, which is widely published, so anyone could sign an APK that installs
+  as an update over the testers' app (docs/08 T-OPS-10). Create a private upload key (or EAS
+  credentials), and build an AAB for Play App Signing. ⬜
+* **Voice needs a native build:** LiveKit and `expo-audio` are native modules; Expo Go shows that
+  voice rooms aren't available. The release APKs include them ✅.
+* **Permissions to check in the built APK:** the app declares `RECORD_AUDIO`,
+  `MODIFY_AUDIO_SETTINGS`, `CAMERA`, location (background location removed); plugins add
+  `BLUETOOTH`, `WAKE_LOCK` and `SYSTEM_ALERT_WINDOW` (the last from the Expo template). Check the
+  merged manifest of the release build (`aapt dump permissions`) before the Play declarations, and
+  drop `SYSTEM_ALERT_WINDOW` from release builds if nothing needs it. ⬜
+* **iOS usage strings:** the microphone string (`NSMicrophoneUsageDescription`) comes from the config
+  plugins in English only; add it to `mobile/native-locales/*.json` for the other four languages.
+  The introspected iOS config also carries generic default strings from modules
+  (`NSLocationAlways…`, `NSMotionUsageDescription`, `NSFaceIDUsageDescription`) and
+  `NSAllowsArbitraryLoads`; review them in the first iOS build and remove or reword them. ⬜
+
 **Google Play specifics (checked 2026-11-11):**
 
-* **Developer account:** register an **organization** account for the company (needs a D-U-N-S number, which can take up to 30 days). A personal account created after 13 Nov 2023 must first run a closed test with at least 12 opted-in testers for 14 days before production access.
+* **Developer account:** register an **organization** account for the company (needs a D-U-N-S number, which can take up to 30 days). A personal account created after 13 Nov 2023 must first run a closed test with at least 12 opted-in testers for 14 days before production access. ⬜ Owner decision: organization or personal account, and when.
 * **Target API level:** new apps and updates must target Android 16 (API 36) since 31 Aug 2026. The app targets 36 (React Native 0.88 defaults) ✅.
-* **Child Safety Standards policy (social apps):** publish a public web page with standards that explicitly prohibit child sexual abuse and exploitation (CSAE). It must also explain how to report it in the app and how we act, including reporting CSAM to the authorities. Name a child-safety point of contact in Play Console. In-app reporting exists, and the staff console puts `minor_safety` reports first with a warning ✅.
-* **Release build:** an Android App Bundle (AAB) signed with an upload key and Play App Signing. The current APK workflow builds debug-signed test APKs only.
+* **Child Safety Standards policy (social apps):** publish a public web page with standards that explicitly prohibit child sexual abuse and exploitation (CSAE). It must also explain how to report it in the app and how we act, including reporting CSAM to the authorities. Name a child-safety point of contact in Play Console. In-app reporting exists, and the staff console puts `minor_safety` reports first with a warning ✅. CSAM hash matching of uploads is not built ⬜ (docs/08 T-MED-03). Owner decision: the child-safety point of contact.
+* **Release build:** an Android App Bundle (AAB) signed with an upload key and Play App Signing. The current APK workflow builds debug-signed test APKs only (see *Signing* above). ⬜
 * **Play Console declarations:**
   * Data safety (§5);
   * content rating questionnaire, declaring user-generated content and messaging between users;
@@ -88,26 +134,36 @@ today. If one is added, update this table and the label.
   * app access (a reviewer demo account);
   * the account deletion web link (§2).
 
+  All ⬜, postponed with the Play upload. The content rating answers must now also declare voice
+  chat between users (voice rooms) and audio messages.
+
 1. **Push notifications:** the app is ready (`expo-notifications`: permission asked in context
    on the Notifications screen, never at launch; token registered per session to
-   `POST /v1/users/me/devices`; taps open the right screen). Still needed: the EAS project ID in
-   `expo.extra.eas.projectId` and the APNs key / FCM credentials in EAS.
+   `POST /v1/users/me/devices`; taps open the right screen). Still needed (open on 2026-12-22): the
+   EAS project ID in `expo.extra.eas.projectId`, the APNs key / FCM credentials in EAS, and the
+   Android `google-services.json` (docs/11 §1.9). Until then the apps poll while open (the staging
+   API's realtime gateway is off, docs/11 §1.17). ⬜
 2. ~~Photo uploads~~: done. The composer attaches up to ten photos (system picker or camera),
    uploads them through the presigned flow and finalizes them; permission strings are in
    [§7](#7-device-permissions), localized in five languages.
 3. ~~Encryption export compliance~~: done, `ITSAppUsesNonExemptEncryption = false` in
-   `ios.infoPlist` (standard HTTPS only).
+   `ios.infoPlist` (standard HTTPS only). Since then the app includes WebRTC for voice rooms, which
+   brings its own media encryption (DTLS-SRTP) rather than only the operating system's HTTPS.
+   Owner decision: confirm the export-compliance answer before the first iOS submission. ⬜
 4. **Support contact:** in the app (Help & legal). Still needed: a public help page on the web
    (web session), then set `SUPPORT_URL` so the app links to it; the same URL goes into both
-   store listings.
+   store listings. ⬜
 5. **Review account:** a demo account with sample trips, a group and a challenge, given to App
-   Review and Play review in the submission notes.
+   Review and Play review in the submission notes. It also needs Premium (granted by staff) and a
+   group with a voice room, since creating groups needs Premium. ⬜
 6. **Store listings:** screenshots in five locales, age rating questionnaires (user-generated
-   content, unrestricted messaging between users), privacy policy URL.
+   content, unrestricted messaging between users, **voice chat between users**), privacy policy URL.
+   The privacy policy must name the processors in docs/15 §2, including LiveKit, and describe
+   voice messages and voice rooms. Owner decision: privacy policy text and URL. ⬜
 7. **Google Play billing:** the code is ready (verification, acknowledgement, RTDN). Still needed:
    a service account with Play Developer API access, a Pub/Sub topic linked in Play Console with
    an authenticated push subscription to `/v1/billing/webhooks/google`, and the four `GOOGLE_*`
-   settings (BL-6.01).
+   settings (BL-6.01). ⬜ (postponed with the Play upload)
 
 ## 7. Device permissions
 
@@ -120,5 +176,5 @@ iOS usage strings come from the config plugins (English) and `mobile/native-loca
 | Location (while in use) | Opening the Nearby feed tab, "Places near me" or "Use my current location" in search | `NSLocationWhenInUseUsageDescription` (precise is the traveller's choice in the iOS prompt) | `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`: Android 12+ lets the traveller pick approximate or precise; background location blocked. With approximate only, Explore explains that places may be off and links to the settings |
 | Photos | Not asked: the system photo picker returns only the photos the user picks | `NSPhotoLibraryUsageDescription` (required by the picker module) | Photo picker, no media permission; legacy storage permissions only up to Android 12 (`maxSdkVersion 32`) |
 | Camera | Tapping "Take a photo" in the composer | `NSCameraUsageDescription` | `CAMERA` |
-| Microphone | Never (no video recording) | not declared | `RECORD_AUDIO` blocked |
+| Microphone | Recording a voice message (asked by `expo-audio` when the record button is pressed), or taking a seat in a group voice room (Android asks when the seat is given; iOS asks when the microphone is first used). Listening in a room needs no permission; refusing it leaves the member listening only. No background recording | `NSMicrophoneUsageDescription` (from the config plugins, English only so far: §6) | `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (the voice-room plugins also add `BLUETOOTH`) |
 | Notifications | "Turn on" on the Notifications screen | — (system prompt) | `POST_NOTIFICATIONS` (Android 13+) |
