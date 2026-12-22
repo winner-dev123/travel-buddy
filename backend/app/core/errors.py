@@ -96,6 +96,8 @@ class ErrorCode(StrEnum):
     VOICE_ROOM_ENDED = "voice_room_ended"
     VOICE_ROOM_LIMIT = "voice_room_limit"
     AI_UNAVAILABLE = "ai_unavailable"
+    ROUTING_UNAVAILABLE = "routing_unavailable"
+    ROUTE_NOT_FOUND = "route_not_found"
     AI_OUTPUT_INVALID = "ai_output_invalid"
     SERVICE_UNAVAILABLE = "service_unavailable"
     INTERNAL_ERROR = "internal_error"
@@ -170,6 +172,8 @@ _DEFAULT_STATUS: Mapping[ErrorCode, HTTPStatus] = {
     ErrorCode.VOICE_ROOM_ENDED: HTTPStatus.CONFLICT,
     ErrorCode.VOICE_ROOM_LIMIT: HTTPStatus.CONFLICT,
     ErrorCode.AI_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
+    ErrorCode.ROUTING_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
+    ErrorCode.ROUTE_NOT_FOUND: HTTPStatus.UNPROCESSABLE_ENTITY,
     ErrorCode.AI_OUTPUT_INVALID: HTTPStatus.BAD_GATEWAY,
     ErrorCode.SERVICE_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
     ErrorCode.INTERNAL_ERROR: HTTPStatus.INTERNAL_SERVER_ERROR,
