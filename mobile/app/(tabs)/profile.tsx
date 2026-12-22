@@ -249,6 +249,13 @@ function SignedInProfile({ me }: { me: Me }) {
             testID="profile-menu-bookmarks"
           />
           <MenuRow
+            icon="ribbon-outline"
+            label={t('challenges.badges.title')}
+            description={t('profileMenu.describe.badges')}
+            onPress={() => router.push({ pathname: '/user/badges', params: { id: me.profile.id } })}
+            testID="profile-menu-badges"
+          />
+          <MenuRow
             icon="gift-outline"
             label={t('challenges.myRewards')}
             onPress={() => router.push('/rewards')}

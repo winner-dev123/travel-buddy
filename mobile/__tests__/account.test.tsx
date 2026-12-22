@@ -530,6 +530,8 @@ describe('connections', () => {
     mockApi.post.mockResolvedValue(request('r9', makeMe().profile as never, bo));
     await renderScreen(<UserProfile />);
     await fireEvent.press(await screen.findByTestId('user-connect'));
+    // The note is optional (SCR-135): sending without one sends none.
+    await fireEvent.press(await screen.findByTestId('user-connect-composer-send'));
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests', {
         idempotencyKey: 'key-1',
@@ -537,6 +539,7 @@ describe('connections', () => {
       }),
     );
     expect(await screen.findByTestId('user-request-sent')).toBeTruthy();
+    expect(screen.queryByTestId('user-connect-composer')).toBeNull();
   });
 
   it('shows an accepted request on the open profile without realtime', async () => {

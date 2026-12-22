@@ -8,13 +8,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiClient } from '@/api';
 import { describeAuthError } from '@/auth/errors';
 import { useSessionStore } from '@/auth/sessionStore';
+import type { Me } from '@/auth/types';
+import { Chip } from '@/components/Chip';
 import { Notice, SwitchRow } from '@/components/Form';
 import { MenuGroup, MenuRow } from '@/components/MenuRow';
 import { updatePrivacy, updateProfile } from '@/features/account/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-110 Privacy center: private account and search-engine indexing (PROF-004/008), then the
- * other privacy settings in one place. */
+type Privacy = Me['privacy'];
+type PrivacyChange = Parameters<typeof updatePrivacy>[1];
+
+/** SCR-110 Privacy center: private account, who sees the profile and trips, search-engine
+ * indexing (PROF-004/007/008), who can send connection requests, read receipts and the default
+ * location of new stories, then the other privacy settings in one place. */
 export default function PrivacyScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -41,6 +47,62 @@ export default function PrivacyScreen() {
   const explain = (text: string) => (
     <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>{text}</Text>
   );
+  const change = (next: PrivacyChange) => void run(() => updatePrivacy(getApiClient(), next));
+  const privacy = me.privacy;
+
+  /** One setting with a few values, as chips (shown once the server has sent the setting). */
+  function choices<K extends keyof Privacy & keyof PrivacyChange>(
+    key: K,
+    label: string,
+    values: readonly NonNullable<PrivacyChange[K]>[],
+    labelOf: (value: NonNullable<PrivacyChange[K]>) => string,
+    hint?: string,
+  ) {
+    const current = privacy[key];
+    if (current === undefined) return null;
+    return (
+      <View style={[styles.setting, { padding: theme.spacing[4] }]} testID={`privacy-${key}`}>
+        <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+          {label}
+        </Text>
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+          {values.map((value) => (
+            <Chip
+              key={String(value)}
+              label={labelOf(value)}
+              selected={current === value}
+              accessibilityRole="radio"
+              onPress={() => {
+                if (current !== value) change({ [key]: value } as PrivacyChange);
+              }}
+              testID={`privacy-${key}-${String(value)}`}
+            />
+          ))}
+        </View>
+        {hint ? explain(hint) : null}
+      </View>
+    );
+  }
+
+  function toggleRow(
+    key: 'show_trips_on_profile' | 'read_receipts_enabled',
+    label: string,
+    hint: string,
+  ) {
+    const current = privacy[key];
+    if (current === undefined) return null;
+    return (
+      <View style={[styles.setting, { padding: theme.spacing[4] }]}>
+        <SwitchRow
+          label={label}
+          value={current}
+          onValueChange={(value) => change({ [key]: value })}
+          testID={`privacy-${key}`}
+        />
+        {explain(hint)}
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -84,6 +146,41 @@ export default function PrivacyScreen() {
               isPrivate ? t('account.searchIndexingPrivate') : t('account.searchIndexingHint'),
             )}
           </View>
+          {choices(
+            'profile_visibility',
+            t('privacyCentre.profileVisibility'),
+            ['public', 'connections'],
+            (value) => t(`privacyCentre.profileVisibilityValues.${value}`),
+            t('privacyCentre.profileVisibilityHint'),
+          )}
+          {toggleRow(
+            'show_trips_on_profile',
+            t('privacyCentre.showTrips'),
+            t('privacyCentre.showTripsHint'),
+          )}
+        </MenuGroup>
+        <MenuGroup title={t('privacyCentre.connections')} icon="people-outline">
+          {choices(
+            'connection_requests_from',
+            t('privacyCentre.connectionRequests'),
+            ['everyone', 'shared_context', 'nobody'],
+            (value) => t(`privacyCentre.connectionRequestsValues.${value}`),
+            t('privacyCentre.connectionRequestsHint'),
+          )}
+          {toggleRow(
+            'read_receipts_enabled',
+            t('privacyCentre.readReceipts'),
+            t('privacyCentre.readReceiptsHint'),
+          )}
+        </MenuGroup>
+        <MenuGroup title={t('privacyCentre.stories')} icon="images-outline">
+          {choices(
+            'post_location_default',
+            t('privacyCentre.postLocation'),
+            ['none', 'destination', 'place'],
+            (value) => t(`privacyCentre.postLocationValues.${value}`),
+            t('privacyCentre.postLocationHint'),
+          )}
         </MenuGroup>
         <MenuGroup title={t('privacyCentre.contact')} icon="chatbubbles-outline">
           <MenuRow
@@ -135,4 +232,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   intro: { flexDirection: 'row', alignItems: 'center' },
   setting: { gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

@@ -9,9 +9,12 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { Chip } from '@/components/Chip';
 import { Button, Notice } from '@/components/Form';
 import { refreshMe } from '@/features/account/api';
+import { LanguagesField } from '@/features/account/ProfileFields';
+import { CURRENCIES } from '@/features/account/profileOptions';
 import {
   deviceTimeZone,
   fetchPreferences,
+  type Preferences,
   type PreferencesChange,
   preferencesKey,
   updatePreferences,
@@ -34,8 +37,9 @@ const LANGUAGE_NAMES: Record<SupportedLocale, string> = {
   de: 'Deutsch',
 };
 
-/** SCR-108 Language and region: app language (saved to the account, I18N-002), the time zone
- * used for quiet hours and dates, and distance units. */
+/** SCR-108 Language and region: app language (saved to the account, I18N-002), the languages of
+ * the stories shown and the currency (PROF-006), the time zone used for quiet hours and dates,
+ * and distance units. */
 export default function LanguageScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -49,6 +53,13 @@ export default function LanguageScreen() {
   });
   const save = useMutation({
     mutationFn: (change: PreferencesChange) => updatePreferences(getApiClient(), change),
+    // Shown at once, so quick taps on several chips build on each other.
+    onMutate: (change) => {
+      queryClient.setQueryData<Preferences>(preferencesKey, (old) =>
+        old ? { ...old, ...(change as Partial<Preferences>) } : old,
+      );
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: preferencesKey }),
     onSuccess: (saved) => {
       queryClient.setQueryData(preferencesKey, saved);
       void refreshMe(getApiClient()).catch(() => undefined);
@@ -115,6 +126,48 @@ export default function LanguageScreen() {
         ) : null}
         {data ? (
           <>
+            <LanguagesField
+              label={t('languageSettings.contentLanguages')}
+              hint={t('languageSettings.contentLanguagesHint')}
+              value={data.content_languages}
+              onChange={(next) => save.mutate({ content_languages: next })}
+              testID="content-languages"
+            />
+            {data.content_languages.length ? (
+              <Chip
+                label={t('languageSettings.allLanguages')}
+                icon="globe-outline"
+                onPress={() => save.mutate({ content_languages: [] })}
+                testID="content-languages-all"
+              />
+            ) : null}
+            <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>
+              {t('languageSettings.currency')}
+            </Text>
+            <View
+              style={styles.chips}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('languageSettings.currency')}
+            >
+              {[
+                ...(CURRENCIES.some((code) => code === data.currency_code)
+                  ? []
+                  : [data.currency_code]),
+                ...CURRENCIES,
+              ].map((code) => (
+                <Chip
+                  key={code}
+                  label={code}
+                  onPress={() => save.mutate({ currency_code: code })}
+                  selected={data.currency_code === code}
+                  accessibilityRole="radio"
+                  testID={`currency-${code}`}
+                />
+              ))}
+            </View>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+              {t('languageSettings.currencyHint')}
+            </Text>
             <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>
               {t('languageSettings.timeZone')}
             </Text>

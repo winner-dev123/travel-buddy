@@ -163,6 +163,42 @@
       "art": "Kunst",
       "photography": "Fotografie",
       "budget": "Low Budget"
+    },
+    "photoTitle": "Füge ein Profilfoto hinzu",
+    "photoHint": "Ein Foto hilft anderen Reisenden, dich zu erkennen. Du kannst es jederzeit ändern.",
+    "countryTitle": "Woher kommst du?",
+    "countryHint": "Dein Heimatland wird in deinem Profil angezeigt. Du kannst es auch weglassen.",
+    "stylesTitle": "Wie reist du am liebsten?",
+    "stylesHint": "Wähle die Reisestile, die zu dir passen. So findest du Gleichgesinnte.",
+    "bioTitle": "Erzähl Reisenden von dir",
+    "bioHint": "Ein, zwei Sätze über dich und die Reisen, die du liebst.",
+    "locationTitle": "Deinen Standort verwenden?",
+    "locationHint": "Travel Buddy kann deinen Standort nutzen, um dir zu zeigen, was um dich herum ist.",
+    "locationPoints": {
+      "nearby": "Geschichten, Orte und Reisende in der Stadt, in der du bist.",
+      "rounded": "Dein Standort wird gerundet und nur verwendet, um deine Stadt zu finden. Er wird weder gespeichert noch anderen gezeigt.",
+      "later": "Als Nächstes fragt dein Telefon. Du kannst das jederzeit in seinen Einstellungen ändern."
+    },
+    "locationAllow": "Standortzugriff erlauben",
+    "locationContinue": "Weiter",
+    "locationNotNow": "Nicht jetzt",
+    "locationDenied": "Der Standortzugriff ist aus. Du kannst ihn später in den Einstellungen deines Telefons einschalten.",
+    "discoveryTitle": "Dürfen andere Reisende dich finden?",
+    "discoveryHint": "Die Reisenden-Suche bleibt aus, bis du sie einschaltest. Du kannst das jederzeit unter Begleiter ändern.",
+    "discoveryHidden": "Unsichtbar bleiben",
+    "discoveryHiddenBody": "Andere Reisende können dich über die Suche nicht finden.",
+    "discoveryVisible": "Reisende dürfen mich finden",
+    "discoveryVisibleBody": "Reisende in derselben Stadt sehen dich, solange du sie teilst.",
+    "travelStyles": {
+      "adventure": "Abenteuer",
+      "backpacking": "Backpacking",
+      "luxury": "Luxus",
+      "food": "Essen und Trinken",
+      "culture": "Kultur",
+      "photography": "Fotografie",
+      "digital_nomad": "Digitaler Nomade",
+      "nature": "Natur",
+      "family": "Familie"
     }
   },
   "notFound": {
@@ -296,7 +332,15 @@
       "completed": "Bereit",
       "rejected": "Nicht möglich",
       "cancelled": "Storniert"
-    }
+    },
+    "homeCountry": "Heimatland",
+    "homeCountryChoose": "Wähle dein Heimatland",
+    "homeCountrySearch": "Dein Heimatland",
+    "homeCountryClear": "Heimatland entfernen",
+    "travelStyles": "Reisestile",
+    "languagesSpoken": "Sprachen, die du sprichst",
+    "languagesMax_one": "Bis zu {{count}} Sprache.",
+    "languagesMax_other": "Bis zu {{count}} Sprachen."
   },
   "feed": {
     "title": "Reisegeschichten",
@@ -543,7 +587,17 @@
     "message": "Nachricht",
     "badges": "Abzeichen",
     "blockTitle": "{{name}} blockieren?",
-    "blockBody": "Ihr seht gegenseitig keine Profile, Storys, Reisen oder Nachrichten mehr, und eine Verbindung zwischen euch endet. Die Person wird nicht benachrichtigt."
+    "blockBody": "Ihr seht gegenseitig keine Profile, Storys, Reisen oder Nachrichten mehr, und eine Verbindung zwischen euch endet. Die Person wird nicht benachrichtigt.",
+    "connectTitle": "Mit {{name}} verbinden",
+    "connectNote": "Nachricht hinzufügen (optional)",
+    "connectNoteHint_one": "Noch {{count}} Zeichen",
+    "connectNoteHint_other": "Noch {{count}} Zeichen",
+    "sendRequest": "Anfrage senden",
+    "removeConnection": "Verbindung entfernen",
+    "removeConnectionTitle": "{{name}} aus deinen Verbindungen entfernen?",
+    "removeConnectionBody": "Ihr seid dann nicht mehr verbunden.",
+    "badgesLink_one": "{{count}} Abzeichen. Abzeichen und Erfolge öffnen",
+    "badgesLink_other": "{{count}} Abzeichen. Abzeichen und Erfolge öffnen"
   },
   "report": {
     "title": "Melden",
@@ -599,7 +653,8 @@
       "matchBody": "Gemeinsame Interessen",
       "near": "In der Nähe",
       "nearBody": "Ungefähre Standorte"
-    }
+    },
+    "noteA11y": "Nachricht von {{name}}: {{note}}"
   },
   "discovery": {
     "consentTitle": "Reisende entdecken",
@@ -654,7 +709,17 @@
     "ipCredit": "IP-Standort von DB-IP",
     "openProfile": "Profil öffnen: {{name}}",
     "movedBody": "Laut deiner Verbindung bist du jetzt in {{city}}, du teilst aber {{shared}}.",
-    "moveHere": "Zu {{city}} wechseln"
+    "moveHere": "Zu {{city}} wechseln",
+    "filters": {
+      "title": "Filter",
+      "active_one": "Filter ({{count}})",
+      "active_other": "Filter ({{count}})",
+      "hint": "Deine nächste Suche zeigt Reisende, die zu mindestens einer Auswahl in jeder Gruppe passen.",
+      "styles": "Reisestile",
+      "interests": "Interessen",
+      "languages": "Gesprochene Sprachen",
+      "clear": "Filter zurücksetzen"
+    }
   },
   "messages": {
     "title": "Nachrichten",
@@ -1233,7 +1298,18 @@
     },
     "endsOn": "Endet am {{date}}",
     "startsOn": "Beginnt am {{date}}",
-    "endedOn": "Beendet am {{date}}"
+    "endedOn": "Beendet am {{date}}",
+    "badges": {
+      "title": "Abzeichen und Erfolge",
+      "count_one": "{{count}} Abzeichen erhalten",
+      "count_other": "{{count}} Abzeichen erhalten",
+      "earned": "Erhalten am {{date}}",
+      "fromChallenge": "Aus einer Challenge",
+      "fromPlatform": "Von Travel Buddy",
+      "empty": "Noch keine Abzeichen.",
+      "emptyMine": "Du hast noch kein Abzeichen. Nimm an Challenges teil, um welche zu verdienen.",
+      "loadFailed": "Die Abzeichen konnten nicht geladen werden."
+    }
   },
   "help": {
     "title": "Hilfe & Rechtliches",
@@ -1366,7 +1442,12 @@
     "units": {
       "km": "Kilometer",
       "mi": "Meilen"
-    }
+    },
+    "contentLanguages": "Sprachen der Geschichten",
+    "contentLanguagesHint": "Dein Feed zeigt Geschichten in diesen Sprachen. Wähle keine, um alle Sprachen zu sehen.",
+    "allLanguages": "Alle Sprachen anzeigen",
+    "currency": "Währung",
+    "currencyHint": "Deine bevorzugte Währung für Preise und Budgets."
   },
   "update": {
     "title": "Travel Buddy aktualisieren",
@@ -1531,7 +1612,8 @@
       "notifications": "Deine Hinweise und Aktivitäten",
       "privacy": "Lege fest, wer dein Profil und deine Daten sieht",
       "blocked": "Gesperrte Personen ansehen und verwalten",
-      "delete": "Konto und Daten endgültig löschen"
+      "delete": "Konto und Daten endgültig löschen",
+      "badges": "Was du in Challenges und bei Travel Buddy erreicht hast"
     }
   },
   "appearance": {
@@ -1968,7 +2050,33 @@
   "privacyCentre": {
     "profile": "Sichtbarkeit des Profils",
     "contact": "Nachrichten und Sicherheit",
-    "data": "Deine Daten"
+    "data": "Deine Daten",
+    "profileVisibility": "Wer deine Profildetails sehen kann",
+    "profileVisibilityValues": {
+      "public": "Alle",
+      "connections": "Nur meine Verbindungen"
+    },
+    "profileVisibilityHint": "Andere sehen immer deinen Namen und dein Foto.",
+    "showTrips": "Meine Reisen im Profil zeigen",
+    "showTripsHint": "Reisen, die du teilst, erscheinen in deinem Profil für alle, die es sehen können.",
+    "connections": "Verbindungen",
+    "connectionRequests": "Wer dir Verbindungsanfragen senden kann",
+    "connectionRequestsValues": {
+      "everyone": "Alle",
+      "shared_context": "Reisende, mit denen ich eine Stadt, Reise oder Gruppe teile",
+      "nobody": "Niemand"
+    },
+    "connectionRequestsHint": "Eine gemeinsame Stadt oder Reise zählt nur, wenn ihr beide sie teilen wolltet.",
+    "readReceipts": "Lesebestätigungen",
+    "readReceiptsHint": "Wenn sie aus sind, siehst du auch nicht, wann andere deine Nachrichten lesen.",
+    "stories": "Geschichten",
+    "postLocation": "Standard-Ort neuer Geschichten",
+    "postLocationValues": {
+      "none": "Kein Ort",
+      "destination": "Ort oder Stadt",
+      "place": "Genauer Ort"
+    },
+    "postLocationHint": "Du kannst ihn bei jeder Geschichte vor dem Teilen ändern."
   },
   "map": {
     "list": "Liste",

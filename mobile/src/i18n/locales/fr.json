@@ -164,6 +164,42 @@
       "art": "Art",
       "photography": "Photographie",
       "budget": "Petit budget"
+    },
+    "photoTitle": "Ajoutez une photo de profil",
+    "photoHint": "Une photo aide les autres voyageurs à vous reconnaître. Vous pouvez la changer à tout moment.",
+    "countryTitle": "D'où venez-vous ?",
+    "countryHint": "Votre pays d'origine s'affiche sur votre profil. Vous pouvez ne pas l'indiquer.",
+    "stylesTitle": "Comment aimez-vous voyager ?",
+    "stylesHint": "Choisissez les styles qui vous ressemblent. Ils vous aident à trouver des voyageurs qui vous ressemblent.",
+    "bioTitle": "Parlez de vous aux voyageurs",
+    "bioHint": "Une ou deux lignes sur vous et les voyages que vous aimez.",
+    "locationTitle": "Utiliser votre position ?",
+    "locationHint": "Travel Buddy peut utiliser votre position pour vous montrer ce qui vous entoure.",
+    "locationPoints": {
+      "nearby": "Des récits, des lieux et des voyageurs dans la ville où vous êtes.",
+      "rounded": "Votre position est arrondie et sert uniquement à trouver votre ville. Elle n'est ni enregistrée ni montrée à personne.",
+      "later": "Votre téléphone vous le demandera ensuite. Vous pouvez changer cela à tout moment dans ses réglages."
+    },
+    "locationAllow": "Autoriser l'accès à la position",
+    "locationContinue": "Continuer",
+    "locationNotNow": "Pas maintenant",
+    "locationDenied": "L'accès à la position est désactivé. Vous pourrez l'activer plus tard dans les réglages du téléphone.",
+    "discoveryTitle": "D'autres voyageurs peuvent-ils vous trouver ?",
+    "discoveryHint": "La découverte de voyageurs reste désactivée tant que vous ne l'activez pas. Vous pouvez changer cela à tout moment dans Compagnons.",
+    "discoveryHidden": "Rester invisible",
+    "discoveryHiddenBody": "Les autres voyageurs ne peuvent pas vous trouver via la découverte.",
+    "discoveryVisible": "Laisser les voyageurs me trouver",
+    "discoveryVisibleBody": "Les voyageurs de la même ville peuvent vous voir tant que vous la partagez.",
+    "travelStyles": {
+      "adventure": "Aventure",
+      "backpacking": "Sac à dos",
+      "luxury": "Luxe",
+      "food": "Gastronomie",
+      "culture": "Culture",
+      "photography": "Photographie",
+      "digital_nomad": "Nomade numérique",
+      "nature": "Nature",
+      "family": "En famille"
     }
   },
   "notFound": {
@@ -298,7 +334,16 @@
       "completed": "Prête",
       "rejected": "Impossible",
       "cancelled": "Annulée"
-    }
+    },
+    "homeCountry": "Pays d'origine",
+    "homeCountryChoose": "Choisissez votre pays d'origine",
+    "homeCountrySearch": "Votre pays d'origine",
+    "homeCountryClear": "Retirer le pays d'origine",
+    "travelStyles": "Styles de voyage",
+    "languagesSpoken": "Langues que vous parlez",
+    "languagesMax_one": "Jusqu'à {{count}} langue.",
+    "languagesMax_many": "Jusqu'à {{count}} de langues.",
+    "languagesMax_other": "Jusqu'à {{count}} langues."
   },
   "feed": {
     "title": "Récits de voyage",
@@ -557,7 +602,19 @@
     "message": "Message",
     "badges": "Badges",
     "blockTitle": "Bloquer {{name}} ?",
-    "blockBody": "Vous ne verrez plus vos profils, histoires, voyages ni messages respectifs, et toute connexion entre vous prend fin. La personne n'est pas prévenue."
+    "blockBody": "Vous ne verrez plus vos profils, histoires, voyages ni messages respectifs, et toute connexion entre vous prend fin. La personne n'est pas prévenue.",
+    "connectTitle": "Se connecter avec {{name}}",
+    "connectNote": "Ajouter un mot (facultatif)",
+    "connectNoteHint_one": "{{count}} caractère restant",
+    "connectNoteHint_many": "{{count}} de caractères restants",
+    "connectNoteHint_other": "{{count}} caractères restants",
+    "sendRequest": "Envoyer la demande",
+    "removeConnection": "Retirer la connexion",
+    "removeConnectionTitle": "Retirer {{name}} de vos connexions ?",
+    "removeConnectionBody": "Vous ne serez plus connectés.",
+    "badgesLink_one": "{{count}} badge. Ouvrir les badges et réussites",
+    "badgesLink_many": "{{count}} de badges. Ouvrir les badges et réussites",
+    "badgesLink_other": "{{count}} badges. Ouvrir les badges et réussites"
   },
   "report": {
     "title": "Signaler",
@@ -613,7 +670,8 @@
       "matchBody": "Centres d’intérêt communs",
       "near": "À proximité",
       "nearBody": "Position approximative"
-    }
+    },
+    "noteA11y": "Mot de {{name}} : {{note}}"
   },
   "discovery": {
     "consentTitle": "Découverte de voyageurs",
@@ -669,7 +727,18 @@
     "ipCredit": "Localisation IP par DB-IP",
     "openProfile": "Ouvrir le profil : {{name}}",
     "movedBody": "Votre connexion indique que vous êtes maintenant à {{city}}, mais vous partagez {{shared}}.",
-    "moveHere": "Passer à {{city}}"
+    "moveHere": "Passer à {{city}}",
+    "filters": {
+      "title": "Filtres",
+      "active_one": "Filtres ({{count}})",
+      "active_many": "Filtres ({{count}})",
+      "active_other": "Filtres ({{count}})",
+      "hint": "Votre prochaine recherche affichera les voyageurs qui correspondent à au moins un choix de chaque groupe.",
+      "styles": "Styles de voyage",
+      "interests": "Centres d'intérêt",
+      "languages": "Langues parlées",
+      "clear": "Effacer les filtres"
+    }
   },
   "messages": {
     "title": "Messages",
@@ -1261,7 +1330,19 @@
     },
     "endsOn": "Se termine le {{date}}",
     "startsOn": "Commence le {{date}}",
-    "endedOn": "Terminé le {{date}}"
+    "endedOn": "Terminé le {{date}}",
+    "badges": {
+      "title": "Badges et réussites",
+      "count_one": "{{count}} badge obtenu",
+      "count_many": "{{count}} de badges obtenus",
+      "count_other": "{{count}} badges obtenus",
+      "earned": "Obtenu le {{date}}",
+      "fromChallenge": "D'un défi",
+      "fromPlatform": "De Travel Buddy",
+      "empty": "Aucun badge pour le moment.",
+      "emptyMine": "Vous n'avez pas encore obtenu de badge. Participez à des défis pour en gagner.",
+      "loadFailed": "Les badges n'ont pas pu être chargés."
+    }
   },
   "help": {
     "title": "Aide et mentions légales",
@@ -1396,7 +1477,12 @@
     "units": {
       "km": "Kilomètres",
       "mi": "Miles"
-    }
+    },
+    "contentLanguages": "Langues des récits",
+    "contentLanguagesHint": "Votre fil affiche les récits dans ces langues. N'en choisissez aucune pour les voir toutes.",
+    "allLanguages": "Afficher toutes les langues",
+    "currency": "Devise",
+    "currencyHint": "Votre devise préférée pour les prix et les budgets."
   },
   "update": {
     "title": "Mettez à jour Travel Buddy",
@@ -1561,7 +1647,8 @@
       "notifications": "Vos alertes et votre activité",
       "privacy": "Choisissez qui voit votre profil et vos données",
       "blocked": "Consultez et gérez votre liste de blocage",
-      "delete": "Supprimez définitivement votre compte et vos données"
+      "delete": "Supprimez définitivement votre compte et vos données",
+      "badges": "Ce que vous avez obtenu lors des défis et sur Travel Buddy"
     }
   },
   "appearance": {
@@ -2006,7 +2093,33 @@
   "privacyCentre": {
     "profile": "Visibilité du profil",
     "contact": "Messages et sécurité",
-    "data": "Vos données"
+    "data": "Vos données",
+    "profileVisibility": "Qui peut voir les détails de votre profil",
+    "profileVisibilityValues": {
+      "public": "Tout le monde",
+      "connections": "Mes connexions uniquement"
+    },
+    "profileVisibilityHint": "Les autres voient toujours votre nom et votre photo.",
+    "showTrips": "Afficher mes voyages sur mon profil",
+    "showTripsHint": "Les voyages que vous partagez apparaissent sur votre profil pour les personnes qui peuvent le voir.",
+    "connections": "Connexions",
+    "connectionRequests": "Qui peut vous envoyer des demandes de connexion",
+    "connectionRequestsValues": {
+      "everyone": "Tout le monde",
+      "shared_context": "Les voyageurs avec qui je partage une ville, un voyage ou un groupe",
+      "nobody": "Personne"
+    },
+    "connectionRequestsHint": "Une ville ou un voyage en commun ne compte que si vous avez tous deux choisi de le partager.",
+    "readReceipts": "Confirmations de lecture",
+    "readReceiptsHint": "Si vous les désactivez, vous ne verrez pas non plus quand les autres lisent vos messages.",
+    "stories": "Récits",
+    "postLocation": "Lieu par défaut des nouveaux récits",
+    "postLocationValues": {
+      "none": "Aucun lieu",
+      "destination": "Ville ou village",
+      "place": "Lieu précis"
+    },
+    "postLocationHint": "Vous pouvez le modifier sur chaque récit avant de le partager."
   },
   "map": {
     "list": "Liste",
