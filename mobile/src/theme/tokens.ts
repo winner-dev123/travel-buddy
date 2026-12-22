@@ -1,10 +1,9 @@
 /**
- * Design tokens (docs/03 §10). Pure black backgrounds, charcoal cards with thin rose hairlines,
- * warm-white text and one accent taken from the Travel Buddy pin logo: coral pink, with the
- * logo's pink-to-orange gradient on the main action; book serif titles (Source Serif 4) over a
- * neutral sans (Inter). Light is the default theme (the owner asked for a bright app on
- * 2026-12-22): clean white surfaces with the logo's deep magenta; dark is the same system on black
- * with coral pink.
+ * Design tokens (docs/03 §10). One accent from the Travel Buddy pin logo, book serif titles
+ * (Source Serif 4) over a neutral sans (Inter). Light is the default theme (the owner asked for a
+ * bright app on 2026-12-22): a light skin-tone background, cream cards, warm near-black text and a
+ * vivid raspberry pink with a hot-pink gradient on the main action. Dark is the same system on
+ * black with a bright pink and the logo's pink-to-orange gradient.
  *
  * Every colour pair that renders text or an essential UI
  * boundary is verified for WCAG 2.2 AA contrast in `__tests__/contrast.test.ts`:
@@ -48,15 +47,15 @@ export interface ColorTokens {
 
 export const colors: Record<ColorSchemeName, ColorTokens> = {
   light: {
-    background: '#FCFCFD',
-    surface: '#F3F3F6',
+    background: '#FCEEE4',
+    surface: '#FFF7F2',
     surfaceRaised: '#FFFFFF',
-    textPrimary: '#16161A',
-    textSecondary: '#5C5C66',
-    primary: '#C8024F',
+    textPrimary: '#1F1A17',
+    textSecondary: '#625650',
+    primary: '#D4006E',
     onPrimary: '#FFFFFF',
-    primaryMuted: '#FCE3EA',
-    onPrimaryMuted: '#8A0838',
+    primaryMuted: '#FFE1EC',
+    onPrimaryMuted: '#A3004F',
     danger: '#B42318',
     onDanger: '#FFFFFF',
     warningSurface: '#FBEFD9',
@@ -65,13 +64,13 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     onSuccessSurface: '#1D6537',
     infoSurface: '#E8ECF6',
     onInfoSurface: '#2B4375',
-    divider: '#E6E6EB',
-    borderAccent: '#F2B9C6',
-    borderStrong: '#7E7E8A',
+    divider: '#F2DED2',
+    borderAccent: '#F7B6CF',
+    borderStrong: '#8C7D74',
     focusRing: '#1D4ED8',
-    tabBarBackground: '#FFFFFF',
-    tabBarActive: '#C8024F',
-    tabBarInactive: '#66666F',
+    tabBarBackground: '#FFF7F2',
+    tabBarActive: '#D4006E',
+    tabBarInactive: '#6E625B',
   },
   dark: {
     background: '#000000',
@@ -79,10 +78,10 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     surfaceRaised: '#1C1C1E',
     textPrimary: '#F7F3EA',
     textSecondary: '#A3A09A',
-    primary: '#FF4D63',
+    primary: '#FF5CA8',
     onPrimary: '#1A0508',
-    primaryMuted: '#2A0F16',
-    onPrimaryMuted: '#FFB3BF',
+    primaryMuted: '#2A0F1C',
+    onPrimaryMuted: '#FFB8D6',
     danger: '#F2857B',
     onDanger: '#2B0A07',
     warningSurface: '#33260B',
@@ -92,11 +91,11 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     infoSurface: '#0D1117',
     onInfoSurface: '#B8C8EE',
     divider: '#242426',
-    borderAccent: '#4A1C26',
-    borderStrong: '#A35563',
-    focusRing: '#FFD6DC',
+    borderAccent: '#4A1C30',
+    borderStrong: '#A8557C',
+    focusRing: '#FFD6E8',
     tabBarBackground: '#050505',
-    tabBarActive: '#FF4D63',
+    tabBarActive: '#FF5CA8',
     tabBarInactive: '#9A9894',
   },
 };
@@ -106,8 +105,8 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
  * `onPrimary`; both stops are contrast-tested in `__tests__/contrast.test.ts`.
  */
 export const accentGradient: Record<ColorSchemeName, readonly [string, string]> = {
-  light: ['#C8024F', '#C2410C'],
-  dark: ['#FF3D6E', '#FF8A3D'],
+  light: ['#E6007A', '#C8007A'],
+  dark: ['#FF4F9A', '#FF8A3D'],
 };
 
 /** Scrims over photos. Text on a photo is always `onPhoto`: photos ignore the theme. */

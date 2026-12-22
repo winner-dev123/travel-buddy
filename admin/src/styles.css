@@ -39,10 +39,10 @@
   --surface-raised: #1b1b20;
   --text: #f4f1ea;
   --text-muted: #a9a59c;
-  --accent: #ff4d63;
+  --accent: #ff5ca8;
   --on-accent: #1a0508;
-  --accent-muted: #2a0f16;
-  --on-accent-muted: #ffb3bf;
+  --accent-muted: #2a0f1c;
+  --on-accent-muted: #ffb8d6;
   --danger: #f2857b;
   --on-danger: #2b0a07;
   --warning-surface: #33260b;
@@ -53,7 +53,7 @@
   --on-info-surface: #b8c8ee;
   --divider: #27272d;
   --border-strong: #77757d;
-  --focus: #ffd6dc;
+  --focus: #ffd6e8;
   --radius: 14px;
   --radius-sm: 9px;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -65,15 +65,15 @@
 /* Light is the default (set on <html> before the first paint, like the apps); dark is opt-in. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #fcfcfd;
-  --surface: #f3f3f6;
+  --bg: #fceee4;
+  --surface: #fff7f2;
   --surface-raised: #ffffff;
-  --text: #16161a;
-  --text-muted: #5c5c66;
-  --accent: #c8024f;
+  --text: #1f1a17;
+  --text-muted: #625650;
+  --accent: #d4006e;
   --on-accent: #ffffff;
-  --accent-muted: #fce3ea;
-  --on-accent-muted: #8a0838;
+  --accent-muted: #ffe1ec;
+  --on-accent-muted: #a3004f;
   --danger: #b42318;
   --on-danger: #ffffff;
   --warning-surface: #fbefd9;
@@ -82,8 +82,8 @@
   --on-success-surface: #1d6537;
   --info-surface: #e8ecf6;
   --on-info-surface: #2b4375;
-  --divider: #e6e6eb;
-  --border-strong: #7e7e8a;
+  --divider: #f2ded2;
+  --border-strong: #8c7d74;
   --focus: #1d4ed8;
   --shadow: 0 1px 2px rgba(23, 20, 14, 0.06), 0 10px 28px rgba(23, 20, 14, 0.06);
 }
