@@ -2,8 +2,9 @@
   "expo": {
     "name": "Travel Buddy",
     "slug": "travel-buddy",
+    "owner": "travel-buddy-app",
     "scheme": "travelbuddy",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +19,7 @@
     },
     "android": {
       "package": "com.travelbuddy.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,6 +27,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -106,6 +108,11 @@
       "pt-BR": "./native-locales/pt-BR.json",
       "fr": "./native-locales/fr.json",
       "de": "./native-locales/de.json"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "42f219ff-2269-4fb9-a016-12b2426d9229"
+      }
     }
   }
 }

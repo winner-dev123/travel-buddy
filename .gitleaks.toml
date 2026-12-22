@@ -24,4 +24,7 @@ regexes = [
   # Firebase Web API key of travel-buddy-tb: public by design (it only identifies the project and
   # ships in every app; ADR-0028). Service-account keys are never committed.
   '''^AIzaSyCZvEdF4YFoKIWs2QPz1P7RI6kINcQ7G2s$''',
+  # Android API key of travel-buddy-tb in mobile/google-services.json (FCM push, ADR-0028):
+  # public by design, compiled into every APK.
+  '''^AIzaSyCD21AP_x1N7ob3M5OSVVmEsa6Pvf-rJwM$''',
 ]
