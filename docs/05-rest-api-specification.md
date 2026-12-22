@@ -403,6 +403,7 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 |---|---|---|---|---|---|---|
 | `GET /v1/admin/reports` | 1 | bearer + `moderation.reports.read` | — | admin |  | ADM-001, SAFE-003, ADM-007, ADM-008 |
 | `GET /v1/admin/reports/{reportId}` | 1 | bearer + `moderation.reports.read` | — | admin |  | ADM-001, ADM-002, SAFE-007, ADM-007, ADM-008, ADM-009 |
+| `GET /v1/admin/reports/{reportId}/media` | 3 | bearer + `moderation.reports.read` | — | admin |  | SAFE-007, DM-012, DM-017, ADM-007, ADM-008, ADM-009 |
 | `POST /v1/admin/reports/{reportId}/assign` | 1 | bearer + `moderation.reports.manage` | — | admin |  | ADM-001, ADM-007, ADM-008, ADM-009 |
 | `POST /v1/admin/reports/{reportId}/resolve` | 1 | bearer + `moderation.reports.manage` | — | admin |  | ADM-002, ADM-007, ADM-008, ADM-009 |
 | `GET /v1/admin/moderation-actions` | 1 | bearer + `moderation.actions.read` | — | admin |  | ADM-003, ADM-007, ADM-008 |

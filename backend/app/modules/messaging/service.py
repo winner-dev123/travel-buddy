@@ -652,7 +652,11 @@ async def _messages_out(
 
 
 async def _tombstone(session: AsyncSession, message: Message, *, by: uuid.UUID) -> None:
-    """Delete for everyone (DM-010): erase body and attachments; drop reactions, mentions, pins."""
+    """Delete for everyone (DM-010): erase body and attachments; drop reactions, mentions, pins.
+
+    Attachments of a message under an open report are withheld instead (legal hold, docs/08
+    T-MSG-11): hidden from everyone at once, kept for staff, and erased by ``purge_expired``
+    once the report is closed."""
     media_ids = list(
         await session.scalars(
             select(MessageAttachment.media_asset_id).where(
@@ -660,8 +664,13 @@ async def _tombstone(session: AsyncSession, message: Message, *, by: uuid.UUID) 
             )
         )
     )
-    await media.erase_assets(session, media_ids)
-    for model in (MessageAttachment, MessageReaction, MessageMention):
+    if media_ids and await trust_safety.open_report_count(session, "message", message.id):
+        await media.withhold_assets(session, media_ids)
+        models: tuple[type[Any], ...] = (MessageReaction, MessageMention)
+    else:
+        await media.erase_assets(session, media_ids)
+        models = (MessageAttachment, MessageReaction, MessageMention)
+    for model in models:
         await session.execute(delete(model).where(model.message_id == message.id))
     await session.execute(delete(ConversationPin).where(ConversationPin.message_id == message.id))
     message.body = None
@@ -1565,12 +1574,16 @@ async def message_evidence(
     member = await session.get(ConversationMember, (message.conversation_id, reporter_id))
     if member is None or member.left_at is not None or message.seq <= _floor(member):
         return None
-    attachments = list(
-        await session.scalars(
-            select(MessageAttachment.media_asset_id)
-            .where(MessageAttachment.message_id == message.id)
-            .order_by(MessageAttachment.sort_order)
+    attachments = (
+        list(
+            await session.scalars(
+                select(MessageAttachment.media_asset_id)
+                .where(MessageAttachment.message_id == message.id)
+                .order_by(MessageAttachment.sort_order)
+            )
         )
+        if message.deleted_at is None  # a withheld attachment was never seen by this reporter
+        else []
     )
     return message.sender_id, {
         "conversation_id": str(message.conversation_id),
@@ -1609,7 +1622,25 @@ async def moderate_message(
 
 
 async def purge_expired(session: AsyncSession) -> int:
-    """Tombstone messages of deleted accounts; drop direct chats nobody is left in."""
+    """Tombstone messages of deleted accounts; drop direct chats nobody is left in; erase the
+    attachments withheld from deleted messages once no report filed before the deletion is
+    still open (``_tombstone``)."""
+    released = list(
+        await session.scalars(
+            select(MessageAttachment.media_asset_id)
+            .join(Message, Message.id == MessageAttachment.message_id)
+            .where(
+                Message.deleted_at.is_not(None),
+                ~trust_safety.under_open_report("message", Message.id, filed_by=Message.deleted_at),
+            )
+            .limit(1000)
+        )
+    )
+    if released:
+        await session.execute(
+            delete(MessageAttachment).where(MessageAttachment.media_asset_id.in_(released))
+        )
+        await media.erase_assets(session, released)
     orphaned = (
         select(Message.id)
         .where(
@@ -1631,7 +1662,7 @@ async def purge_expired(session: AsyncSession) -> int:
         (Conversation.kind == ConversationKind.DIRECT)
         & ~exists().where(ConversationMember.conversation_id == Conversation.id),
     )
-    return int(getattr(erased, "rowcount", 0) or 0) + empty
+    return int(getattr(erased, "rowcount", 0) or 0) + empty + len(released)
 
 
 __all__ = ["MessageKind", "MessagingService", "message_evidence", "moderate_message"]

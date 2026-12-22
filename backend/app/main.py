@@ -462,7 +462,10 @@ def create_app(
         sessionmaker=database.sessionmaker, cursors=cursor_codec
     )
     app.state.admin_service = AdminService(
-        sessionmaker=database.sessionmaker, cursors=cursor_codec, clock=clock
+        sessionmaker=database.sessionmaker,
+        cursors=cursor_codec,
+        clock=clock,
+        sign=media_service.private_signer(media_storage),
     )
     app.state.readiness_checks = (
         dict(readiness_checks)

@@ -14,7 +14,16 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    ColumnExpressionArgument,
+    and_,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -301,6 +310,25 @@ async def open_report_count(session: AsyncSession, target_type: str, target_id: 
         )
     )
     return int(count or 0)
+
+
+def under_open_report(
+    target_type: str,
+    target_id: ColumnExpressionArgument[uuid.UUID],
+    *,
+    filed_by: ColumnExpressionArgument[datetime | None] | None = None,
+) -> ColumnElement[bool]:
+    """SQL condition for retention purges (legal hold): an open or in-review report is about
+    this target, optionally one filed by the given time. Content under such a report keeps what
+    staff need to review it until the report is closed."""
+    condition = exists().where(
+        ContentReport.target_type == target_type,
+        ContentReport.target_id == target_id,
+        ContentReport.status.in_(_OPEN),
+    )
+    if filed_by is not None:
+        condition = condition.where(ContentReport.created_at <= filed_by)
+    return condition
 
 
 def _receipt(report: ContentReport) -> ReportReceipt:

@@ -24,6 +24,7 @@ from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, _truncate_users, db_scalar
 from tests.integration.test_identity_flows import _auth
 from tests.integration.test_messaging import _connect
+from tests.integration.test_moderation import _admin, _staff
 from tests.integration.test_posts import CRON, _problem, _tick, _user
 from tests.unit.test_media_processing import jpeg_with_gps
 from tests.voice_clips import LOCATION, voice_clip
@@ -585,3 +586,155 @@ def test_voice_clips_stay_voice_clips(media: LiveApp) -> None:
 def _local(live: LiveApp) -> Any:
     storage = live.client.app.state.media_storage  # type: ignore[attr-defined]
     return storage
+
+
+def _purge(live: LiveApp, module: str) -> None:
+    """Run one module's daily retention purge now, then the object deletions it queued."""
+    _tick(live)  # registers the periodic tasks
+    db_scalar(
+        live.db_url,
+        "UPDATE periodic_tasks SET next_run_at = now() - interval '1 second' "
+        "WHERE name = :n RETURNING 1",
+        n=f"retention.{module}",
+    )
+    _tick(live)
+    _tick(live)
+
+
+def _report_message(live: LiveApp, token: str, message_id: str) -> str:
+    filed = live.client.post(
+        "/v1/reports",
+        headers=_auth(token),
+        json={"target_type": "message", "target_id": message_id, "reason": "harassment"},
+    )
+    assert filed.status_code == 202, filed.text
+    return str(filed.json()["id"])
+
+
+def _stored(live: LiveApp, media_id: str) -> bool:
+    return any(media_id in key for key in _local(live).private)
+
+
+@pytest.mark.security
+@pytest.mark.req("DM-012", "SAFE-002", "SAFE-009")
+def test_unsending_a_reported_message_keeps_its_media_for_staff_until_the_report_closes(
+    media: LiveApp,
+) -> None:
+    ana, _ana_id, bo, conversation = _direct(media)
+    photo = _upload(media, ana, jpeg_with_gps(64, 64), purpose="message")
+    assert _finalize(media, ana, photo).status_code == 202
+    voice = _voice_upload(media, ana, voice_clip())
+    pictured = _send(media, ana, conversation, kind="image", attachment_media_ids=[photo]).json()
+    spoken = _send(media, ana, conversation, kind="voice", attachment_media_ids=[voice]).json()
+    photo_report = _report_message(media, bo, pictured["id"])
+    _report_message(media, bo, spoken["id"])
+
+    for message in (pictured, spoken):
+        deleted = media.client.delete(
+            f"/v1/conversations/{conversation}/messages/{message['id']}", headers=_auth(ana)
+        )
+        assert deleted.status_code == 204
+    _tick(media)
+
+    # Gone for both people: tombstones without attachments, and the sender's own asset reads as
+    # deleted with nothing to open.
+    history = media.client.get(
+        f"/v1/conversations/{conversation}/messages", headers=_auth(bo)
+    ).json()["data"]
+    assert [(m["deleted_at"] is not None, m["attachments"]) for m in history] == [
+        (True, []),
+        (True, []),
+    ]
+    for media_id in (photo, voice):
+        asset = _asset(media, ana, media_id)
+        assert (asset["status"], asset["ref"]) == ("deleted", None)
+        # ... but kept for staff while the reports are open (legal hold).
+        assert _stored(media, media_id)
+    _purge(media, "messaging")
+    assert _stored(media, photo)
+    assert _stored(media, voice)
+
+    # Closing a report releases its hold at the next daily purge; the other stays held.
+    moderator, _ = _staff(media)
+    closed = media.client.post(
+        f"/v1/admin/reports/{photo_report}/resolve",
+        headers=_admin(moderator),
+        json={"status": "dismissed", "resolution_note": "Not against the rules"},
+    )
+    assert closed.status_code == 200, closed.text
+    _purge(media, "messaging")
+    assert not _stored(media, photo)
+    assert (
+        db_scalar(
+            media.db_url, "SELECT count(*) FROM media_assets WHERE id = :m", m=uuid.UUID(photo)
+        )
+        == 0
+    )
+    assert _stored(media, voice)
+
+
+@pytest.mark.security
+@pytest.mark.req("SAFE-007", "ADM-009", "DM-017")
+def test_staff_see_and_hear_the_media_of_a_reported_message(media: LiveApp) -> None:
+    ana, _ana_id, bo, conversation = _direct(media)
+    photo = _upload(media, ana, jpeg_with_gps(64, 64), purpose="message")
+    assert _finalize(media, ana, photo).status_code == 202
+    voice = _voice_upload(media, ana, voice_clip(2.5))
+    pictured = _send(media, ana, conversation, kind="image", attachment_media_ids=[photo]).json()
+    spoken = _send(media, ana, conversation, kind="voice", attachment_media_ids=[voice]).json()
+    text = _send(media, ana, conversation, body="no attachments here").json()
+    photo_report = _report_message(media, bo, pictured["id"])
+    voice_report = _report_message(media, bo, spoken["id"])
+    text_report = _report_message(media, bo, text["id"])
+    # The sender unsends the clip: staff can still play it.
+    media.client.delete(
+        f"/v1/conversations/{conversation}/messages/{spoken['id']}", headers=_auth(ana)
+    )
+
+    moderator, _ = _staff(media)
+
+    def evidence(report_id: str, **headers: Any) -> Any:
+        return media.client.get(
+            f"/v1/admin/reports/{report_id}/media", headers={**_admin(moderator), **headers}
+        )
+
+    shown = evidence(photo_report)
+    assert shown.status_code == 200, shown.text
+    assert shown.headers["cache-control"] == "no-store"
+    assert_matches_contract(shown.json(), "AdminReportMediaList")
+    [image] = shown.json()["items"]
+    assert (image["id"], image["kind"], image["status"]) == (photo, "image", "ready")
+    served = media.client.get(image["url"])
+    assert (served.status_code, served.headers["content-type"]) == (200, "image/webp")
+
+    [clip] = evidence(voice_report).json()["items"]
+    assert (clip["id"], clip["kind"], clip["duration_ms"]) == (voice, "audio", 2500)
+    played = media.client.get(clip["url"])
+    assert (played.status_code, played.headers["content-type"]) == (200, "audio/mp4")
+
+    assert evidence(text_report).json()["items"] == []
+    # Each opening is audited with its reason; without one, nothing is shown.
+    _problem(
+        media.client.get(
+            f"/v1/admin/reports/{photo_report}/media", headers=_admin(moderator, None)
+        ),
+        400,
+        "justification_required",
+    )
+    assert (
+        db_scalar(
+            media.db_url,
+            "SELECT count(*) FROM audit_logs WHERE action = 'report.media_opened' "
+            "AND resource_id IN (:a, :b, :c)",
+            a=photo_report,
+            b=voice_report,
+            c=text_report,
+        )
+        == 3
+    )
+    # Travellers can't use the staff route.
+    _problem(
+        media.client.get(f"/v1/admin/reports/{photo_report}/media", headers=_admin(bo)),
+        403,
+        "forbidden",
+    )

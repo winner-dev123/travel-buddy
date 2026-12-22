@@ -17,6 +17,7 @@ from app.modules.admin.schemas import (
     AdminDestinationUpdate,
     AdminOverview,
     AdminReport,
+    AdminReportMediaList,
     AdminUser,
     AdminUserSummary,
     AssignReportRequest,
@@ -106,6 +107,17 @@ async def admin_get_report(
     who: Annotated[Staff, Depends(staff(Permission.MODERATION_REPORTS_READ, justified=True))],
 ) -> AdminReport:
     return await _service(request).get_report(who, report_id)
+
+
+@router.get("/reports/{report_id}/media", response_model=AdminReportMediaList)
+async def admin_report_media(
+    report_id: uuid.UUID,
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.MODERATION_REPORTS_READ, justified=True))],
+) -> JSONResponse:
+    media = await _service(request).report_media(who, report_id)
+    # Signed links: used at once by the console, never cached.
+    return JSONResponse(media.model_dump(mode="json"), headers={"Cache-Control": "no-store"})
 
 
 @router.post("/reports/{report_id}/assign", response_model=AdminReport)

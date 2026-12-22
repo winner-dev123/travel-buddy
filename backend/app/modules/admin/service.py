@@ -24,6 +24,7 @@ from app.modules.admin.schemas import (
     AdminDestinationUpdate,
     AdminOverview,
     AdminReport,
+    AdminReportMediaList,
     AdminUser,
     AdminUserSummary,
     AuditLogEntry,
@@ -116,11 +117,17 @@ def _uuid_or_none(value: str | None) -> uuid.UUID | None:
 
 class AdminService:
     def __init__(
-        self, *, sessionmaker: async_sessionmaker[AsyncSession], cursors: CursorCodec, clock: Clock
+        self,
+        *,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        cursors: CursorCodec,
+        clock: Clock,
+        sign: media.Signer | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._cursors = cursors
         self._clock = clock
+        self._sign = sign
 
     # ─────────────────────────────── reports ───────────────────────────────
 
@@ -199,6 +206,34 @@ class AdminService:
             _audit(session, staff, "report.viewed", "report", report.id)
             [out] = await self._reports(session, [report])
             return out
+
+    async def report_media(self, staff: Staff, report_id: uuid.UUID) -> AdminReportMediaList:
+        """The photos and voice clips of the reported message or post, with 5-minute links,
+        also when its sender deleted it during the review (held, docs/08 T-MSG-11). Only media
+        the report points at; every opening is audited."""
+        async with self._sessionmaker() as session, session.begin():
+            report = await trust_safety.get_report(session, report_id)
+            if report is None:
+                raise AppError(ErrorCode.NOT_FOUND, "Report not found.")
+            media_ids: list[uuid.UUID] = []
+            if report.target_type == "message":
+                # The evidence snapshot lists the attachments the reporter saw.
+                raw = report.evidence.get("attachment_ids") or []
+                media_ids = [i for i in map(_uuid_or_none, raw) if i is not None]
+            elif report.target_type == "post":
+                media_ids = await social.post_media_ids(session, report.target_id)
+            items = await media.staff_refs(
+                session, media_ids, purposes=[report.target_type], sign=self._sign
+            )
+            _audit(
+                session,
+                staff,
+                "report.media_opened",
+                "report",
+                report.id,
+                media_ids=[str(item.id) for item in items],
+            )
+            return AdminReportMediaList(items=items)
 
     async def assign(
         self, staff: Staff, report_id: uuid.UUID, assignee_id: uuid.UUID

@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.modules.media.schemas import MediaRef
 from app.modules.profiles.schemas import UserSummary
 
 TargetType = Literal[
@@ -67,6 +68,12 @@ class AdminReport(_Response):
     related_report_count: int
     created_at: datetime
     resolved_at: datetime | None
+
+
+class AdminReportMediaList(_Response):
+    """Photos and voice clips of a reported message or post, with short-lived links (SAFE-007)."""
+
+    items: list[MediaRef]
 
 
 class AssignReportRequest(_Request):

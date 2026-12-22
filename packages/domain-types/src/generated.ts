@@ -3589,6 +3589,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reports/{reportId}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos and voice clips of the reported message or post, with short-lived links (access audited)
+         * @description For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos.
+         *     Other targets return an empty list. Attachments stay available here when the sender deletes the message
+         *     while the report is open: they are hidden from users at once and erased once the report is closed
+         *     (legal hold, docs/08 T-MSG-11). Private media get 5-minute signed links; every call is audited.
+         */
+        get: operations["adminReportMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reports/{reportId}/assign": {
         parameters: {
             query?: never;
@@ -7367,6 +7390,10 @@ export interface components {
         AdminReportPage: {
             data: components["schemas"]["AdminReport"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /** @description Media of a reported message or post for staff review (SAFE-007). */
+        AdminReportMediaList: {
+            items: components["schemas"]["MediaRef"][];
         };
         ModerationActionRequest: {
             target_type: components["schemas"]["ReportTargetType"];
@@ -15396,6 +15423,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminReport"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminReportMedia: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                reportId: components["parameters"]["ReportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The media, in the order the content shows them. Sent with `Cache-Control: no-store`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportMediaList"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

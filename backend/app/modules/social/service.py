@@ -746,6 +746,17 @@ async def post_evidence(
     }
 
 
+async def post_media_ids(session: AsyncSession, post_id: uuid.UUID) -> list[uuid.UUID]:
+    """The photos of a post in order, whatever its state (staff report review, SAFE-007)."""
+    return list(
+        await session.scalars(
+            select(PostMedia.media_id)
+            .where(PostMedia.post_id == post_id)
+            .order_by(PostMedia.position)
+        )
+    )
+
+
 async def comment_evidence(
     session: AsyncSession, comment_id: uuid.UUID, reporter_id: uuid.UUID
 ) -> tuple[uuid.UUID, dict[str, Any]] | None:
@@ -810,14 +821,19 @@ async def moderate_content(
 async def purge_expired(session: AsyncSession) -> int:
     """Hard-delete posts and comments 30 days after their author deleted them (undo window and
     moderation evidence, docs/04 §14). A deleted comment that still has replies is kept until the
-    replies are gone, because replies cascade from their parent."""
+    replies are gone, because replies cascade from their parent. A post under an open report is
+    kept, photos included, until the report is closed (legal hold)."""
     replies = aliased(Comment)
     has_replies = exists().where(replies.parent_comment_id == Comment.id)
     expired = list(
         (
             await session.scalars(
                 select(PostRow.id)
-                .where(PostRow.status == "deleted", PostRow.deleted_at < platform.ago(days=30))
+                .where(
+                    PostRow.status == "deleted",
+                    PostRow.deleted_at < platform.ago(days=30),
+                    ~trust_safety.under_open_report("post", PostRow.id),
+                )
                 .limit(1000)
             )
         ).all()

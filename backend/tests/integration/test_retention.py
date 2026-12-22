@@ -10,7 +10,7 @@ import pytest
 from tests.integration.conftest import LiveApp, db_scalar
 from tests.integration.test_destinations import catalog  # noqa: F401 - module-scoped fixture
 from tests.integration.test_identity_flows import _auth
-from tests.integration.test_moderation import _act, _staff
+from tests.integration.test_moderation import _act, _admin, _staff
 from tests.integration.test_posts import _create, _tick, _user, app  # noqa: F401
 from tests.integration.test_social_interactions import _comment
 
@@ -164,3 +164,45 @@ def test_expired_data_is_purged_and_live_data_kept(app: LiveApp) -> None:  # noq
         u=uuid.UUID(author_id),
     )
     assert remaining == "restrict"
+
+
+@pytest.mark.req("SAFE-002")
+def test_a_deleted_post_under_report_is_kept_until_the_report_closes(app: LiveApp) -> None:  # noqa: F811
+    author, _ = _user(app)
+    reporter, _ = _user(app)
+    post = _create(app, author, body="Selling fake tickets, DM me").json()["id"]
+    filed = app.client.post(
+        "/v1/reports",
+        headers=_auth(reporter),
+        json={"target_type": "post", "target_id": post, "reason": "scam"},
+    )
+    assert filed.status_code == 202, filed.text
+    assert app.client.delete(f"/v1/posts/{post}", headers=_auth(author)).status_code == 204
+    _sql(
+        app,
+        "UPDATE posts SET deleted_at = now() - interval '31 days' WHERE id = :p RETURNING 1",
+        p=uuid.UUID(post),
+    )
+
+    def purge() -> None:
+        _tick(app)
+        _sql(
+            app,
+            "UPDATE periodic_tasks SET next_run_at = now() - interval '1 second' "
+            "WHERE name = 'retention.social' RETURNING 1",
+        )
+        _tick(app)
+        _tick(app)
+
+    purge()
+    assert _count(app, "posts", "id = :p", p=uuid.UUID(post)) == 1  # evidence for the review
+
+    moderator, _ = _staff(app)
+    closed = app.client.post(
+        f"/v1/admin/reports/{filed.json()['id']}/resolve",
+        headers=_admin(moderator),
+        json={"status": "actioned", "resolution_note": "Scam, author warned"},
+    )
+    assert closed.status_code == 200, closed.text
+    purge()
+    assert _count(app, "posts", "id = :p", p=uuid.UUID(post)) == 0

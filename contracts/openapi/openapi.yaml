@@ -6054,6 +6054,33 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/reports/{reportId}/media:
+    get:
+      tags: [admin]
+      operationId: adminReportMedia
+      summary: Photos and voice clips of the reported message or post, with short-lived links (access audited)
+      description: |
+        For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos.
+        Other targets return an empty list. Attachments stay available here when the sender deletes the message
+        while the report is open: they are hidden from users at once and erased once the report is closed
+        (legal hold, docs/08 T-MSG-11). Private media get 5-minute signed links; every call is audited.
+      x-phase: 3
+      x-requirements: [SAFE-007, DM-012, DM-017, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: moderation.reports.read
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: 'The media, in the order the content shows them. Sent with `Cache-Control: no-store`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminReportMediaList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/admin/reports/{reportId}/assign:
     post:
       tags: [admin]
@@ -12284,6 +12311,12 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/AdminReport' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+    AdminReportMediaList:
+      type: object
+      description: Media of a reported message or post for staff review (SAFE-007).
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/MediaRef' } }
     ModerationActionRequest:
       type: object
       additionalProperties: false

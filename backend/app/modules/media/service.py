@@ -111,9 +111,12 @@ def _keys(assets: Sequence[MediaAsset]) -> tuple[list[str], list[str]]:
     return public, private
 
 
-def _ref(asset: MediaAsset, sign: Signer | None = None) -> MediaRef:
+def _ref(asset: MediaAsset, sign: Signer | None = None, *, held: bool = False) -> MediaRef:
+    """``held``: staff reviewing a report also see assets kept after their content was deleted
+    (``withhold_assets``)."""
     variants = asset.variants or []
-    ready = asset.status == MediaStatus.READY and bool(variants)
+    shown = (MediaStatus.READY, MediaStatus.DELETED) if held else (MediaStatus.READY,)
+    ready = asset.status in shown and bool(variants)
     largest = variants[0] if variants else None
     url: str | None = None
     expires_at: datetime | None = None
@@ -723,6 +726,45 @@ async def erase_assets(session: AsyncSession, media_ids: Sequence[uuid.UUID]) ->
             },
         )
     await session.execute(delete(MediaAsset).where(MediaAsset.id.in_(set(media_ids))))
+
+
+async def withhold_assets(session: AsyncSession, media_ids: Sequence[uuid.UUID]) -> None:
+    """Legal hold: the content was deleted while under report. The assets read as ``deleted``
+    to everyone (their owner included) and can't be attached again, but the stored objects stay
+    for staff (``staff_refs``) until the owning module calls ``erase_assets`` once the report is
+    closed."""
+    if not media_ids:
+        return
+    await session.execute(
+        update(MediaAsset)
+        .where(MediaAsset.id.in_(set(media_ids)))
+        .values(status=MediaStatus.DELETED)
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def staff_refs(
+    session: AsyncSession,
+    media_ids: Sequence[uuid.UUID],
+    *,
+    purposes: Sequence[str],
+    sign: Signer | None,
+) -> list[MediaRef]:
+    """Report evidence for staff (SAFE-007), in the given order: the assets of the given
+    purposes, with signed links for private ones, including assets held after their content was
+    deleted. Only call after authorizing the staff member for the report; the admin module
+    audits the call."""
+    if not media_ids:
+        return []
+    rows = {
+        row.id: row
+        for row in await session.scalars(
+            select(MediaAsset).where(
+                MediaAsset.id.in_(set(media_ids)), MediaAsset.purpose.in_(list(purposes))
+            )
+        )
+    }
+    return [_ref(rows[i], sign, held=True) for i in dict.fromkeys(media_ids) if i in rows]
 
 
 async def usable_ids(
