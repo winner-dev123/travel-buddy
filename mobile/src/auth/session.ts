@@ -160,9 +160,14 @@ const RESUME_RETRY_MS = 15_000;
  * client refreshes the access token first). A refused refresh ends the session there.
  */
 function resumeWhenOnline(client: ApiClient): void {
-  const unsubscribe = NetInfo.addEventListener((state) => {
-    if (!isOnlineState(state)) return;
-    unsubscribe();
+  // NetInfo may call the listener before `addEventListener` returns (with the current state),
+  // so the unsubscribe function can still be missing on the first call.
+  let resumed = false;
+  let unsubscribe: (() => void) | undefined;
+  unsubscribe = NetInfo.addEventListener((state) => {
+    if (resumed || !isOnlineState(state)) return;
+    resumed = true;
+    unsubscribe?.();
     client
       .get<Me>('/v1/users/me')
       .then((me) => {
@@ -177,6 +182,7 @@ function resumeWhenOnline(client: ApiClient): void {
         setTimeout(() => resumeWhenOnline(client), RESUME_RETRY_MS);
       });
   });
+  if (resumed) unsubscribe();
 }
 
 /**

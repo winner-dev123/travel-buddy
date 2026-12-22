@@ -147,6 +147,29 @@ it('stays signed in when the network fails at launch, and finishes once it is ba
   expect(useSessionStore.getState().me?.profile.display_name).toBe('Ana S.');
 });
 
+it('stays signed in when the phone reports a network but the server cannot be reached', async () => {
+  jest.useFakeTimers({ advanceTimers: true }); // the 15 s resume retry is cleared below
+  // NetInfo calls a new listener at once with the current state (here: connected).
+  jest.mocked(NetInfo.addEventListener).mockImplementation((listener) => {
+    (listener as (typeof networkListeners)[number])({
+      isConnected: true,
+      isInternetReachable: true,
+    });
+    return () => undefined;
+  });
+  useSessionStore.getState().setSignedIn(ME);
+  await tokenStore.setRefreshToken('refresh-1');
+  await relaunch();
+  const { api } = client(offline);
+  await restoreSession(api);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(useSessionStore.getState().status).toBe('signed_in');
+  expect(useSessionStore.getState().me?.profile.display_name).toBe('Ana Souza');
+  await expect(tokenStore.getRefreshToken()).resolves.toBe('refresh-1');
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
 it('starts signed out after a network failure when this device has no saved profile', async () => {
   await tokenStore.setRefreshToken('refresh-1');
   await relaunch();
