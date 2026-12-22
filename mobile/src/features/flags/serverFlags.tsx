@@ -26,6 +26,7 @@ export type ServerFlag =
   | 'post_translation'
   | 'ai_itineraries'
   | 'ai_replanning'
+  | 'ai_assistant'
   | 'group_challenges'
   | 'provider_marketplace'
   | 'voice_rooms';

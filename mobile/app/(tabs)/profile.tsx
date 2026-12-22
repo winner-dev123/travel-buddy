@@ -296,6 +296,12 @@ function SignedInProfile({ me }: { me: Me }) {
             onPress={() => router.push('/settings/language')}
             testID="profile-menu-language"
           />
+          <MenuRow
+            icon="sparkles-outline"
+            label={t('aiPersonalisation.title')}
+            onPress={() => router.push('/settings/ai-personalisation')}
+            testID="profile-menu-ai-personalisation"
+          />
         </MenuGroup>
         <MenuGroup title={t('profileMenu.support')}>
           <MenuRow
