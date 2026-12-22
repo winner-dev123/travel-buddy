@@ -7,12 +7,12 @@ import type { DestinationSummary, MediaRef } from '@/features/feed/types';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-const EMBLEM = require('../../../assets/brand/compass-emblem.png') as number;
+const EMBLEM = require('../../../assets/brand/logo.png') as number;
 
 /**
  * The top of a destination's page (SCR-024): its editorial cover (DEST-007) or else its Commons
  * photo, credited (ADR-0038), with the name in the serif over it. Without a photo, the dark
- * card with the faint compass, as on Explore; nothing stands in for a photo the place lacks.
+ * card with the faint logo, as on Explore; nothing stands in for a photo the place lacks.
  */
 export function DestinationHeader({
   destination,
