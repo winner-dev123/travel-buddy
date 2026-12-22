@@ -29,12 +29,16 @@ import {
   setFollowing,
 } from '@/features/account/api';
 import { feedKeys } from '@/features/feed/api';
+import { useRealtimeStore } from '@/features/realtime/store';
 import { openDirect } from '@/features/messages/api';
 import { Avatar, PostCard } from '@/features/feed/PostCard';
 import type { Post } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-025 Another traveller's profile: follow, block, report and their stories. */
+/** How often a profile with my request pending is re-read while realtime is down. */
+export const PENDING_POLL_MS = 15_000;
+
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
@@ -42,9 +46,13 @@ export default function UserProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const myId = useSessionStore((state) => state.me?.account.id);
+  const live = useRealtimeStore((state) => state.status === 'online');
   const profile = useQuery({
     queryKey: accountKeys.profile(id),
     queryFn: () => fetchProfile(getApiClient(), id),
+    // Without realtime, an accepted request would only show after leaving the screen.
+    refetchInterval: (query) =>
+      !live && query.state.data?.relationship === 'request_pending' ? PENDING_POLL_MS : false,
   });
   const restricted = profile.data?.is_restricted ?? true;
   const posts = useQuery({

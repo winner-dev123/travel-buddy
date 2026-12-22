@@ -9,6 +9,7 @@ import { ApiProblem } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
 import { settleRequestNotifications } from '@/features/account/api';
+import { useRealtimeStore } from '@/features/realtime/store';
 import { i18n } from '@/i18n';
 
 import Notifications from '../app/notifications';
@@ -20,7 +21,7 @@ import Privacy from '../app/settings/privacy';
 import EditProfile from '../app/settings/profile';
 import People from '../app/people';
 import Follows from '../app/user/follows';
-import UserProfile from '../app/user/[id]';
+import UserProfile, { PENDING_POLL_MS } from '../app/user/[id]';
 import Profile from '../app/(tabs)/profile';
 
 const mockApi = {
@@ -536,6 +537,41 @@ describe('connections', () => {
       }),
     );
     expect(await screen.findByTestId('user-request-sent')).toBeTruthy();
+  });
+
+  it('shows an accepted request on the open profile without realtime', async () => {
+    jest.useFakeTimers();
+    try {
+      useSessionStore.getState().setSignedIn(makeMe());
+      useRealtimeStore.getState().setStatus('waiting');
+      mockParams = { id: 'u2' };
+      let relationship = 'request_pending';
+      mockApi.get.mockImplementation(async (path: string) =>
+        path === '/v1/users/u2'
+          ? {
+              ...bo,
+              bio: null,
+              account_visibility: 'public',
+              is_restricted: false,
+              counts: { posts: 0, followers: 0, following: 0 },
+              follow_status: 'none',
+              relationship,
+              can_request_connection: false,
+              can_message: relationship === 'connected',
+            }
+          : { data: [], page: { next_cursor: null, has_more: false } },
+      );
+      await renderScreen(<UserProfile />);
+      expect(await screen.findByTestId('user-request-sent')).toBeTruthy();
+      relationship = 'connected'; // accepted on their phone
+      await act(async () => {
+        jest.advanceTimersByTime(PENDING_POLL_MS);
+      });
+      expect(await screen.findByTestId('user-connected')).toBeTruthy();
+    } finally {
+      useRealtimeStore.getState().setStatus('idle');
+      jest.useRealTimers();
+    }
   });
 
   it("answers someone's request right on their profile", async () => {
