@@ -328,6 +328,96 @@ describe('rewards beyond badges (CHAL-012)', () => {
   });
 });
 
+describe('editing a draft (CHAL-002, CHAL-006, CHAL-012)', () => {
+  const draft = (overrides: Record<string, unknown> = {}) => ({
+    ...challenge({ status: 'draft', validation_method: 'admin_review' }),
+    all_hints: [
+      { id: 'h2', sort_order: 2, body: 'Look west.', release_at: null },
+      { id: 'h1', sort_order: 1, body: 'Think Manueline.', release_at: null },
+    ],
+    reward_details: [
+      {
+        id: 'rw1',
+        challenge_id: 'c1',
+        reward_type: 'badge',
+        title: 'Tower Sleuth',
+        description: null,
+        badge: { id: 'b1', key: 'tower-sleuth', name: 'Tower Sleuth' },
+        sponsor_name: null,
+        quantity: 1,
+        eligibility_rules: null,
+        terms_url: null,
+        fulfillment_owner: 'platform',
+        requires_platform_review: false,
+        review_status: 'not_required',
+      },
+    ],
+    answer_count: 0,
+    participant_count: 0,
+    pending_review_count: 0,
+    version: 2,
+    ...overrides,
+  });
+
+  it('prefills and sends changed judging, hints and rewards', async () => {
+    mockParams = { groupId: 'g1', edit: 'c1' };
+    serve({ '/v1/challenges/c1/manage': draft() });
+    mockApi.patch.mockResolvedValue({ id: 'c1' });
+    await renderUi(<NewChallenge />);
+    await waitFor(() =>
+      expect(screen.getByTestId('new-challenge-hint-0')).toHaveProp('value', 'Think Manueline.'),
+    );
+    expect(screen.getByTestId('new-challenge-hint-1')).toHaveProp('value', 'Look west.');
+    expect(screen.getByTestId('new-challenge-badge')).toHaveProp('value', 'Tower Sleuth');
+    expect(screen.getByTestId('new-challenge-method-admin_review')).toBeSelected();
+    // Exact judging needs answers, and this draft has none yet.
+    await fireEvent.press(screen.getByTestId('new-challenge-method-exact'));
+    expect(screen.getByTestId('new-challenge-save')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('new-challenge-answers'), 'Belém Tower');
+    await fireEvent.changeText(screen.getByTestId('new-challenge-hint-1'), 'Look at the river.');
+    await fireEvent.press(screen.getByTestId('new-challenge-reward-achievement'));
+    await fireEvent.press(screen.getByTestId('new-challenge-save'));
+    await waitFor(() => expect(mockApi.patch).toHaveBeenCalled());
+    const [, options] = mockApi.patch.mock.calls[0];
+    expect(options.ifMatchVersion).toBe(2);
+    expect(options.body).toMatchObject({
+      validation_method: 'exact',
+      accepted_answers: ['Belém Tower'],
+      hints: [{ body: 'Think Manueline.' }, { body: 'Look at the river.' }],
+      rewards: [
+        {
+          reward_type: 'achievement',
+          title: 'Tower Sleuth',
+          quantity: 1,
+          fulfillment_owner: 'platform',
+        },
+      ],
+    });
+  });
+
+  it('keeps an unchanged reward and leaves several rewards alone', async () => {
+    mockParams = { groupId: 'g1', edit: 'c1' };
+    const details = draft().reward_details;
+    serve({
+      '/v1/challenges/c1/manage': draft({
+        reward_details: [...details, { ...details[0], id: 'rw2', title: 'Runner-up' }],
+      }),
+    });
+    mockApi.patch.mockResolvedValue({ id: 'c1' });
+    await renderUi(<NewChallenge />);
+    expect(await screen.findByTestId('new-challenge-rewards-kept')).toBeTruthy();
+    expect(screen.queryByTestId('new-challenge-badge')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('new-challenge-title'), 'Which tower?');
+    await fireEvent.press(screen.getByTestId('new-challenge-save'));
+    await waitFor(() => expect(mockApi.patch).toHaveBeenCalled());
+    const [, options] = mockApi.patch.mock.calls[0];
+    expect(options.body.title).toBe('Which tower?');
+    for (const field of ['rewards', 'hints', 'validation_method']) {
+      expect(options.body).not.toHaveProperty(field);
+    }
+  });
+});
+
 describe('disputes (CHAL-016)', () => {
   const dispute = (overrides: Partial<ChallengeDispute> = {}): ChallengeDispute => ({
     id: 'd1',

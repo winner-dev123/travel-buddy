@@ -11,7 +11,8 @@ import { changedFields, GroupForm, type GroupFormValues } from '@/features/group
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-072 Edit group (GRP-003): admins with `group.edit` change the name, plan, cover, dates,
- * interests, linked trip and capacity. Only changed fields are sent, with the version read. */
+ * interests, linked trip, capacity, and (when the server allows it) who can find and join the
+ * group (GRP-004, GRP-006). Only changed fields are sent, with the version read. */
 export default function EditGroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
@@ -48,9 +49,11 @@ export default function EditGroupScreen() {
         ? t('groups.form.capacityPremium')
         : code === 'validation_failed'
           ? t('groups.form.invalid')
-          : save.isError
-            ? t('user.actionFailed')
-            : null;
+          : code === 'feature_disabled'
+            ? t('groups.form.accessUnavailable')
+            : save.isError
+              ? t('user.actionFailed')
+              : null;
 
   if (group.isPending) {
     return <ActivityIndicator color={theme.colors.primary} style={styles.loading} />;

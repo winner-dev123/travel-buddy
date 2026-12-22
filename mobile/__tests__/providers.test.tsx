@@ -1,4 +1,4 @@
-// req: PROV-006, PROV-007, PROV-008, PROV-009, PROV-010, PROV-011, PROV-003
+// req: PROV-006, PROV-007, PROV-008, PROV-009, PROV-010, PROV-011, PROV-003, PROV-012
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -397,5 +397,26 @@ describe('workspace', () => {
     await waitFor(() =>
       expect(screen.getByTestId('workspace-status')).toHaveTextContent('In review'),
     );
+  });
+
+  it('links owners and managers, not agents, to blocked travelers (PROV-012)', async () => {
+    mockParams = { id: 'p1' };
+    let role: 'owner' | 'agent' = 'owner';
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/providers/p1/workspace'
+        ? workspace({ status: 'approved', membership: { role, status: 'active' } })
+        : { data: [] },
+    );
+    const { unmount } = await renderUi(<Workspace />);
+    await fireEvent.press(await screen.findByTestId('workspace-blocked'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/providers/blocked/[id]',
+      params: { id: 'p1' },
+    });
+    await unmount();
+    role = 'agent';
+    await renderUi(<Workspace />);
+    await screen.findByTestId('workspace-inbox');
+    expect(screen.queryByTestId('workspace-blocked')).toBeNull();
   });
 });

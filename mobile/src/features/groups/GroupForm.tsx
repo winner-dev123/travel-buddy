@@ -9,13 +9,22 @@ import { Button, Notice, TextField } from '@/components/Form';
 import { exploreKeys, listTrips } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import type { DestinationSummary } from '@/features/feed/types';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-import { GROUP_INTERESTS, type Group, type GroupFields } from './api';
+import {
+  GROUP_INTERESTS,
+  type Group,
+  type GroupFields,
+  type GroupJoinPolicy,
+  type GroupVisibility,
+} from './api';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_INTERESTS = 10;
+const VISIBILITIES: readonly GroupVisibility[] = ['private', 'unlisted', 'public'];
+const JOIN_POLICIES: readonly GroupJoinPolicy[] = ['invite_only', 'request_to_join'];
 
 export interface GroupFormValues {
   name: string;
@@ -27,6 +36,9 @@ export interface GroupFormValues {
   end: string;
   interests: string[];
   tripId: string | null;
+  /** GRP-004/006: private and invite-only unless the server flags let owners open the group. */
+  visibility: GroupVisibility;
+  joinPolicy: GroupJoinPolicy;
 }
 
 /** The form's values as a create body: optional fields only when they are filled in. */
@@ -41,6 +53,8 @@ export function createBody(values: GroupFormValues): GroupFields {
     ...(values.end ? { end_date: values.end } : {}),
     ...(values.interests.length ? { interests: values.interests } : {}),
     ...(values.tripId ? { trip_id: values.tripId } : {}),
+    ...(values.visibility !== 'private' ? { visibility: values.visibility } : {}),
+    ...(values.joinPolicy !== 'invite_only' ? { join_policy: values.joinPolicy } : {}),
   };
 }
 
@@ -67,10 +81,15 @@ export function changedFields(group: Group, values: GroupFormValues): Partial<Gr
     changes.interests = values.interests;
   }
   if (values.tripId !== (group.trip_id ?? null)) changes.trip_id = values.tripId;
+  if (values.visibility !== (group.visibility ?? 'private')) changes.visibility = values.visibility;
+  if (values.joinPolicy !== (group.join_policy ?? 'invite_only')) {
+    changes.join_policy = values.joinPolicy;
+  }
   return changes;
 }
 
-/** SCR-092 / SCR-072: a group's name, plan, cover, dates, interests and trip (GRP-003). */
+/** SCR-092 / SCR-072: a group's name, plan, cover, dates, interests and trip (GRP-003), and
+ * who can find and join it when the server allows it (GRP-004, GRP-006). */
 export function GroupForm({
   initial,
   submitLabel,
@@ -103,6 +122,19 @@ export function GroupForm({
   const [end, setEnd] = useState(initial?.end_date ?? '');
   const [interests, setInterests] = useState<string[]>(initial?.interests ?? []);
   const [tripId, setTripId] = useState<string | null>(initial?.trip_id ?? null);
+  const [visibility, setVisibility] = useState<GroupVisibility>(initial?.visibility ?? 'private');
+  const [joinPolicy, setJoinPolicy] = useState<GroupJoinPolicy>(
+    initial?.join_policy ?? 'invite_only',
+  );
+  const isOn = useServerFlags();
+  const offerVisibility = isOn('group_public_visibility') || visibility !== 'private';
+  const offerJoinPolicy =
+    visibility !== 'private' && (isOn('group_join_requests') || joinPolicy === 'request_to_join');
+  const chooseVisibility = (value: GroupVisibility) => {
+    setVisibility(value);
+    // Private groups are invite-only: nobody outside can see them to ask.
+    if (value === 'private') setJoinPolicy('invite_only');
+  };
   const trips = useQuery({
     queryKey: exploreKeys.trips,
     queryFn: () => listTrips(getApiClient()),
@@ -275,6 +307,49 @@ export function GroupForm({
           </View>
         </>
       ) : null}
+      {offerVisibility ? (
+        <View style={{ gap: theme.spacing[2] }} testID="group-visibility">
+          <Text style={labelStyle}>{t('groups.form.visibility')}</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {VISIBILITIES.map((value) => (
+              <Chip
+                key={value}
+                label={t(`groups.form.visibility_.${value}`)}
+                selected={visibility === value}
+                accessibilityRole="radio"
+                onPress={() => chooseVisibility(value)}
+                testID={`group-visibility-${value}`}
+              />
+            ))}
+          </View>
+          <Text
+            style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+            testID="group-visibility-help"
+          >
+            {t(`groups.form.visibilityHelp.${visibility}`)}
+          </Text>
+        </View>
+      ) : null}
+      {offerJoinPolicy ? (
+        <View style={{ gap: theme.spacing[2] }} testID="group-join-policy">
+          <Text style={labelStyle}>{t('groups.form.joinPolicy')}</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {JOIN_POLICIES.map((value) => (
+              <Chip
+                key={value}
+                label={t(`groups.form.joinPolicy_.${value}`)}
+                selected={joinPolicy === value}
+                accessibilityRole="radio"
+                onPress={() => setJoinPolicy(value)}
+                testID={`group-join-policy-${value}`}
+              />
+            ))}
+          </View>
+          <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+            {t(`groups.form.joinPolicyHelp.${joinPolicy}`)}
+          </Text>
+        </View>
+      ) : null}
       <TextField
         label={t('groups.capacity')}
         value={capacity}
@@ -296,6 +371,8 @@ export function GroupForm({
             end,
             interests,
             tripId,
+            visibility,
+            joinPolicy,
           })
         }
         disabled={!valid}

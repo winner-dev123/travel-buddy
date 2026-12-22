@@ -64,8 +64,34 @@ export interface Challenge {
   my_participation: Participation | null;
 }
 
+/** Contract `ManagedChallengeHint`: every hint, released or not (managers only). */
+export interface ManagedHint {
+  id: string;
+  sort_order: number;
+  body: string;
+  release_at: string | null;
+}
+
+/** Contract `ChallengeReward` (the fields the app uses): a reward as its organizers see it. */
+export interface ChallengeRewardDetail {
+  id: string;
+  reward_type: RewardType;
+  title: string;
+  description: string | null;
+  badge: { id: string; key: string; name: string } | null;
+  sponsor_name: string | null;
+  quantity: number;
+  eligibility_rules: string | null;
+  terms_url: string | null;
+  fulfillment_owner: 'platform' | 'group_admin' | 'sponsor';
+  requires_platform_review: boolean;
+  review_status: 'not_required' | 'pending' | 'approved' | 'rejected';
+}
+
 /** Contract `ChallengeManagerView` (the fields the app uses). */
 export interface ChallengeManagerView extends Challenge {
+  all_hints?: ManagedHint[];
+  reward_details?: ChallengeRewardDetail[];
   answer_count: number;
   participant_count: number;
   pending_review_count: number;
@@ -377,6 +403,10 @@ export interface ChallengeChanges {
   ends_at?: string;
   max_attempts?: number;
   winner_policy?: WinnerPolicy;
+  /** Drafts only (CHAL-002, CHAL-012): replaces how answers are judged, every hint, every reward. */
+  validation_method?: ValidationMethod;
+  hints?: { body: string }[];
+  rewards?: NewReward[];
 }
 
 /** Edit a draft (or extend a live challenge's end); needs the version read (If-Match). */

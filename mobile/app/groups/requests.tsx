@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
@@ -12,11 +12,14 @@ import { groupKeys, listJoinRequests, reviewJoinRequest } from '@/features/group
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-071 Join requests (GRP-006): admins with `members.approve` let people in or decline
- * them. Behind the `group_join_requests` flag: while it is off the screen says so. */
+ * them, oldest first, with each person's note. Approving needs the group's premium and room in
+ * the group; declining always works. Behind the `group_join_requests` flag: while it is off the
+ * screen says so. */
 export default function JoinRequestsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const requests = useQuery({
     queryKey: groupKeys.joinRequests(id),
@@ -35,11 +38,14 @@ export default function JoinRequestsScreen() {
   const reviewError =
     review.error instanceof ApiProblem && review.error.code === 'entitlement_required'
       ? t('groups.requests.lapsed')
-      : review.error instanceof ApiProblem && review.error.code === 'not_found'
+      : review.error instanceof ApiProblem &&
+          (review.error.code === 'not_found' || review.error.code === 'conflict')
         ? t('groups.requests.gone')
-        : review.isError
-          ? t('user.actionFailed')
-          : null;
+        : review.error instanceof ApiProblem && review.error.code === 'group_capacity_reached'
+          ? t('groups.requests.full')
+          : review.isError
+            ? t('user.actionFailed')
+            : null;
 
   return (
     <SafeAreaView
@@ -73,7 +79,15 @@ export default function JoinRequestsScreen() {
             style={[styles.card, { borderColor: theme.colors.divider, gap: theme.spacing[2] }]}
             testID={`join-request-${request.id}`}
           >
-            <View style={styles.row}>
+            <Pressable
+              style={styles.row}
+              onPress={() =>
+                router.push({ pathname: '/user/[id]', params: { id: request.user.id } })
+              }
+              accessibilityRole="link"
+              accessibilityLabel={t('groups.requests.profile', { name: request.user.display_name })}
+              testID={`join-request-profile-${request.id}`}
+            >
               <Avatar user={request.user} size={36} />
               <View style={styles.fill}>
                 <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
@@ -87,7 +101,7 @@ export default function JoinRequestsScreen() {
                   })}
                 </Text>
               </View>
-            </View>
+            </Pressable>
             {request.message ? (
               <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
                 {request.message}

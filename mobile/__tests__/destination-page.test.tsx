@@ -1,4 +1,4 @@
-// req: SCR-024, SCR-044, FEED-002
+// req: SCR-024, SCR-044, FEED-002, GRP-004
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -230,6 +230,75 @@ describe('the destination page (SCR-024)', () => {
       "This destination isn't available.",
     );
     expect(screen.queryByTestId('destination-retry')).toBeNull();
+  });
+});
+
+describe('public groups on the destination page (GRP-004)', () => {
+  const groupCard = {
+    id: 'grp1',
+    name: 'Alfama supper club',
+    description: null,
+    cover: null,
+    primary_destination: lisbon,
+    start_date: '2027-05-01',
+    end_date: null,
+    visibility: 'public',
+    join_policy: 'request_to_join',
+    member_count: 3,
+    member_capacity: 8,
+    interests: [],
+    status: 'active',
+    is_member: false,
+    my_join_request: null,
+  };
+
+  function serveGroups(groups: unknown[], flags: Record<string, boolean> = {}) {
+    const base = mockApi.get.getMockImplementation()!;
+    mockApi.get.mockImplementation(async (path: string, options?: unknown) => {
+      if (path === '/v1/destinations/d-lisbon/groups') {
+        return { data: groups, page: { next_cursor: null, has_more: false } };
+      }
+      if (path === '/v1/client-config') return { feature_flags: flags };
+      return base(path, options);
+    });
+  }
+
+  it('lists public groups and opens one', async () => {
+    serveGroups([groupCard]);
+    await renderScreen(<Destination />);
+    expect(await screen.findByTestId('destination-group-grp1')).toHaveTextContent(
+      /Alfama supper club.*3 members · up to 8.*Open to requests/,
+    );
+    expect(mockApi.get).toHaveBeenCalledWith('/v1/destinations/d-lisbon/groups', {
+      query: { limit: 10 },
+    });
+    await fireEvent.press(screen.getByTestId('destination-group-grp1'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/groups/[id]',
+      params: { id: 'grp1' },
+    });
+  });
+
+  it('shows nothing when there are no groups or the flag is off', async () => {
+    serveGroups([]);
+    const view = await renderScreen(<Destination />);
+    await screen.findByTestId('destination-header');
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/destinations/d-lisbon/groups', {
+        query: { limit: 10 },
+      }),
+    );
+    expect(screen.queryByTestId('destination-groups')).toBeNull();
+    await view.unmount();
+
+    mockApi.get.mockClear();
+    serveGroups([groupCard], { group_public_visibility: false });
+    await renderScreen(<Destination />);
+    await screen.findByTestId('destination-header');
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/client-config', expect.anything()),
+    );
+    await waitFor(() => expect(screen.queryByTestId('destination-groups')).toBeNull());
   });
 });
 

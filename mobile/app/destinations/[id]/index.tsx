@@ -21,12 +21,14 @@ import {
 import { PostCard } from '@/features/feed/PostCard';
 import type { FeedPage, Post } from '@/features/feed/types';
 import { useServerFlags } from '@/features/flags/serverFlags';
+import { DestinationGroups } from '@/features/groups/DestinationGroups';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** Guides shown on the page; the rest are one tap away on the guides list (SCR-044). */
 const GUIDES_ON_PAGE = 3;
 
-/** SCR-024 Destination: its cover, its stories, its guides, and a way to follow it in the feed. */
+/** SCR-024 Destination: its cover, its stories, its guides, public groups going there (GRP-004),
+ * and a way to follow it in the feed. */
 export default function DestinationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
@@ -161,6 +163,7 @@ export default function DestinationScreen() {
           />
         </View>
       ) : null}
+      <DestinationGroups destinationId={id} />
       {heading(t('destinationPage.stories'))}
     </View>
   );

@@ -7,6 +7,7 @@ export type NotificationType =
   | 'new_message'
   | 'group_invitation'
   | 'group_announcement'
+  | 'group_join_request'
   | 'challenge_started'
   | 'challenge_result'
   | 'post_reaction'
@@ -60,7 +61,7 @@ export const preferencesKey = ['me', 'preferences'] as const;
 export const NOTIFICATION_GROUPS = {
   messages: ['new_message'],
   people: ['connection_request', 'connection_accepted', 'new_follower', 'follow_request'],
-  groups: ['group_invitation', 'group_announcement', 'voice_room_started'],
+  groups: ['group_invitation', 'group_join_request', 'group_announcement', 'voice_room_started'],
   challenges: ['challenge_started', 'challenge_result'],
   stories: ['post_reaction', 'post_comment'],
   planning: ['ai_generation_ready'],
