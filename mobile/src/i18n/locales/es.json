@@ -2017,7 +2017,16 @@
         "agent": "Los agentes responden solicitudes y chatean con los viajeros.",
         "manager": "Los gestores también editan el perfil, las ofertas y el equipo."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Responder públicamente",
+      "label": "Tu respuesta pública",
+      "hint": "La verá todo el que lea la reseña. Solo puedes responder una vez.",
+      "send": "Publicar la respuesta",
+      "failed": "No se publicó tu respuesta. Inténtalo de nuevo.",
+      "already": "Tu equipo ya respondió a esta reseña."
+    },
+    "blockedTraveler": "{{name}} no puede enviar solicitudes ni mensajes a tu equipo."
   },
   "privacyCentre": {
     "profile": "Visibilidad del perfil",

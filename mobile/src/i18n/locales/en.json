@@ -1987,7 +1987,16 @@
         "agent": "Agents answer requests and chat with travelers.",
         "manager": "Managers also edit the profile, offerings and team."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Reply publicly",
+      "label": "Your public reply",
+      "hint": "Everyone who reads the review sees it. You can reply once.",
+      "send": "Post reply",
+      "failed": "Your reply wasn't posted. Try again.",
+      "already": "Your team already replied to this review."
+    },
+    "blockedTraveler": "{{name}} can't send your team requests or messages."
   },
   "privacyCentre": {
     "profile": "Profile visibility",

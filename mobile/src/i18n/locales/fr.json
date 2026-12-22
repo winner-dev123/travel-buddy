@@ -2017,7 +2017,16 @@
         "agent": "Les agents répondent aux demandes et discutent avec les voyageurs.",
         "manager": "Les gestionnaires modifient aussi le profil, les offres et l'équipe."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Répondre publiquement",
+      "label": "Votre réponse publique",
+      "hint": "Toute personne qui lit l'avis la verra. Vous ne pouvez répondre qu'une fois.",
+      "send": "Publier la réponse",
+      "failed": "Votre réponse n'a pas été publiée. Réessayez.",
+      "already": "Votre équipe a déjà répondu à cet avis."
+    },
+    "blockedTraveler": "{{name}} ne peut pas envoyer de demandes ni de messages à votre équipe."
   },
   "privacyCentre": {
     "profile": "Visibilité du profil",

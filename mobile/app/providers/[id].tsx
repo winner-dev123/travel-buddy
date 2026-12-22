@@ -1,24 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getApiClient } from '@/api';
+import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { showActions } from '@/components/ActionSheet';
 import { Chip } from '@/components/Chip';
-import { Button, Notice } from '@/components/Form';
+import { Button, Notice, TextField } from '@/components/Form';
 import { ServerFeature } from '@/features/flags/serverFlags';
 import {
   blockProvider,
   getProvider,
   listOfferings,
   listReviews,
+  managesProvider,
   providerKeys,
+  replyToReview,
   type Offering,
+  type ProviderReview,
 } from '@/features/providers/api';
+import type { Page } from '@/features/feed/types';
 import { ProviderLogo, Rating, VerifiedBadge } from '@/features/providers/components';
 import { durationParts, formatPrice, responseHours } from '@/features/providers/format';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -60,6 +65,31 @@ function ProviderProfileView() {
   });
   const data = profile.data;
   const member = data?.membership?.status === 'active';
+  // PROV-011: the owner and managers answer a review publicly, once.
+  const canReply = managesProvider(data?.membership);
+  const [replying, setReplying] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const reply = useMutation({
+    mutationFn: (reviewId: string) => replyToReview(getApiClient(), reviewId, replyText.trim()),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Page<ProviderReview>>(providerKeys.reviews(id), (old) =>
+        old ? { ...old, data: old.data.map((r) => (r.id === updated.id ? updated : r)) } : old,
+      );
+      setReplying(null);
+      setReplyText('');
+    },
+    onError: (error) => {
+      if (error instanceof ApiProblem && error.code === 'conflict') {
+        void queryClient.invalidateQueries({ queryKey: providerKeys.reviews(id) });
+      }
+    },
+  });
+  const replyError =
+    reply.error instanceof ApiProblem && reply.error.code === 'conflict'
+      ? t('providers.replyForm.already')
+      : reply.isError
+        ? t('providers.replyForm.failed')
+        : null;
 
   const more = () =>
     showActions(data?.display_name ?? '', undefined, [
@@ -291,10 +321,64 @@ function ProviderProfileView() {
                   </Text>
                 ) : null}
                 {review.reply ? (
-                  <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  <Text
+                    style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                    testID={`review-reply-${review.id}`}
+                  >
                     {t('providers.reply', { name: data.display_name, body: review.reply.body })}
                   </Text>
-                ) : null}
+                ) : !canReply ? null : replying === review.id ? (
+                  <View style={{ gap: theme.spacing[2] }}>
+                    <TextField
+                      label={t('providers.replyForm.label')}
+                      hint={t('providers.replyForm.hint')}
+                      value={replyText}
+                      onChangeText={setReplyText}
+                      maxLength={2000}
+                      multiline
+                      testID={`review-reply-input-${review.id}`}
+                    />
+                    {replyError ? <Notice tone="error">{replyError}</Notice> : null}
+                    <View style={styles.actions}>
+                      <View style={styles.fill}>
+                        <Button
+                          label={t('providers.replyForm.send')}
+                          onPress={() => reply.mutate(review.id)}
+                          disabled={replyText.trim().length === 0}
+                          busy={reply.isPending}
+                          testID={`review-reply-send-${review.id}`}
+                        />
+                      </View>
+                      <View style={styles.fill}>
+                        <Button
+                          label={t('common.cancel')}
+                          variant="secondary"
+                          onPress={() => {
+                            setReplying(null);
+                            setReplyText('');
+                            reply.reset();
+                          }}
+                          testID={`review-reply-cancel-${review.id}`}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      reply.reset();
+                      setReplyText('');
+                      setReplying(review.id);
+                    }}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    testID={`review-reply-open-${review.id}`}
+                  >
+                    <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
+                      {t('providers.replyForm.open')}
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             ))}
           </>
@@ -325,4 +409,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   review: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  actions: { flexDirection: 'row', gap: 12 },
 });

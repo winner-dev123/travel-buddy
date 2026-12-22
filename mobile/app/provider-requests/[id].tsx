@@ -8,12 +8,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiProblem, getApiClient } from '@/api';
 import { Button, Notice, TextField } from '@/components/Form';
 import { ServerFeature } from '@/features/flags/serverFlags';
+import { getConversation, messageKeys } from '@/features/messages/api';
 import {
   actionsFor,
   actOnRequest,
+  blockTraveler,
+  getProvider,
   getRequest,
+  managesProvider,
   providerKeys,
   reviewRequest,
+  unblockTraveler,
   type Inquiry,
   type InquiryAction,
 } from '@/features/providers/api';
@@ -21,7 +26,8 @@ import { RequestCard } from '@/features/providers/components';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-165 One request, for the traveler or the provider's team: status, chat, next step,
- * and the review once it's done (PROV-010, PROV-011). */
+ * and the review once it's done (PROV-010, PROV-011). The provider's owner and managers can
+ * block (and unblock) the traveler here (PROV-012). */
 export default function RequestDetailScreen() {
   return (
     <ServerFeature anyOf={['provider_marketplace']}>
@@ -57,6 +63,46 @@ function RequestDetail() {
     onSuccess: () => void request.refetch(),
   });
   const data = request.data;
+  // PROV-012: whether I may block this traveler, and whether they are blocked (the chat says).
+  const providerSide = data?.viewer_side === 'provider' && data.traveler !== null;
+  const provider = useQuery({
+    queryKey: providerKeys.profile(data?.provider.id ?? ''),
+    queryFn: () => getProvider(getApiClient(), data!.provider.id),
+    enabled: providerSide,
+  });
+  const canBlock = providerSide && managesProvider(provider.data?.membership);
+  const chatId = data?.conversation_id ?? null;
+  const chat = useQuery({
+    queryKey: messageKeys.conversation(chatId ?? ''),
+    queryFn: () => getConversation(getApiClient(), chatId as string),
+    enabled: canBlock && chatId !== null,
+  });
+  const [blockedHere, setBlockedHere] = useState<boolean | null>(null);
+  const blocked = blockedHere ?? chat.data?.send_restriction === 'blocked';
+  const block = useMutation({
+    mutationFn: (on: boolean) =>
+      on
+        ? blockTraveler(getApiClient(), data!.provider.id, data!.traveler!.id)
+        : unblockTraveler(getApiClient(), data!.provider.id, data!.traveler!.id),
+    onSuccess: (_, on) => {
+      setBlockedHere(on);
+      if (chatId)
+        void queryClient.invalidateQueries({ queryKey: messageKeys.conversation(chatId) });
+    },
+  });
+  const confirmBlock = () =>
+    Alert.alert(
+      t('messages.blockTravelerTitle', { name: data?.traveler?.display_name ?? '' }),
+      t('messages.blockTravelerBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('messages.blockTraveler'),
+          style: 'destructive',
+          onPress: () => block.mutate(true),
+        },
+      ],
+    );
 
   const confirm = (action: InquiryAction) => {
     if (action === 'accept' || action === 'complete') {
@@ -140,6 +186,28 @@ function RequestDetail() {
               ))}
             </View>
             {failed ? <Notice tone="error">{failed}</Notice> : null}
+            {canBlock ? (
+              <View style={{ gap: theme.spacing[2] }} testID="request-block-section">
+                {blocked ? (
+                  <Notice tone="info" testID="request-blocked">
+                    {t('providers.blockedTraveler', {
+                      name: data.traveler?.display_name ?? '',
+                    })}
+                  </Notice>
+                ) : null}
+                <Button
+                  label={blocked ? t('messages.unblockTraveler') : t('messages.blockTraveler')}
+                  variant={blocked ? 'secondary' : 'ghost'}
+                  icon={blocked ? 'lock-open-outline' : 'ban-outline'}
+                  onPress={() => (blocked ? block.mutate(false) : confirmBlock())}
+                  busy={block.isPending}
+                  testID={blocked ? 'request-unblock' : 'request-block'}
+                />
+                {block.isError ? (
+                  <Notice tone="error">{t('providers.actions.failed')}</Notice>
+                ) : null}
+              </View>
+            ) : null}
 
             {data.can_review ? (
               <View style={{ gap: theme.spacing[2] }} testID="request-review">

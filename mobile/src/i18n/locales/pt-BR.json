@@ -2017,7 +2017,16 @@
         "agent": "Atendentes respondem pedidos e conversam com os viajantes.",
         "manager": "Gestores também editam o perfil, os serviços e a equipe."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Responder publicamente",
+      "label": "Sua resposta pública",
+      "hint": "Todos que lerem a avaliação vão ver. Você só pode responder uma vez.",
+      "send": "Publicar a resposta",
+      "failed": "Sua resposta não foi publicada. Tente de novo.",
+      "already": "Sua equipe já respondeu a esta avaliação."
+    },
+    "blockedTraveler": "{{name}} não pode enviar pedidos nem mensagens à sua equipe."
   },
   "privacyCentre": {
     "profile": "Visibilidade do perfil",

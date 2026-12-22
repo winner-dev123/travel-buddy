@@ -1987,7 +1987,16 @@
         "agent": "Mitarbeiter beantworten Anfragen und chatten mit Reisenden.",
         "manager": "Manager bearbeiten zusätzlich Profil, Angebote und Team."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Öffentlich antworten",
+      "label": "Deine öffentliche Antwort",
+      "hint": "Alle, die die Bewertung lesen, sehen sie. Du kannst einmal antworten.",
+      "send": "Antwort veröffentlichen",
+      "failed": "Deine Antwort wurde nicht veröffentlicht. Versuch es noch einmal.",
+      "already": "Dein Team hat auf diese Bewertung schon geantwortet."
+    },
+    "blockedTraveler": "{{name}} kann deinem Team keine Anfragen oder Nachrichten senden."
   },
   "privacyCentre": {
     "profile": "Sichtbarkeit des Profils",
