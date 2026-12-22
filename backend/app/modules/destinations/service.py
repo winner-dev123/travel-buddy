@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, and_, exists, func, or_, select, text, update
+from sqlalchemy import Select, and_, exists, func, literal, or_, select, text, tuple_, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -52,6 +52,7 @@ from app.modules.destinations.places import is_listed as place_is_listed
 from app.modules.destinations.places import listed_destination as place_destination
 from app.modules.destinations.places import search_ids as place_search_ids
 from app.modules.destinations.schemas import (
+    AdminDestination,
     Destination,
     DestinationSummary,
     GeoPoint,
@@ -1017,6 +1018,62 @@ async def admin_update(
     return await _detail(session, row, ("en",))
 
 
+async def staff_list(
+    session: AsyncSession,
+    *,
+    query: str | None,
+    status: str | None,
+    featured: bool | None,
+    after: tuple[str, uuid.UUID] | None,
+    limit: int,
+) -> list[tuple[str, AdminDestination]]:
+    """Destinations for content staff, by name (DEST-004), each with its sort key (the default
+    name). Without ``query`` only the editorial directory is listed (gazetteer towns are found
+    by name or slug), hidden ones included. ``after`` is the (sort key, id) of the last row of
+    the previous page."""
+    filters = []
+    if query:
+        pattern = f"{like_escape(query)}%"
+        filters.append(
+            or_(DestinationRow.default_name.ilike(pattern), DestinationRow.slug.ilike(pattern))
+        )
+    else:
+        filters.append(DestinationRow.in_directory.is_(True))
+    if status is not None:
+        filters.append(DestinationRow.status == status)
+    if featured is not None:
+        filters.append(DestinationRow.is_featured.is_(featured))
+    if after is not None:
+        filters.append(
+            tuple_(DestinationRow.default_name, DestinationRow.id)
+            > tuple_(literal(after[0]), literal(after[1]))
+        )
+    rows = (
+        await session.scalars(
+            select(DestinationRow)
+            .where(*filters)
+            .order_by(DestinationRow.default_name, DestinationRow.id)
+            .limit(limit)
+        )
+    ).all()
+    summaries = await _summaries(session, rows, ("en",))
+    return [
+        (
+            row.default_name,
+            AdminDestination.model_validate(
+                {
+                    **summary.model_dump(),
+                    "status": row.status,
+                    "is_featured": row.is_featured,
+                    "cover_media_id": row.cover_media_id,
+                    "updated_at": row.updated_at,
+                }
+            ),
+        )
+        for row, summary in zip(rows, summaries, strict=True)
+    ]
+
+
 __all__ = [
     "PLACE_STALE_AFTER",
     "DestinationService",
@@ -1030,4 +1087,5 @@ __all__ = [
     "place_is_listed",
     "place_summaries",
     "set_has_guides",
+    "staff_list",
 ]

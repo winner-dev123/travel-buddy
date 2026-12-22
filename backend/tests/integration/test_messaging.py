@@ -773,4 +773,3 @@ def test_new_accounts_send_one_link_per_message(app: LiveApp) -> None:  # noqa: 
         u=uuid.UUID(ana_id),
     )
     _sent(app, ana, conversation, two)
-

@@ -3826,6 +3826,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Destination catalog for content staff (audited)
+         * @description By name (`default_name` order). `q` matches the start of the name or slug and also finds gazetteer
+         *     towns; without it only the editorial directory is listed. Hidden destinations are included (filter with
+         *     `status`). `cover` is the cover as the public sees it (only with verified rights); `cover_media_id` is
+         *     what is set. Every query is audited with its filters.
+         */
+        get: operations["adminListDestinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/destinations/{destinationId}": {
         parameters: {
             query?: never;
@@ -3848,6 +3871,27 @@ export interface paths {
         patch: operations["adminUpdateDestination"];
         trace?: never;
     };
+    "/v1/admin/media/editorial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Editorial media and their rights status (audited)
+         * @description Newest first. `pending` (the default): uploaded, rights not verified yet; `verified`: publishable;
+         *     `all` also lists rejected and taken-down (deleted) assets. Every query is audited.
+         */
+        get: operations["adminListEditorialMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/media/{mediaId}/rights": {
         parameters: {
             query?: never;
@@ -3864,6 +3908,28 @@ export interface paths {
          *     Revoking deletes the stored image (a takedown) and purges cached pages that showed it.
          */
         post: operations["adminSetEditorialRights"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/challenge-rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Challenge rewards that need platform review (audited)
+         * @description Discount and promotional rewards (`requires_platform_review`), oldest first: the order to work them in.
+         *     `review_status` defaults to `pending`; `all` lists every reviewed reward too. Each row names its
+         *     challenge. Every query is audited.
+         */
+        get: operations["adminListChallengeRewards"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4082,7 +4148,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Operational health at a glance (moderation queue, outbox lag, job failures) */
+        /** Operational health at a glance (moderation queue and service levels, outbox lag, job failures) */
         get: operations["adminOpsSummary"];
         put?: never;
         post?: never;
@@ -5512,6 +5578,22 @@ export interface components {
             data: components["schemas"]["DestinationSummary"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description A destination as content staff see it (DEST-004, DEST-007). */
+        AdminDestination: components["schemas"]["DestinationSummary"] & {
+            /** @enum {string} */
+            status: "active" | "hidden";
+            is_featured: boolean;
+            /**
+             * Format: uuid
+             * @description The cover set, even when its rights were revoked (then `cover` is null).
+             */
+            cover_media_id: string | null;
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        AdminDestinationPage: {
+            data: components["schemas"]["AdminDestination"][];
+            page: components["schemas"]["PageInfo"];
+        };
         Destination: components["schemas"]["DestinationSummary"] & {
             /** Format: uuid */
             parent_id: string | null;
@@ -5734,6 +5816,10 @@ export interface components {
             rights_verified_at: components["schemas"]["NullableTimestamp"];
             ref: components["schemas"]["MediaRef"] | null;
             created_at: components["schemas"]["Timestamp"];
+        };
+        EditorialMediaPage: {
+            data: components["schemas"]["EditorialMedia"][];
+            page: components["schemas"]["PageInfo"];
         };
         EditorialRightsRequest: {
             /** @description `true` after checking the license, once the image is processed (`409 conflict` before). `false` is a takedown: the stored image is deleted (upload it again if the rights are cleared later) and `status` becomes `deleted`. */
@@ -6564,6 +6650,18 @@ export interface components {
             /** @enum {string} */
             review_status: "not_required" | "pending" | "approved" | "rejected";
             created_at: components["schemas"]["Timestamp"];
+        };
+        /** @description A reward under platform review with the challenge it belongs to (CHAL-014). */
+        AdminChallengeReward: components["schemas"]["ChallengeReward"] & {
+            group_id: components["schemas"]["Uuid"];
+            challenge_title: string;
+            /** @description The challenge status (rewards are reviewed while it is a `draft`). */
+            challenge_status: string;
+            challenge_starts_at: components["schemas"]["Timestamp"];
+        };
+        AdminChallengeRewardPage: {
+            data: components["schemas"]["AdminChallengeReward"][];
+            page: components["schemas"]["PageInfo"];
         };
         /** @description `accepted_answers` is required for `exact` and `ai_assisted` (used as the reference) and optional for `admin_review`. It is write-only and never returned. */
         CreateChallengeRequest: {
@@ -7738,6 +7836,16 @@ export interface components {
                 open_by_priority: {
                     [key: string]: number;
                 };
+                /** @description Reports actioned or dismissed in the last 7 days. */
+                resolved_last_7d: number;
+                /** @description Median time from report to resolution over the last 7 days (null: none resolved). */
+                median_resolution_seconds_7d: number | null;
+                /** @description 90th percentile of the same. */
+                p90_resolution_seconds_7d: number | null;
+                /** @description Waiting reports filed more than 24 hours ago. */
+                open_older_than_24h: number;
+                /** @description Waiting reports of priority 80 or more (minor safety, self-harm, violence; SAFE-003). */
+                urgent_open: number;
             };
             outbox: {
                 unpublished_events: number;
@@ -15914,6 +16022,42 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    adminListDestinations: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "active" | "hidden";
+                featured?: boolean;
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of destinations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDestinationPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
     adminUpdateDestination: {
         parameters: {
             query?: never;
@@ -15957,6 +16101,40 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    adminListEditorialMedia: {
+        parameters: {
+            query?: {
+                rights?: "pending" | "verified" | "all";
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of editorial media. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialMediaPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
     adminSetEditorialRights: {
         parameters: {
             query?: never;
@@ -15992,6 +16170,40 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminListChallengeRewards: {
+        parameters: {
+            query?: {
+                review_status?: "pending" | "approved" | "rejected" | "all";
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of rewards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminChallengeRewardPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Problem"];
         };
     };

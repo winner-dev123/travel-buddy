@@ -83,6 +83,25 @@ def test_ops_summary_shows_the_moderation_queue_and_queues(app: LiveApp) -> None
     assert summary.json()["moderation"]["oldest_open_age_seconds"] is not None
     assert summary.json()["outbox"]["unpublished_events"] >= 0
 
+    # Service levels: a resolved report counts towards the 7-day resolution times.
+    report_id = db_scalar(
+        app.db_url,
+        "SELECT id FROM content_reports WHERE target_id = :p",
+        p=uuid.UUID(post["id"]),
+    )
+    resolved = app.client.post(
+        f"/v1/admin/reports/{report_id}/resolve",
+        headers=_admin(moderator),
+        json={"status": "dismissed", "resolution_note": "Not spam."},
+    )
+    assert resolved.status_code == 200, resolved.text
+    sla = app.client.get("/v1/admin/ops/summary", headers=_admin(admin)).json()["moderation"]
+    assert sla["resolved_last_7d"] >= 1
+    assert sla["median_resolution_seconds_7d"] is not None
+    assert sla["p90_resolution_seconds_7d"] >= sla["median_resolution_seconds_7d"]
+    assert sla["open_older_than_24h"] >= 0
+    assert sla["urgent_open"] >= 0
+
 
 @pytest.mark.req("ADM-005", "ADM-007")
 def test_superadmins_configure_products(app: LiveApp) -> None:  # noqa: F811

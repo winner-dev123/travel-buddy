@@ -158,6 +158,16 @@ class RewardDetail(_Out):
     created_at: datetime
 
 
+class AdminChallengeReward(RewardDetail):
+    """Contract ``AdminChallengeReward``: a reward awaiting (or past) platform review, with the
+    challenge it belongs to (CHAL-014)."""
+
+    group_id: uuid.UUID
+    challenge_title: str
+    challenge_status: str
+    challenge_starts_at: datetime
+
+
 class Participation(_Out):
     attempts_used: int
     attempts_remaining: int

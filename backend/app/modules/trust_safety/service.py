@@ -774,3 +774,42 @@ async def report_queue_stats(session: AsyncSession, now: datetime) -> dict[str, 
         ),
         "open_by_priority": by_priority,
     }
+
+
+# Reports at or above this priority (minor safety, self-harm, violence) are urgent (SAFE-003).
+URGENT_PRIORITY = 80
+
+
+async def moderation_sla_stats(session: AsyncSession, now: datetime) -> dict[str, int | None]:
+    """Moderation service levels for the ops dashboard (ADM-006): how long resolved reports
+    took over the last 7 days (median and 90th percentile, seconds), how many were resolved,
+    and how many waiting reports are older than 24 hours or urgent."""
+    waiting = ContentReport.status.in_(_OPEN)
+    took = func.extract("epoch", ContentReport.resolved_at - ContentReport.created_at)
+    resolved, median, p90 = (
+        await session.execute(
+            select(
+                func.count(),
+                func.percentile_cont(0.5).within_group(took),
+                func.percentile_cont(0.9).within_group(took),
+            ).where(
+                ContentReport.status.in_((ReportStatus.ACTIONED, ReportStatus.DISMISSED)),
+                ContentReport.resolved_at >= now - timedelta(days=7),
+            )
+        )
+    ).one()
+    stale, urgent = (
+        await session.execute(
+            select(
+                func.count().filter(ContentReport.created_at < now - timedelta(hours=24)),
+                func.count().filter(ContentReport.priority >= URGENT_PRIORITY),
+            ).where(waiting)
+        )
+    ).one()
+    return {
+        "resolved_last_7d": int(resolved),
+        "median_resolution_seconds_7d": round(median) if median is not None else None,
+        "p90_resolution_seconds_7d": round(p90) if p90 is not None else None,
+        "open_older_than_24h": int(stale),
+        "urgent_open": int(urgent),
+    }

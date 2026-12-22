@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Protocol
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, literal, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, ErrorCode, FieldError
@@ -603,6 +603,38 @@ async def set_editorial_rights(
     await session.flush()
     await session.refresh(asset)
     return _editorial_out(asset)
+
+
+async def staff_editorial(
+    session: AsyncSession,
+    *,
+    rights: str,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[EditorialMedia]:
+    """Editorial media for content staff (DEST-007), newest first. ``rights``: ``pending``
+    (uploaded, not yet verified), ``verified`` or ``all``; taken-down (deleted) and rejected
+    assets show only under ``all``. ``after`` is the (created_at, id) of the previous page's
+    last row."""
+    query = select(MediaAsset).where(MediaAsset.purpose == MediaPurpose.EDITORIAL)
+    if rights == "pending":
+        query = query.where(
+            MediaAsset.rights_verified_at.is_(None),
+            MediaAsset.status.not_in([MediaStatus.REJECTED, MediaStatus.DELETED]),
+        )
+    elif rights == "verified":
+        query = query.where(
+            MediaAsset.rights_verified_at.is_not(None), MediaAsset.status == MediaStatus.READY
+        )
+    if after is not None:
+        query = query.where(
+            tuple_(MediaAsset.created_at, MediaAsset.id)
+            < tuple_(literal(after[0]), literal(after[1]))
+        )
+    rows = await session.scalars(
+        query.order_by(MediaAsset.created_at.desc(), MediaAsset.id.desc()).limit(limit)
+    )
+    return [_editorial_out(row) for row in rows]
 
 
 async def editorial_problem(session: AsyncSession, media_id: uuid.UUID) -> str | None:

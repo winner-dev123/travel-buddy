@@ -6460,6 +6460,45 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/destinations:
+    get:
+      tags: [admin]
+      operationId: adminListDestinations
+      summary: Destination catalog for content staff (audited)
+      description: |
+        By name (`default_name` order). `q` matches the start of the name or slug and also finds gazetteer
+        towns; without it only the editorial directory is listed. Hidden destinations are included (filter with
+        `status`). `cover` is the cover as the public sees it (only with verified rights); `cover_media_id` is
+        what is set. Every query is audited with its filters.
+      x-phase: 1
+      x-requirements: [DEST-004, DEST-007, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [active, hidden] }
+        - name: featured
+          in: query
+          required: false
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of destinations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminDestinationPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/admin/destinations/{destinationId}:
     patch:
       tags: [admin]
@@ -6499,6 +6538,35 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/media/editorial:
+    get:
+      tags: [admin]
+      operationId: adminListEditorialMedia
+      summary: Editorial media and their rights status (audited)
+      description: |
+        Newest first. `pending` (the default): uploaded, rights not verified yet; `verified`: publishable;
+        `all` also lists rejected and taken-down (deleted) assets. Every query is audited.
+      x-phase: 1
+      x-requirements: [DEST-007, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: rights
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, verified, all], default: pending }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of editorial media.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditorialMediaPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/admin/media/{mediaId}/rights:
     post:
       tags: [admin]
@@ -6531,6 +6599,36 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/challenge-rewards:
+    get:
+      tags: [admin]
+      operationId: adminListChallengeRewards
+      summary: Challenge rewards that need platform review (audited)
+      description: |
+        Discount and promotional rewards (`requires_platform_review`), oldest first: the order to work them in.
+        `review_status` defaults to `pending`; `all` lists every reviewed reward too. Each row names its
+        challenge. Every query is audited.
+      x-phase: 5
+      x-requirements: [CHAL-014, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.rewards.review
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: review_status
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, approved, rejected, all], default: pending }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of rewards.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminChallengeRewardPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/admin/challenge-rewards/{rewardId}/review:
     post:
@@ -6952,7 +7050,7 @@ paths:
     get:
       tags: [admin]
       operationId: adminOpsSummary
-      summary: Operational health at a glance (moderation queue, outbox lag, job failures)
+      summary: Operational health at a glance (moderation queue and service levels, outbox lag, job failures)
       x-phase: 6
       x-requirements: [ADM-006]
       x-rate-limit-class: admin
@@ -9983,6 +10081,23 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/DestinationSummary' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+    AdminDestination:
+      description: A destination as content staff see it (DEST-004, DEST-007).
+      allOf:
+        - { $ref: '#/components/schemas/DestinationSummary' }
+        - type: object
+          required: [status, is_featured, cover_media_id, updated_at]
+          properties:
+            status: { type: string, enum: [active, hidden] }
+            is_featured: { type: boolean }
+            cover_media_id: { type: [string, 'null'], format: uuid, description: 'The cover set, even when its rights were revoked (then `cover` is null).' }
+            updated_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminDestinationPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminDestination' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     Destination:
       allOf:
         - { $ref: '#/components/schemas/DestinationSummary' }
@@ -10241,6 +10356,12 @@ components:
             - { $ref: '#/components/schemas/MediaRef' }
             - { type: 'null' }
         created_at: { $ref: '#/components/schemas/Timestamp' }
+    EditorialMediaPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/EditorialMedia' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     EditorialRightsRequest:
       type: object
       additionalProperties: false
@@ -11295,6 +11416,23 @@ components:
         requires_platform_review: { type: boolean }
         review_status: { type: string, enum: [not_required, pending, approved, rejected] }
         created_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminChallengeReward:
+      description: A reward under platform review with the challenge it belongs to (CHAL-014).
+      allOf:
+        - { $ref: '#/components/schemas/ChallengeReward' }
+        - type: object
+          required: [group_id, challenge_title, challenge_status, challenge_starts_at]
+          properties:
+            group_id: { $ref: '#/components/schemas/Uuid' }
+            challenge_title: { type: string }
+            challenge_status: { type: string, description: 'The challenge status (rewards are reviewed while it is a `draft`).' }
+            challenge_starts_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminChallengeRewardPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminChallengeReward' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     CreateChallengeRequest:
       type: object
       additionalProperties: false
@@ -12754,12 +12892,17 @@ components:
         generated_at: { $ref: '#/components/schemas/Timestamp' }
         moderation:
           type: object
-          required: [open_reports, unassigned_reports, oldest_open_age_seconds, open_by_priority]
+          required: [open_reports, unassigned_reports, oldest_open_age_seconds, open_by_priority, resolved_last_7d, median_resolution_seconds_7d, p90_resolution_seconds_7d, open_older_than_24h, urgent_open]
           properties:
             open_reports: { type: integer, minimum: 0 }
             unassigned_reports: { type: integer, minimum: 0 }
             oldest_open_age_seconds: { type: [integer, 'null'], minimum: 0 }
             open_by_priority: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+            resolved_last_7d: { type: integer, minimum: 0, description: Reports actioned or dismissed in the last 7 days. }
+            median_resolution_seconds_7d: { type: [integer, 'null'], minimum: 0, description: 'Median time from report to resolution over the last 7 days (null: none resolved).' }
+            p90_resolution_seconds_7d: { type: [integer, 'null'], minimum: 0, description: 90th percentile of the same. }
+            open_older_than_24h: { type: integer, minimum: 0, description: Waiting reports filed more than 24 hours ago. }
+            urgent_open: { type: integer, minimum: 0, description: 'Waiting reports of priority 80 or more (minor safety, self-harm, violence; SAFE-003).' }
         outbox:
           type: object
           required: [unpublished_events, oldest_unpublished_age_seconds]

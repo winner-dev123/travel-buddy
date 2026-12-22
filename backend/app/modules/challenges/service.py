@@ -86,6 +86,7 @@ from app.modules.challenges.models import (
 from app.modules.challenges.schemas import (
     AcceptedAnswerList,
     AcceptedAnswerOut,
+    AdminChallengeReward,
     AnswerNormalization,
     BadgeSummary,
     ChallengeDisputeOut,
@@ -2042,6 +2043,52 @@ async def review_reward(
     await session.flush()
     badge = await session.get(Badge, reward.badge_id) if reward.badge_id else None
     return reward_detail(reward, badge)
+
+
+async def staff_rewards(
+    session: AsyncSession,
+    *,
+    review_status: str | None,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[AdminChallengeReward]:
+    """Rewards that need platform review (discounts and promotions, CHAL-014), oldest first
+    (the order to work them in); ``after`` is the (created_at, id) of the previous page's last."""
+    query = (
+        select(ChallengeReward, GroupChallenge)
+        .join(GroupChallenge, GroupChallenge.id == ChallengeReward.challenge_id)
+        .where(ChallengeReward.requires_platform_review.is_(True))
+        .order_by(ChallengeReward.created_at, ChallengeReward.id)
+        .limit(limit)
+    )
+    if review_status is not None:
+        query = query.where(ChallengeReward.review_status == review_status)
+    if after is not None:
+        query = query.where(
+            tuple_(ChallengeReward.created_at, ChallengeReward.id)
+            > tuple_(literal(after[0]), literal(after[1]))
+        )
+    rows = (await session.execute(query)).tuples().all()
+    badge_ids = {reward.badge_id for reward, _ in rows if reward.badge_id}
+    badges = (
+        {b.id: b for b in await session.scalars(select(Badge).where(Badge.id.in_(badge_ids)))}
+        if badge_ids
+        else {}
+    )
+    return [
+        AdminChallengeReward.model_validate(
+            {
+                **reward_detail(
+                    reward, badges.get(reward.badge_id) if reward.badge_id else None
+                ).model_dump(),
+                "group_id": challenge.group_id,
+                "challenge_title": challenge.title,
+                "challenge_status": challenge.status,
+                "challenge_starts_at": challenge.starts_at,
+            }
+        )
+        for reward, challenge in rows
+    ]
 
 
 def _require_open_teams(row: GroupChallenge) -> None:
