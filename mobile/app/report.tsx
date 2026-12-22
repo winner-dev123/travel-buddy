@@ -16,6 +16,9 @@ import {
 import { feedKeys } from '@/features/feed/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+/** Groups and challenges aren't one person, so there is nobody to block with the report. */
+const NO_BLOCK: ReadonlySet<ReportTarget> = new Set(['group', 'challenge']);
+
 /** SCR-130 Report (SAFE-002): reason, optional details, optional block in the same step. */
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ type: ReportTarget; target: string; name?: string }>();
@@ -106,7 +109,7 @@ export default function ReportScreen() {
           testID="report-details"
         />
         {/* Blocking a guide or company is its own action on their profile (ADR-0036). */}
-        {params.type.startsWith('provider') ? null : (
+        {params.type.startsWith('provider') || NO_BLOCK.has(params.type) ? null : (
           <SwitchRow
             label={
               params.name ? t('report.alsoBlockName', { name: params.name }) : t('report.alsoBlock')

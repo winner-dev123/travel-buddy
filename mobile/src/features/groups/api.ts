@@ -14,6 +14,12 @@ export interface Group {
   end_date: string | null;
   member_capacity: number;
   member_count: number;
+  /** GRP-003: interest keys (the onboarding interests) and an optional linked trip. */
+  interests?: string[];
+  trip_id?: string | null;
+  visibility?: 'private' | 'unlisted' | 'public';
+  /** GRP-006: `request_to_join` groups take join requests (behind `group_join_requests`). */
+  join_policy?: 'invite_only' | 'request_to_join';
   owner: UserSummary;
   status: 'active' | 'archived' | 'suspended';
   conversation_id: string;
@@ -78,7 +84,40 @@ export const groupKeys = {
   members: (id: string) => ['groups', 'members', id] as const,
   settings: (id: string) => ['groups', 'settings', id] as const,
   sentInvitations: (id: string) => ['groups', 'sent-invitations', id] as const,
+  joinRequests: (id: string) => ['groups', 'join-requests', id] as const,
 };
+
+/** Interests a group can carry (the onboarding interests, with their labels). */
+export const GROUP_INTERESTS = [
+  'food',
+  'culture',
+  'history',
+  'nature',
+  'hiking',
+  'beaches',
+  'nightlife',
+  'art',
+  'photography',
+  'budget',
+] as const;
+export type GroupInterest = (typeof GROUP_INTERESTS)[number];
+
+export function isGroupInterest(value: string): value is GroupInterest {
+  return (GROUP_INTERESTS as readonly string[]).includes(value);
+}
+
+/** What a group's form edits (GRP-003); dates are `YYYY-MM-DD`. */
+export interface GroupFields {
+  name: string;
+  description?: string | null;
+  primary_destination_id: string;
+  member_capacity: number;
+  cover_media_id?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  interests?: string[];
+  trip_id?: string | null;
+}
 
 /** Link invitations carry the token after `#t=`; people may paste the whole link or the code. */
 export function tokenFrom(input: string): string {
@@ -108,14 +147,68 @@ export function listMembers(client: ApiClient, id: string): Promise<Page<GroupMe
 export function createGroup(
   client: ApiClient,
   idempotencyKey: string,
-  body: {
-    name: string;
-    primary_destination_id: string;
-    member_capacity: number;
-    description?: string;
-  },
+  body: GroupFields,
 ): Promise<Group> {
   return client.post<Group>('/v1/groups', { idempotencyKey, body });
+}
+
+/** `PATCH /v1/groups/{id}` (`group.edit`): only the changed fields, with the version read. */
+export function updateGroup(
+  client: ApiClient,
+  groupId: string,
+  version: number,
+  changes: Partial<GroupFields>,
+): Promise<Group> {
+  return client.patch<Group>(`/v1/groups/${groupId}`, { body: changes, ifMatchVersion: version });
+}
+
+/** GRP-005: invite one person (one of my connections) by name; they answer in the app. */
+export function inviteDirect(
+  client: ApiClient,
+  groupId: string,
+  userId: string,
+): Promise<CreatedInvitation> {
+  return client.post<CreatedInvitation>(`/v1/groups/${groupId}/invitations`, {
+    body: { kind: 'direct', invitee_user_id: userId },
+  });
+}
+
+/** Contract `GroupJoinRequest` (GRP-006). */
+export interface JoinRequest {
+  id: string;
+  group_id: string;
+  user: UserSummary;
+  message: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export function listJoinRequests(client: ApiClient, groupId: string): Promise<Page<JoinRequest>> {
+  return client.get<Page<JoinRequest>>(`/v1/groups/${groupId}/join-requests`);
+}
+
+export function requestToJoin(
+  client: ApiClient,
+  groupId: string,
+  idempotencyKey: string,
+  message?: string,
+): Promise<JoinRequest> {
+  return client.post<JoinRequest>(`/v1/groups/${groupId}/join-requests`, {
+    idempotencyKey,
+    ...(message ? { body: { message } } : {}),
+  });
+}
+
+export function reviewJoinRequest(
+  client: ApiClient,
+  groupId: string,
+  requestId: string,
+  approve: boolean,
+): Promise<unknown> {
+  return client.post(
+    `/v1/groups/${groupId}/join-requests/${requestId}/${approve ? 'approve' : 'reject'}`,
+  );
 }
 
 export function respondToInvitation(

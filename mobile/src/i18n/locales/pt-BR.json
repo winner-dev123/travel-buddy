@@ -497,7 +497,9 @@
       "message": "Qual é o problema com esta mensagem?",
       "provider": "O que há de errado com este guia ou agência?",
       "provider_offering": "O que há de errado com este serviço?",
-      "provider_review": "O que há de errado com esta avaliação?"
+      "provider_review": "O que há de errado com esta avaliação?",
+      "group": "Qual é o problema com este grupo?",
+      "challenge": "Qual é o problema com este desafio?"
     },
     "urgent": "Se alguém estiver em perigo imediato, entre em contato primeiro com os serviços de emergência locais.",
     "details": "Mais alguma coisa que devemos saber? (opcional)",
@@ -841,7 +843,59 @@
     "announcementSent": "Aviso publicado no chat do grupo.",
     "inviteTitle": "Convite para grupo",
     "notNow": "Agora não",
-    "inviteSignIn": "Entre para ver este grupo e participar."
+    "inviteSignIn": "Entre para ver este grupo e participar.",
+    "more": "Opções do grupo",
+    "report": "Denunciar o grupo",
+    "dates": "{{start}} – {{end}}",
+    "from": "A partir de {{date}}",
+    "until": "Até {{date}}",
+    "form": {
+      "cover": "Foto de capa (opcional)",
+      "coverPreview": "Prévia da foto de capa",
+      "addCover": "Adicionar uma capa",
+      "changeCover": "Trocar a capa",
+      "removeCover": "Remover a capa",
+      "start": "Início (opcional)",
+      "end": "Fim (opcional)",
+      "datesHint": "Escreva as datas assim: 2027-05-01. O fim não pode ser antes do início.",
+      "interests": "Interesses (opcional)",
+      "trip": "Viagem vinculada (opcional)",
+      "noTrip": "Nenhuma viagem",
+      "invalid": "Confira o nome, as datas e o limite de membros.",
+      "editTitle": "Editar o grupo",
+      "save": "Salvar as alterações",
+      "stale": "Outra pessoa alterou este grupo. Ele já está atualizado: confira e salve de novo.",
+      "capacityPremium": "Aumentar o limite de membros exige o Premium do dono.",
+      "notAllowed": "Só os administradores do grupo podem editá-lo."
+    },
+    "invite": {
+      "open": "Convidar uma conexão",
+      "title": "Convidar para o grupo",
+      "intro": "Convide pessoas com quem você está conectado. Elas vão ver o convite em Grupos.",
+      "search": "Busque nas suas conexões",
+      "send": "Convidar",
+      "invited": "Convidado",
+      "member": "Membro",
+      "empty": "Você ainda não tem conexões. Conecte-se com viajantes para convidá-los pelo nome ou compartilhe um link de convite.",
+      "loadFailed": "Não foi possível carregar suas conexões.",
+      "conflict": "A pessoa já está no grupo."
+    },
+    "requests": {
+      "title": "Pedidos para entrar",
+      "empty": "Ninguém está esperando para entrar.",
+      "loadFailed": "Não foi possível carregar os pedidos.",
+      "asked": "Pediu em {{date}}",
+      "approve": "Aprovar",
+      "decline": "Recusar",
+      "lapsed": "As aprovações estão pausadas enquanto o Premium do dono estiver inativo.",
+      "gone": "Este pedido já foi respondido ou retirado."
+    },
+    "joinRequest": {
+      "ask": "Pedir para entrar",
+      "sent": "Pedido enviado. Os administradores do grupo vão analisá-lo.",
+      "inviteOnly": "Este grupo só aceita membros por convite.",
+      "already": "Você já pediu para entrar neste grupo."
+    }
   },
   "explore": {
     "plan": "Planeje uma viagem com IA",

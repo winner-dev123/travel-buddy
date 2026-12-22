@@ -1,37 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
-import { Button, Notice, TextField } from '@/components/Form';
-import { DestinationPicker } from '@/features/explore/DestinationPicker';
-import type { DestinationSummary } from '@/features/feed/types';
+import { Button } from '@/components/Form';
 import { createGroup } from '@/features/groups/api';
+import { createBody, GroupForm, type GroupFormValues } from '@/features/groups/GroupForm';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-092 New group (GRP-001..003): premium only; the server re-checks the entitlement. */
+/** SCR-092 New group (GRP-001..003): premium only; the server re-checks the entitlement. A
+ * cover photo, dates, interests and a linked trip are optional. */
 export default function NewGroupScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const key = useRef(getApiClient().newIdempotencyKey());
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [place, setPlace] = useState<DestinationSummary | null>(null);
-  const [capacity, setCapacity] = useState('10');
 
   const create = useMutation({
-    mutationFn: () =>
-      createGroup(getApiClient(), key.current, {
-        name: name.trim(),
-        primary_destination_id: place!.id,
-        member_capacity: Math.min(50, Math.max(2, Number.parseInt(capacity, 10) || 10)),
-        ...(description.trim() ? { description: description.trim() } : {}),
-      }),
+    mutationFn: (values: GroupFormValues) =>
+      createGroup(getApiClient(), key.current, createBody(values)),
     onSuccess: (group) => {
       void queryClient.invalidateQueries({ queryKey: ['groups'] });
       router.replace({ pathname: '/groups/[id]', params: { id: group.id } });
@@ -43,10 +34,11 @@ export default function NewGroupScreen() {
     ? t('groups.premiumNote')
     : create.error instanceof ApiProblem && create.error.code === 'quota_exceeded'
       ? t('groups.quota')
-      : create.isError
-        ? t('user.actionFailed')
-        : null;
-  const valid = name.trim().length >= 3 && place !== null;
+      : create.error instanceof ApiProblem && create.error.code === 'validation_failed'
+        ? t('groups.form.invalid')
+        : create.isError
+          ? t('user.actionFailed')
+          : null;
 
   return (
     <SafeAreaView
@@ -54,37 +46,17 @@ export default function NewGroupScreen() {
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
       <Stack.Screen options={{ headerShown: true, title: t('groups.create') }} />
-      <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
-        <TextField
-          label={t('groups.name')}
-          value={name}
-          onChangeText={setName}
-          maxLength={60}
-          testID="group-name"
+      <ScrollView
+        contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <GroupForm
+          submitLabel={t('groups.create')}
+          onSubmit={(values) => create.mutate(values)}
+          busy={create.isPending}
+          error={error}
+          submitTestID="group-create"
         />
-        <TextField
-          label={t('groups.description')}
-          value={description}
-          onChangeText={setDescription}
-          maxLength={1000}
-          multiline
-          testID="group-description"
-        />
-        <DestinationPicker
-          value={place}
-          onChange={setPlace}
-          label={t('groups.destination')}
-          variant="destination"
-          testID="group-destination"
-        />
-        <TextField
-          label={t('groups.capacity')}
-          value={capacity}
-          onChangeText={setCapacity}
-          keyboardType="number-pad"
-          testID="group-capacity"
-        />
-        {error ? <Notice tone="error">{error}</Notice> : null}
         {needsPremium ? (
           <Button
             label={t('paywall.seePremium')}
@@ -96,13 +68,6 @@ export default function NewGroupScreen() {
             testID="group-see-premium"
           />
         ) : null}
-        <Button
-          label={t('groups.create')}
-          onPress={() => create.mutate()}
-          disabled={!valid}
-          busy={create.isPending}
-          testID="group-create"
-        />
       </ScrollView>
     </SafeAreaView>
   );

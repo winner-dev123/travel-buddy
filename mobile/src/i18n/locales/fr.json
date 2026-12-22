@@ -497,7 +497,9 @@
       "message": "Quel est le problème avec ce message ?",
       "provider": "Quel est le problème avec ce guide ou cette agence ?",
       "provider_offering": "Quel est le problème avec cette offre ?",
-      "provider_review": "Quel est le problème avec cet avis ?"
+      "provider_review": "Quel est le problème avec cet avis ?",
+      "group": "Quel est le problème avec ce groupe ?",
+      "challenge": "Quel est le problème avec ce défi ?"
     },
     "urgent": "Si quelqu'un est en danger immédiat, contactez d'abord les services d'urgence locaux.",
     "details": "Autre chose à nous dire ? (facultatif)",
@@ -841,7 +843,59 @@
     "announcementSent": "Annonce publiée dans le chat du groupe.",
     "inviteTitle": "Invitation à un groupe",
     "notNow": "Pas maintenant",
-    "inviteSignIn": "Connectez-vous pour voir ce groupe et le rejoindre."
+    "inviteSignIn": "Connectez-vous pour voir ce groupe et le rejoindre.",
+    "more": "Options du groupe",
+    "report": "Signaler le groupe",
+    "dates": "{{start}} – {{end}}",
+    "from": "À partir du {{date}}",
+    "until": "Jusqu'au {{date}}",
+    "form": {
+      "cover": "Photo de couverture (facultatif)",
+      "coverPreview": "Aperçu de la photo de couverture",
+      "addCover": "Ajouter une couverture",
+      "changeCover": "Changer la couverture",
+      "removeCover": "Retirer la couverture",
+      "start": "Début (facultatif)",
+      "end": "Fin (facultatif)",
+      "datesHint": "Écrivez les dates ainsi : 2027-05-01. La fin ne peut pas précéder le début.",
+      "interests": "Centres d'intérêt (facultatif)",
+      "trip": "Voyage associé (facultatif)",
+      "noTrip": "Aucun voyage",
+      "invalid": "Vérifiez le nom, les dates et le nombre maximal de membres.",
+      "editTitle": "Modifier le groupe",
+      "save": "Enregistrer",
+      "stale": "Quelqu'un d'autre a modifié ce groupe. Il est à jour : vérifiez-le et enregistrez à nouveau.",
+      "capacityPremium": "Augmenter le nombre maximal de membres nécessite le Premium du propriétaire.",
+      "notAllowed": "Seuls les administrateurs du groupe peuvent le modifier."
+    },
+    "invite": {
+      "open": "Inviter une relation",
+      "title": "Inviter dans le groupe",
+      "intro": "Invitez les personnes avec qui vous êtes en relation. Elles trouveront l'invitation dans Groupes.",
+      "search": "Chercher parmi vos relations",
+      "send": "Inviter",
+      "invited": "Invité",
+      "member": "Membre",
+      "empty": "Vous n'avez pas encore de relations. Connectez-vous avec des voyageurs pour les inviter par leur nom, ou partagez un lien d'invitation.",
+      "loadFailed": "Impossible de charger vos relations.",
+      "conflict": "Cette personne fait déjà partie du groupe."
+    },
+    "requests": {
+      "title": "Demandes d'adhésion",
+      "empty": "Personne n'attend pour rejoindre le groupe.",
+      "loadFailed": "Impossible de charger les demandes.",
+      "asked": "Demande du {{date}}",
+      "approve": "Accepter",
+      "decline": "Refuser",
+      "lapsed": "Les acceptations sont suspendues tant que le Premium du propriétaire est inactif.",
+      "gone": "Cette demande a déjà reçu une réponse ou a été retirée."
+    },
+    "joinRequest": {
+      "ask": "Demander à rejoindre",
+      "sent": "Demande envoyée. Les administrateurs du groupe vont l'examiner.",
+      "inviteOnly": "Ce groupe n'accepte de membres que sur invitation.",
+      "already": "Vous avez déjà demandé à rejoindre ce groupe."
+    }
   },
   "explore": {
     "plan": "Planifier un voyage avec l'IA",

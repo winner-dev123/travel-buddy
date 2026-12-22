@@ -490,7 +490,9 @@
       "message": "What's wrong with this message?",
       "provider": "What's wrong with this guide or company?",
       "provider_offering": "What's wrong with this offering?",
-      "provider_review": "What's wrong with this review?"
+      "provider_review": "What's wrong with this review?",
+      "group": "What's wrong with this group?",
+      "challenge": "What's wrong with this challenge?"
     },
     "urgent": "If someone is in immediate danger, contact local emergency services first.",
     "details": "Anything else we should know? (optional)",
@@ -827,7 +829,59 @@
     "announcementSent": "Announcement posted in the group chat.",
     "inviteTitle": "Group invitation",
     "notNow": "Not now",
-    "inviteSignIn": "Sign in to see this group and join it."
+    "inviteSignIn": "Sign in to see this group and join it.",
+    "more": "Group options",
+    "report": "Report group",
+    "dates": "{{start}} – {{end}}",
+    "from": "From {{date}}",
+    "until": "Until {{date}}",
+    "form": {
+      "cover": "Cover photo (optional)",
+      "coverPreview": "Cover photo preview",
+      "addCover": "Add a cover photo",
+      "changeCover": "Change cover photo",
+      "removeCover": "Remove cover",
+      "start": "Starts (optional)",
+      "end": "Ends (optional)",
+      "datesHint": "Write dates like 2027-05-01. The end can't be before the start.",
+      "interests": "Interests (optional)",
+      "trip": "Linked trip (optional)",
+      "noTrip": "No trip",
+      "invalid": "Check the name, dates and member limit.",
+      "editTitle": "Edit group",
+      "save": "Save changes",
+      "stale": "Someone else changed this group. It's up to date now; check it and save again.",
+      "capacityPremium": "Raising the member limit needs the owner's Premium.",
+      "notAllowed": "Only the group's admins can edit it."
+    },
+    "invite": {
+      "open": "Invite a connection",
+      "title": "Invite to the group",
+      "intro": "Invite people you're connected with. They'll find the invitation in Groups.",
+      "search": "Search your connections",
+      "send": "Invite",
+      "invited": "Invited",
+      "member": "Member",
+      "empty": "You have no connections yet. Connect with travelers to invite them by name, or share an invitation link.",
+      "loadFailed": "Couldn't load your connections.",
+      "conflict": "They're already in the group."
+    },
+    "requests": {
+      "title": "Join requests",
+      "empty": "Nobody is waiting to join.",
+      "loadFailed": "Couldn't load join requests.",
+      "asked": "Asked on {{date}}",
+      "approve": "Approve",
+      "decline": "Decline",
+      "lapsed": "Approving requests is paused while the owner's Premium is inactive.",
+      "gone": "This request was already answered or withdrawn."
+    },
+    "joinRequest": {
+      "ask": "Request to join",
+      "sent": "Request sent. The group's admins will review it.",
+      "inviteOnly": "This group takes members by invitation only.",
+      "already": "You've already asked to join this group."
+    }
   },
   "explore": {
     "plan": "Plan a trip with AI",

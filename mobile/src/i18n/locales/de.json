@@ -490,7 +490,9 @@
       "message": "Was stimmt mit dieser Nachricht nicht?",
       "provider": "Was stimmt mit diesem Guide oder Anbieter nicht?",
       "provider_offering": "Was stimmt mit diesem Angebot nicht?",
-      "provider_review": "Was stimmt mit dieser Bewertung nicht?"
+      "provider_review": "Was stimmt mit dieser Bewertung nicht?",
+      "group": "Was stimmt mit dieser Gruppe nicht?",
+      "challenge": "Was stimmt mit dieser Challenge nicht?"
     },
     "urgent": "Wenn jemand in akuter Gefahr ist, wende dich zuerst an den örtlichen Notruf.",
     "details": "Sollten wir noch etwas wissen? (optional)",
@@ -827,7 +829,59 @@
     "announcementSent": "Ankündigung im Gruppenchat gepostet.",
     "inviteTitle": "Gruppeneinladung",
     "notNow": "Nicht jetzt",
-    "inviteSignIn": "Melde dich an, um diese Gruppe zu sehen und beizutreten."
+    "inviteSignIn": "Melde dich an, um diese Gruppe zu sehen und beizutreten.",
+    "more": "Gruppenoptionen",
+    "report": "Gruppe melden",
+    "dates": "{{start}} – {{end}}",
+    "from": "Ab {{date}}",
+    "until": "Bis {{date}}",
+    "form": {
+      "cover": "Titelbild (optional)",
+      "coverPreview": "Vorschau des Titelbilds",
+      "addCover": "Titelbild hinzufügen",
+      "changeCover": "Titelbild ändern",
+      "removeCover": "Titelbild entfernen",
+      "start": "Beginn (optional)",
+      "end": "Ende (optional)",
+      "datesHint": "Schreib Daten so: 2027-05-01. Das Ende darf nicht vor dem Beginn liegen.",
+      "interests": "Interessen (optional)",
+      "trip": "Verknüpfte Reise (optional)",
+      "noTrip": "Keine Reise",
+      "invalid": "Prüf Name, Daten und Mitgliederzahl.",
+      "editTitle": "Gruppe bearbeiten",
+      "save": "Änderungen speichern",
+      "stale": "Jemand anderes hat diese Gruppe geändert. Sie ist jetzt aktuell; prüf sie und speichere erneut.",
+      "capacityPremium": "Für mehr Mitglieder braucht der Inhaber Premium.",
+      "notAllowed": "Nur die Admins der Gruppe können sie bearbeiten."
+    },
+    "invite": {
+      "open": "Kontakt einladen",
+      "title": "In die Gruppe einladen",
+      "intro": "Lade Menschen ein, mit denen du vernetzt bist. Sie finden die Einladung unter Gruppen.",
+      "search": "Kontakte durchsuchen",
+      "send": "Einladen",
+      "invited": "Eingeladen",
+      "member": "Mitglied",
+      "empty": "Du hast noch keine Kontakte. Vernetze dich mit Reisenden, um sie namentlich einzuladen, oder teile einen Einladungslink.",
+      "loadFailed": "Deine Kontakte konnten nicht geladen werden.",
+      "conflict": "Diese Person ist schon in der Gruppe."
+    },
+    "requests": {
+      "title": "Beitrittsanfragen",
+      "empty": "Niemand wartet auf den Beitritt.",
+      "loadFailed": "Die Anfragen konnten nicht geladen werden.",
+      "asked": "Angefragt am {{date}}",
+      "approve": "Annehmen",
+      "decline": "Ablehnen",
+      "lapsed": "Annahmen sind pausiert, solange das Premium des Inhabers nicht aktiv ist.",
+      "gone": "Diese Anfrage wurde schon beantwortet oder zurückgezogen."
+    },
+    "joinRequest": {
+      "ask": "Beitritt anfragen",
+      "sent": "Anfrage gesendet. Die Admins der Gruppe prüfen sie.",
+      "inviteOnly": "Diese Gruppe nimmt Mitglieder nur auf Einladung auf.",
+      "already": "Du hast den Beitritt zu dieser Gruppe schon angefragt."
+    }
   },
   "explore": {
     "plan": "Reise mit KI planen",

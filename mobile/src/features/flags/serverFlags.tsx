@@ -19,6 +19,7 @@ export type ServerFlag =
   | 'connections'
   | 'direct_messages'
   | 'travel_groups'
+  | 'group_join_requests'
   | 'billing'
   | 'trips'
   | 'guides'
