@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +23,7 @@ import { PhotoViewer } from '@/features/feed/PhotoGallery';
 import { openWalkingDirections } from '@/features/map/directions';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import { placeIcon } from '@/features/map/placeIcons';
+import { stopsParam, useWalkingRoutesAvailable } from '@/features/map/walkingRoute';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -34,7 +35,9 @@ export default function PlaceScreen() {
   const theme = useAppTheme();
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const walkingRoutes = useWalkingRoutesAvailable();
   const [noMapsApp, setNoMapsApp] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -152,6 +155,29 @@ export default function PlaceScreen() {
             </PlacesMap>
             {galleryOpen && gallery.length > 0 ? (
               <PhotoViewer photos={gallery} start={0} onClose={() => setGalleryOpen(false)} />
+            ) : null}
+            {data.status === 'active' && signedIn && walkingRoutes ? (
+              <Button
+                label={t('map.previewRoute')}
+                icon="footsteps-outline"
+                onPress={() =>
+                  router.push({
+                    pathname: '/places/[id]/route',
+                    params: {
+                      id: data.id,
+                      stops: stopsParam([
+                        {
+                          id: data.id,
+                          lat: data.location.lat,
+                          lng: data.location.lng,
+                          name: data.name,
+                        },
+                      ]),
+                    },
+                  })
+                }
+                testID="place-route-preview"
+              />
             ) : null}
             {data.status === 'active' ? (
               <Button

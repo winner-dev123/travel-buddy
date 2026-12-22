@@ -3811,6 +3811,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/routes/walking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Walking route preview between a start and a place, or along a trip day's stops (GUIDE-003)
+         * @description Draws the walking route through `from`, the `via` stops in order and `to` with the routing provider
+         *     (OpenRouteService `foot-walking`, ADR-0041). Only `from` may be coordinates, the caller's current
+         *     position: it goes to the provider for this request and is never stored or logged. Every other point is
+         *     a catalog place by id, resolved to its public coordinates. A preview, not turn-by-turn navigation: the
+         *     apps hand directions to the phone's maps app. Without a configured provider the endpoint answers
+         *     `503 routing_unavailable` and `ClientConfig.walking_routes` is false. Points farther apart than 40 km in
+         *     all, or with no walking route between them, answer `422 route_not_found`. Routes made only of places
+         *     are cached for ten minutes.
+         */
+        post: operations["previewWalkingRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing/products": {
         parameters: {
             query?: never;
@@ -5356,6 +5383,36 @@ export interface components {
             lat: number;
             lng: number;
         };
+        /** @description A catalog place (`place_id`) or, for a route's start only, the caller's current position (`lat`, `lng`; used once, never stored). */
+        RoutePoint: {
+            place_id?: components["schemas"]["Uuid"];
+            lat?: number;
+            lng?: number;
+        } & (unknown | unknown);
+        WalkingRouteRequest: {
+            from: components["schemas"]["RoutePoint"];
+            to: WithRequired<components["schemas"]["RoutePoint"], "place_id">;
+            /** @description A trip day's stops between `from` and `to`, in order. Places only. */
+            via?: WithRequired<components["schemas"]["RoutePoint"], "place_id">[];
+        };
+        WalkingRoute: {
+            /** @description GeoJSON LineString, `[lng, lat]` pairs. */
+            geometry: {
+                /** @constant */
+                type: "LineString";
+                coordinates: number[][];
+            };
+            /** @description Route length in metres. */
+            distance_m: number;
+            /** @description Walking time in seconds */
+            duration_s: number;
+            /** @constant */
+            profile: "foot-walking";
+            /** @example openrouteservice */
+            provider: string;
+            /** @description The provider's credit */
+            attribution: string;
+        };
         /** @description Device position submitted for one-time resolution to a destination. Write-only; never stored, logged or echoed. */
         InputGeoPoint: {
             lat: number;
@@ -5392,7 +5449,7 @@ export interface components {
          * @description Stable machine-readable error code. Clients switch on this, never on `title`. See docs/05 §6.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "link_limit_exceeded" | "duplicate_post" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
+        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "link_limit_exceeded" | "duplicate_post" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "routing_unavailable" | "route_not_found" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
         FieldError: {
             /** @description JSON Pointer into the body (e.g. `/name`), or `query.<name>` / `header.<name>`. */
             field: string;
@@ -5506,7 +5563,13 @@ export interface components {
         ItineraryItemKind: "activity" | "meal" | "transit" | "lodging" | "note" | "free_time";
         /** @enum {string} */
         ContentTier: "free" | "premium" | "purchasable";
-        /** @enum {string} */
+        /**
+         * @description `map_region` (ADR-0041): the destination's offline map, a PMTiles extract of the Protomaps basemap
+         *     (OpenStreetMap data, ODbL) split into `region.pmtiles.NNN` parts, with styles, glyphs and the map renderer;
+         *     its locale is `mul` (labels follow the reader's language). Free, licensed and counted against
+         *     `offline.packages` like guide packs.
+         * @enum {string}
+         */
         OfflinePackageKind: "guide" | "audio_tour" | "map_region" | "bundle";
         /** @enum {string} */
         ProductPlatform: "ios" | "android" | "web";
@@ -5587,6 +5650,8 @@ export interface components {
             };
             /** @description Base64url VAPID application server key for Web Push subscriptions (NOTIF-005). Null when Web Push is disabled. Rotations are announced here. */
             web_push_vapid_public_key?: string | null;
+            /** @description Whether walking route previews (`POST /v1/routes/walking`, GUIDE-003) are available. The apps hide "Preview walking route" while false. */
+            walking_routes?: boolean;
             /**
              * Format: uri
              * @description Web page that runs the identity provider's password reset (AUTH-005); the apps open it from sign-in. Its locale follows the browser.
@@ -16866,6 +16931,52 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    previewWalkingRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkingRouteRequest"];
+            };
+        };
+        responses: {
+            /** @description The route line with its length, walking time and the provider's credit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkingRoute"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `validation_failed`, or `route_not_found` (no walking route, or too far apart to walk). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `routing_unavailable` — no routing provider is configured, or it can't answer now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listBillingProducts: {
         parameters: {
             query: {
@@ -20087,3 +20198,6 @@ export interface operations {
         };
     };
 }
+type WithRequired<T, K extends keyof T> = T & {
+    [P in K]-?: T[P];
+};

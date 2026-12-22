@@ -110,6 +110,8 @@ _DEFAULTS: tuple[tuple[str, RateClass, Scope, tuple[Limit, ...]], ...] = (
     ("ai", RateClass.AI, Scope.USER, (Limit(10, HOUR),)),
     # Assistant chat (AI-006): conversational pace, on top of the daily quota.
     ("ai_chat", RateClass.AI, Scope.USER, (Limit(30, HOUR), Limit(6, MINUTE))),
+    # Walking route previews (GUIDE-003): each one is a call to the routing provider.
+    ("routes", RateClass.SEARCH, Scope.USER, (Limit(60, HOUR), Limit(10, MINUTE))),
     ("billing", RateClass.BILLING, Scope.USER, (Limit(20, HOUR),)),
     ("realtime_ticket", RateClass.REALTIME_TICKET, Scope.KEY, (Limit(30, MINUTE),)),
     ("webhook", RateClass.WEBHOOK, Scope.KEY, (Limit(1000, MINUTE),)),

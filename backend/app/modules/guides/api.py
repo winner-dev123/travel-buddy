@@ -1,5 +1,6 @@
 """Guides and audio tours: ``/v1/destinations/{id}/guides|audio-tours``, ``/v1/guides/{id}``,
-``/v1/audio-tours/{id}`` (BL-4.07)."""
+``/v1/audio-tours/{id}`` (BL-4.07); offline packages (BL-4.08); walking route previews
+``/v1/routes/walking`` (GUIDE-003)."""
 
 from __future__ import annotations
 
@@ -11,9 +12,11 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.core.feature_flags import Flag, gate
 from app.core.i18n import parse_accept_language
+from app.core.ratelimit import rate_limited
 from app.core.security.authn import get_optional_principal, get_principal
 from app.core.security.principal import Principal
 from app.modules.guides.packages import OfflinePackageService
+from app.modules.guides.routing import RoutingService
 from app.modules.guides.schemas import (
     AudioTour,
     AudioTourSummaryList,
@@ -23,6 +26,8 @@ from app.modules.guides.schemas import (
     OfflineLicenseList,
     OfflinePackageLicenseOut,
     OfflinePackageList,
+    WalkingRoute,
+    WalkingRouteRequest,
 )
 from app.modules.guides.service import GuideService
 
@@ -170,3 +175,18 @@ async def download_offline_file(token: str, file: str, request: Request) -> Redi
     """The token is the authorization (no bearer: download managers fetch these URLs)."""
     url = await _offline(request).download_url(token, file)
     return RedirectResponse(url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+
+
+@router.post(
+    "/v1/routes/walking",
+    response_model=WalkingRoute,
+    openapi_extra=rate_limited("search", bucket="routes"),
+)
+async def preview_walking_route(
+    body: WalkingRouteRequest, request: Request, principal: CurrentPrincipal
+) -> WalkingRoute:
+    """A walking route preview (GUIDE-003). The start may be the caller's position: it is used
+    for this request only, never stored or logged."""
+    del principal  # signed in: routes are counted per traveller
+    routing: RoutingService = request.app.state.routing_service
+    return await routing.walking(body)

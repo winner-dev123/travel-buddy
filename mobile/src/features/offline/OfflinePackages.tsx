@@ -114,11 +114,23 @@ function downloadError(error: unknown, t: TFunction): string {
   return t('offline.failed');
 }
 
-/** Guides and audio tours come in separate packs (audio is large). */
+/** Guides, audio tours and the map come in separate packs (audio and maps are large). */
 export function packLabel(
   kind: OfflinePackageSummary['kind'],
-): 'offline.pack' | 'offline.tourPack' {
+): 'offline.pack' | 'offline.tourPack' | 'offline.mapPack' {
+  if (kind === 'map_region') return 'offline.mapPack';
   return kind === 'audio_tour' ? 'offline.tourPack' : 'offline.pack';
+}
+
+/** The credit a downloaded map carries (OpenStreetMap's ODbL, Protomaps' tiles). */
+export function MapPackCredit({ testID }: { testID?: string }) {
+  const { t } = useTranslation();
+  const theme = useAppTheme();
+  return (
+    <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]} testID={testID}>
+      {t('offline.mapAttribution')}
+    </Text>
+  );
 }
 
 /** Download a destination's packs for offline use, update or remove them (OFF-001, OFF-004). */
@@ -165,6 +177,9 @@ export function OfflinePackages({ destination }: { destination: DestinationSumma
                     size: formatBytes(pkg.total_bytes),
                   })}
                 </Text>
+                {pkg.kind === 'map_region' ? (
+                  <MapPackCredit testID={`offline-map-credit-${pkg.id}`} />
+                ) : null}
                 {older ? (
                   <Text
                     style={[theme.typography.label, { color: theme.colors.primary }]}

@@ -7,10 +7,13 @@
   rather than part of the guide pack. Files go to private storage under ``offline/<package id>/``;
   the manifest lists every file (narration included) with its size and SHA-256. An unchanged build
   is not republished; a changed one becomes the next version and retires the previous one.
+  A ``map_region`` package (ADR-0041) holds the destination's area cut out of a Protomaps build
+  (OpenStreetMap data), in parts, with its styles, glyphs and renderer (``map_regions``); its
+  locale is ``mul``, since labels follow the reader's language.
 * **License**: per user, package and device. Re-licensing is idempotent and free; a new version
   of a package the device already holds replaces the old license without using quota; otherwise
-  active licenses count against ``offline.packages`` (free 1, premium 15). Premium packages also
-  need the content entitlement.
+  active licenses count against ``offline.packages`` (free 1, premium 15), map packs included.
+  Premium packages also need the content entitlement.
 * **Manifest**: signed when issued (Ed25519). Packages past ``license_expires_at`` are no longer
   licensed, listed, described or downloadable (OFF-005).
 * **Download**: ``base_url`` carries an HMAC token for one license; each file request re-checks the
@@ -23,6 +26,7 @@ import hashlib
 import json
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Any
@@ -35,6 +39,8 @@ from app.core.time import Clock
 from app.modules.billing import service as billing
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations import service as destinations
+from app.modules.guides import map_regions
+from app.modules.guides.map_regions import AssetFetch, RangeReader
 from app.modules.guides.models import (
     AudioTour,
     DestinationGuide,
@@ -42,6 +48,7 @@ from app.modules.guides.models import (
     OfflinePackageLicense,
 )
 from app.modules.guides.offline import FILE_NAME, DownloadTokens, ManifestSigner, files_hash
+from app.modules.guides.pmtiles import BBox
 from app.modules.guides.schemas import (
     DownloadInfo,
     OfflineLicenseList,
@@ -204,7 +211,7 @@ async def build_guide_package(
         destination_id=destination_id,
         locale=locale,
         kind="guide",
-        rows=rows,
+        terms=_terms(rows),
         now=now,
         min_app_version=min_app_version,
     )
@@ -276,7 +283,111 @@ async def build_tour_package(
         destination_id=destination_id,
         locale=locale,
         kind="audio_tour",
-        rows=packaged,
+        terms=_terms(packaged),
+        now=now,
+        min_app_version=min_app_version,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Terms:
+    tier: str
+    content_license: str
+    license_expires_at: datetime | None
+
+
+def _terms(rows: Sequence[DestinationGuide] | Sequence[AudioTour]) -> _Terms:
+    """A pack of editorial content is premium if any item is, and expires with the first."""
+    expiries = [row.rights_expire_at for row in rows if row.rights_expire_at is not None]
+    return _Terms(
+        tier="free" if all(row.tier == "free" for row in rows) else "premium",
+        content_license=" + ".join(sorted({row.content_license for row in rows})),
+        license_expires_at=min(expiries) if expiries else None,
+    )
+
+
+MAP_LOCALE = "mul"  # a map pack serves every language: labels follow the reader's (ADR-0041)
+
+
+async def build_map_region_package(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    *,
+    destination_id: uuid.UUID,
+    now: datetime,
+    read_build: RangeReader,
+    build_name: str,
+    fetch: AssetFetch,
+    glyphs_url: str,
+    max_zoom: int,
+    max_tiles: int = map_regions.DEFAULT_MAX_TILES,
+    bbox: BBox | None = None,
+    min_app_version: str = "1.0.0",
+) -> OfflinePackage | None:
+    """Package the destination's map region (ADR-0041): the area's tiles cut out of a Protomaps
+    build, styles, glyphs and the renderer, so the app draws the map with no connection. Free,
+    licensed and counted like the guide pack. ``None`` when the destination is unknown or has no
+    area of its own (countries and regions are too large for one pack: pass ``bbox``)."""
+    summaries = await destinations.summaries_by_id(session, [destination_id], ["en"])
+    if destination_id not in summaries:
+        return None
+    if bbox is None:
+        box = await destinations.bounding_box(session, destination_id)
+        if box is None:
+            return None
+        bbox = BBox(*box)
+    region = await map_regions.extract_region(read_build, bbox, max_zoom, max_tiles=max_tiles)
+    parts = map_regions.split_parts(region.data)
+    renderer = await map_regions.renderer_files(fetch)
+    glyphs = await map_regions.glyph_files(fetch, glyphs_url)
+    style_files = {scheme: f"style-{scheme}.json" for scheme in ("dark", "light")}
+    built = [
+        _file(
+            "index.json",
+            {
+                "destination": summaries[destination_id].model_dump(mode="json"),
+                "bbox": bbox.as_list(),
+                "min_zoom": 0,
+                "max_zoom": region.max_zoom,
+                "tiles": region.tiles,
+                "archive": {
+                    "parts": [name for name, _ in parts],
+                    "part_bytes": map_regions.PART_BYTES,
+                    "bytes": len(region.data),
+                },
+                "styles": style_files,
+                "glyphs": [name for name, _ in glyphs],
+                "renderer": {
+                    "version": map_regions.MAPLIBRE_VERSION,
+                    "script": "maplibre-gl.js",
+                    "stylesheet": "maplibre-gl.css",
+                },
+                "attribution": map_regions.ATTRIBUTION_TEXT,
+                "licenses": list(map_regions.LICENSES),
+                "source": {
+                    "name": "Protomaps basemap",
+                    "build": build_name,
+                    "version": region.source_version,
+                },
+            },
+        ),
+        *(_file(style_files[s], style) for s, style in map_regions.styles().items()),
+        *(_binary(name, data, content_type) for name, data, content_type in renderer),
+        *(_binary(name, data, "application/x-protobuf") for name, data in glyphs),
+        *(_binary(name, data, "application/vnd.pmtiles") for name, data in parts),
+    ]
+    return await _publish(
+        session,
+        storage,
+        built,
+        destination_id=destination_id,
+        locale=MAP_LOCALE,
+        kind="map_region",
+        terms=_Terms(
+            tier="free",
+            content_license=map_regions.CONTENT_LICENSE,
+            license_expires_at=None,
+        ),
         now=now,
         min_app_version=min_app_version,
     )
@@ -290,7 +401,7 @@ async def _publish(
     destination_id: uuid.UUID,
     locale: str,
     kind: str,
-    rows: Sequence[DestinationGuide] | Sequence[AudioTour],
+    terms: _Terms,
     now: datetime,
     min_app_version: str,
 ) -> OfflinePackage:
@@ -311,7 +422,6 @@ async def _publish(
     if current is not None and current.sha256 == digest:
         return current  # unchanged: keep the published version
     latest = await session.scalar(select(func.max(OfflinePackage.version)).where(*family))
-    expiries = [row.rights_expire_at for row in rows if row.rights_expire_at is not None]
     package = OfflinePackage(
         destination_id=destination_id,
         locale=locale,
@@ -320,10 +430,10 @@ async def _publish(
         files=files,
         total_bytes=sum(entry["bytes"] for entry in files),
         sha256=digest,
-        tier="free" if all(row.tier == "free" for row in rows) else "premium",
+        tier=terms.tier,
         min_app_version=min_app_version,
-        content_license=" + ".join(sorted({row.content_license for row in rows})),
-        license_expires_at=min(expiries) if expiries else None,
+        content_license=terms.content_license,
+        license_expires_at=terms.license_expires_at,
         status="building",
         created_at=now,
     )

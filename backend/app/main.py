@@ -89,6 +89,7 @@ from app.modules.guides import service as guides_service
 from app.modules.guides.api import router as guides_router
 from app.modules.guides.offline import DownloadTokens, ManifestSigner, development_manifest_key
 from app.modules.guides.packages import OfflinePackageService
+from app.modules.guides.routing import RoutingService, build_routing_provider
 from app.modules.guides.service import GuideService
 from app.modules.health.api import ReadinessCheck
 from app.modules.health.api import router as health_router
@@ -419,6 +420,15 @@ def create_app(
         storage=media_storage,
         signer=build_manifest_signer(settings),
         tokens=DownloadTokens(settings.cursor_signing_key.get_secret_value().encode("utf-8")),
+    )
+    app.state.routing_service = RoutingService(
+        sessionmaker=database.sessionmaker,
+        clock=clock,
+        provider=build_routing_provider(
+            http_client,
+            api_key=settings.ors_api_key.get_secret_value() if settings.ors_api_key else None,
+            base_url=settings.ors_base_url,
+        ),
     )
     app.state.saved_place_service = SavedPlaceService(
         sessionmaker=database.sessionmaker, cursors=cursor_codec, clock=clock

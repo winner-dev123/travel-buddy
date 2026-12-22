@@ -331,3 +331,55 @@ class AdminStopInput(_In):
 
 class AdminAudioTourStopsRequest(_In):
     stops: list[AdminStopInput] = Field(max_length=50)
+
+
+# ─────────────────────────────── walking routes (GUIDE-003) ───────────────────────────────
+
+
+class RoutePoint(BaseModel):
+    """A catalog place (``place_id``) or, for the start only, the traveller's position."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    place_id: uuid.UUID | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def _one_form(self) -> Self:
+        coordinates = self.lat is not None or self.lng is not None
+        if self.place_id is not None and coordinates:
+            raise ValueError("a point is a place_id or lat/lng, not both")
+        if self.place_id is None and (self.lat is None or self.lng is None):
+            raise ValueError("a point needs a place_id, or both lat and lng")
+        return self
+
+
+class WalkingRouteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    from_: RoutePoint = Field(alias="from")
+    to: RoutePoint
+    # A trip day's stops between the two, in order (at most 25 points in all).
+    via: list[RoutePoint] = Field(default_factory=list, max_length=23)
+
+    @model_validator(mode="after")
+    def _places_after_start(self) -> Self:
+        # Only the start may be a raw position (the traveller's): the rest are public places.
+        if any(p.place_id is None for p in (self.to, *self.via)):
+            raise ValueError("to and via must be places (place_id)")
+        return self
+
+
+class LineString(_Out):
+    type: Literal["LineString"]
+    coordinates: list[tuple[float, float]]  # [lng, lat] pairs (GeoJSON order)
+
+
+class WalkingRoute(_Out):
+    geometry: LineString
+    distance_m: int
+    duration_s: int
+    profile: Literal["foot-walking"]
+    provider: str
+    attribution: str

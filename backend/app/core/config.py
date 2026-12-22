@@ -211,6 +211,27 @@ class Settings(BaseSettings):
     # GET /v1/client-config. Unset outside development/test: licensing and manifests answer 503.
     offline_manifest_private_key: SecretStr | None = None
     offline_manifest_key_id: str = "offline-1"
+    # Offline map regions (ADR-0041), read by the packaging command only: the Protomaps daily
+    # build ({date} = YYYYMMDD, tried from today back a week), the font server of the style's
+    # glyphs, the highest zoom packed (the build stops at 15) and the most tiles one pack holds
+    # (larger areas lose zoom levels from the top, down to 12).
+    protomaps_build_url: str = Field(
+        default="https://build.protomaps.com/{date}.pmtiles", pattern=r"^https://[^\s]+$"
+    )
+    map_glyphs_url: str = Field(
+        default="https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+        pattern=r"^https://[^\s]*\{fontstack\}[^\s]*\{range\}[^\s]*$",
+    )
+    map_pack_max_zoom: int = Field(default=15, ge=10, le=15)
+    map_pack_max_tiles: int = Field(default=6000, ge=100, le=100_000)
+
+    # Walking route previews (GUIDE-003, ADR-0041): OpenRouteService's foot-walking profile with
+    # the operator's key, which never reaches a device. Unset: 503 routing_unavailable, and
+    # client-config tells the apps to hide route previews.
+    ors_api_key: SecretStr | None = None
+    ors_base_url: str = Field(
+        default="https://api.openrouteservice.org", pattern=r"^https://[^\s]+[^/\s]$"
+    )
 
     # Development-only adapters (never allowed in staging/production).
     dev_idp_enabled: bool = False

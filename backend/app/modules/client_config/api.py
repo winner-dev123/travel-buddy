@@ -70,6 +70,7 @@ class ClientConfig(BaseModel):
     offline_manifest_keys: list[ManifestKey] = []
     auth_providers: list[Literal["apple", "google"]] = []
     password_reset_url: str | None = None
+    walking_routes: bool = False
 
 
 def _version(value: str) -> tuple[int, int, int]:
@@ -89,6 +90,7 @@ async def get_client_config(
     legal = identity.legal_requirements()
     vapid = getattr(request.app.state, "web_push_vapid", None)
     offline = getattr(request.app.state, "offline_package_service", None)
+    routing = getattr(request.app.state, "routing_service", None)
     site = settings.public_site_url.rstrip("/")
     # The web is always deployed at the current version; only native apps can be outdated.
     outdated = platform != "web" and _version(app_version) < _version(
@@ -118,6 +120,8 @@ async def get_client_config(
         auth_providers=sorted(set(settings.auth_social_providers)),
         # The IdP reset flow runs on the web (ADR-0020); the apps open it from sign-in (AUTH-005).
         password_reset_url=f"{site}/forgot-password",
+        # Walking route previews need a routing provider (GUIDE-003, ADR-0041).
+        walking_routes=bool(getattr(routing, "available", False)),
     )
 
 

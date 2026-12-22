@@ -5,10 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
+import { Button } from '@/components/Form';
 import type { PlaceSummary } from '@/features/explore/api';
 import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import type { PlacePin } from '@/features/map/placesMapPage';
+import {
+  MAX_ROUTE_STOPS,
+  stopsParam,
+  useWalkingRoutesAvailable,
+} from '@/features/map/walkingRoute';
 import type { GeoPoint } from '@/features/map/webMap';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -48,6 +54,7 @@ export function TripMap({ days, testID = 'trip-map' }: { days: MapDay[]; testID?
   const router = useRouter();
   const [shown, setShown] = useState<number | 'all'>('all');
   const [picked, setPicked] = useState<string | null>(null);
+  const walkingRoutes = useWalkingRoutesAvailable();
 
   const placedDays = useMemo(() => days.filter((day) => stopsOf(day).length > 0), [days]);
   const visibleDays =
@@ -67,6 +74,10 @@ export function TripMap({ days, testID = 'trip-map' }: { days: MapDay[]; testID?
     stopsOf(day).map(({ item }) => item.place.location),
   );
   const pick = stops.find((stop) => stop.item.id === picked);
+  // One day on the map with two stops or more: its walking route can be previewed (GUIDE-003).
+  const routeDay = visibleDays.length === 1 ? visibleDays[0] : undefined;
+  const routeStops = routeDay ? stopsOf(routeDay) : [];
+  const canRoute = walkingRoutes && routeStops.length >= 2 && routeStops.length <= MAX_ROUTE_STOPS;
 
   if (placedDays.length === 0) return null;
   return (
@@ -137,6 +148,32 @@ export function TripMap({ days, testID = 'trip-map' }: { days: MapDay[]; testID?
           />
         ) : null}
       </PlacesMap>
+      {canRoute && routeDay ? (
+        <Button
+          label={t('map.previewDayRoute')}
+          variant="secondary"
+          icon="footsteps-outline"
+          onPress={() => {
+            const last = routeStops[routeStops.length - 1]!;
+            router.push({
+              pathname: '/places/[id]/route',
+              params: {
+                id: last.item.place.id,
+                day: String(routeDay.day_index + 1),
+                stops: stopsParam(
+                  routeStops.map(({ item }) => ({
+                    id: item.place.id,
+                    lat: item.place.location.lat,
+                    lng: item.place.location.lng,
+                    name: item.place.name,
+                  })),
+                ),
+              },
+            });
+          }}
+          testID={`${testID}-route`}
+        />
+      ) : null}
       <View style={styles.legend}>
         <Ionicons name="information-circle-outline" size={14} color={theme.colors.textSecondary} />
         <Text

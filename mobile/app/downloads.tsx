@@ -10,6 +10,7 @@ import { MenuRow } from '@/components/MenuRow';
 import {
   DownloadProgressBar,
   formatBytes,
+  MapPackCredit,
   offlineKeys,
   packLabel,
   usePackageDownload,
@@ -118,6 +119,9 @@ export default function DownloadsScreen() {
                       size: formatBytes(entry.total_bytes),
                     })}
                   </Text>
+                  {entry.kind === 'map_region' ? (
+                    <MapPackCredit testID={`download-map-credit-${entry.package_id}`} />
+                  ) : null}
                   {newer ? (
                     <Text
                       style={[theme.typography.label, { color: theme.colors.primary }]}

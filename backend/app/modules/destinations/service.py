@@ -810,6 +810,49 @@ async def ancestry(session: AsyncSession, destination_id: uuid.UUID) -> list[uui
     return list(path) if path is not None else None
 
 
+_BBOX_SQL = text(
+    """
+    SELECT ST_XMin(g), ST_YMin(g), ST_XMax(g), ST_YMax(g)
+      FROM (SELECT CAST(boundary AS geometry) AS g
+              FROM destination_boundaries WHERE destination_id = :id) AS b
+    """
+)
+# Half the side of the box drawn around a centroid when there is no boundary polygon.
+_BOX_KM = {"neighborhood": 2.0, "district": 4.0, "area": 6.0}
+
+
+async def bounding_box(
+    session: AsyncSession, destination_id: uuid.UUID
+) -> tuple[float, float, float, float] | None:
+    """West, south, east, north of an ACTIVE destination's area (offline map regions): its
+    boundary's envelope with PostGIS, else a box around its centroid sized by its population.
+    None for countries and regions (too large for one pack) and unknown destinations."""
+    row = await session.scalar(
+        select(DestinationRow).where(DestinationRow.id == destination_id, _ACTIVE)
+    )
+    if row is None or row.kind in {"country", "admin_region"}:
+        return None
+    if await _boundaries_available(session):
+        try:
+            async with session.begin_nested():
+                box = (await session.execute(_BBOX_SQL, {"id": destination_id})).first()
+        except DBAPIError:  # PostGIS functions missing in this database
+            box = None
+        if box is not None and None not in tuple(box):
+            return float(box[0]), float(box[1]), float(box[2]), float(box[3])
+    half_km = _BOX_KM.get(
+        row.kind, min(20.0, max(4.0, 3.0 + math.sqrt(row.population or 0) / 150.0))
+    )
+    lat_delta = half_km / _KM_PER_DEGREE
+    lng_delta = half_km / (_KM_PER_DEGREE * max(0.1, math.cos(math.radians(row.centroid_lat))))
+    return (
+        max(-180.0, row.centroid_lng - lng_delta),
+        max(-85.0, row.centroid_lat - lat_delta),
+        min(180.0, row.centroid_lng + lng_delta),
+        min(85.0, row.centroid_lat + lat_delta),
+    )
+
+
 async def id_for_path(session: AsyncSession, path: str) -> uuid.UUID | None:
     """An active destination by its slug path (``portugal/lisbon``), one level at a time."""
     parent_id: uuid.UUID | None = None

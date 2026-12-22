@@ -6461,6 +6461,48 @@ paths:
                     items: { $ref: '#/components/schemas/OfflinePackageLicenseSummary' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/routes/walking:
+    post:
+      tags: [guides]
+      operationId: previewWalkingRoute
+      summary: Walking route preview between a start and a place, or along a trip day's stops (GUIDE-003)
+      description: |
+        Draws the walking route through `from`, the `via` stops in order and `to` with the routing provider
+        (OpenRouteService `foot-walking`, ADR-0041). Only `from` may be coordinates, the caller's current
+        position: it goes to the provider for this request and is never stored or logged. Every other point is
+        a catalog place by id, resolved to its public coordinates. A preview, not turn-by-turn navigation: the
+        apps hand directions to the phone's maps app. Without a configured provider the endpoint answers
+        `503 routing_unavailable` and `ClientConfig.walking_routes` is false. Points farther apart than 40 km in
+        all, or with no walking route between them, answer `422 route_not_found`. Routes made only of places
+        are cached for ten minutes.
+      x-phase: 4
+      x-requirements: [GUIDE-003]
+      x-rate-limit-class: search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WalkingRouteRequest' }
+      responses:
+        '200':
+          description: The route line with its length, walking time and the provider's credit.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WalkingRoute' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`validation_failed`, or `route_not_found` (no walking route, or too far apart to walk).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`routing_unavailable` — no routing provider is configured, or it can''t answer now.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
 
   # ───────────────────────────── Billing (Phase 3) ─────────────────────────────
   /v1/billing/products:
@@ -9973,6 +10015,54 @@ components:
       properties:
         lat: { type: number, minimum: -90, maximum: 90 }
         lng: { type: number, minimum: -180, maximum: 180 }
+    RoutePoint:
+      type: object
+      description: A catalog place (`place_id`) or, for a route's start only, the caller's current position (`lat`, `lng`; used once, never stored).
+      additionalProperties: false
+      properties:
+        place_id: { $ref: '#/components/schemas/Uuid' }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+      oneOf:
+        - required: [place_id]
+          not: { anyOf: [{ required: [lat] }, { required: [lng] }] }
+        - required: [lat, lng]
+          not: { required: [place_id] }
+    WalkingRouteRequest:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from: { $ref: '#/components/schemas/RoutePoint' }
+        to:
+          allOf: [{ $ref: '#/components/schemas/RoutePoint' }]
+          required: [place_id]
+        via:
+          type: array
+          maxItems: 23
+          description: A trip day's stops between `from` and `to`, in order. Places only.
+          items:
+            allOf: [{ $ref: '#/components/schemas/RoutePoint' }]
+            required: [place_id]
+    WalkingRoute:
+      type: object
+      required: [geometry, distance_m, duration_s, profile, provider, attribution]
+      properties:
+        geometry:
+          type: object
+          description: GeoJSON LineString, `[lng, lat]` pairs.
+          required: [type, coordinates]
+          properties:
+            type: { type: string, const: LineString }
+            coordinates:
+              type: array
+              minItems: 2
+              items: { type: array, minItems: 2, maxItems: 2, items: { type: number } }
+        distance_m: { type: integer, minimum: 0, description: Route length in metres. }
+        duration_s: { type: integer, minimum: 0, description: Walking time in seconds, as the provider estimates it. }
+        profile: { type: string, const: foot-walking }
+        provider: { type: string, example: openrouteservice }
+        attribution: { type: string, description: The provider's credit, shown with the route. }
     InputGeoPoint:
       type: object
       description: Device position submitted for one-time resolution to a destination. Write-only; never stored, logged or echoed.
@@ -10096,6 +10186,8 @@ components:
         - ai_unavailable
         - ai_output_invalid
         - voice_unavailable
+        - routing_unavailable
+        - route_not_found
         - voice_room_ended
         - voice_room_limit
         - service_unavailable
@@ -10229,7 +10321,14 @@ components:
     TripVisibility: { type: string, enum: [private, connections, group, public] }
     ItineraryItemKind: { type: string, enum: [activity, meal, transit, lodging, note, free_time] }
     ContentTier: { type: string, enum: [free, premium, purchasable] }
-    OfflinePackageKind: { type: string, enum: [guide, audio_tour, map_region, bundle] }
+    OfflinePackageKind:
+      type: string
+      enum: [guide, audio_tour, map_region, bundle]
+      description: |
+        `map_region` (ADR-0041): the destination's offline map, a PMTiles extract of the Protomaps basemap
+        (OpenStreetMap data, ODbL) split into `region.pmtiles.NNN` parts, with styles, glyphs and the map renderer;
+        its locale is `mul` (labels follow the reader's language). Free, licensed and counted against
+        `offline.packages` like guide packs.
     ProductPlatform: { type: string, enum: [ios, android, web] }
     BillingProvider: { type: string, enum: [apple, google, stripe, dev], description: '`dev` exists only in development and test (docs/07 §6).' }
     ReportTargetType: { type: string, enum: [post, comment, user, message, group, challenge, media, provider, provider_offering, provider_review] }
@@ -10302,6 +10401,9 @@ components:
         web_push_vapid_public_key:
           type: [string, 'null']
           description: Base64url VAPID application server key for Web Push subscriptions (NOTIF-005). Null when Web Push is disabled. Rotations are announced here.
+        walking_routes:
+          type: boolean
+          description: Whether walking route previews (`POST /v1/routes/walking`, GUIDE-003) are available. The apps hide "Preview walking route" while false.
         password_reset_url:
           type: [string, 'null']
           format: uri

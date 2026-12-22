@@ -56,6 +56,10 @@ const root = () => new Directory(Paths.document, 'offline');
 const indexFile = () => new File(root(), 'downloads.json');
 const packageDir = (id: string) => new Directory(root(), id);
 
+/** A file of a downloaded package (offline map regions read theirs in place, ADR-0041). */
+export const packageFile = (packageId: string, name: string) =>
+  new File(packageDir(packageId), name);
+
 function expired(entry: { license_expires_at: string | null }, now = Date.now()): boolean {
   return entry.license_expires_at !== null && Date.parse(entry.license_expires_at) <= now;
 }
