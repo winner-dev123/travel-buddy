@@ -110,7 +110,12 @@
     "used": "{{size}} utilisés sur cet appareil",
     "failed": "Le téléchargement n'a pas abouti. Réessayez.",
     "quota": "Vous avez atteint votre limite de téléchargements hors ligne. Supprimez-en un d'abord.",
-    "offlineCopy": "Vous êtes hors ligne : voici votre copie téléchargée."
+    "offlineCopy": "Vous êtes hors ligne : voici votre copie téléchargée.",
+    "progress": "{{done}} sur {{total}} · {{percent}} %",
+    "progressA11y": "Téléchargement, {{percent}} pour cent",
+    "updateAvailable": "Mise à jour disponible",
+    "update": "Mettre à jour",
+    "updateA11y": "Mettre à jour le pack de guides {{locale}} de {{place}}"
   },
   "safety": {
     "discoveryTitle": "Avant de rencontrer d'autres voyageurs",
@@ -970,7 +975,26 @@
     "days_other": "{{count}} jours",
     "durationHM": "{{h}} h {{m}} min",
     "durationH": "{{h}} h",
-    "durationM": "{{m}} min"
+    "durationM": "{{m}} min",
+    "editDetails": "Modifier le nom et les dates",
+    "nameLabel": "Nom du voyage",
+    "datesKeepDays": "Les jours restent tels quels : ajoutez ou retirez des jours sur le voyage.",
+    "datesInvalid": "Utilisez des dates comme 2026-12-04, la fin au plus tôt le jour du début.",
+    "changedElsewhere": "Ce voyage a été modifié ailleurs. La dernière version est chargée : vérifiez-la et réessayez.",
+    "needsConnection": "Vous êtes hors ligne. Connectez-vous à Internet pour faire cette modification.",
+    "addDay": "Ajouter un jour",
+    "removeDay": "Retirer le jour",
+    "removeDayA11y": "Retirer le jour {{number}}",
+    "removeDayTitle": "Retirer le jour {{number}} ?",
+    "removeDayBody": "Tout ce qui est prévu ce jour-là est aussi retiré.",
+    "delete": "Supprimer le voyage",
+    "deleteTitle": "Supprimer ce voyage ?",
+    "deleteBody": "Le voyage et son programme sont supprimés pour vous et pour toutes les personnes avec qui vous l’avez partagé.",
+    "shareAsPost": "Partager en publication",
+    "offlineCopy": "Hors ligne : voici la copie enregistrée sur cet appareil.",
+    "whichGroup": "Quel groupe peut le voir",
+    "noGroups": "Vous n’êtes dans aucun groupe pour l’instant. Rejoignez-en un ou créez-le dans Groupes pour lui partager un voyage.",
+    "addGroupMembers": "Ajouter des membres de {{group}}"
   },
   "guides": {
     "title": "Guides",
@@ -1345,7 +1369,15 @@
     "defaultCollection": "Enregistrés",
     "remove": "Retirer",
     "removeA11y": "Retirer {{name}} des lieux enregistrés",
-    "error": "Impossible de charger vos lieux enregistrés. Vérifiez votre connexion et réessayez."
+    "error": "Impossible de charger vos lieux enregistrés. Vérifiez votre connexion et réessayez.",
+    "saveTitle": "Enregistrer ce lieu",
+    "collection": "Collection",
+    "newCollection": "Ou une nouvelle collection",
+    "newCollectionPlaceholder": "Par exemple : Jour de pluie",
+    "note": "Note (facultatif)",
+    "save": "Enregistrer",
+    "savedIn": "Enregistré dans {{collections}}",
+    "noteA11y": "Votre note : {{note}}"
   },
   "manageGroup": {
     "title": "Gérer le groupe",

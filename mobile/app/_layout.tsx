@@ -15,6 +15,7 @@ import { useAccountTimeZone } from '@/features/account/timeZone';
 import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCache';
 import { hydrateOutbox } from '@/features/messages/outbox';
 import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
+import { hydrateTripCache, persistTripCache } from '@/features/trips/tripCache';
 import { UpdateGate } from '@/features/update/UpdateGate';
 import { useAppLanguage } from '@/i18n/appLanguage';
 import { useLaunchScreen } from '@/launch/launchScreen';
@@ -40,6 +41,8 @@ export default function RootLayout() {
   useState(hydrateOutbox);
   // Recent chats from the last run, so they open even without a network.
   useState(() => hydrateChatCache(queryClient));
+  // Trips and the trips opened last time, so they open offline after a cold start (TRIP-004).
+  useState(() => hydrateTripCache(queryClient));
   const theme = useAppTheme();
   const fontsReady = useAppFonts();
   useLaunchScreen(fontsReady);
@@ -81,6 +84,7 @@ export default function RootLayout() {
   useEffect(() => bindQueryFocusManager(), []);
   useEffect(() => refetchWhenForegrounded(), []);
   useEffect(() => persistChatCache(queryClient), [queryClient]);
+  useEffect(() => persistTripCache(queryClient), [queryClient]);
   usePush();
 
   // Resume the platform session from the refresh token in secure storage (ADR-0003).

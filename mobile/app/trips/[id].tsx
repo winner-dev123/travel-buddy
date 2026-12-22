@@ -3,55 +3,73 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiProblem, getApiClient } from '@/api';
+import { ApiNetworkError, ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
 import { listConnections } from '@/features/account/api';
 import {
+  addTripDay,
   type CollaboratorRole,
+  deleteTrip,
+  deleteTripDay,
   exploreKeys,
   getTrip,
+  isVersionConflict,
   replanTrip,
   setTripVisibility,
   shareTrip,
   type Trip,
+  type TripDetailsPatch,
   type TripItem,
+  type TripSummary,
   type TripVisibility,
   unshareTrip,
+  updateTrip,
 } from '@/features/explore/api';
 import { Avatar } from '@/features/feed/PostCard';
-import { newEdit } from '@/features/trips/editor';
+import { groupKeys, listMembers, listMyGroups } from '@/features/groups/api';
+import { newEdit, saveEdits } from '@/features/trips/editor';
 import { formatDay, formatDuration } from '@/features/trips/format';
 import { ItemEditor } from '@/features/trips/ItemEditor';
+import { forgetCachedTrip, isGone } from '@/features/trips/tripCache';
+import { TripDetailsEditor } from '@/features/trips/TripDetailsEditor';
 import { TripMap } from '@/features/trips/TripMap';
 import { type TripEditor, useTripEditor } from '@/features/trips/useTripEditor';
+import { useIsOnline } from '@/offline/connectivity';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-const VISIBILITIES: readonly TripVisibility[] = ['private', 'connections', 'public'];
+const VISIBILITIES: readonly TripVisibility[] = ['private', 'connections', 'group', 'public'];
 
-/** SCR-104 Trip detail: days and their items, offline-first editing (TRIP-004), sharing
- * (TRIP-005), replanning. */
+/** SCR-104 Trip detail: days and their items, offline-first editing (TRIP-004), the trip's name,
+ * dates and days (TRIP-001), sharing (TRIP-005), replanning. Opens offline from the copy kept on
+ * the device. */
 export default function TripScreen() {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const online = useIsOnline();
   const { id } = useLocalSearchParams<{ id: string }>();
   const trip = useQuery({
     queryKey: exploreKeys.trip(id),
     queryFn: () => getTrip(getApiClient(), id),
   });
-  const data = trip.data;
+  const gone = isGone(trip.error);
+  const data = gone ? undefined : trip.data;
   const editor = useTripEditor(data);
   const view = editor.view;
   const meId = useSessionStore((state) => state.me?.account.id);
+  const owner = data !== undefined && data.owner.id === meId;
   const canEdit =
     view !== undefined &&
     (view.owner.id === meId ||
       view.collaborators.some((c) => c.user.id === meId && c.role === 'editor'));
   const [editing, setEditing] = useState<{ dayId: string; item?: TripItem } | null>(null);
+  const [editingDetails, setEditingDetails] = useState(false);
   const editingDay = view?.days.find((day) => day.id === editing?.dayId);
   const editingIndex =
     editing?.item && editingDay
@@ -71,6 +89,75 @@ export default function TripScreen() {
     editor.edit(newEdit('update', editing.item.id, { after_item_id: after }));
   };
 
+  // TRIP-001: the trip itself (name, dates, days), each change at the version this device has.
+  const changed = (updated: Trip) => {
+    queryClient.setQueryData(exploreKeys.trip(id), updated);
+    void queryClient.invalidateQueries({ queryKey: exploreKeys.trips, exact: true });
+  };
+  const refetchIfStale = (error: unknown) => {
+    if (isVersionConflict(error)) {
+      void queryClient.invalidateQueries({ queryKey: exploreKeys.trip(id), exact: true });
+    }
+  };
+  const failure = (error: unknown) =>
+    isVersionConflict(error)
+      ? t('trips.changedElsewhere')
+      : error instanceof ApiNetworkError
+        ? t('trips.needsConnection')
+        : t('user.actionFailed');
+  const details = useMutation({
+    mutationFn: (patch: TripDetailsPatch) =>
+      updateTrip(getApiClient(), id, data?.version ?? 0, patch),
+    onSuccess: (updated) => {
+      changed(updated);
+      setEditingDetails(false);
+    },
+    onError: refetchIfStale,
+  });
+  const days = useMutation({
+    mutationFn: (change: { add: true } | { remove: string }) =>
+      'add' in change
+        ? addTripDay(getApiClient(), id, data?.version ?? 0)
+        : deleteTripDay(getApiClient(), id, data?.version ?? 0, change.remove),
+    onSuccess: changed,
+    onError: refetchIfStale,
+  });
+  const remove = useMutation({
+    mutationFn: () => deleteTrip(getApiClient(), id),
+    onSuccess: () => {
+      queryClient.setQueryData<TripSummary[]>(exploreKeys.trips, (list) =>
+        list?.filter((entry) => entry.id !== id),
+      );
+      void queryClient.invalidateQueries({ queryKey: exploreKeys.trips, exact: true });
+      void saveEdits(id, []);
+      router.back();
+      forgetCachedTrip(queryClient, id);
+    },
+  });
+  const confirmRemoveDay = (day: Trip['days'][number]) =>
+    Alert.alert(
+      t('trips.removeDayTitle', { number: day.day_index + 1 }),
+      t('trips.removeDayBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('trips.removeDay'),
+          style: 'destructive',
+          onPress: () => days.mutate({ remove: day.id }),
+        },
+      ],
+    );
+  const confirmDelete = () =>
+    Alert.alert(t('trips.deleteTitle'), t('trips.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('trips.delete'), style: 'destructive', onPress: () => remove.mutate() },
+    ]);
+  const tripError = [days, remove].find((mutation) => mutation.isError)?.error;
+  const shown = view ?? data;
+  // A copy from this device: the trip couldn't be refreshed, or there is no network to try.
+  const offlineCopy =
+    data !== undefined && (trip.error instanceof ApiNetworkError || (!online && trip.isStale));
+
   return (
     <SafeAreaView
       edges={['bottom']}
@@ -78,8 +165,10 @@ export default function TripScreen() {
     >
       <Stack.Screen options={{ headerShown: true, title: data?.title ?? t('trips.title') }} />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
-        {trip.isError ? <Notice tone="error">{t('trips.missing')}</Notice> : null}
-        {data ? (
+        {gone || (trip.isError && !data) ? (
+          <Notice tone="error">{t('trips.missing')}</Notice>
+        ) : null}
+        {data && shown ? (
           <>
             <Text
               accessibilityRole="header"
@@ -107,35 +196,92 @@ export default function TripScreen() {
                   .join(' · ')}
               </Text>
             </View>
+            {offlineCopy ? (
+              <View style={styles.line} testID="trip-offline-copy">
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={14}
+                  color={theme.colors.textSecondary}
+                />
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  {t('trips.offlineCopy')}
+                </Text>
+              </View>
+            ) : null}
+            {canEdit || owner ? (
+              <View style={styles.chips}>
+                {canEdit ? (
+                  <Chip
+                    label={t('trips.editDetails')}
+                    icon="create-outline"
+                    onPress={() => {
+                      details.reset();
+                      setEditingDetails(true);
+                    }}
+                    testID="trip-edit-details"
+                  />
+                ) : null}
+                {owner ? (
+                  <Chip
+                    label={t('trips.shareAsPost')}
+                    icon="share-social-outline"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/compose',
+                        params: { kind: 'itinerary_summary', trip_id: data.id },
+                      })
+                    }
+                    testID="trip-share-post"
+                  />
+                ) : null}
+              </View>
+            ) : null}
             {canEdit ? <EditorStatusLine editor={editor} /> : null}
-            <TripMap days={(view ?? data).days} />
-            {(view ?? data).days.map((day) => (
+            {tripError ? (
+              <Notice tone="error" testID="trip-change-error">
+                {failure(tripError)}
+              </Notice>
+            ) : null}
+            <TripMap days={shown.days} />
+            {shown.days.map((day) => (
               <View key={day.id} style={{ gap: theme.spacing[3] }}>
                 <View
-                  accessible
-                  accessibilityRole="header"
                   style={[
                     styles.dayHeader,
                     { borderTopColor: theme.colors.divider, paddingTop: theme.spacing[3] },
                   ]}
                 >
-                  <View style={[styles.dayRing, { borderColor: theme.colors.primary }]}>
-                    <Text style={[theme.typography.title2, { color: theme.colors.primary }]}>
-                      {day.day_index + 1}
-                    </Text>
-                  </View>
-                  <View style={styles.shrink}>
-                    <Text style={[theme.typography.title2, { color: theme.colors.textPrimary }]}>
-                      {t('trips.dayShort', { number: day.day_index + 1 })}
-                    </Text>
-                    {day.date ? (
-                      <Text
-                        style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
-                      >
-                        {formatDay(day.date, i18n.language, true)}
+                  <View accessible accessibilityRole="header" style={styles.dayTitle}>
+                    <View style={[styles.dayRing, { borderColor: theme.colors.primary }]}>
+                      <Text style={[theme.typography.title2, { color: theme.colors.primary }]}>
+                        {day.day_index + 1}
                       </Text>
-                    ) : null}
+                    </View>
+                    <View style={styles.shrink}>
+                      <Text style={[theme.typography.title2, { color: theme.colors.textPrimary }]}>
+                        {t('trips.dayShort', { number: day.day_index + 1 })}
+                      </Text>
+                      {day.date ? (
+                        <Text
+                          style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                        >
+                          {formatDay(day.date, i18n.language, true)}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
+                  {canEdit && shown.days.length > 1 ? (
+                    <Pressable
+                      onPress={() => confirmRemoveDay(day)}
+                      disabled={days.isPending}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('trips.removeDayA11y', { number: day.day_index + 1 })}
+                      hitSlop={8}
+                      testID={`trip-remove-day-${day.day_index}`}
+                    >
+                      <Ionicons name="trash-outline" size={20} color={theme.colors.textSecondary} />
+                    </Pressable>
+                  ) : null}
                 </View>
                 {day.items.length === 0 ? (
                   <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
@@ -175,8 +321,28 @@ export default function TripScreen() {
                 ) : null}
               </View>
             ))}
+            {canEdit ? (
+              <Button
+                label={t('trips.addDay')}
+                variant="secondary"
+                icon="calendar-outline"
+                onPress={() => days.mutate({ add: true })}
+                busy={days.isPending}
+                testID="trip-add-day"
+              />
+            ) : null}
             <Sharing trip={data} />
             <Replan trip={data} />
+            {owner ? (
+              <Button
+                label={t('trips.delete')}
+                variant="ghost"
+                icon="trash-outline"
+                onPress={confirmDelete}
+                busy={remove.isPending}
+                testID="trip-delete"
+              />
+            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -209,12 +375,22 @@ export default function TripScreen() {
           onClose={() => setEditing(null)}
         />
       ) : null}
+      {editingDetails && data ? (
+        <TripDetailsEditor
+          trip={data}
+          busy={details.isPending}
+          error={details.isError ? failure(details.error) : null}
+          onSave={(patch) => details.mutate(patch)}
+          onClose={() => setEditingDetails(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
-/** Who sees the trip (TRIP-005): the owner picks the visibility and shares it with connections
- * as editors or viewers; a collaborator can leave. */
+/** Who sees the trip (TRIP-005): the owner picks the visibility (a group trip names one of the
+ * owner's groups) and shares it with connections or the group's members as editors or viewers; a
+ * collaborator can leave. */
 function Sharing({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -222,16 +398,43 @@ function Sharing({ trip }: { trip: Trip }) {
   const queryClient = useQueryClient();
   const meId = useSessionStore((state) => state.me?.account.id);
   const owner = trip.owner.id === meId;
+  const [pickingGroup, setPickingGroup] = useState(false);
   const connections = useQuery({
     queryKey: ['me', 'connections'],
     queryFn: () => listConnections(getApiClient()),
     enabled: owner,
   });
-  const saved = (updated: Trip) => queryClient.setQueryData(exploreKeys.trip(trip.id), updated);
+  const groups = useQuery({
+    queryKey: groupKeys.mine,
+    queryFn: () => listMyGroups(getApiClient()),
+    enabled: owner,
+  });
+  const members = useQuery({
+    queryKey: groupKeys.members(trip.group_id ?? ''),
+    queryFn: () => listMembers(getApiClient(), trip.group_id ?? ''),
+    enabled: owner && trip.group_id !== null,
+  });
+  // Only groups I'm still in can see a trip of mine.
+  const myGroups = (groups.data?.data ?? []).filter(
+    (group) =>
+      group.status === 'active' &&
+      (group.my_membership?.status === 'active' || group.my_membership?.status === 'restricted'),
+  );
+  const tripGroup = myGroups.find((group) => group.id === trip.group_id);
+  const saved = (updated: Trip) => {
+    setPickingGroup(false);
+    queryClient.setQueryData(exploreKeys.trip(trip.id), updated);
+  };
+  const stale = (error: unknown) => {
+    if (isVersionConflict(error)) {
+      void queryClient.invalidateQueries({ queryKey: exploreKeys.trip(trip.id), exact: true });
+    }
+  };
   const visibility = useMutation({
-    mutationFn: (value: TripVisibility) =>
-      setTripVisibility(getApiClient(), trip.id, trip.version, value),
+    mutationFn: ({ value, groupId }: { value: TripVisibility; groupId?: string }) =>
+      setTripVisibility(getApiClient(), trip.id, trip.version, value, groupId),
     onSuccess: saved,
+    onError: stale,
   });
   const share = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: CollaboratorRole }) =>
@@ -248,14 +451,33 @@ function Sharing({ trip }: { trip: Trip }) {
     },
   });
   const failed = [visibility, share, remove].find((m) => m.isError)?.error;
-  const error =
-    failed instanceof ApiProblem && failed.code === 'precondition_failed'
-      ? t('trips.shareStale')
-      : failed
-        ? t('user.actionFailed')
-        : null;
+  const error = isVersionConflict(failed)
+    ? t('trips.shareStale')
+    : failed
+      ? t('user.actionFailed')
+      : null;
+  const choose = (value: TripVisibility) => {
+    if (value !== 'group') {
+      setPickingGroup(false);
+      visibility.mutate({ value });
+    } else if (tripGroup) {
+      // The trip already names one of my groups: share with it again.
+      visibility.mutate({ value, groupId: tripGroup.id });
+    } else {
+      setPickingGroup(true);
+    }
+  };
+  const showGroups = pickingGroup || trip.visibility === 'group';
   const shared = new Set(trip.collaborators.map((c) => c.user.id));
   const candidates = (connections.data?.data ?? []).filter((c) => !shared.has(c.user.id));
+  const offered = new Set(candidates.map((c) => c.user.id));
+  const groupCandidates = (members.data?.data ?? []).filter(
+    (member) =>
+      member.status === 'active' &&
+      member.user.id !== trip.owner.id &&
+      !shared.has(member.user.id) &&
+      !offered.has(member.user.id),
+  );
   if (!owner) {
     return trip.collaborators.some((c) => c.user.id === meId) ? (
       <Button
@@ -279,17 +501,44 @@ function Sharing({ trip }: { trip: Trip }) {
       >
         {t('trips.shareTitle').toUpperCase()}
       </Text>
-      <View style={styles.chips}>
+      <View style={styles.chips} accessibilityRole="radiogroup">
         {VISIBILITIES.map((value) => (
           <Chip
             key={value}
             label={t(`trips.visibility.${value}`)}
-            selected={trip.visibility === value}
-            onPress={() => visibility.mutate(value)}
+            selected={value === 'group' ? showGroups : !pickingGroup && trip.visibility === value}
+            accessibilityRole="radio"
+            onPress={() => choose(value)}
             testID={`trip-visibility-${value}`}
           />
         ))}
       </View>
+      {showGroups ? (
+        <View style={{ gap: theme.spacing[2] }} testID="trip-groups">
+          <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+            {t('trips.whichGroup')}
+          </Text>
+          {groups.isSuccess && myGroups.length === 0 ? (
+            <Notice tone="info" testID="trip-no-groups">
+              {t('trips.noGroups')}
+            </Notice>
+          ) : null}
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {myGroups.map((group) => (
+              <Chip
+                key={group.id}
+                label={group.name}
+                icon="people-outline"
+                tone="quiet"
+                selected={trip.visibility === 'group' && trip.group_id === group.id}
+                accessibilityRole="radio"
+                onPress={() => visibility.mutate({ value: 'group', groupId: group.id })}
+                testID={`trip-group-${group.id}`}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       {trip.collaborators.map(({ user, role }) => (
         <View key={user.id} style={styles.row} testID={`trip-collaborator-${user.id}`}>
           <Avatar user={user} size={36} ring />
@@ -323,20 +572,54 @@ function Sharing({ trip }: { trip: Trip }) {
         </Text>
       ) : null}
       {candidates.map(({ user }) => (
-        <View key={user.id} style={styles.row}>
-          <Avatar user={user} size={36} />
-          <Text style={[styles.fill, theme.typography.body, { color: theme.colors.textPrimary }]}>
-            {user.display_name}
-          </Text>
-          <Chip
-            label={t('trips.add')}
-            icon="add"
-            onPress={() => share.mutate({ userId: user.id, role: 'viewer' })}
-            testID={`trip-add-${user.id}`}
-          />
-        </View>
+        <Candidate
+          key={user.id}
+          user={user}
+          onAdd={() => share.mutate({ userId: user.id, role: 'viewer' })}
+        />
       ))}
+      {tripGroup && groupCandidates.length > 0 ? (
+        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+          {t('trips.addGroupMembers', { group: tripGroup.name })}
+        </Text>
+      ) : null}
+      {tripGroup
+        ? groupCandidates.map(({ user }) => (
+            <Candidate
+              key={user.id}
+              user={user}
+              onAdd={() => share.mutate({ userId: user.id, role: 'viewer' })}
+            />
+          ))
+        : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
+    </View>
+  );
+}
+
+/** Someone the trip can be shared with: a connection or a member of the trip's group. */
+function Candidate({
+  user,
+  onAdd,
+}: {
+  user: Trip['collaborators'][number]['user'];
+  onAdd: () => void;
+}) {
+  const { t } = useTranslation();
+  const theme = useAppTheme();
+  return (
+    <View style={styles.row}>
+      <Avatar user={user} size={36} />
+      <Text style={[styles.fill, theme.typography.body, { color: theme.colors.textPrimary }]}>
+        {user.display_name}
+      </Text>
+      <Chip
+        label={t('trips.add')}
+        icon="add"
+        onPress={onAdd}
+        accessibilityRole="button"
+        testID={`trip-add-${user.id}`}
+      />
     </View>
   );
 }
@@ -604,4 +887,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 16 },
+  dayTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

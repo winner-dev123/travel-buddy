@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiProblem, getApiClient } from '@/api';
 import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
+import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { generateItinerary, type GenerateItinerary } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import type { DestinationSummary } from '@/features/feed/types';
@@ -92,6 +93,7 @@ export default function PlanTripScreen() {
             {t('planner.intro')}
           </Text>
         </View>
+        <OfflineBadge testID="plan-offline" />
         <DestinationPicker
           value={destination}
           onChange={setDestination}

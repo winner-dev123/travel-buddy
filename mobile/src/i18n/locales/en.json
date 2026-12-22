@@ -109,7 +109,12 @@
     "used": "Using {{size}} on this device",
     "failed": "The download didn't complete. Try again.",
     "quota": "You've reached your offline download allowance. Remove a download first.",
-    "offlineCopy": "You're offline: this is your downloaded copy."
+    "offlineCopy": "You're offline: this is your downloaded copy.",
+    "progress": "{{done}} of {{total}} · {{percent}}%",
+    "progressA11y": "Downloading, {{percent}} percent",
+    "updateAvailable": "Update available",
+    "update": "Update",
+    "updateA11y": "Update the {{locale}} guide pack for {{place}}"
   },
   "safety": {
     "discoveryTitle": "Before you meet other travelers",
@@ -955,7 +960,26 @@
     "days_other": "{{count}} days",
     "durationHM": "{{h}} h {{m}} min",
     "durationH": "{{h}} h",
-    "durationM": "{{m}} min"
+    "durationM": "{{m}} min",
+    "editDetails": "Edit name and dates",
+    "nameLabel": "Trip name",
+    "datesKeepDays": "The days stay as they are: add or remove days on the trip.",
+    "datesInvalid": "Use dates like 2026-12-04, with the end on or after the start.",
+    "changedElsewhere": "This trip was changed somewhere else. The latest version is loaded: check it and try again.",
+    "needsConnection": "You're offline. Connect to the internet to make this change.",
+    "addDay": "Add a day",
+    "removeDay": "Remove day",
+    "removeDayA11y": "Remove day {{number}}",
+    "removeDayTitle": "Remove day {{number}}?",
+    "removeDayBody": "Everything planned on this day is removed too.",
+    "delete": "Delete trip",
+    "deleteTitle": "Delete this trip?",
+    "deleteBody": "The trip and its plan are deleted for you and everyone you shared it with.",
+    "shareAsPost": "Share as post",
+    "offlineCopy": "Offline: this is the copy saved on this device.",
+    "whichGroup": "Which group can see it",
+    "noGroups": "You're not in a group yet. Join or create one in Groups to share a trip with it.",
+    "addGroupMembers": "Add people from {{group}}"
   },
   "guides": {
     "title": "Guides",
@@ -1323,7 +1347,15 @@
     "defaultCollection": "Saved",
     "remove": "Remove",
     "removeA11y": "Remove {{name}} from saved places",
-    "error": "We couldn't load your saved places. Check your connection and try again."
+    "error": "We couldn't load your saved places. Check your connection and try again.",
+    "saveTitle": "Save this place",
+    "collection": "Collection",
+    "newCollection": "Or a new collection",
+    "newCollectionPlaceholder": "For example: Rainy day",
+    "note": "Note (optional)",
+    "save": "Save",
+    "savedIn": "Saved in {{collections}}",
+    "noteA11y": "Your note: {{note}}"
   },
   "manageGroup": {
     "title": "Manage group",

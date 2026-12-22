@@ -110,7 +110,12 @@
     "used": "Usando {{size}} neste dispositivo",
     "failed": "O download não terminou. Tente novamente.",
     "quota": "Você atingiu seu limite de downloads offline. Remova um download primeiro.",
-    "offlineCopy": "Você está offline: esta é a sua cópia baixada."
+    "offlineCopy": "Você está offline: esta é a sua cópia baixada.",
+    "progress": "{{done}} de {{total}} · {{percent}}%",
+    "progressA11y": "Baixando, {{percent}} por cento",
+    "updateAvailable": "Atualização disponível",
+    "update": "Atualizar",
+    "updateA11y": "Atualizar o pacote de guias em {{locale}} de {{place}}"
   },
   "safety": {
     "discoveryTitle": "Antes de encontrar outros viajantes",
@@ -970,7 +975,26 @@
     "days_other": "{{count}} dias",
     "durationHM": "{{h}} h {{m}} min",
     "durationH": "{{h}} h",
-    "durationM": "{{m}} min"
+    "durationM": "{{m}} min",
+    "editDetails": "Editar nome e datas",
+    "nameLabel": "Nome da viagem",
+    "datesKeepDays": "Os dias continuam como estão: adicione ou remova dias na viagem.",
+    "datesInvalid": "Use datas como 2026-12-04, com o fim no mesmo dia ou depois do início.",
+    "changedElsewhere": "Esta viagem foi alterada em outro lugar. A versão mais recente foi carregada: confira e tente novamente.",
+    "needsConnection": "Você está offline. Conecte-se à internet para fazer esta alteração.",
+    "addDay": "Adicionar um dia",
+    "removeDay": "Remover dia",
+    "removeDayA11y": "Remover o dia {{number}}",
+    "removeDayTitle": "Remover o dia {{number}}?",
+    "removeDayBody": "Tudo o que estiver planejado nesse dia também será removido.",
+    "delete": "Excluir viagem",
+    "deleteTitle": "Excluir esta viagem?",
+    "deleteBody": "A viagem e o roteiro serão excluídos para você e para todos com quem você a compartilhou.",
+    "shareAsPost": "Compartilhar como post",
+    "offlineCopy": "Offline: esta é a cópia salva neste dispositivo.",
+    "whichGroup": "Qual grupo pode ver",
+    "noGroups": "Você ainda não está em nenhum grupo. Entre em um ou crie um em Grupos para compartilhar uma viagem com ele.",
+    "addGroupMembers": "Adicionar pessoas de {{group}}"
   },
   "guides": {
     "title": "Guias",
@@ -1345,7 +1369,15 @@
     "defaultCollection": "Salvos",
     "remove": "Remover",
     "removeA11y": "Remover {{name}} dos lugares salvos",
-    "error": "Não conseguimos carregar seus lugares salvos. Verifique sua conexão e tente de novo."
+    "error": "Não conseguimos carregar seus lugares salvos. Verifique sua conexão e tente de novo.",
+    "saveTitle": "Salvar este lugar",
+    "collection": "Coleção",
+    "newCollection": "Ou uma nova coleção",
+    "newCollectionPlaceholder": "Por exemplo: Dia de chuva",
+    "note": "Nota (opcional)",
+    "save": "Salvar",
+    "savedIn": "Salvo em {{collections}}",
+    "noteA11y": "Sua nota: {{note}}"
   },
   "manageGroup": {
     "title": "Gerenciar grupo",

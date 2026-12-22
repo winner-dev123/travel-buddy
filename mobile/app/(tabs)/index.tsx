@@ -24,6 +24,7 @@ import { Chip } from '@/components/Chip';
 import { FeatureGate } from '@/components/FeatureGate';
 import { Button, Notice } from '@/components/Form';
 import { NotificationBell } from '@/components/NotificationBell';
+import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { Wordmark } from '@/components/Wordmark';
 import { feedKeys, fetchFeed, fetchPublicPosts } from '@/features/feed/api';
@@ -181,6 +182,7 @@ function HomeFeed() {
         </Pressable>
         {signedIn ? <NotificationBell testID="feed-notifications" /> : null}
       </View>
+      <OfflineBadge testID="feed-offline" />
       {signedIn ? (
         <UnderlineTabs
           tabs={TABS.map((value) => ({

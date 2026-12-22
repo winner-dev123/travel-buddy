@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +7,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
 import { Notice } from '@/components/Form';
-import { exploreKeys, listSavedPlaces, unsavePlace } from '@/features/explore/api';
+import {
+  DEFAULT_COLLECTION,
+  exploreKeys,
+  listSavedPlaces,
+  type SavedPlace,
+  unsavePlace,
+} from '@/features/explore/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-102 Saved places: what I bookmarked while exploring, newest first, grouped by
- * collection; open a place or remove it. */
+ * collection, each with my note (TRIP-003); open a place or remove it from its collection. */
 export default function SavedPlacesScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -21,7 +28,8 @@ export default function SavedPlacesScreen() {
     queryFn: () => listSavedPlaces(getApiClient()),
   });
   const remove = useMutation({
-    mutationFn: (placeId: string) => unsavePlace(getApiClient(), placeId),
+    mutationFn: (entry: SavedPlace) =>
+      unsavePlace(getApiClient(), entry.place.id, entry.collection),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: exploreKeys.saved }),
   });
   const items = saved.data ?? [];
@@ -51,19 +59,19 @@ export default function SavedPlacesScreen() {
         ) : null}
         {collections.map((collection) => (
           <View key={collection} style={{ gap: theme.spacing[1] }}>
-            {collections.length > 1 || collection !== 'default' ? (
+            {collections.length > 1 || collection !== DEFAULT_COLLECTION ? (
               <Text
                 accessibilityRole="header"
                 style={[theme.typography.title3, { color: theme.colors.textPrimary }]}
               >
-                {collection === 'default' ? t('saved.defaultCollection') : collection}
+                {collection === DEFAULT_COLLECTION ? t('saved.defaultCollection') : collection}
               </Text>
             ) : null}
             {items
               .filter((entry) => entry.collection === collection)
               .map((entry) => (
                 <View
-                  key={entry.place.id}
+                  key={`${entry.collection}:${entry.place.id}`}
                   style={[styles.row, { borderBottomColor: theme.colors.divider }]}
                 >
                   <Pressable
@@ -80,13 +88,35 @@ export default function SavedPlacesScreen() {
                       {entry.place.name}
                     </Text>
                     <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                      {[t(`explore.categories.${entry.place.category}`), entry.note]
-                        .filter(Boolean)
-                        .join(' · ')}
+                      {t(`explore.categories.${entry.place.category}`)}
                     </Text>
+                    {entry.note ? (
+                      <View
+                        accessible
+                        accessibilityLabel={t('saved.noteA11y', { note: entry.note })}
+                        style={styles.note}
+                        testID={`saved-note-${entry.place.id}`}
+                      >
+                        <Ionicons
+                          name="create-outline"
+                          size={14}
+                          color={theme.colors.primary}
+                          style={styles.noteIcon}
+                        />
+                        <Text
+                          style={[
+                            theme.typography.body,
+                            styles.fill,
+                            { color: theme.colors.textPrimary },
+                          ]}
+                        >
+                          {entry.note}
+                        </Text>
+                      </View>
+                    ) : null}
                   </Pressable>
                   <Pressable
-                    onPress={() => remove.mutate(entry.place.id)}
+                    onPress={() => remove.mutate(entry)}
                     accessibilityRole="button"
                     accessibilityLabel={t('saved.removeA11y', { name: entry.place.name })}
                     hitSlop={8}
@@ -114,4 +144,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 10,
   },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 4 },
+  noteIcon: { marginTop: 3 },
 });

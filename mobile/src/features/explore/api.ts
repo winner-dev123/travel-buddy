@@ -1,4 +1,5 @@
 import type { ApiClient } from '@/api';
+import { ApiProblem } from '@/api/errors';
 import { fixParams, type DeviceFix } from '@/features/feed/location';
 import type { DestinationSummary, Page, UserSummary } from '@/features/feed/types';
 
@@ -241,12 +242,30 @@ export async function listSavedPlaces(client: ApiClient): Promise<SavedPlace[]> 
   return page.data;
 }
 
-export function savePlace(client: ApiClient, placeId: string): Promise<SavedPlace> {
-  return client.put<SavedPlace>(`/v1/users/me/saved-places/${placeId}`, { body: {} });
+/** The collection every save lands in unless the traveller names another (TRIP-003). */
+export const DEFAULT_COLLECTION = 'default';
+
+/** Save a place into a collection (named by the traveller, up to 40 characters) with an optional
+ * note; saving it again in the same collection updates the note (TRIP-003). */
+export function savePlace(
+  client: ApiClient,
+  placeId: string,
+  save: { collection?: string; note?: string | null } = {},
+): Promise<SavedPlace> {
+  const collection = save.collection?.trim().slice(0, 40) || DEFAULT_COLLECTION;
+  const note = save.note?.trim().slice(0, 500);
+  return client.put<SavedPlace>(`/v1/users/me/saved-places/${placeId}`, {
+    body: { collection, ...(note ? { note } : {}) },
+  });
 }
 
-export function unsavePlace(client: ApiClient, placeId: string): Promise<void> {
-  return client.delete(`/v1/users/me/saved-places/${placeId}`);
+/** Remove a place from one collection (the default one unless named). */
+export function unsavePlace(
+  client: ApiClient,
+  placeId: string,
+  collection: string = DEFAULT_COLLECTION,
+): Promise<void> {
+  return client.delete(`/v1/users/me/saved-places/${placeId}`, { query: { collection } });
 }
 
 export function generateItinerary(
@@ -316,16 +335,65 @@ export interface ReplanTrip {
   day_indexes?: number[];
 }
 
+/** Who sees the trip (TRIP-005); a `group` trip names a group its owner belongs to. */
 export function setTripVisibility(
   client: ApiClient,
   tripId: string,
   version: number,
   visibility: TripVisibility,
+  groupId?: string,
 ): Promise<Trip> {
   return client.patch<Trip>(`/v1/trips/${tripId}`, {
-    body: { visibility },
+    body: visibility === 'group' && groupId ? { visibility, group_id: groupId } : { visibility },
     ifMatchVersion: version,
   });
+}
+
+/** The trip fields an owner or editor changes from the trip screen (TRIP-001). */
+export interface TripDetailsPatch {
+  title?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+export function updateTrip(
+  client: ApiClient,
+  tripId: string,
+  version: number,
+  patch: TripDetailsPatch,
+): Promise<Trip> {
+  return client.patch<Trip>(`/v1/trips/${tripId}`, { body: patch, ifMatchVersion: version });
+}
+
+/** Only the owner deletes a trip. */
+export function deleteTrip(client: ApiClient, tripId: string): Promise<void> {
+  return client.delete(`/v1/trips/${tripId}`);
+}
+
+/** A new day after the last one, dated by the server from the trip's start. */
+export function addTripDay(client: ApiClient, tripId: string, version: number): Promise<Trip> {
+  return client.post<Trip>(`/v1/trips/${tripId}/days`, { body: {}, ifMatchVersion: version });
+}
+
+/** Remove a day and everything planned on it. */
+export function deleteTripDay(
+  client: ApiClient,
+  tripId: string,
+  version: number,
+  dayId: string,
+): Promise<Trip> {
+  return client.delete<Trip>(`/v1/trips/${tripId}/days/${dayId}`, { ifMatchVersion: version });
+}
+
+/** The trip changed on the server since this device loaded it (`409`, or `412` for If-Match). */
+export function isVersionConflict(error: unknown): boolean {
+  return (
+    error instanceof ApiProblem &&
+    (error.status === 409 ||
+      error.status === 412 ||
+      error.code === 'conflict' ||
+      error.code === 'precondition_failed')
+  );
 }
 
 /** Share with a connection or a member of the trip's group, or change their role (TRIP-005). */

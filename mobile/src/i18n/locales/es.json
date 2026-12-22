@@ -110,7 +110,12 @@
     "used": "Ocupa {{size}} en este dispositivo",
     "failed": "La descarga no se completó. Inténtalo de nuevo.",
     "quota": "Alcanzaste tu límite de descargas sin conexión. Elimina una descarga primero.",
-    "offlineCopy": "Estás sin conexión: esta es tu copia descargada."
+    "offlineCopy": "Estás sin conexión: esta es tu copia descargada.",
+    "progress": "{{done}} de {{total}} · {{percent}} %",
+    "progressA11y": "Descargando, {{percent}} por ciento",
+    "updateAvailable": "Actualización disponible",
+    "update": "Actualizar",
+    "updateA11y": "Actualizar el paquete de guías en {{locale}} de {{place}}"
   },
   "safety": {
     "discoveryTitle": "Antes de quedar con otros viajeros",
@@ -970,7 +975,26 @@
     "days_other": "{{count}} días",
     "durationHM": "{{h}} h {{m}} min",
     "durationH": "{{h}} h",
-    "durationM": "{{m}} min"
+    "durationM": "{{m}} min",
+    "editDetails": "Editar nombre y fechas",
+    "nameLabel": "Nombre del viaje",
+    "datesKeepDays": "Los días no cambian: añade o quita días en el viaje.",
+    "datesInvalid": "Usa fechas como 2026-12-04, con el final igual o posterior al inicio.",
+    "changedElsewhere": "Este viaje se cambió en otro lugar. Se cargó la última versión: revísala e inténtalo de nuevo.",
+    "needsConnection": "No tienes conexión. Conéctate a internet para hacer este cambio.",
+    "addDay": "Añadir un día",
+    "removeDay": "Quitar día",
+    "removeDayA11y": "Quitar el día {{number}}",
+    "removeDayTitle": "¿Quitar el día {{number}}?",
+    "removeDayBody": "También se quita todo lo planeado para ese día.",
+    "delete": "Eliminar viaje",
+    "deleteTitle": "¿Eliminar este viaje?",
+    "deleteBody": "El viaje y su plan se eliminan para ti y para todas las personas con quienes lo compartiste.",
+    "shareAsPost": "Compartir como publicación",
+    "offlineCopy": "Sin conexión: esta es la copia guardada en este dispositivo.",
+    "whichGroup": "Qué grupo puede verlo",
+    "noGroups": "Aún no estás en ningún grupo. Únete a uno o crea uno en Grupos para compartir un viaje con él.",
+    "addGroupMembers": "Añadir personas de {{group}}"
   },
   "guides": {
     "title": "Guías",
@@ -1345,7 +1369,15 @@
     "defaultCollection": "Guardados",
     "remove": "Quitar",
     "removeA11y": "Quitar {{name}} de los lugares guardados",
-    "error": "No pudimos cargar tus lugares guardados. Revisa tu conexión e inténtalo de nuevo."
+    "error": "No pudimos cargar tus lugares guardados. Revisa tu conexión e inténtalo de nuevo.",
+    "saveTitle": "Guardar este lugar",
+    "collection": "Colección",
+    "newCollection": "O una colección nueva",
+    "newCollectionPlaceholder": "Por ejemplo: Día de lluvia",
+    "note": "Nota (opcional)",
+    "save": "Guardar",
+    "savedIn": "Guardado en {{collections}}",
+    "noteA11y": "Tu nota: {{note}}"
   },
   "manageGroup": {
     "title": "Gestionar grupo",

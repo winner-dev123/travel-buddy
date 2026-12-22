@@ -103,6 +103,7 @@ const tower = {
   destination_id: 'd-lisbon',
   location: { lat: 38.69, lng: -9.21 },
 };
+const other = { ...tower, id: 'p-tiles', name: 'Tile Museum', category: 'museum' as const };
 const page = <T,>(data: T[]) => ({ data, page: { next_cursor: null, has_more: false } });
 
 function place(overrides: Partial<Place> = {}): Place {
@@ -415,7 +416,11 @@ describe('place detail', () => {
     mockApi.get.mockImplementation(async (path: string) =>
       path === '/v1/places/p-tower'
         ? place({ data_stale: true })
-        : page(saved ? [{ place: tower, collection: 'default', note: null, created_at: 'x' }] : []),
+        : page(
+            saved
+              ? [{ place: tower, collection: 'Rainy day', note: 'Go at opening', created_at: 'x' }]
+              : [{ place: other, collection: 'Lisbon', note: null, created_at: 'x' }],
+          ),
     );
     mockApi.put.mockImplementation(async () => {
       saved = true;
@@ -435,13 +440,44 @@ describe('place detail', () => {
 
     await waitFor(() => expect(screen.getByTestId('place-save')).toBeEnabled());
     await fireEvent.press(screen.getByTestId('place-save'));
+    // TRIP-003: pick one of my collections or name a new one, and add a note.
+    expect(await screen.findByTestId('save-place-sheet')).toBeTruthy();
+    expect(screen.getByTestId('save-place-collection-default')).toHaveTextContent('Saved');
+    expect(screen.getByTestId('save-place-collection-Lisbon')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('save-place-collection-Lisbon'));
+    await fireEvent.changeText(screen.getByTestId('save-place-new-collection'), 'Rainy day');
+    await fireEvent.changeText(screen.getByTestId('save-place-note'), ' Go at opening ');
+    await fireEvent.press(screen.getByTestId('save-place-confirm'));
     await waitFor(() =>
-      expect(mockApi.put).toHaveBeenCalledWith('/v1/users/me/saved-places/p-tower', { body: {} }),
+      expect(mockApi.put).toHaveBeenCalledWith('/v1/users/me/saved-places/p-tower', {
+        body: { collection: 'Rainy day', note: 'Go at opening' },
+      }),
     );
-    expect(await screen.findByText('Remove from saved')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('place-save'));
+    expect(await screen.findByText('Saved in Rainy day')).toBeTruthy();
+    expect(screen.getByLabelText('Your note: Go at opening')).toBeTruthy();
+    expect(screen.queryByTestId('save-place-sheet')).toBeNull();
+    await fireEvent.press(screen.getByText('Remove from saved'));
     await waitFor(() =>
-      expect(mockApi.delete).toHaveBeenCalledWith('/v1/users/me/saved-places/p-tower'),
+      expect(mockApi.delete).toHaveBeenCalledWith('/v1/users/me/saved-places/p-tower', {
+        query: { collection: 'Rainy day' },
+      }),
+    );
+  });
+
+  it('saves into the default collection without a note', async () => {
+    mockParams = { id: 'p-tower' };
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/places/p-tower' ? place() : page([]),
+    );
+    mockApi.put.mockResolvedValue({});
+    await renderUi(<PlaceScreen />);
+    await waitFor(() => expect(screen.getByTestId('place-save')).toBeEnabled());
+    await fireEvent.press(screen.getByTestId('place-save'));
+    await fireEvent.press(await screen.findByTestId('save-place-confirm'));
+    await waitFor(() =>
+      expect(mockApi.put).toHaveBeenCalledWith('/v1/users/me/saved-places/p-tower', {
+        body: { collection: 'default' },
+      }),
     );
   });
 });

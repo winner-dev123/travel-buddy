@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getApiClient } from '@/api';
+import { ApiNetworkError, getApiClient } from '@/api';
 import { Button, Notice } from '@/components/Form';
 import { exploreKeys, listTrips, type TripSummary } from '@/features/explore/api';
 import {
@@ -15,9 +15,11 @@ import {
   useServerFlags,
 } from '@/features/flags/serverFlags';
 import { dayCount, localDate } from '@/features/trips/format';
+import { useIsOnline } from '@/offline/connectivity';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-103 Trips: the trips I own or collaborate on. */
+/** SCR-103 Trips: the trips I own or collaborate on; the copy kept on the device opens offline
+ * (TRIP-004). */
 export default function TripsScreen() {
   return (
     <ServerFeature anyOf={['trips']}>
@@ -31,7 +33,11 @@ function Trips() {
   const isOn = useServerFlags();
   const theme = useAppTheme();
   const router = useRouter();
+  const online = useIsOnline();
   const trips = useQuery({ queryKey: exploreKeys.trips, queryFn: () => listTrips(getApiClient()) });
+  const offlineCopy =
+    trips.data !== undefined &&
+    (trips.error instanceof ApiNetworkError || (!online && trips.isStale));
 
   return (
     <SafeAreaView
@@ -56,8 +62,16 @@ function Trips() {
         />
         {isFeatureDisabled(trips.error) ? (
           <FeatureUnavailable />
-        ) : trips.isError ? (
+        ) : trips.isError && !trips.data ? (
           <Notice tone="error">{t('trips.loadFailed')}</Notice>
+        ) : null}
+        {offlineCopy ? (
+          <View style={styles.line} testID="trips-offline-copy">
+            <Ionicons name="cloud-offline-outline" size={14} color={theme.colors.textSecondary} />
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+              {t('trips.offlineCopy')}
+            </Text>
+          </View>
         ) : null}
         {trips.data && trips.data.length === 0 ? (
           <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
