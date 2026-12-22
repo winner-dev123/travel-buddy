@@ -1,6 +1,7 @@
-import type { ApiClient } from '@/api';
+import { ApiProblem, type ApiClient } from '@/api';
 import { fixParams, type DeviceFix } from '@/features/feed/location';
 
+import type { FeedSort } from './filters';
 import type {
   Comment,
   DestinationSummary,
@@ -29,6 +30,11 @@ export interface FeedOptions {
   fix?: DeviceFix;
   radiusKm?: number;
   categories?: PostKind[];
+  /** FEED-003 filters: one destination (any level), the order, a language and a tag. */
+  destinationId?: string;
+  sort?: FeedSort;
+  language?: string;
+  tag?: string;
 }
 
 /** `GET /v1/feed` (signed in) — the server explains its fallback choice in `context`. */
@@ -47,13 +53,23 @@ export function fetchFeed(
         ? { near: options.near, radius_km: options.radiusKm ?? 10, ...fixParams(options.fix) }
         : {}),
       ...(options.categories?.length ? { category: options.categories } : {}),
+      ...(options.destinationId ? { destination_id: options.destinationId } : {}),
+      ...(options.sort && options.sort !== 'ranked' ? { sort: options.sort } : {}),
+      ...(options.language ? { language: options.language } : {}),
+      ...(options.tag ? { tag: options.tag } : {}),
     },
   });
 }
 
 /** `GET /v1/public/posts` — guest mode (public stories only, capped at three pages). */
-export function fetchPublicPosts(client: ApiClient, cursor?: string): Promise<FeedPage> {
-  return client.get<FeedPage>('/v1/public/posts', { query: { cursor, limit: 20 } });
+export function fetchPublicPosts(
+  client: ApiClient,
+  cursor?: string,
+  destinationId?: string,
+): Promise<FeedPage> {
+  return client.get<FeedPage>('/v1/public/posts', {
+    query: { cursor, limit: 20, ...(destinationId ? { destination_id: destinationId } : {}) },
+  });
 }
 
 export function fetchPost(client: ApiClient, id: string, signedIn: boolean): Promise<Post> {
@@ -157,6 +173,14 @@ export interface NewPost {
   place?: { id: string; name: string } | null;
   /** Uploaded media (`MediaAsset` ids), in display order. */
   mediaIds?: string[];
+  /** Reviews only: 1 to 5 stars. */
+  rating?: number | null;
+  /** Itinerary summaries: the trip shared (the author must own it). */
+  tripId?: string | null;
+  /** Up to ten, as the API normalizes them (POST-009). */
+  tags?: string[];
+  /** The language the story is written in (POST-011), a BCP 47 tag. */
+  language?: string | null;
 }
 
 export function createPost(
@@ -177,6 +201,10 @@ export function createPost(
             ...(post.destination ? { destination_id: post.destination.id } : {}),
           }),
       ...(post.mediaIds?.length ? { media_ids: post.mediaIds } : {}),
+      ...(post.rating ? { rating: post.rating } : {}),
+      ...(post.tripId ? { trip_id: post.tripId } : {}),
+      ...(post.tags?.length ? { tags: post.tags } : {}),
+      ...(post.language ? { language: post.language } : {}),
     },
   });
 }
@@ -220,5 +248,37 @@ export async function allowTranslation(client: ApiClient): Promise<void> {
       granted: true,
       source: 'prompt',
     },
+  });
+}
+
+/** Contract `BrowseDestination`: the destination the Destinations tab follows (LOC-003). */
+export interface BrowseDestination {
+  destination: DestinationSummary;
+  selected_at: string;
+}
+
+export const browseDestinationKey = ['me', 'browse-destination'] as const;
+
+/** `GET /v1/users/me/browse-destination`; null when none is chosen (404). */
+export async function fetchBrowseDestination(client: ApiClient): Promise<BrowseDestination | null> {
+  try {
+    return await client.get<BrowseDestination>('/v1/users/me/browse-destination');
+  } catch (error) {
+    if (error instanceof ApiProblem && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** `PUT` (follow this destination in the feed) or `DELETE` (stop) the browse destination. */
+export async function setBrowseDestination(
+  client: ApiClient,
+  destinationId: string | null,
+): Promise<BrowseDestination | null> {
+  if (destinationId === null) {
+    await client.delete('/v1/users/me/browse-destination');
+    return null;
+  }
+  return client.put<BrowseDestination>('/v1/users/me/browse-destination', {
+    body: { destination_id: destinationId },
   });
 }

@@ -305,7 +305,8 @@
     "tabs": {
       "for_you": "Para você",
       "following": "Seguindo",
-      "nearby": "Perto"
+      "nearby": "Perto",
+      "destinations": "Destinos"
     },
     "source": {
       "gps": "Histórias perto de você em {{place}}",
@@ -320,7 +321,31 @@
     "emptyFollowing": "Siga outros viajantes para ver as histórias deles aqui.",
     "error": "Não foi possível carregar as histórias. Puxe para baixo para tentar de novo.",
     "filters": {
-      "all": "Tudo"
+      "all": "Tudo",
+      "button": "Filtros",
+      "buttonActive_one": "Filtros · {{count}}",
+      "buttonActive_many": "Filtros · {{count}}",
+      "buttonActive_other": "Filtros · {{count}}",
+      "title": "Filtrar histórias",
+      "close": "Fechar filtros",
+      "place": "Destino",
+      "distance": "Distância",
+      "km": "{{km}} km",
+      "sort": "Ordem",
+      "sorts": {
+        "ranked": "Escolhidas para você",
+        "recent": "Mais recentes",
+        "popular": "Mais populares"
+      },
+      "language": "Idioma",
+      "myLanguages": "Meus idiomas",
+      "type": "Tipo de história",
+      "tag": "Tag",
+      "tagPlaceholder": "por exemplo: comida de rua",
+      "reset": "Redefinir",
+      "resetA11y": "Redefinir filtros",
+      "apply": "Ver histórias",
+      "empty": "Nenhuma história corresponde a esses filtros. Tente usar menos filtros."
     },
     "nearby": {
       "locating": "Encontrando sua cidade…",
@@ -330,6 +355,11 @@
       "empty": "Ainda não há histórias de {{place}}. Seja a primeira pessoa a compartilhar.",
       "privacy": "Sua localização é arredondada e usada só para achar sua cidade. Ela não é armazenada nem mostrada a ninguém.",
       "showForYou": "Ver histórias Para você"
+    },
+    "destinations": {
+      "none": "Siga um destino para ver as histórias dele aqui. Escolha um em Explorar ou adicione uma próxima viagem.",
+      "explore": "Encontrar um destino",
+      "empty": "Ainda não há histórias dos seus destinos."
     }
   },
   "post": {
@@ -404,7 +434,26 @@
       "hours": "há {{count}} h",
       "days": "há {{count}} d"
     },
-    "photoCredit": "Foto: {{credit}} · {{license}}"
+    "photoCredit": "Foto: {{credit}} · {{license}}",
+    "edited": "Editada",
+    "tagA11y": "Histórias com a tag {{tag}}",
+    "rating_one": "Nota: {{count}} estrela de 5",
+    "rating_many": "Nota: {{count}} estrelas de 5",
+    "rating_other": "Nota: {{count}} estrelas de 5",
+    "reactions": {
+      "title": "Reagir",
+      "close": "Fechar reações",
+      "like": "Curtir",
+      "love": "Amei",
+      "helpful": "Útil",
+      "wow": "Uau",
+      "option_one": "{{reaction}}, {{count}} reação",
+      "option_many": "{{reaction}}, {{count}} reações",
+      "option_other": "{{reaction}}, {{count}} reações",
+      "remove": "Remover minha reação",
+      "removeA11y": "Remover reação: {{reaction}}",
+      "hint": "Toque e segure para escolher uma reação"
+    }
   },
   "compose": {
     "open": "Compartilhar uma história",
@@ -448,7 +497,27 @@
     "precisionTown": "Cidade",
     "precisionTownBody": "Compartilhar a cidade toda",
     "precisionSpot": "Lugar específico",
-    "precisionSpotBody": "Marcar um ponto"
+    "precisionSpotBody": "Marcar um ponto",
+    "rating": "Nota",
+    "ratingRequired": "Escolha uma nota de 1 a 5 estrelas.",
+    "stars_one": "{{count}} estrela",
+    "stars_many": "{{count}} estrelas",
+    "stars_other": "{{count}} estrelas",
+    "tags": "Tags",
+    "tagsPlaceholder": "por exemplo: comida de rua",
+    "tagsHint_one": "Você pode adicionar mais {{count}} tag. Separe as tags com vírgulas.",
+    "tagsHint_many": "Você pode adicionar mais {{count}} tags. Separe as tags com vírgulas.",
+    "tagsHint_other": "Você pode adicionar mais {{count}} tags. Separe as tags com vírgulas.",
+    "tagsFull": "Você já adicionou todas as tags que uma história pode ter.",
+    "addTag": "Adicionar tag",
+    "tagTooLong_one": "Uma tag pode ter no máximo {{count}} caractere.",
+    "tagTooLong_many": "Uma tag pode ter no máximo {{count}} caracteres.",
+    "tagTooLong_other": "Uma tag pode ter no máximo {{count}} caracteres.",
+    "language": "Idioma da sua história",
+    "tripFailed": "Não foi possível carregar a viagem. Verifique sua conexão e tente de novo.",
+    "tripItems_one": "{{count}} parada planejada",
+    "tripItems_many": "{{count}} paradas planejadas",
+    "tripItems_other": "{{count}} paradas planejadas"
   },
   "notifications": {
     "title": "Notificações",
@@ -1003,6 +1072,25 @@
     "missing": "Este guia não está disponível.",
     "attribution": "Fonte: {{source}}",
     "cityGuide": "Guia de {{place}}"
+  },
+  "destinationPage": {
+    "title": "Destino",
+    "open": "Abrir a página de {{place}}",
+    "missing": "Este destino não está disponível.",
+    "loadFailed": "Este destino não carregou. Verifique sua conexão e tente de novo.",
+    "follow": "Seguir no meu feed",
+    "following": "Seguindo no meu feed",
+    "followHint": "As histórias dele vão aparecer na sua aba Destinos.",
+    "followingHint": "As histórias dele aparecem na sua aba Destinos. Toque para deixar de seguir.",
+    "followFailed": "Não deu certo. Tente de novo.",
+    "explore": "Explorar lugares em {{place}}",
+    "allGuides_one": "Ver {{count}} guia",
+    "allGuides_many": "Ver os {{count}} guias",
+    "allGuides_other": "Ver os {{count}} guias",
+    "stories": "Histórias",
+    "guidesFor": "Guias de {{place}}",
+    "guidesFailed": "Não foi possível carregar os guias. Tente de novo.",
+    "noGuides": "Ainda não há guias para este destino."
   },
   "challenges": {
     "title": "Desafio",

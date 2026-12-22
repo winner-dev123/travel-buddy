@@ -174,6 +174,18 @@ function Explore() {
           onPlace={(place) => router.push({ pathname: '/places/[id]', params: { id: place.id } })}
           testID="explore-destination"
         />
+        {destination ? (
+          // SCR-024: the destination's own page (its stories, guides, following it in the feed).
+          <Button
+            label={t('destinationPage.open', { place: destination.name })}
+            variant="ghost"
+            icon="compass-outline"
+            onPress={() =>
+              router.push({ pathname: '/destinations/[id]', params: { id: destination.id } })
+            }
+            testID="explore-destination-page"
+          />
+        ) : null}
         {destination === null && (featured.data ?? []).length > 0 ? (
           <View style={{ gap: theme.spacing[3] }} testID="explore-featured">
             {heading(t('explore.popular'))}

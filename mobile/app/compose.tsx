@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useRef, useState, type ComponentProps } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +12,13 @@ import { Button, Notice, TextField } from '@/components/Form';
 import { searchPlaces, type PlaceSummary } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import { createPost, feedKeys, type NewPost } from '@/features/feed/api';
+import {
+  defaultPostLanguage,
+  LanguageChoice,
+  StarRating,
+  TagInput,
+  TripPreview,
+} from '@/features/feed/ComposeFields';
 import type { DestinationSummary, PostKind } from '@/features/feed/types';
 import {
   MAX_PHOTOS,
@@ -28,16 +35,23 @@ import { useAppTheme } from '@/theme/useAppTheme';
 const KINDS = [
   'tip',
   'photo',
+  'story',
   'experience',
+  'review',
   'attraction_recommendation',
   'restaurant_recommendation',
   'text',
 ] as const satisfies readonly PostKind[];
-type ComposeKind = (typeof KINDS)[number];
+/** Offered only when the composer is opened for a trip (`?kind=itinerary_summary&trip_id=`). */
+const TRIP_KIND = 'itinerary_summary' satisfies PostKind;
+type ComposeKind = (typeof KINDS)[number] | typeof TRIP_KIND;
 const LOCATED: ReadonlySet<PostKind> = new Set([
   'attraction_recommendation',
   'restaurant_recommendation',
+  'review',
 ]);
+/** Kinds the API publishes only with media: photos here (video needs transcoding, not built). */
+const WITH_PHOTOS: ReadonlySet<PostKind> = new Set(['photo', 'story']);
 const VISIBILITIES: NewPost['visibility'][] = ['public', 'followers', 'private'];
 const BODY_MAX = 5000;
 
@@ -50,6 +64,9 @@ const KIND_ICONS: Record<ComposeKind, IoniconName> = {
   attraction_recommendation: 'image-outline',
   restaurant_recommendation: 'restaurant-outline',
   text: 'create-outline',
+  story: 'albums-outline',
+  review: 'star-outline',
+  itinerary_summary: 'map-outline',
 };
 
 /** Overline with the package's gold dot. */
@@ -162,11 +179,21 @@ function AddTile({
 
 /** SCR-030 Composer: stories with up to ten photos and an optional destination. */
 export default function ComposeScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<PostKind>('tip');
+  // "Share as post" on a trip opens the composer as `?kind=itinerary_summary&trip_id=<id>`.
+  const params = useLocalSearchParams<{ kind?: string; trip_id?: string }>();
+  const tripId = typeof params.trip_id === 'string' && params.trip_id ? params.trip_id : null;
+  const kinds: readonly ComposeKind[] = tripId ? [TRIP_KIND, ...KINDS] : KINDS;
+  const [kind, setKind] = useState<ComposeKind>(
+    tripId && params.kind === TRIP_KIND ? TRIP_KIND : 'tip',
+  );
+  // POST-001 reviews, POST-009 tags, POST-011 the story's language (the app's by default).
+  const [rating, setRating] = useState<number | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [language, setLanguage] = useState(() => defaultPostLanguage(i18n.language));
   const [body, setBody] = useState('');
   const [visibility, setVisibility] = useState<NewPost['visibility']>('public');
   const [destination, setDestination] = useState<DestinationSummary | null>(null);
@@ -239,6 +266,10 @@ export default function ComposeScreen() {
           destination,
           place: spot,
           mediaIds: uploaded.map((photo) => photo.mediaId as string),
+          rating: kind === 'review' ? rating : null,
+          tripId: kind === TRIP_KIND ? tripId : null,
+          tags,
+          language,
         },
         idempotencyKey.current,
       );
@@ -250,8 +281,10 @@ export default function ComposeScreen() {
   });
 
   const needsPlace = LOCATED.has(kind) && destination === null;
-  const needsPhoto = kind === 'photo' && photos.length === 0;
-  const canPublish = (body.trim().length > 0 || photos.length > 0) && !needsPlace && !needsPhoto;
+  const needsPhoto = WITH_PHOTOS.has(kind) && photos.length === 0;
+  const needsRating = kind === 'review' && rating === null;
+  const canPublish =
+    (body.trim().length > 0 || photos.length > 0) && !needsPlace && !needsPhoto && !needsRating;
   const errorText =
     publish.error instanceof PhotoUploadError ||
     (publish.error instanceof ApiProblem && publish.error.code === 'conflict')
@@ -425,7 +458,7 @@ export default function ComposeScreen() {
           accessibilityRole="radiogroup"
           contentContainerStyle={{ gap: theme.spacing[3] }}
         >
-          {KINDS.map((value) => {
+          {kinds.map((value) => {
             const selected = kind === value;
             return (
               <Pressable
@@ -466,6 +499,20 @@ export default function ComposeScreen() {
             );
           })}
         </ScrollView>
+        {kind === TRIP_KIND && tripId ? (
+          <TripPreview tripId={tripId} testID="compose-trip" />
+        ) : null}
+        {kind === 'review' ? (
+          <>
+            <SectionLabel>{t('compose.rating')}</SectionLabel>
+            <StarRating value={rating} onChange={setRating} testID="compose-rating" />
+            {needsRating ? (
+              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                {t('compose.ratingRequired')}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
         <TextField
           label={t('compose.body')}
           value={body}
@@ -475,6 +522,9 @@ export default function ComposeScreen() {
           hint={t('compose.bodyHint', { count: BODY_MAX - body.length })}
           testID="compose-body"
         />
+        <TagInput tags={tags} onChange={setTags} testID="compose-tags" />
+        <SectionLabel>{t('compose.language')}</SectionLabel>
+        <LanguageChoice value={language} onChange={setLanguage} testID="compose-language" />
         <SectionLabel>{t('compose.audience')}</SectionLabel>
         <View style={styles.wrap} accessibilityRole="radiogroup">
           {VISIBILITIES.map((value) => (
