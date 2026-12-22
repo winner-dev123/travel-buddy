@@ -4,17 +4,17 @@
  */
 export const colors = {
   light: {
-    background: '#fcfcfd',
-    surface: '#ffffff',
-    surfaceMuted: '#f3f3f6',
-    foreground: '#16161a',
-    mutedForeground: '#5c5c66',
-    slate: '#66666f',
-    border: '#e6e6eb',
-    primary: '#c8024f',
+    background: '#fceee4',
+    surface: '#fff7f2',
+    surfaceMuted: '#f6e2d6',
+    foreground: '#1f1a17',
+    mutedForeground: '#625650',
+    slate: '#6e625b',
+    border: '#f2ded2',
+    primary: '#d4006e',
     primaryForeground: '#ffffff',
     secondary: '#fc8b2d',
-    secondaryForeground: '#16161a',
+    secondaryForeground: '#1f1a17',
     accent: '#c2410c',
     accentForeground: '#ffffff',
     danger: '#b42318',
@@ -28,7 +28,7 @@ export const colors = {
     mutedForeground: '#a3a09a',
     slate: '#9a9894',
     border: '#242426',
-    primary: '#ff4d63',
+    primary: '#ff5ca8',
     primaryForeground: '#1a0508',
     secondary: '#ff8a3d',
     secondaryForeground: '#1a0508',
@@ -44,7 +44,9 @@ export const brand = {
   magenta: '#E6026A',
   coral: '#FA3A50',
   orange: '#FC8B2D',
-  ink: '#16161A',
+  ink: '#1F1A17',
+  /** Light-theme page background (peach). */
+  peach: '#FCEEE4',
   white: '#FFFFFF',
 } as const;
 
