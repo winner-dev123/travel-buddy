@@ -221,6 +221,29 @@ Before launch: the Provider Terms text and the docs/15 processing activity (prov
 
 **8b — bookings and revenue (planned):** Stripe Connect Express bookings with commission (PROV-016), provider plans (PROV-017), featured placement (PROV-018). Each needs its own ADR and legal review.
 
+## 9b. Gap closure (2026-12-22)
+
+A requirement-by-requirement audit of [docs/01](01-prd.md) against the code found 81 of 244 requirements partly or not built, most of them backend features with no app screen. These were closed the same day. The table lists what changed; the rows above keep their own history.
+
+| Area | Requirements | What was built | Commits |
+|---|---|---|---|
+| Profile and settings | PROF-001, PROF-003, PROF-006, PROF-007, LOC-001 | Ten-step onboarding (photo, home country, travel styles, bio, location primer, discovery choice; optional steps skippable); home country, travel styles and spoken languages in Edit profile; story languages and currency; every privacy setting in the app; posts default to the chosen location detail; badges screen | 8fe3cb3, c17a2e9, 5a9fb68 |
+| Connections and discovery | CONN-005, CONN-008, DISC-005, DISC-009 | Connection request with an optional 140-character note; remove connection; discovery filters; rate limits as specified (discovery 60 an hour and 500 a day, connection requests 5 an hour and 20 a day) | c17a2e9, 8771a6b |
+| Feed and posts | FEED-002, FEED-003, POST-001, POST-005, POST-007, POST-009, POST-011, TRIP-006 | Destinations tab; filter sheet per tab (destination, sort, radius, language, type, tag); reviews with stars, stories and itinerary summaries; reaction picker; Edited label; tags; post language; destination page and guides list | a9bdfec, 5ed178c, 15d42a0 |
+| Safety | SAFE-002, SAFE-005 | Groups and challenges can be reported (challenge evidence snapshot); new accounts may include one link per post, comment or message for a week; the same post can't be published twice within 24 hours | 763fd18, 5c246f2, 822d285 |
+| Messages | DM-010, DM-012, GCHAT-002, GCHAT-003, GCHAT-004 | Edit own messages within 15 minutes; block from a direct chat; @mentions and a per-chat notification level; announcements notify every member; moderators remove messages with a reason | 54a399e, d6d3d8e |
+| Groups | GRP-003, GRP-004, GRP-005, GRP-006 | Cover, dates, interests and linked trip; edit group; direct invitations; public and unlisted groups and request-to-join groups (flags `group_public_visibility`, `group_join_requests`, on in staging) with a public card, join requests reviewed by admins, and a destination's public groups (migration 0058) | 09c4847, 11b6830, e9accc1 |
+| Challenges | CHAL-002, CHAL-006, CHAL-012, CHAL-016 | Picture, prize, rules and several hints; validation method; discount and promotional rewards; disputes screen for judges; drafts can change hints, validation and rewards | d23b866, 11b6830, e9accc1 |
+| Providers | PROV-011, PROV-012 | Provider staff reply to reviews and block or unblock travelers; blocked-travelers list; who blocked is known (`blocked_by`) | e24cc34, 11b6830, e9accc1 |
+| Trips and places | TRIP-001, TRIP-003, TRIP-004, TRIP-005, NFR-010 | Rename, dates, add and remove days, delete; save places into collections with a note; share with a group; trips open offline after a cold start | 72d4bcf, bbfed5d, 89631ec |
+| Offline | OFF-001, OFF-003 | Download progress and "update available"; offline badge on screens that need the network | 33176a6, 6c5552f |
+| Audio tours | GUIDE-004, GUIDE-005, OFF-001 | Staff authoring of guides and audio tours, narration uploads (`editorial_audio`, migration 0056), audio tour packs, console page, tour player with arrival-triggered stops (foreground location, never sent). No tours exist yet: staff create them | b3007a2, e225b6e, 8ecb56d |
+| AI | AI-006, AI-010 | Travel assistant chat (flag `ai_assistant`, quota `ai.assistant_messages`: free 10, premium 100 a day) and preference learning from explicit signals with a reset and an off switch (consent `ai_personalization`, migration 0057). Needs `ANTHROPIC_API_KEY` on the host | f79f827, 7788539 |
+| Staff console | ADM-004, ADM-005, CHAL-014 | Destinations (feature, hide, cover), editorial image rights, reward reviews, plan limits and grace, operations with moderation service levels | 9ba09e8, 25c9ea5, 816d665 |
+| Brand | — | The owner's logo (two travellers over mountains) in the app's gold everywhere | 46c83ea, 89ff7cf |
+
+Still open after this pass: offline map regions and walking routes (in progress), iOS build and APNs, store purchases in the app (Apple and Google developer accounts), media scanning and CSAM matching (vendor), web push and the web app on the real API (web workstream), video posts (transcoding), conversational guides context, other challenge kinds (phase 7), provider bookings and plans (phase 8b), ML feed ranking (phase 7), load tests, penetration test, backups with PITR and legal sign-off.
+
 ## 10. Immediate next steps (Phase 1 kickoff, needs approval)
 
 1. ~~Decide Q-1 (IdP vendor)~~: Supabase Auth (ADR-0020). Remaining dashboard steps are listed in the backend README.
