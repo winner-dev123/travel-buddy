@@ -7,7 +7,7 @@ export async function EnvironmentBanner() {
   return (
     <div
       role="note"
-      className="relative z-40 flex items-center justify-center gap-2 bg-[#16161a] px-4 py-1.5 text-center text-xs font-medium text-white"
+      className="relative z-40 flex items-center justify-center gap-2 bg-[#1c1714] px-4 py-1.5 text-center text-xs font-medium text-white"
     >
       <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
       <span>

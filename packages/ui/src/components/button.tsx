@@ -22,7 +22,7 @@ export const buttonVariants = cva(
         soft: 'bg-primary-soft text-primary-strong hover:brightness-95',
         danger: 'bg-danger text-danger-foreground hover:brightness-110',
         link: 'text-primary underline-offset-4 hover:underline rounded-sm px-0 h-auto',
-        inverse: 'bg-white/95 text-[#16161a] hover:bg-white shadow-sm',
+        inverse: 'bg-white/95 text-[#1c1714] hover:bg-white shadow-sm',
       },
       size: {
         sm: 'h-9 px-4 text-sm',

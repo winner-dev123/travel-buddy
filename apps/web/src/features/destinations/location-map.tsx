@@ -42,7 +42,7 @@ export function LocationMap({ center, label, zoom = 10 }: { center: GeoPoint; la
             cooperativeGestures: true,
           });
           instance.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
-          new maplibre.Marker({ color: '#D4006E' }).setLngLat([center.lng, center.lat]).addTo(instance);
+          new maplibre.Marker({ color: '#7A4423' }).setLngLat([center.lng, center.lat]).addTo(instance);
           map = instance;
         } catch {
           setFailed(true);

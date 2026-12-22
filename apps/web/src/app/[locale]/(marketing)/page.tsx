@@ -206,7 +206,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
       </section>
 
       {/* 7–9. Companions, groups & challenges, audio guides */}
-      <section aria-labelledby="community-heading" className="bg-[#16161a] py-20 text-white">
+      <section aria-labelledby="community-heading" className="bg-[#1c1714] py-20 text-white">
         <Container>
           <div className="max-w-2xl">
             <span className="eyebrow text-secondary">{t('community.eyebrow')}</span>

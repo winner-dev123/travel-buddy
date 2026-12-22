@@ -1,7 +1,7 @@
 import { cn } from '@travelbuddy/ui';
 
 /**
- * Wordmark: the owner's brand mark (a map pin with a heart and a paper plane, magenta → orange) +
+ * Wordmark: the owner's brand mark (a map pin with a heart and a paper plane, rust → camel) +
  * "Travel Buddy" in the display face. The mark is transparent and reads on light and dark themes.
  * Source: mobile/assets/brand/logo.png.
  */

@@ -24,26 +24,26 @@ If this document and `tokens.css` disagree, the code is a bug. Fix one or the ot
 
 ### 2.1 Brand and surface tokens
 
-Since 2026-12-22 the palette follows the owner's pin logo (magenta `#E6026A` → coral `#FA3A50` → orange `#FC8B2D`) and matches the mobile app (`mobile/src/theme/tokens.ts`). It replaces the earlier ocean-blue/teal/coral palette. Light is the default theme: a warm peach background with a bright magenta primary (revised by the owner the same day). Dark is the same system on black.
+Since 2026-12-22 (third revision that day) the palette follows the owner's reference, a warm editorial layout in stone, taupe and cinnamon, and matches the mobile app and console (`mobile/src/theme/tokens.ts`). It replaces the pink-and-peach palette. The pin logo is recoloured to match: rust `#6B3A1E` at the tip to camel `#C29467` at the top (`mobile/assets/brand/logo.png`). Light is the default theme: stone background, greige surfaces, warm near-black text and one cinnamon-rust primary. Dark is a warm brown-black with a camel primary.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--color-primary` | `#D4006E` | `#FF5CA8` | Primary buttons, links, active nav, wordmark |
-| `--color-primary-hover` | `#B0005B` | `#FF7AB9` | Hover of primary fills |
-| `--color-primary-foreground` | `#FFFFFF` | `#1A0508` | Text/icons on primary |
-| `--color-primary-soft` | `#FFE1EC` | `#2A0F1C` | Selected chips, icon wells, badges |
-| `--color-primary-strong` | `#A3004F` | `#FFB8D6` | Primary-coloured text on `primary-soft` |
-| `--color-secondary` | `#FC8B2D` | `#FF8A3D` | Logo orange. **Decorative on light surfaces** (markers, icon wells, glows) |
-| `--color-secondary-foreground` | `#1F1A17` | `#1A0508` | Text on a secondary fill |
-| `--color-accent` | `#C2410C` | `#FF8A3D` | Deep end of the logo gradient; highlights and reaction state |
-| `--color-accent-foreground` | `#FFFFFF` | `#1A0508` | Text on accent and on the gradient |
-| `--color-gradient-from` → `--color-gradient-to` | `#E6007A` → `#C8007A` | `#FF4F9A` → `#FF8A3D` | The main call to action (`Button variant="accent"`) |
-| `--color-background` | `#FCEEE4` (peach) | `#000000` | Page background |
-| `--color-surface` | `#FFF7F2` | `#111112` | Cards, panels, inputs |
-| `--color-surface-muted` | `#F6E2D6` | `#1C1C1E` | Wells, hover fills, skeleton base |
-| `--color-foreground` | `#1F1A17` | `#F7F3EA` | Body text |
-| `--color-muted-foreground` | `#625650` | `#A3A09A` | Secondary text, captions, meta |
-| `--color-slate` | `#6E625B` | `#9A9894` | Icons and large text |
+| `--color-primary` | `#7A4423` | `#D2A27A` | Primary buttons, links, active nav, wordmark |
+| `--color-primary-hover` | `#6B3A1E` | `#DDB48F` | Hover of primary fills |
+| `--color-primary-foreground` | `#FFFFFF` | `#1A120C` | Text/icons on primary |
+| `--color-primary-soft` | `#EADBCD` | `#33261C` | Selected chips, icon wells, badges |
+| `--color-primary-strong` | `#5E3218` | `#E6C9AD` | Primary-coloured text on `primary-soft` |
+| `--color-secondary` | `#C29467` | `#B07A50` | Camel. **Decorative on light surfaces** (markers, icon wells, glows) |
+| `--color-secondary-foreground` | `#1C1714` | `#1A120C` | Text on a secondary fill |
+| `--color-accent` | `#8B5030` | `#D9AE86` | Lighter rust; highlights, stars and reaction state |
+| `--color-accent-foreground` | `#FFFFFF` | `#1A120C` | Text on accent and on the gradient |
+| `--color-gradient-from` → `--color-gradient-to` | `#8B5030` → `#6B3A1E` | `#D9AE86` → `#B07A50` | The main call to action (`Button variant="accent"`) |
+| `--color-background` | `#E4E0DB` (stone) | `#14110F` | Page background |
+| `--color-surface` | `#EFEBE6` (greige) | `#1E1A17` | Cards, panels, inputs |
+| `--color-surface-muted` | `#E9E2D8` | `#2A2420` | Wells, hover fills, skeleton base |
+| `--color-foreground` | `#1C1714` | `#EFE9E1` | Body text |
+| `--color-muted-foreground` | `#5C524A` | `#B3A89C` | Secondary text, captions, meta |
+| `--color-slate` | `#665D55` | `#A0968B` | Icons and large text |
 
 ### 2.2 Contrast
 
@@ -51,8 +51,8 @@ Every text pair (≥ 4.5:1) and every input outline and focus ring (≥ 3:1, WCA
 
 **Rules:**
 
-* **Orange never carries white text, and is not used as small text on light surfaces.** It is the logo's warm end and stays decorative there; text on an orange fill uses `--color-secondary-foreground`.
-* **One gradient.** The logo gradient (magenta in light, pink to orange in dark) is reserved for the main call to action, as in the app. Other buttons are solid.
+* **Camel never carries white text, and is not used as small text on light surfaces.** It is the logo's light end and stays decorative there; text on a camel fill uses `--color-secondary-foreground`.
+* **One gradient.** The rust gradient (cinnamon to rust in light, camel in dark) is reserved for the main call to action, as in the app. Other buttons are solid.
 * **Never rely on colour alone.** Status always pairs colour with an icon and text (for example ✓ Connected, not a green dot).
 
 ### 2.3 Semantic tokens
@@ -62,10 +62,10 @@ Every text pair (≥ 4.5:1) and every input outline and focus ring (≥ 3:1, WCA
 | `--color-success` | `#1D6537` | `#8FDDB0` | Confirmations, "Connected", correct answer |
 | `--color-warning` | `#734700` | `#F5CE85` | Grace periods, expiring discovery, restrictions |
 | `--color-danger` / `-foreground` | `#B42318` / `#FFFFFF` | `#F2857B` / `#2B0A07` | Destructive actions, errors, validation |
-| `--color-info` | `#2B4375` | `#B8C8EE` | Neutral notices |
-| `--color-border` | `#F2DED2` | `#242426` | Card outlines, dividers (decorative, < 3:1 allowed) |
-| `--color-input` | `#8C7D74` | `#A8557C` | Borders of inputs, checkboxes, switches (≥ 3:1) |
-| `--color-ring` | `#1D4ED8` | `#FFD6E8` | Focus ring (≥ 3:1 against the background) |
+| `--color-info` | `#4A3B2E` | `#D9CBB8` | Neutral notices |
+| `--color-border` | `#D6CEC4` | `#2E2722` | Card outlines, dividers (decorative, < 3:1 allowed) |
+| `--color-input` | `#857A6F` | `#8A7A6B` | Borders of inputs, checkboxes, switches (≥ 3:1) |
+| `--color-ring` | `#3A2A1F` | `#EFE9E1` | Focus ring (≥ 3:1 against the background) |
 | `--color-overlay` | `rgb(0 0 0 / 0.55)` | `rgb(0 0 0 / 0.60)` | Dialog and sheet scrims |
 
 ### 2.4 Data visualisation (admin)
