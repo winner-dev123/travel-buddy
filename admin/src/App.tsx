@@ -11,13 +11,18 @@ import type { ConsoleConfig } from './config';
 import { I18nProvider } from './i18n/I18n';
 import { AuditPage } from './pages/AuditPage';
 import { BillingPage } from './pages/BillingPage';
+import { BillingPolicyPage } from './pages/BillingPolicyPage';
+import { DestinationsPage } from './pages/DestinationsPage';
+import { EditorialMediaPage } from './pages/EditorialMediaPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { OpsPage } from './pages/OpsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProviderDetailPage } from './pages/ProviderDetailPage';
 import { ProvidersPage } from './pages/ProvidersPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { RewardsPage } from './pages/RewardsPage';
 import { SafetyPage } from './pages/SafetyPage';
 import { SignInPage } from './pages/SignInPage';
 import { StaffPage } from './pages/StaffPage';
@@ -68,10 +73,27 @@ export function ConsoleRoutes() {
       <Route path="/users/:id" element={<Allowed permission="users.read"><UserDetailPage /></Allowed>} />
       <Route path="/billing" element={<Allowed permission="entitlements.grant"><BillingPage /></Allowed>} />
       <Route
+        path="/billing/policy"
+        element={<Allowed permission="billing.configure"><BillingPolicyPage /></Allowed>}
+      />
+      <Route
+        path="/destinations"
+        element={<Allowed permission="content.destinations.write"><DestinationsPage /></Allowed>}
+      />
+      <Route
+        path="/media"
+        element={<Allowed permission="content.destinations.write"><EditorialMediaPage /></Allowed>}
+      />
+      <Route
+        path="/rewards"
+        element={<Allowed permission="content.rewards.review"><RewardsPage /></Allowed>}
+      />
+      <Route
         path="/privacy"
         element={<Allowed permission="privacy.requests.manage"><PrivacyPage /></Allowed>}
       />
       <Route path="/safety" element={<Allowed permission="safety.filters.manage"><SafetyPage /></Allowed>} />
+      <Route path="/ops" element={<Allowed permission="audit.read"><OpsPage /></Allowed>} />
       <Route path="/audit" element={<Allowed permission="audit.read"><AuditPage /></Allowed>} />
       <Route path="/staff" element={<Allowed permission="roles.assign"><StaffPage /></Allowed>} />
       <Route path="*" element={<NotFoundPage />} />

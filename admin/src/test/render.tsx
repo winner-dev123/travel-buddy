@@ -90,6 +90,14 @@ export function fakeApi(overrides: Partial<Record<keyof AdminApi, unknown>> = {}
     'reinstateProvider',
     'messageFilter',
     'updateMessageFilter',
+    'destinations',
+    'updateDestination',
+    'editorialMedia',
+    'setEditorialRights',
+    'challengeRewards',
+    'reviewChallengeReward',
+    'billingPolicy',
+    'updateBillingPolicy',
   ];
   const api = Object.fromEntries(
     names.map((name) => [name, vi.fn(() => new Promise(() => undefined))]),

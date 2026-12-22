@@ -101,14 +101,26 @@ export interface AdminOverview {
 
 export interface OpsSummary {
   generated_at: Timestamp;
-  moderation: Record<string, unknown>;
+  moderation: {
+    open_reports?: number;
+    unassigned_reports?: number;
+    oldest_open_age_seconds?: number | null;
+    open_by_priority?: Record<string, number>;
+    /** Moderation service levels (ADM-006). */
+    resolved_last_7d?: number;
+    median_resolution_seconds_7d?: number | null;
+    p90_resolution_seconds_7d?: number | null;
+    open_older_than_24h?: number;
+    urgent_open?: number;
+  };
   outbox: { unpublished_events?: number; oldest_unpublished_age_seconds?: number | null };
   jobs: {
     queued_due?: number;
     running?: number;
     failed_last_24h?: number;
+    dead_last_24h?: number;
     oldest_due_age_seconds?: number | null;
-  } & Record<string, unknown>;
+  };
 }
 
 export type ReportStatus = 'open' | 'in_review' | 'actioned' | 'dismissed';
@@ -492,6 +504,113 @@ export interface MessageFilterPolicy {
   version: number;
   updated_at: Timestamp | null;
   updated_by: Uuid | null;
+}
+
+// ───────── Content: destinations, editorial media, challenge rewards ─────────
+
+export interface MediaAttribution {
+  /** The credit shown with the image ("Photo by Ana Souza"). */
+  text: string;
+  license: string;
+  /** Where the image comes from. */
+  url: string | null;
+}
+
+/** `AdminDestination`: a catalog row for content staff. */
+export interface AdminDestination extends DestinationSummary {
+  listed: boolean;
+  continent?: string;
+  tagline?: string | null;
+  /** Only a publishable cover (verified rights). */
+  cover?: (MediaRef & { attribution?: MediaAttribution | null }) | null;
+  status: 'active' | 'hidden';
+  is_featured: boolean;
+  /** The cover that is set, even when its rights were revoked. */
+  cover_media_id: Uuid | null;
+  updated_at: Timestamp;
+}
+
+export interface AdminDestinationUpdate {
+  is_featured?: boolean;
+  status?: 'active' | 'hidden';
+  cover_media_id?: Uuid | null;
+}
+
+export type MediaStatus = 'pending_upload' | 'scanning' | 'ready' | 'rejected' | 'deleted';
+
+/** `EditorialMedia`: an editorial image and its rights status. */
+export interface EditorialMedia {
+  id: Uuid;
+  status: MediaStatus;
+  attribution: MediaAttribution;
+  rights_verified_at: Timestamp | null;
+  ref: MediaRef | null;
+  created_at: Timestamp;
+}
+
+export type EditorialRights = 'pending' | 'verified' | 'all';
+
+export interface EditorialRightsRequest {
+  verified: boolean;
+  attribution?: MediaAttribution;
+}
+
+export type RewardReviewStatus = 'not_required' | 'pending' | 'approved' | 'rejected';
+
+/** `ChallengeReward` (what a review returns). */
+export interface ChallengeReward {
+  id: Uuid;
+  challenge_id: Uuid;
+  reward_type: 'badge' | 'achievement' | 'discount_code' | 'promotional';
+  title: string;
+  description: string | null;
+  badge: { id: Uuid; key: string; name: string } | null;
+  sponsor_name: string | null;
+  quantity: number;
+  eligibility_rules: string | null;
+  terms_url: string | null;
+  fulfillment_owner: 'platform' | 'group_admin' | 'sponsor';
+  requires_platform_review: boolean;
+  review_status: RewardReviewStatus;
+  created_at: Timestamp;
+}
+
+/** `AdminChallengeReward`: a reward under platform review and its challenge. */
+export interface AdminChallengeReward extends ChallengeReward {
+  group_id: Uuid;
+  challenge_title: string;
+  challenge_status: string;
+  challenge_starts_at: Timestamp;
+}
+
+// ───────── Billing policy (BL-6.02) ─────────
+
+export type QuotaKey = 'ai.itinerary_generations' | 'ai.trip_replans' | 'offline.packages' | 'groups.owned';
+
+export interface PolicyQuota {
+  key: QuotaKey;
+  period: 'monthly' | 'none';
+  free: number;
+  premium: number;
+  default_free: number;
+  default_premium: number;
+}
+
+export interface BillingPolicy {
+  quotas: PolicyQuota[];
+  group_admin_grace_days: number;
+  default_group_admin_grace_days: number;
+  version: number;
+  updated_at: Timestamp | null;
+  updated_by: Uuid | null;
+}
+
+export interface UpdateBillingPolicy {
+  version: number;
+  /** Only overrides; quotas left out go back to their defaults. */
+  quotas: Partial<Record<QuotaKey, { free: number; premium: number }>>;
+  /** null: back to the default. */
+  group_admin_grace_days: number | null;
 }
 
 export interface Problem {
