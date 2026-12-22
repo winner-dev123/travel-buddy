@@ -8,6 +8,7 @@ import { useSession } from '../../auth/session';
 import { Button, Card, ErrorNotice, Field, Loading } from '../../components/ui';
 import { useI18n } from '../../i18n/I18n';
 import { Lifecycle } from './Lifecycle';
+import { ProductField, SectionPlaces } from './pickers';
 import { ContentStatusBadge, ProblemList, TierField, fromLocalInput, toLocalInput } from './shared';
 
 export function GuideEditPage() {
@@ -129,9 +130,7 @@ function GuideForm({ guide, onSaved }: { guide: AdminGuide; onSaved: (guide: Adm
           </Field>
           <div className="grid">
             <TierField value={tier} onChange={setTier} />
-            <Field label={t('content.productId')} hint={t('content.productHint')}>
-              {(props) => <input {...props} value={productId} onChange={(e) => setProductId(e.target.value)} />}
-            </Field>
+            <ProductField value={productId} onChange={setProductId} />
             <Field label={t('content.license')} hint={t('content.licenseHint')}>
               {(props) => (
                 <input {...props} value={license} maxLength={200} onChange={(e) => setLicense(e.target.value)} />
@@ -194,6 +193,7 @@ function GuideForm({ guide, onSaved }: { guide: AdminGuide; onSaved: (guide: Adm
         {sections.map((section, index) => (
           <SectionEditor
             key={section.id}
+            destinationId={guide.destination_id}
             index={index}
             section={section}
             editable={editable}
@@ -246,6 +246,7 @@ function cleanSection(section: GuideSection): GuideSection {
 }
 
 function SectionEditor({
+  destinationId,
   index,
   section,
   editable,
@@ -254,6 +255,7 @@ function SectionEditor({
   onMove,
   onRemove,
 }: {
+  destinationId: string;
   index: number;
   section: GuideSection;
   editable: boolean;
@@ -313,9 +315,12 @@ function SectionEditor({
           />
         )}
       </Field>
-      {(section.place_ids?.length ?? 0) > 0 && (
-        <p className="muted">{t('content.placesLinked', { count: section.place_ids!.length })}</p>
-      )}
+      <SectionPlaces
+        destinationId={destinationId}
+        placeIds={section.place_ids ?? []}
+        editable={editable}
+        onChange={(placeIds) => onChange({ ...section, place_ids: placeIds })}
+      />
       {faq && (
         <div className="stack">
           {items.map((item, i) => (

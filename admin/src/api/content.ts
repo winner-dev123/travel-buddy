@@ -191,6 +191,8 @@ export function createContentApi(request: Requester) {
       request<Page<PlaceSummary>>('/v1/places/search', {
         query: { q, destination_id: destinationId, limit: 10 },
       }),
+    /** One catalog place (the public place endpoint): names the places a guide section links. */
+    place: (id: Uuid) => request<PlaceSummary>(`/v1/places/${id}`),
 
     guides: (filters: { destination_id?: Uuid; status?: ContentStatus }) =>
       request<{ data: AdminGuide[] }>('/v1/admin/guides', { query: { ...filters, limit: 100 } }),
