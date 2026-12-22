@@ -96,11 +96,13 @@ _DEFAULTS: tuple[tuple[str, RateClass, Scope, tuple[Limit, ...]], ...] = (
     ("reports", RateClass.SENSITIVE, Scope.USER, (Limit(20, DAY),)),
     ("data_export", RateClass.SENSITIVE, Scope.USER, (Limit(2, DAY),)),
     ("invitation", RateClass.SENSITIVE, Scope.USER, (Limit(30, HOUR),)),
-    ("contact", RateClass.CONTACT, Scope.USER, (Limit(20, DAY), Limit(5, MINUTE))),
+    # Connection requests (CONN-005): 20 a day and 5 an hour.
+    ("contact", RateClass.CONTACT, Scope.USER, (Limit(20, DAY), Limit(5, HOUR))),
     ("group_invitations", RateClass.CONTACT, Scope.USER, (Limit(50, DAY),)),
     ("join_requests", RateClass.CONTACT, Scope.USER, (Limit(20, DAY),)),
     ("provider_inquiries", RateClass.CONTACT, Scope.USER, (Limit(10, DAY),)),  # PROV-009
-    ("discovery", RateClass.DISCOVERY, Scope.USER, (Limit(60, MINUTE), Limit(500, DAY))),
+    # Anti-enumeration (DISC-009): 60 discovery queries an hour, 500 a day.
+    ("discovery", RateClass.DISCOVERY, Scope.USER, (Limit(60, HOUR), Limit(500, DAY))),
     ("message", RateClass.MESSAGE, Scope.USER, (Limit(30, MINUTE), Limit(10, 10))),
     ("conversation", RateClass.MESSAGE, Scope.KEY, (Limit(20, MINUTE),)),
     ("submission", RateClass.SUBMISSION, Scope.USER, (Limit(10, MINUTE),)),
