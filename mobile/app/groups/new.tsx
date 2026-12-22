@@ -36,9 +36,11 @@ export default function NewGroupScreen() {
       ? t('groups.quota')
       : create.error instanceof ApiProblem && create.error.code === 'validation_failed'
         ? t('groups.form.invalid')
-        : create.isError
-          ? t('user.actionFailed')
-          : null;
+        : create.error instanceof ApiProblem && create.error.code === 'feature_disabled'
+          ? t('groups.form.accessUnavailable')
+          : create.isError
+            ? t('user.actionFailed')
+            : null;
 
   return (
     <SafeAreaView

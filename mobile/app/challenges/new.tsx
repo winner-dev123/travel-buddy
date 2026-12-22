@@ -19,6 +19,8 @@ import {
   type RewardType,
   updateChallenge,
   type ValidationMethod,
+  type ChallengeManagerView,
+  type ChallengeRewardDetail,
 } from '@/features/challenges/api';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -94,8 +96,28 @@ export default function NewChallengeScreen() {
     }
     const span = (Date.parse(loaded.ends_at) - Date.parse(loaded.starts_at)) / DAY_MS;
     setDays(DURATIONS.reduce((best, d) => (Math.abs(d - span) < Math.abs(best - span) ? d : best)));
+    setMethod(loaded.validation_method);
+    const loadedHints = loadedHintBodies(loaded);
+    setHints(loadedHints.length ? loadedHints : ['']);
+    const first = loaded.reward_details?.[0];
+    if (first) {
+      setRewardType(first.reward_type);
+      setBadge(first.title);
+      setRewardDescription(first.description ?? '');
+      setSponsor(first.sponsor_name ?? '');
+      setQuantity(String(first.quantity));
+      setEligibility(first.eligibility_rules ?? '');
+      setTerms(first.terms_url ?? '');
+      setDeliverer(first.fulfillment_owner);
+    }
   }
+  // The form edits one reward; a draft with more (made elsewhere) keeps its rewards untouched.
+  const rewardsEditable = !editing || (loaded?.reward_details ?? []).length <= 1;
 
+  const hintBodies = hints
+    .map((body) => body.trim())
+    .filter(Boolean)
+    .slice(0, MAX_HINTS);
   const accepted = answers
     .split('\n')
     .map((line) => line.trim())
@@ -154,11 +176,7 @@ export default function NewChallengeScreen() {
         solving_mode: teams ? 'team' : 'individual',
         validation_method: method,
         ...(accepted.length ? { accepted_answers: accepted.slice(0, 20) } : {}),
-        hints: hints
-          .map((body) => body.trim())
-          .filter(Boolean)
-          .slice(0, MAX_HINTS)
-          .map((body) => ({ body })),
+        hints: hintBodies.map((body) => ({ body })),
         starts_at: starts.toISOString(),
         ends_at: new Date(starts.getTime() + days * DAY_MS).toISOString(),
         max_attempts: Math.min(20, Math.max(1, Number.parseInt(attempts, 10) || 3)),
@@ -179,6 +197,10 @@ export default function NewChallengeScreen() {
       const current = loaded!;
       // A draft whose start has passed starts again shortly after it is saved.
       const startsAt = Math.max(Date.parse(current.starts_at), Date.now() + START_DELAY_MS);
+      const prizeReward = reward();
+      const hintsChanged = hintBodies.join('\n') !== loadedHintBodies(current).join('\n');
+      const rewardChanged =
+        rewardsEditable && !sameReward(prizeReward, current.reward_details?.[0] ?? null);
       return updateChallenge(getApiClient(), current.id, current.version, {
         title: title.trim(),
         description: riddle.trim(),
@@ -196,6 +218,9 @@ export default function NewChallengeScreen() {
         ...((rules.trim() || null) !== current.participation_rules
           ? { participation_rules: rules.trim() || null }
           : {}),
+        ...(method !== current.validation_method ? { validation_method: method } : {}),
+        ...(hintsChanged ? { hints: hintBodies.map((body) => ({ body })) } : {}),
+        ...(rewardChanged ? { rewards: prizeReward ? [prizeReward] : [] } : {}),
       });
     },
     onSuccess: (updated) => {
@@ -222,11 +247,15 @@ export default function NewChallengeScreen() {
   // Exact and AI-assisted judging compare with the accepted answers; admin review may skip them.
   const needsAnswers = method !== 'admin_review';
   const rewardValid = !reviewed || badge.trim() === '' || eligibility.trim().length > 0;
+  // A draft keeps the answers it has unless new ones are typed.
+  const hasAnswers = accepted.length > 0 || (editing && (loaded?.answer_count ?? 0) > 0);
   const valid =
     title.trim().length >= 3 &&
     riddle.trim().length >= 10 &&
     !mediaBusy &&
-    (editing ? loaded !== undefined : (!needsAnswers || accepted.length > 0) && rewardValid);
+    (!editing || loaded !== undefined) &&
+    (!needsAnswers || hasAnswers) &&
+    (!rewardsEditable || rewardValid);
 
   const chip = (selected: boolean) => [
     styles.chip,
@@ -300,33 +329,29 @@ export default function NewChallengeScreen() {
           </View>
           {mediaProblem ? <Notice tone="error">{mediaProblem}</Notice> : null}
         </View>
-        {editing ? null : (
-          <>
-            <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-              {t('challenges.form.method')}
-            </Text>
-            <View style={styles.row}>
-              {METHODS.map((value) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: method === value }}
-                  onPress={() => setMethod(value)}
-                  style={chip(method === value)}
-                  testID={`new-challenge-method-${value}`}
-                >
-                  <Text style={chipText(method === value)}>{t(`challenges.methods.${value}`)}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text
-              style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
-              testID="new-challenge-method-help"
+        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+          {t('challenges.form.method')}
+        </Text>
+        <View style={styles.row}>
+          {METHODS.map((value) => (
+            <Pressable
+              key={value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: method === value }}
+              onPress={() => setMethod(value)}
+              style={chip(method === value)}
+              testID={`new-challenge-method-${value}`}
             >
-              {t(`challenges.methodHelp.${method}`)}
-            </Text>
-          </>
-        )}
+              <Text style={chipText(method === value)}>{t(`challenges.methods.${value}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text
+          style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+          testID="new-challenge-method-help"
+        >
+          {t(`challenges.methodHelp.${method}`)}
+        </Text>
         <TextField
           label={
             needsAnswers || editing
@@ -344,32 +369,30 @@ export default function NewChallengeScreen() {
           autoCorrect={false}
           testID="new-challenge-answers"
         />
-        {editing ? null : (
-          <View style={{ gap: theme.spacing[2] }}>
-            {hints.map((value, index) => (
-              <TextField
-                key={index}
-                label={t('challenges.form.hintNumber', { number: index + 1 })}
-                value={value}
-                onChangeText={(text) =>
-                  setHints((all) => all.map((old, at) => (at === index ? text : old)))
-                }
-                maxLength={500}
-                testID={`new-challenge-hint-${index}`}
-              />
-            ))}
-            {hints.length < MAX_HINTS ? (
-              <Button
-                label={t('challenges.form.addHint')}
-                variant="ghost"
-                icon="add"
-                onPress={() => setHints((all) => [...all, ''])}
-                disabled={hints.at(-1)?.trim() === ''}
-                testID="new-challenge-add-hint"
-              />
-            ) : null}
-          </View>
-        )}
+        <View style={{ gap: theme.spacing[2] }}>
+          {hints.map((value, index) => (
+            <TextField
+              key={index}
+              label={t('challenges.form.hintNumber', { number: index + 1 })}
+              value={value}
+              onChangeText={(text) =>
+                setHints((all) => all.map((old, at) => (at === index ? text : old)))
+              }
+              maxLength={500}
+              testID={`new-challenge-hint-${index}`}
+            />
+          ))}
+          {hints.length < MAX_HINTS ? (
+            <Button
+              label={t('challenges.form.addHint')}
+              variant="ghost"
+              icon="add"
+              onPress={() => setHints((all) => [...all, ''])}
+              disabled={hints.at(-1)?.trim() === ''}
+              testID="new-challenge-add-hint"
+            />
+          ) : null}
+        </View>
         <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
           {t('challenges.form.duration')}
         </Text>
@@ -430,13 +453,15 @@ export default function NewChallengeScreen() {
           testID="new-challenge-rules"
         />
         {editing ? null : (
+          <SwitchRow
+            label={t('challenges.form.teams')}
+            value={teams}
+            onValueChange={setTeams}
+            testID="new-challenge-teams"
+          />
+        )}
+        {rewardsEditable ? (
           <>
-            <SwitchRow
-              label={t('challenges.form.teams')}
-              value={teams}
-              onValueChange={setTeams}
-              testID="new-challenge-teams"
-            />
             <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
               {t('challenges.form.rewardType')}
             </Text>
@@ -542,6 +567,10 @@ export default function NewChallengeScreen() {
               </View>
             ) : null}
           </>
+        ) : (
+          <Notice tone="info" testID="new-challenge-rewards-kept">
+            {t('challenges.form.rewardsKept')}
+          </Notice>
         )}
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Button
@@ -553,6 +582,29 @@ export default function NewChallengeScreen() {
         />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** A draft's hints in order, as typed. */
+function loadedHintBodies(view: ChallengeManagerView): string[] {
+  return [...(view.all_hints ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((hint) => hint.body);
+}
+
+/** Whether the reward in the form is the one the draft already has (then it is not sent). */
+function sameReward(next: NewReward | null, saved: ChallengeRewardDetail | null): boolean {
+  if (!next || !saved) return next === null && saved === null;
+  return (
+    next.reward_type === saved.reward_type &&
+    next.title === saved.title &&
+    (next.description ?? null) === saved.description &&
+    (next.sponsor_name ?? null) === saved.sponsor_name &&
+    next.quantity === saved.quantity &&
+    (next.eligibility_rules ?? null) === saved.eligibility_rules &&
+    (next.terms_url ?? null) === saved.terms_url &&
+    next.fulfillment_owner === saved.fulfillment_owner &&
+    (next.badge_key ?? null) === (saved.badge?.key ?? null)
   );
 }
 

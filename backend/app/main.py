@@ -468,6 +468,7 @@ def create_app(
         announce=app.state.messaging_service.announce,
         public_site_url=settings.public_site_url,
         publish=realtime_bus.publish,
+        flags=app.state.feature_flags,
     )
     app.state.notification_service = notifications_service.NotificationService(
         sessionmaker=database.sessionmaker, cursors=cursor_codec

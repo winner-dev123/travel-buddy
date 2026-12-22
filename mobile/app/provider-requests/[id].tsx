@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiProblem, getApiClient } from '@/api';
 import { Button, Notice, TextField } from '@/components/Form';
 import { ServerFeature } from '@/features/flags/serverFlags';
-import { getConversation, messageKeys } from '@/features/messages/api';
+import { messageKeys } from '@/features/messages/api';
 import {
   actionsFor,
   actOnRequest,
@@ -63,7 +63,8 @@ function RequestDetail() {
     onSuccess: () => void request.refetch(),
   });
   const data = request.data;
-  // PROV-012: whether I may block this traveler, and whether they are blocked (the chat says).
+  // PROV-012: whether I may block this traveler, and who blocked whom (the request says). Only
+  // the side that made the block can lift it.
   const providerSide = data?.viewer_side === 'provider' && data.traveler !== null;
   const provider = useQuery({
     queryKey: providerKeys.profile(data?.provider.id ?? ''),
@@ -71,23 +72,26 @@ function RequestDetail() {
     enabled: providerSide,
   });
   const canBlock = providerSide && managesProvider(provider.data?.membership);
-  const chatId = data?.conversation_id ?? null;
-  const chat = useQuery({
-    queryKey: messageKeys.conversation(chatId ?? ''),
-    queryFn: () => getConversation(getApiClient(), chatId as string),
-    enabled: canBlock && chatId !== null,
-  });
-  const [blockedHere, setBlockedHere] = useState<boolean | null>(null);
-  const blocked = blockedHere ?? chat.data?.send_restriction === 'blocked';
+  const blockedBy = data?.blocked_by ?? null;
   const block = useMutation({
     mutationFn: (on: boolean) =>
       on
         ? blockTraveler(getApiClient(), data!.provider.id, data!.traveler!.id)
         : unblockTraveler(getApiClient(), data!.provider.id, data!.traveler!.id),
     onSuccess: (_, on) => {
-      setBlockedHere(on);
-      if (chatId)
-        void queryClient.invalidateQueries({ queryKey: messageKeys.conversation(chatId) });
+      queryClient.setQueryData<Inquiry>(providerKeys.request(id), (old) =>
+        old ? { ...old, blocked_by: on ? 'provider' : null } : old,
+      );
+      // The traveler may have blocked us too; the server has the final word.
+      void queryClient.invalidateQueries({ queryKey: providerKeys.request(id) });
+      if (data?.provider.id) {
+        void queryClient.invalidateQueries({ queryKey: providerKeys.blocked(data.provider.id) });
+      }
+      if (data?.conversation_id) {
+        void queryClient.invalidateQueries({
+          queryKey: messageKeys.conversation(data.conversation_id),
+        });
+      }
     },
   });
   const confirmBlock = () =>
@@ -188,21 +192,35 @@ function RequestDetail() {
             {failed ? <Notice tone="error">{failed}</Notice> : null}
             {canBlock ? (
               <View style={{ gap: theme.spacing[2] }} testID="request-block-section">
-                {blocked ? (
+                {blockedBy === 'provider' ? (
                   <Notice tone="info" testID="request-blocked">
                     {t('providers.blockedTraveler', {
                       name: data.traveler?.display_name ?? '',
                     })}
                   </Notice>
                 ) : null}
-                <Button
-                  label={blocked ? t('messages.unblockTraveler') : t('messages.blockTraveler')}
-                  variant={blocked ? 'secondary' : 'ghost'}
-                  icon={blocked ? 'lock-open-outline' : 'ban-outline'}
-                  onPress={() => (blocked ? block.mutate(false) : confirmBlock())}
-                  busy={block.isPending}
-                  testID={blocked ? 'request-unblock' : 'request-block'}
-                />
+                {blockedBy === 'traveler' ? (
+                  <Notice tone="info" testID="request-blocked-by-traveler">
+                    {t('providers.travelerBlockedYou', {
+                      name: data.traveler?.display_name ?? '',
+                    })}
+                  </Notice>
+                ) : (
+                  <Button
+                    label={
+                      blockedBy === 'provider'
+                        ? t('messages.unblockTraveler')
+                        : t('messages.blockTraveler')
+                    }
+                    variant={blockedBy === 'provider' ? 'secondary' : 'ghost'}
+                    icon={blockedBy === 'provider' ? 'lock-open-outline' : 'ban-outline'}
+                    onPress={() =>
+                      blockedBy === 'provider' ? block.mutate(false) : confirmBlock()
+                    }
+                    busy={block.isPending}
+                    testID={blockedBy === 'provider' ? 'request-unblock' : 'request-block'}
+                  />
+                )}
                 {block.isError ? (
                   <Notice tone="error">{t('providers.actions.failed')}</Notice>
                 ) : null}

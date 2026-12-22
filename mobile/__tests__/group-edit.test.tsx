@@ -1,4 +1,4 @@
-// req: GRP-003, GRP-005, GRP-006, SAFE-002
+// req: GRP-003, GRP-004, GRP-005, GRP-006, SAFE-002
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -380,37 +380,192 @@ describe('join requests (GRP-006)', () => {
     expect(await screen.findByTestId('group-requests-unavailable')).toBeTruthy();
   });
 
-  it('lets people ask to join a group that takes requests', async () => {
+  function card(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'g1',
+      name: 'Alfama supper club',
+      description: 'Tascas and fado',
+      cover: null,
+      primary_destination: lisbon,
+      start_date: '2027-05-01',
+      end_date: '2027-05-08',
+      visibility: 'public',
+      join_policy: 'request_to_join',
+      member_count: 3,
+      member_capacity: 8,
+      interests: ['food'],
+      status: 'active',
+      is_member: false,
+      my_join_request: null,
+      ...overrides,
+    };
+  }
+
+  it('shows outsiders the public card and lets them ask with a note, then withdraw', async () => {
     mockParams = { id: 'g1' };
-    serve({
-      '/v1/groups/g1': group({ my_membership: null, join_policy: 'request_to_join' }),
-      '/v1/groups/g1/members': page([]),
-    });
+    serve({ '/v1/groups/g1/card': card() }); // the full group is 404 for non-members
     mockApi.post.mockResolvedValue(joinRequest);
     await renderUi(<GroupScreen />);
+    expect(await screen.findByTestId('group-card')).toBeTruthy();
+    expect(screen.getByTestId('group-summary')).toHaveTextContent('Lisbon · 3 members');
+    expect(screen.getByTestId('group-card-access')).toHaveTextContent('Public group');
     expect(screen.queryByTestId('group-open-chat')).toBeNull();
-    await fireEvent.press(await screen.findByTestId('group-ask-to-join'));
+    await fireEvent.changeText(screen.getByTestId('group-join-message'), ' We arrive on the 2nd! ');
+    await fireEvent.press(screen.getByTestId('group-ask-to-join'));
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith('/v1/groups/g1/join-requests', {
+        idempotencyKey: 'key-1',
+        body: { message: 'We arrive on the 2nd!' },
+      }),
+    );
+    expect(await screen.findByTestId('group-join-requested')).toBeTruthy();
+    mockApi.post.mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByTestId('group-join-withdraw'));
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith('/v1/groups/g1/join-requests/jr1/cancel'),
+    );
+    expect(await screen.findByTestId('group-ask-to-join')).toBeTruthy();
+  });
+
+  it('asks without a body when there is no note, and explains a filtered note', async () => {
+    mockParams = { id: 'g1' };
+    serve({ '/v1/groups/g1/card': card({ visibility: 'unlisted' }) });
+    mockApi.post.mockRejectedValueOnce(
+      new ApiProblem(
+        {
+          type: 'x',
+          title: 'Invalid',
+          status: 422,
+          code: 'validation_failed',
+          errors: [{ field: '/message', code: 'message_filtered', message: 'x' }],
+        },
+        'r',
+      ),
+    );
+    await renderUi(<GroupScreen />);
+    expect(await screen.findByTestId('group-card-access')).toHaveTextContent('Unlisted group');
+    await fireEvent.press(screen.getByTestId('group-ask-to-join'));
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/groups/g1/join-requests', {
         idempotencyKey: 'key-1',
       }),
     );
+    expect(await screen.findByTestId('group-join-error')).toHaveTextContent(
+      "Your message includes words we don't allow. Please rephrase it.",
+    );
+  });
+
+  it('shows a pending request, a full group and an invitation-only group', async () => {
+    mockParams = { id: 'g1' };
+    serve({
+      '/v1/groups/g1/card': card({
+        my_join_request: { id: 'jr1', status: 'pending', created_at: '2027-04-01T10:00:00Z' },
+      }),
+    });
+    const first = await renderUi(<GroupScreen />);
     expect(await screen.findByTestId('group-join-requested')).toBeTruthy();
+    expect(screen.queryByTestId('group-ask-to-join')).toBeNull();
+    await first.unmount();
+
+    serve({ '/v1/groups/g1/card': card({ member_count: 8 }) });
+    const second = await renderUi(<GroupScreen />);
+    expect(await screen.findByTestId('group-card-full')).toBeTruthy();
+    await second.unmount();
+
+    serve({ '/v1/groups/g1/card': card({ join_policy: 'invite_only' }) });
+    await renderUi(<GroupScreen />);
+    expect(await screen.findByTestId('group-card-invite-only')).toBeTruthy();
+    expect(screen.queryByTestId('group-ask-to-join')).toBeNull();
+  });
+
+  it('asks guests to sign in first', async () => {
+    mockParams = { id: 'g1' };
+    useSessionStore.setState({ status: 'signed_out' });
+    serve({ '/v1/groups/g1/card': card() });
+    await renderUi(<GroupScreen />);
+    await fireEvent.press(await screen.findByTestId('group-card-sign-in-button'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    expect(screen.queryByTestId('group-ask-to-join')).toBeNull();
+  });
+
+  it('says a private group is not found', async () => {
+    mockParams = { id: 'g1' };
+    serve({});
+    await renderUi(<GroupScreen />);
+    expect(await screen.findByTestId('group-not-found')).toBeTruthy();
   });
 
   it('hides the request button while the flag is off', async () => {
     mockParams = { id: 'g1' };
     serve({
       '/v1/client-config': { feature_flags: { group_join_requests: false } },
-      '/v1/groups/g1': group({ my_membership: null, join_policy: 'request_to_join' }),
-      '/v1/groups/g1/members': page([]),
+      '/v1/groups/g1/card': card(),
     });
     await renderUi(<GroupScreen />);
-    await screen.findByTestId('group-summary');
+    await screen.findByTestId('group-card');
     await waitFor(() =>
       expect(mockApi.get).toHaveBeenCalledWith('/v1/client-config', expect.anything()),
     );
     await waitFor(() => expect(screen.queryByTestId('group-ask-to-join')).toBeNull());
+  });
+
+  it('explains a full group when approving and opens the requester profile', async () => {
+    mockParams = { id: 'g1' };
+    serve({ '/v1/groups/g1/join-requests': page([joinRequest]) });
+    mockApi.post.mockRejectedValue(problem('group_capacity_reached', 409));
+    await renderUi(<JoinRequests />);
+    await fireEvent.press(await screen.findByTestId('join-request-approve-jr1'));
+    expect(
+      await screen.findByText(
+        'The group is full. Make room or raise the capacity before approving.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('join-request-profile-jr1'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/user/[id]', params: { id: 'u1' } });
+  });
+});
+
+describe('group access settings (GRP-004)', () => {
+  it('lets owners make a group public and take requests', async () => {
+    mockParams = { id: 'g1' };
+    serve({ '/v1/groups/g1': group({}, ['group.edit']), '/v1/trips': page([]) });
+    mockApi.patch.mockResolvedValue(group({ visibility: 'public', version: 5 }));
+    await renderUi(<EditGroup />);
+    expect(await screen.findByTestId('group-visibility-private')).toBeSelected();
+    expect(screen.queryByTestId('group-join-policy')).toBeNull(); // private: invitations only
+    await fireEvent.press(screen.getByTestId('group-visibility-public'));
+    expect(screen.getByTestId('group-visibility-help')).toHaveTextContent(/destination page/);
+    await fireEvent.press(screen.getByTestId('group-join-policy-request_to_join'));
+    await fireEvent.press(screen.getByTestId('group-save'));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith('/v1/groups/g1', {
+        body: { visibility: 'public', join_policy: 'request_to_join' },
+        ifMatchVersion: 4,
+      }),
+    );
+  });
+
+  it('hides the choice while public groups are off', async () => {
+    serve({ '/v1/client-config': { feature_flags: { group_public_visibility: false } } });
+    await renderUi(<NewGroup />);
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/client-config', expect.anything()),
+    );
+    await waitFor(() => expect(screen.queryByTestId('group-visibility')).toBeNull());
+  });
+
+  it('explains when the server turned the feature off', async () => {
+    mockParams = { id: 'g1' };
+    serve({ '/v1/groups/g1': group({}, ['group.edit']), '/v1/trips': page([]) });
+    mockApi.patch.mockRejectedValue(problem('feature_disabled', 403));
+    await renderUi(<EditGroup />);
+    await fireEvent.press(await screen.findByTestId('group-visibility-unlisted'));
+    await fireEvent.press(screen.getByTestId('group-save'));
+    expect(
+      await screen.findByText(
+        "Public groups and join requests aren't available right now. Keep the group private and try again later.",
+      ),
+    ).toBeTruthy();
   });
 });
 

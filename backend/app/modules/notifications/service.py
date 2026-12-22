@@ -288,6 +288,52 @@ async def notify_from_event(
                 dedupe_key=f"voice_room_started:{room}",
             )
         return created
+    if event_type == "group.join_requested":
+        group, request = _uuid(data.get("group_id")), _uuid(data.get("request_id"))
+        requester = _uuid(data.get("requester_id"))
+        created = False
+        for raw in data.get("recipient_ids") or []:
+            recipient = _uuid(raw)
+            if recipient is None or group is None or request is None:
+                continue
+            created |= await notify(
+                session,
+                user_id=recipient,
+                kind="group_join_request",
+                actor_id=requester,
+                entity_type="group",
+                entity_id=group,
+                payload={
+                    "variant": "requested",
+                    "group_id": str(group),
+                    "group_name": data.get("group_name"),
+                    "request_id": str(request),
+                },
+                dedupe_key=f"group_join_request:{request}:requested",
+            )
+        return created
+    if event_type == "group.join_request_reviewed":
+        group, request = _uuid(data.get("group_id")), _uuid(data.get("request_id"))
+        requester = _uuid(data.get("requester_id"))
+        outcome = data.get("outcome")
+        if group is None or request is None or requester is None:
+            return False
+        if outcome not in ("approved", "declined"):
+            return False
+        return await notify(
+            session,
+            user_id=requester,
+            kind="group_join_request",
+            entity_type="group",
+            entity_id=group,
+            payload={
+                "variant": outcome,
+                "group_id": str(group),
+                "group_name": data.get("group_name"),
+                "request_id": str(request),
+            },
+            dedupe_key=f"group_join_request:{request}:{outcome}",
+        )
     if event_type == "identity.data_export_ready":
         user, request = _uuid(data.get("user_id")), _uuid(data.get("request_id"))
         if user is None or request is None:
@@ -442,6 +488,8 @@ EVENTS = (
     "identity.data_export_ready",
     *CHALLENGE_VARIANTS,
     "voice_room.started",
+    "group.join_requested",
+    "group.join_request_reviewed",
     "group.premium_notice",
     "billing.notice",
     "message.sent",

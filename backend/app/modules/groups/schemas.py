@@ -15,6 +15,9 @@ from app.modules.profiles.schemas import UserSummary
 
 RoleKey = Literal["owner", "admin", "moderator", "member"]
 MembershipStatusName = Literal["active", "restricted", "removed", "left"]
+VisibilityName = Literal["private", "unlisted", "public"]
+JoinPolicyName = Literal["invite_only", "request_to_join"]
+JoinRequestStatusName = Literal["pending", "approved", "rejected", "cancelled"]
 
 
 class _Request(BaseModel):
@@ -248,9 +251,43 @@ class GroupJoinRequestOut(_Response):
     group_id: uuid.UUID
     user: UserSummary
     message: str | None
-    status: Literal["pending", "approved", "rejected", "cancelled"]
+    status: JoinRequestStatusName
     created_at: datetime
     reviewed_at: datetime | None
+
+
+class MyJoinRequest(_Response):
+    """The viewer's own pending request to a group (they can cancel it)."""
+
+    id: uuid.UUID
+    status: JoinRequestStatusName
+    created_at: datetime
+
+
+class GroupCard(_Response):
+    """What anyone may see of a public or unlisted group (GRP-004): never its members, chat,
+    owner or settings."""
+
+    id: uuid.UUID
+    name: str
+    description: str | None
+    cover: MediaRef | None
+    primary_destination: DestinationSummary
+    start_date: date | None
+    end_date: date | None
+    visibility: VisibilityName
+    join_policy: JoinPolicyName
+    member_count: int
+    member_capacity: int
+    interests: list[str]
+    status: Literal["active", "archived", "suspended"]
+    is_member: bool
+    my_join_request: MyJoinRequest | None
+
+
+class GroupCardPage(_Response):
+    data: list[GroupCard]
+    page: PageInfo
 
 
 class GroupJoinRequestPage(_Response):

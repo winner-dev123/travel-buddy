@@ -418,6 +418,9 @@ class InquiryOut(_Response):
     decided_at: datetime | None
     completed_at: datetime | None
     viewer_side: SideName
+    # Who blocked the pair (PROV-012); when both did, the viewer's own side. Only the side that
+    # blocked can unblock.
+    blocked_by: SideName | None = None
     can_review: bool
     review_id: uuid.UUID | None
     created_at: datetime
@@ -427,6 +430,16 @@ class InquiryOut(_Response):
 
 class InquiryPage(_Response):
     data: list[InquiryOut]
+    page: PageInfo
+
+
+class BlockedTravelerOut(_Response):
+    user: UserSummary
+    blocked_at: datetime
+
+
+class BlockedTravelerPage(_Response):
+    data: list[BlockedTravelerOut]
     page: PageInfo
 
 

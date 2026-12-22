@@ -1,4 +1,5 @@
-"""``/v1/groups`` and ``/v1/group-invitations`` (BL-3.07..3.10)."""
+"""``/v1/groups``, ``/v1/group-invitations`` and ``/v1/destinations/{id}/groups``
+(BL-3.07..3.10; GRP-004, GRP-006)."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pydantic import Field
 
 from app.core.feature_flags import Flag, gate, require_flag
 from app.core.ratelimit import rate_limited
-from app.core.security.authn import get_principal
+from app.core.security.authn import get_optional_principal, get_principal
 from app.core.security.principal import Principal
 from app.modules.groups.schemas import (
     AnnouncementRequest,
@@ -20,6 +21,8 @@ from app.modules.groups.schemas import (
     CreateGroupRequest,
     CreateTransferRequest,
     DirectInvitationRequest,
+    GroupCard,
+    GroupCardPage,
     GroupInvitationPage,
     GroupInvitationPreview,
     GroupJoinRequestOut,
@@ -45,6 +48,7 @@ router = APIRouter(prefix="/v1/groups", tags=["groups"], dependencies=gate(Flag.
 invitations_router = APIRouter(tags=["groups"], dependencies=gate(Flag.TRAVEL_GROUPS))
 
 CurrentPrincipal = Annotated[Principal, Depends(get_principal)]
+OptionalPrincipal = Annotated[Principal | None, Depends(get_optional_principal)]
 IfMatch = Annotated[str | None, Header(alias="If-Match")]
 InvitationBody = Annotated[
     DirectInvitationRequest | LinkInvitationRequest, Field(discriminator="kind")
@@ -54,6 +58,10 @@ InvitationBody = Annotated[
 def _service(request: Request) -> GroupService:
     service: GroupService = request.app.state.group_service
     return service
+
+
+def _viewer(principal: Principal | None) -> uuid.UUID | None:
+    return principal.user_id if principal is not None else None
 
 
 def _tagged(model: GroupOut | GroupSettingsOut, *, status_code: int = 200) -> JSONResponse:
@@ -355,17 +363,48 @@ async def redeem_group_invitation(
     return await _service(request).redeem(principal.user_id, body.token)
 
 
-# Join requests (GRP-006) wait for public groups: behind the ``group_join_requests`` flag.
+# Public and unlisted groups (GRP-004) and join requests (GRP-006), each behind its flag.
+_PUBLIC_GROUPS = [Depends(require_flag(Flag.GROUP_PUBLIC_VISIBILITY))]
 _JOIN_REQUESTS = [Depends(require_flag(Flag.GROUP_JOIN_REQUESTS))]
+
+
+@router.get("/{group_id}/card", response_model=GroupCard)
+async def get_group_card(
+    group_id: uuid.UUID, request: Request, principal: OptionalPrincipal
+) -> GroupCard:
+    return await _service(request).card(_viewer(principal), group_id)
+
+
+@invitations_router.get(
+    "/v1/destinations/{destination_id}/groups",
+    response_model=GroupCardPage,
+    dependencies=_PUBLIC_GROUPS,
+)
+async def list_destination_groups(
+    destination_id: uuid.UUID,
+    request: Request,
+    principal: OptionalPrincipal,
+    cursor: Annotated[str | None, Query(max_length=1024)] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> GroupCardPage:
+    return await _service(request).discover(
+        _viewer(principal), destination_id, cursor=cursor, limit=limit
+    )
 
 
 @router.get(
     "/{group_id}/join-requests", response_model=GroupJoinRequestPage, dependencies=_JOIN_REQUESTS
 )
 async def list_group_join_requests(
-    group_id: uuid.UUID, request: Request, principal: CurrentPrincipal
+    group_id: uuid.UUID,
+    request: Request,
+    principal: CurrentPrincipal,
+    cursor: Annotated[str | None, Query(max_length=1024)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> GroupJoinRequestPage:
-    return await _service(request).join_requests(principal.user_id, group_id)
+    return await _service(request).join_requests(
+        principal.user_id, group_id, cursor=cursor, limit=limit
+    )
 
 
 @router.post(
@@ -382,7 +421,24 @@ async def create_group_join_request(
     idempotency_key: Annotated[uuid.UUID, Header(alias="Idempotency-Key")],
     body: JoinRequestBody | None = None,
 ) -> GroupJoinRequestOut:
-    return await _service(request).request_to_join(principal.user_id, group_id)
+    return await _service(request).request_to_join(
+        principal.user_id,
+        group_id,
+        body.message if body is not None else None,
+        idempotency_key=idempotency_key,
+    )
+
+
+@router.post(
+    "/{group_id}/join-requests/{join_request_id}/cancel",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=_JOIN_REQUESTS,
+)
+async def cancel_group_join_request(
+    group_id: uuid.UUID, join_request_id: uuid.UUID, request: Request, principal: CurrentPrincipal
+) -> Response:
+    await _service(request).cancel_join_request(principal.user_id, group_id, join_request_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -392,8 +448,10 @@ async def create_group_join_request(
 )
 async def approve_group_join_request(
     group_id: uuid.UUID, join_request_id: uuid.UUID, request: Request, principal: CurrentPrincipal
-) -> GroupMemberOut:
-    return await _service(request).review_join_request(principal.user_id, group_id, join_request_id)
+) -> GroupMemberOut | None:
+    return await _service(request).review_join_request(
+        principal.user_id, group_id, join_request_id, approve=True
+    )
 
 
 @router.post(
@@ -404,4 +462,7 @@ async def approve_group_join_request(
 async def reject_group_join_request(
     group_id: uuid.UUID, join_request_id: uuid.UUID, request: Request, principal: CurrentPrincipal
 ) -> Response:
-    return await _service(request).review_join_request(principal.user_id, group_id, join_request_id)
+    await _service(request).review_join_request(
+        principal.user_id, group_id, join_request_id, approve=False
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

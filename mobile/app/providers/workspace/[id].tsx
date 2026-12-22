@@ -309,6 +309,16 @@ function Workspace() {
                   testID="workspace-team"
                 />
               ) : null}
+              {manager ? (
+                <MenuRow
+                  icon="ban-outline"
+                  label={t('providers.workspace.blocked')}
+                  onPress={() =>
+                    router.push({ pathname: '/providers/blocked/[id]', params: { id } })
+                  }
+                  testID="workspace-blocked"
+                />
+              ) : null}
               {data.status === 'approved' ? (
                 <MenuRow
                   icon="eye-outline"

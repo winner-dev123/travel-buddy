@@ -382,6 +382,61 @@ AI_GENERATION_TEXTS: Final[dict[str, tuple[Text, Text]]] = {
 }
 
 
+# group_join_request (GRP-006): to the group's admins when someone asks to join, and to the
+# person when admins answer. Who reviewed it is never named.
+GROUP_JOIN_REQUEST_TEXTS: Final[dict[str, tuple[Text, Text]]] = {
+    "requested": (
+        {
+            "en": "Request to join",
+            "es": "Solicitud para unirse",
+            "pt-BR": "Pedido para entrar",
+            "fr": "Demande pour rejoindre",
+            "de": "Beitrittsanfrage",
+        },
+        {
+            "en": "{actor} asked to join {group}.",
+            "es": "{actor} pidió unirse a {group}.",
+            "pt-BR": "{actor} pediu para entrar em {group}.",
+            "fr": "{actor} a demandé à rejoindre {group}.",
+            "de": "{actor} möchte {group} beitreten.",
+        },
+    ),
+    "approved": (
+        {
+            "en": "You're in!",
+            "es": "¡Ya estás dentro!",
+            "pt-BR": "Você entrou!",
+            "fr": "C'est fait !",
+            "de": "Du bist dabei!",
+        },
+        {
+            "en": "Your request to join {group} was approved. Say hello in the group chat.",
+            "es": "Aprobaron tu solicitud para unirte a {group}. Saluda en el chat del grupo.",
+            "pt-BR": "Seu pedido para entrar em {group} foi aprovado. Diga oi no chat do grupo.",
+            "fr": "Votre demande pour rejoindre {group} a été acceptée. Dites bonjour dans la "
+            "discussion du groupe.",
+            "de": "Deine Anfrage für {group} wurde angenommen. Sag Hallo im Gruppenchat.",
+        },
+    ),
+    "declined": (
+        {
+            "en": "Join request",
+            "es": "Solicitud para unirse",
+            "pt-BR": "Pedido para entrar",
+            "fr": "Demande pour rejoindre",
+            "de": "Beitrittsanfrage",
+        },
+        {
+            "en": "Your request to join {group} wasn't accepted this time.",
+            "es": "Tu solicitud para unirte a {group} no fue aceptada esta vez.",
+            "pt-BR": "Seu pedido para entrar em {group} não foi aceito desta vez.",
+            "fr": "Votre demande pour rejoindre {group} n'a pas été acceptée cette fois.",
+            "de": "Deine Anfrage für {group} wurde diesmal nicht angenommen.",
+        },
+    ),
+}
+
+
 # voice_room_started (ADR-0039): the body names who started it, the room and the group.
 VOICE_ROOM_TEXTS: Final[tuple[Text, Text]] = (
     {
@@ -762,6 +817,13 @@ def render(
             title=payload.get("title") or "",
             group=payload.get("group_name") or "",
         )
+    if kind == "group_join_request":
+        title, body = GROUP_JOIN_REQUEST_TEXTS.get(
+            str(payload.get("variant")), GROUP_JOIN_REQUEST_TEXTS["requested"]
+        )
+        return _pick(title, locale), _pick(body, locale).format(
+            actor=actor or _pick(SOMEONE, locale), group=payload.get("group_name") or ""
+        )
     if kind == "group_announcement":
         heading, named, unnamed = GROUP_ANNOUNCEMENT_TEXTS
         group_name = str(payload.get("group_name") or "")
@@ -796,6 +858,7 @@ def renderable_kinds() -> frozenset[str]:
             "challenge_result",
             "data_export_ready",
             "group_announcement",
+            "group_join_request",
             "moderation_notice",
             "subscription_notice",
             "voice_room_started",

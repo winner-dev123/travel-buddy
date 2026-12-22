@@ -18,6 +18,7 @@ from app.core.security.principal import Principal
 from app.modules.providers.domain import InquiryAction
 from app.modules.providers.schemas import (
     AddDocumentRequest,
+    BlockedTravelerPage,
     ChangeMemberRoleRequest,
     CreateInquiryRequest,
     CreateOfferingRequest,
@@ -643,6 +644,19 @@ async def unblock_provider(
 ) -> Response:
     await _service(request).unblock_provider(principal.user_id, provider_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/v1/providers/{provider_id}/blocked-travelers", response_model=BlockedTravelerPage)
+async def list_blocked_travelers(
+    provider_id: uuid.UUID,
+    request: Request,
+    principal: CurrentPrincipal,
+    cursor: Cursor = None,
+    limit: Limit = 20,
+) -> BlockedTravelerPage:
+    return await _service(request).blocked_travelers(
+        principal.user_id, provider_id, cursor=cursor, limit=limit
+    )
 
 
 @router.put(

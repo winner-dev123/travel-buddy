@@ -988,7 +988,28 @@
       "save": "Änderungen speichern",
       "stale": "Jemand anderes hat diese Gruppe geändert. Sie ist jetzt aktuell; prüf sie und speichere erneut.",
       "capacityPremium": "Für mehr Mitglieder braucht der Inhaber Premium.",
-      "notAllowed": "Nur die Admins der Gruppe können sie bearbeiten."
+      "notAllowed": "Nur die Admins der Gruppe können sie bearbeiten.",
+      "visibility": "Wer sie finden kann",
+      "visibility_": {
+        "private": "Privat",
+        "unlisted": "Nicht gelistet",
+        "public": "Öffentlich"
+      },
+      "visibilityHelp": {
+        "private": "Nur Mitglieder sehen die Gruppe. Neue Leute kommen per Einladung dazu.",
+        "unlisted": "Wer den Link hat, sieht eine kurze Karte der Gruppe. Auf Zielseiten erscheint sie nicht.",
+        "public": "Die Karte der Gruppe erscheint auf der Seite ihres Reiseziels, damit Reisende, die dorthin fahren, sie finden."
+      },
+      "joinPolicy": "Wie man beitritt",
+      "joinPolicy_": {
+        "invite_only": "Nur auf Einladung",
+        "request_to_join": "Auf Anfrage"
+      },
+      "joinPolicyHelp": {
+        "invite_only": "Nur Leute, die du einlädst, können beitreten.",
+        "request_to_join": "Reisende können den Beitritt anfragen. Inhaber oder Admins entscheiden über jede Anfrage."
+      },
+      "accessUnavailable": "Öffentliche Gruppen und Beitrittsanfragen sind gerade nicht verfügbar. Lass die Gruppe privat und versuche es später noch einmal."
     },
     "invite": {
       "open": "Kontakt einladen",
@@ -1010,13 +1031,36 @@
       "approve": "Annehmen",
       "decline": "Ablehnen",
       "lapsed": "Annahmen sind pausiert, solange das Premium des Inhabers nicht aktiv ist.",
-      "gone": "Diese Anfrage wurde schon beantwortet oder zurückgezogen."
+      "gone": "Diese Anfrage wurde schon beantwortet oder zurückgezogen.",
+      "full": "Die Gruppe ist voll. Schaffe Platz oder erhöhe die Kapazität, bevor du annimmst.",
+      "profile": "Profil von {{name}} ansehen"
     },
     "joinRequest": {
       "ask": "Beitritt anfragen",
       "sent": "Anfrage gesendet. Die Admins der Gruppe prüfen sie.",
       "inviteOnly": "Diese Gruppe nimmt Mitglieder nur auf Einladung auf.",
-      "already": "Du hast den Beitritt zu dieser Gruppe schon angefragt."
+      "already": "Du hast den Beitritt zu dieser Gruppe schon angefragt.",
+      "filtered": "Deine Nachricht enthält Wörter, die wir nicht erlauben. Bitte formuliere sie um.",
+      "links": "Neue Konten können in der ersten Woche einen Link pro Nachricht teilen.",
+      "restricted": "Dein Konto kann gerade keine Beitrittsanfragen senden.",
+      "tooMany": "Du hast viele Beitrittsanfragen gesendet. Versuche es etwas später noch einmal.",
+      "sentOn": "Angefragt am {{date}}.",
+      "withdraw": "Anfrage zurückziehen",
+      "message": "Nachricht an die Admins (optional)",
+      "messageHint": "Sag Hallo und nenne deine Reisedaten. Bis zu 300 Zeichen."
+    },
+    "card": {
+      "public": "Öffentliche Gruppe",
+      "unlisted": "Nicht gelistete Gruppe",
+      "closed": "Diese Gruppe nimmt gerade keine neuen Mitglieder auf.",
+      "signIn": "Melde dich an, um den Beitritt zu dieser Gruppe anzufragen."
+    },
+    "destination_": {
+      "title": "Reisegruppen",
+      "intro": "Öffentliche Gruppen von Reisenden, die hierher fahren.",
+      "members_one": "{{count}} Mitglied · bis zu {{capacity}}",
+      "members_other": "{{count}} Mitglieder · bis zu {{capacity}}",
+      "askToJoin": "Offen für Anfragen"
     }
   },
   "explore": {
@@ -1324,7 +1368,8 @@
       "eligibility": "Wer sie bekommen kann",
       "eligibilityHint": "Pflichtfeld. Gib an, wer sie bekommen kann, zum Beispiel ein Mindestalter oder wo sie gilt.",
       "terms": "Link zu den Bedingungen (optional)",
-      "deliveredBy": "Wer sie übergibt"
+      "deliveredBy": "Wer sie übergibt",
+      "rewardsKept": "Dieser Entwurf hat mehr als eine Belohnung. Sie bleiben, wie sie sind; ändere sie im Web."
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",
@@ -2151,7 +2196,8 @@
       "viewPublic": "Öffentliches Profil ansehen",
       "close": "Dieses Profil schließen",
       "closeTitle": "Dieses Profil schließen?",
-      "closeBody": "Es verschwindet für Reisende, offene Anfragen werden storniert, und du kannst es nicht wieder öffnen."
+      "closeBody": "Es verschwindet für Reisende, offene Anfragen werden storniert, und du kannst es nicht wieder öffnen.",
+      "blocked": "Blockierte Reisende"
     },
     "offeringsAdmin": {
       "new": "Neues Angebot",
@@ -2195,7 +2241,16 @@
       "failed": "Deine Antwort wurde nicht veröffentlicht. Versuch es noch einmal.",
       "already": "Dein Team hat auf diese Bewertung schon geantwortet."
     },
-    "blockedTraveler": "{{name}} kann deinem Team keine Anfragen oder Nachrichten senden."
+    "blockedTraveler": "{{name}} kann deinem Team keine Anfragen oder Nachrichten senden.",
+    "blocked": {
+      "title": "Blockierte Reisende",
+      "intro": "Diese Reisenden können deinem Team keine Anfragen oder Nachrichten senden. Gib jemanden frei, damit die Person euch wieder erreichen kann.",
+      "empty": "Du hast niemanden blockiert.",
+      "failed": "Blockierte Reisende konnten nicht geladen werden.",
+      "since": "Blockiert am {{date}}",
+      "more": "Mehr anzeigen"
+    },
+    "travelerBlockedYou": "{{name}} hat dein Team blockiert, daher könnt ihr euch hier nicht erreichen. Nur diese Person kann das aufheben."
   },
   "privacyCentre": {
     "profile": "Sichtbarkeit des Profils",

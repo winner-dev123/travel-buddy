@@ -100,6 +100,19 @@ class UpdateChallengeRequest(_Request):
     max_winners: int | None = Field(default=None, ge=1, le=50)
     prize_description: str | None = Field(default=None, max_length=500)
     participation_rules: str | None = Field(default=None, max_length=2000)
+    # Drafts only (CHAL-002, CHAL-006, CHAL-012): each list replaces the current one.
+    validation_method: ValidationMethod | None = None
+    hints: list[HintInput] | None = Field(default=None, max_length=10)
+    rewards: list[CreateRewardRequest] | None = Field(default=None, max_length=5)
+
+    @model_validator(mode="after")
+    def _not_null(self) -> Self:
+        for name in ("validation_method", "hints", "rewards"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} can't be null")
+        if any(not answer.strip() or len(answer) > 200 for answer in self.accepted_answers or []):
+            raise ValueError("accepted answers are 1-200 characters")
+        return self
 
 
 class CancelRequest(_Request):

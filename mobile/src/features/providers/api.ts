@@ -178,6 +178,9 @@ export interface Inquiry {
   conversation_id: string | null;
   first_response_at: string | null;
   viewer_side: 'traveler' | 'provider';
+  /** PROV-012: who blocked the pair (when both did, my own side). Only that side can unblock.
+   * Absent from older servers. */
+  blocked_by?: 'traveler' | 'provider' | null;
   can_review: boolean;
   review_id: string | null;
   created_at: string;
@@ -250,7 +253,14 @@ export const providerKeys = {
     ['providers', 'inbox', id, status ?? 'all'] as const,
   myRequests: ['providers', 'my-requests'] as const,
   request: (id: string) => ['providers', 'request', id] as const,
+  blocked: (id: string) => ['providers', 'blocked', id] as const,
 };
+
+/** Contract `BlockedTraveler`. */
+export interface BlockedTraveler {
+  user: UserSummary;
+  blocked_at: string;
+}
 
 // ───────────────────────────── browsing ─────────────────────────────
 
@@ -313,6 +323,17 @@ export function blockTraveler(
   userId: string,
 ): Promise<void> {
   return client.put(`/v1/providers/${providerId}/blocked-travelers/${userId}`);
+}
+
+/** `GET /v1/providers/{id}/blocked-travelers` (owner, manager): newest first, one page at a time. */
+export function listBlockedTravelers(
+  client: ApiClient,
+  providerId: string,
+  cursor?: string,
+): Promise<Page<BlockedTraveler>> {
+  return client.get<Page<BlockedTraveler>>(`/v1/providers/${providerId}/blocked-travelers`, {
+    query: { limit: 50, ...(cursor ? { cursor } : {}) },
+  });
 }
 
 export function unblockTraveler(

@@ -586,7 +586,7 @@ it('edits a draft with its version and keeps answers unless replaced', async () 
   mockApi.patch.mockResolvedValueOnce({ id: 'c1' });
   await renderUi(<NewChallenge />);
   expect(await screen.findByDisplayValue('Where is the tower?')).toBeTruthy();
-  expect(screen.queryByTestId('new-challenge-badge')).toBeNull(); // set at creation only
+  expect(screen.getByTestId('new-challenge-badge')).toHaveProp('value', ''); // no reward yet
   await fireEvent.changeText(screen.getByTestId('new-challenge-title'), 'Which tower?');
   await fireEvent.press(screen.getByTestId('new-challenge-save'));
   await waitFor(() => expect(mockApi.patch).toHaveBeenCalled());
@@ -595,6 +595,10 @@ it('edits a draft with its version and keeps answers unless replaced', async () 
   expect(options.ifMatchVersion).toBe(4);
   expect(options.body.title).toBe('Which tower?');
   expect(options.body.accepted_answers).toBeUndefined();
+  // Unchanged judging, hints and rewards are not sent again.
+  expect(options.body).not.toHaveProperty('validation_method');
+  expect(options.body).not.toHaveProperty('hints');
+  expect(options.body).not.toHaveProperty('rewards');
   const span = (Date.parse(options.body.ends_at) - Date.parse(options.body.starts_at)) / 86_400_000;
   expect(span).toBe(3);
   expect(mockRouter.replace).toHaveBeenCalledWith({

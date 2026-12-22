@@ -593,6 +593,61 @@ def test_blocks_suspension_and_reports(app: LiveApp) -> None:  # noqa: F811
     assert app.client.get(f"/v1/providers/{provider['id']}").status_code == 200
 
 
+@pytest.mark.req("PROV-012")
+def test_blocked_travelers_list_and_who_blocked(app: LiveApp) -> None:  # noqa: F811
+    owner, _, provider = _approved(app)
+    pid = provider["id"]
+    traveler, traveler_id = _user(app)
+    other, other_id = _user(app)
+    inquiry = _inquiry(app, traveler, pid).json()
+    assert inquiry["blocked_by"] is None
+    base = f"/v1/providers/{pid}/blocked-travelers"
+
+    def request_as(token: str) -> dict[str, Any]:
+        response = app.client.get(f"/v1/provider-inquiries/{inquiry['id']}", headers=_auth(token))
+        assert response.status_code == 200, response.text
+        assert_matches_contract(response.json(), "Inquiry")
+        body: dict[str, Any] = response.json()
+        return body
+
+    # The traveler blocks the provider: both sides see who did; the list stays empty.
+    assert app.client.put(f"/v1/providers/{pid}/block", headers=_auth(traveler)).status_code == 204
+    assert request_as(owner)["blocked_by"] == "traveler"
+    assert request_as(traveler)["blocked_by"] == "traveler"
+    empty = app.client.get(base, headers=_auth(owner))
+    assert empty.status_code == 200, empty.text
+    assert empty.json()["data"] == []
+
+    # Both block: each sees their own side (the one they can lift).
+    for user_id in (traveler_id, other_id):
+        assert app.client.put(f"{base}/{user_id}", headers=_auth(owner)).status_code == 204
+    assert request_as(owner)["blocked_by"] == "provider"
+    assert request_as(traveler)["blocked_by"] == "traveler"
+    app.client.delete(f"/v1/providers/{pid}/block", headers=_auth(traveler))
+    assert request_as(traveler)["blocked_by"] == "provider"
+
+    first = app.client.get(base, headers=_auth(owner), params={"limit": 1})
+    assert first.status_code == 200, first.text
+    assert_matches_contract(first.json(), "BlockedTravelerPage")
+    page = first.json()
+    assert page["page"]["has_more"] is True
+    second = app.client.get(
+        base, headers=_auth(owner), params={"limit": 1, "cursor": page["page"]["next_cursor"]}
+    ).json()
+    listed = [b["user"]["id"] for b in page["data"] + second["data"]]
+    assert sorted(listed) == sorted([traveler_id, other_id])
+    assert second["page"]["next_cursor"] is None
+
+    # Only the provider's owner and managers see it.
+    _problem(app.client.get(base, headers=_auth(traveler)), 404, "not_found")
+    _problem(app.client.get(base, headers=_auth(other)), 404, "not_found")
+    app.client.delete(f"{base}/{traveler_id}", headers=_auth(owner))
+    assert request_as(owner)["blocked_by"] is None
+    assert [b["user"]["id"] for b in app.client.get(base, headers=_auth(owner)).json()["data"]] == [
+        other_id
+    ]
+
+
 @pytest.mark.req("PROV-011", "PROV-012")
 def test_staff_remove_and_restore_reviews(app: LiveApp) -> None:  # noqa: F811
     owner, _, provider = _approved(app)

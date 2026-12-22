@@ -103,8 +103,10 @@ from app.modules.challenges.schemas import (
     ChallengeWinnerOut,
     CreateChallengeRequest,
     CreateDisputeRequest,
+    CreateRewardRequest,
     CreateTeamRequest,
     FulfillmentTransitionRequest,
+    HintInput,
     HintList,
     JudgeSubmissionRequest,
     ManagedHint,
@@ -150,8 +152,11 @@ MEMBER_GONE_JOB = "challenges.member_gone"
 AI_JUDGE_JOB = "challenges.ai_judge"
 MEMBER_GONE_EVENTS = ("group.member_left", "group.member_removed")
 TEAMS_OPEN = frozenset({"scheduled", "active"})
+# Changed only while the challenge is a draft (published rewards were reviewed as they are).
+_DRAFT_ONLY_FIELDS = frozenset({"validation_method", "hints", "rewards"})
 _RULE_FIELDS = frozenset(
     {
+        "validation_method",
         "accepted_answers",
         "normalization",
         "starts_at",
@@ -437,6 +442,85 @@ class ChallengeService:
             await session.flush()
         return badge
 
+    @staticmethod
+    def _add_hints(row: GroupChallenge, hints: Sequence[HintInput], session: AsyncSession) -> None:
+        session.add_all(
+            ChallengeHint(
+                challenge_id=row.id, sort_order=i, body=h.body.strip(), release_at=h.release_at
+            )
+            for i, h in enumerate(hints)
+        )
+
+    @staticmethod
+    def _check_rewards(prize: str | None, rewards: Sequence[CreateRewardRequest]) -> None:
+        _prize_check(prize, rewards)
+        for position, reward in enumerate(rewards):
+            problems = reward_problems(RewardInput(**reward.model_dump()))
+            if problems:
+                raise _invalid(f"/rewards/{position}", problems[0])
+
+    async def _set_rewards(
+        self,
+        session: AsyncSession,
+        row: GroupChallenge,
+        rewards: Sequence[CreateRewardRequest],
+        now: datetime,
+    ) -> None:
+        """Make the challenge's rewards exactly ``rewards``. A reward that stays the same keeps
+        its row, so a platform review already done for it still counts."""
+        existing = list(
+            await session.scalars(
+                select(ChallengeReward).where(ChallengeReward.challenge_id == row.id)
+            )
+        )
+
+        def same(r: ChallengeReward) -> tuple[Any, ...]:
+            return (
+                r.reward_type,
+                r.title,
+                r.description,
+                r.badge_id,
+                r.sponsor_name,
+                r.quantity,
+                r.eligibility_rules,
+                r.terms_url,
+                r.fulfillment_owner,
+            )
+
+        keep: set[uuid.UUID] = set()
+        for reward in rewards:
+            badge = (
+                await self._badge(session, reward.badge_key, reward.title)
+                if reward.reward_type == "badge" and reward.badge_key
+                else None
+            )
+            reviewed = reward.reward_type in REVIEWED_REWARDS
+            candidate = ChallengeReward(
+                challenge_id=row.id,
+                reward_type=reward.reward_type,
+                title=reward.title.strip(),
+                description=reward.description,
+                badge_id=badge.id if badge else None,
+                sponsor_name=reward.sponsor_name,
+                quantity=reward.quantity,
+                eligibility_rules=reward.eligibility_rules,
+                terms_url=reward.terms_url,
+                fulfillment_owner=reward.fulfillment_owner,
+                requires_platform_review=reviewed,
+                review_status="pending" if reviewed else "not_required",
+                created_at=now,
+            )
+            match = next(
+                (r for r in existing if r.id not in keep and same(r) == same(candidate)), None
+            )
+            if match is not None:
+                keep.add(match.id)
+            else:
+                session.add(candidate)
+        for old in existing:
+            if old.id not in keep:
+                await session.delete(old)
+
     async def create(
         self,
         principal: Principal,
@@ -446,11 +530,7 @@ class ChallengeService:
         idempotency_key: uuid.UUID,
     ) -> ChallengeManagerView:
         user_id = principal.user_id
-        _prize_check(request.prize_description, request.rewards)
-        for position, reward in enumerate(request.rewards):
-            problems = reward_problems(RewardInput(**reward.model_dump()))
-            if problems:
-                raise _invalid(f"/rewards/{position}", problems[0])
+        self._check_rewards(request.prize_description, request.rewards)
         async with self._sessionmaker() as session, session.begin():
             replay = await platform.idempotency.claim(
                 session,
@@ -494,36 +574,8 @@ class ChallengeService:
             session.add(row)
             await session.flush()
             await self._set_answers(session, row, request.accepted_answers or [])
-            session.add_all(
-                ChallengeHint(
-                    challenge_id=row.id, sort_order=i, body=h.body.strip(), release_at=h.release_at
-                )
-                for i, h in enumerate(request.hints)
-            )
-            for reward in request.rewards:
-                badge = (
-                    await self._badge(session, reward.badge_key, reward.title)
-                    if reward.reward_type == "badge" and reward.badge_key
-                    else None
-                )
-                reviewed = reward.reward_type in REVIEWED_REWARDS
-                session.add(
-                    ChallengeReward(
-                        challenge_id=row.id,
-                        reward_type=reward.reward_type,
-                        title=reward.title.strip(),
-                        description=reward.description,
-                        badge_id=badge.id if badge else None,
-                        sponsor_name=reward.sponsor_name,
-                        quantity=reward.quantity,
-                        eligibility_rules=reward.eligibility_rules,
-                        terms_url=reward.terms_url,
-                        fulfillment_owner=reward.fulfillment_owner,
-                        requires_platform_review=reviewed,
-                        review_status="pending" if reviewed else "not_required",
-                        created_at=now,
-                    )
-                )
+            self._add_hints(row, request.hints, session)
+            await self._set_rewards(session, row, request.rewards, now)
             await session.flush()
             out = await self._manager_out(session, row, user_id)
             await platform.idempotency.complete(
@@ -558,7 +610,28 @@ class ChallengeService:
                     )
                 if changes["ends_at"] <= row.ends_at:
                     raise _invalid("/ends_at", "The end time can only be extended.")
-            _prize_check(changes.get("prize_description"), [])
+            if _DRAFT_ONLY_FIELDS & set(changes) and row.status != "draft":
+                raise AppError(
+                    ErrorCode.CHALLENGE_LOCKED,
+                    "Judging, hints and rewards can only change while the challenge is a draft.",
+                )
+            self._check_rewards(changes.get("prize_description"), request.rewards or [])
+            method = changes.get("validation_method", row.validation_method)
+            if (
+                "validation_method" in changes
+                and method != "admin_review"
+                and not changes.get("accepted_answers")
+            ):
+                answers = await session.scalar(
+                    select(func.count())
+                    .select_from(ChallengeAnswer)
+                    .where(ChallengeAnswer.challenge_id == row.id)
+                )
+                if not answers:
+                    raise _invalid(
+                        "/accepted_answers",
+                        "Add accepted answers unless answers are reviewed by admins.",
+                    )
             if changes.get("media_id") is not None and not await media.usable_ids(
                 session, user_id, [changes["media_id"]], "challenge"
             ):
@@ -583,6 +656,15 @@ class ChallengeService:
                     setattr(row, field, changes[field])
             if "media_id" in changes:
                 row.media_asset_id = changes["media_id"]
+            if "validation_method" in changes:
+                row.validation_method = changes["validation_method"]
+            if request.hints is not None:
+                await session.execute(
+                    delete(ChallengeHint).where(ChallengeHint.challenge_id == row.id)
+                )
+                self._add_hints(row, request.hints, session)
+            if request.rewards is not None:
+                await self._set_rewards(session, row, request.rewards, self._clock.now())
             if "normalization" in changes and changes["normalization"] is not None:
                 row.normalization = Normalization.from_json(changes["normalization"]).to_json()
             if "accepted_answers" in changes and changes["accepted_answers"] is not None:

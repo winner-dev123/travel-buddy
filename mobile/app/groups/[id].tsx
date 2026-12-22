@@ -21,38 +21,33 @@ import { showActions } from '@/components/ActionSheet';
 import { Chip } from '@/components/Chip';
 import { Button, Notice, SwitchRow, TextField } from '@/components/Form';
 import { Avatar } from '@/features/feed/PostCard';
-import { isFeatureDisabled, useServerFlags } from '@/features/flags/serverFlags';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import {
   answerTransfer,
   createInviteLink,
   getGroup,
+  groupDay,
   groupKeys,
   isGroupInterest,
   leaveGroup,
   listMembers,
   postAnnouncement,
-  requestToJoin,
 } from '@/features/groups/api';
+import { GroupCardView } from '@/features/groups/GroupCardView';
 import { VoiceRoomsSection } from '@/features/voice/VoiceRoomsSection';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-function day(iso: string, locale: string): string {
-  // Dates without a time: read them as local calendar days, not UTC midnights.
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale, {
-    dateStyle: 'medium',
-  });
-}
+const day = groupDay;
 
 /** SCR-091 Group: details, members, the group chat, invitations (admins), join requests,
- * report and leave. */
+ * report and leave. People outside the group see its public card instead (public and unlisted
+ * groups; GRP-004), where they can ask to join (GRP-006). */
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const joinKey = useRef(getApiClient().newIdempotencyKey());
   const group = useQuery({
     queryKey: groupKeys.detail(id),
     queryFn: () => getGroup(getApiClient(), id),
@@ -101,10 +96,6 @@ export default function GroupScreen() {
       announcementKey.current = getApiClient().newIdempotencyKey();
     },
   });
-  // GRP-006: people who aren't members ask to join groups that take requests.
-  const askToJoin = useMutation({
-    mutationFn: () => requestToJoin(getApiClient(), id, joinKey.current),
-  });
   const leave = useMutation({
     mutationFn: () => leaveGroup(getApiClient(), id),
     onSuccess: () => {
@@ -115,6 +106,13 @@ export default function GroupScreen() {
 
   if (group.isPending) {
     return <ActivityIndicator color={theme.colors.primary} style={styles.loading} />;
+  }
+  // Not a member (or signed out): the public card, when the group has one.
+  if (
+    group.error instanceof ApiProblem &&
+    (group.error.status === 404 || group.error.status === 401)
+  ) {
+    return <GroupCardView id={id} />;
   }
   if (group.isError || !group.data) {
     return <Notice tone="error">{t('groups.notFound')}</Notice>;
@@ -129,20 +127,6 @@ export default function GroupScreen() {
   const pending = data.pending_transfer ?? null;
   const active = data.status === 'active';
   const canApprove = permissions.includes('members.approve') && isOn('group_join_requests');
-  const canAskToJoin =
-    !data.my_membership &&
-    active &&
-    data.join_policy === 'request_to_join' &&
-    isOn('group_join_requests') &&
-    !isFeatureDisabled(askToJoin.error);
-  const joinError =
-    askToJoin.error instanceof ApiProblem && askToJoin.error.code === 'forbidden'
-      ? t('groups.joinRequest.inviteOnly')
-      : askToJoin.error instanceof ApiProblem && askToJoin.error.code === 'conflict'
-        ? t('groups.joinRequest.already')
-        : askToJoin.isError && !isFeatureDisabled(askToJoin.error)
-          ? t('user.actionFailed')
-          : null;
   // The header menu: edit and join requests for admins, report for everyone else.
   const menu = [
     ...(permissions.includes('group.edit') && active
@@ -260,25 +244,6 @@ export default function GroupScreen() {
               />
             ))}
           </View>
-        ) : null}
-        {canAskToJoin ? (
-          askToJoin.isSuccess ? (
-            <Notice tone="success" testID="group-join-requested">
-              {t('groups.joinRequest.sent')}
-            </Notice>
-          ) : (
-            <Button
-              label={t('groups.joinRequest.ask')}
-              onPress={() => askToJoin.mutate()}
-              busy={askToJoin.isPending}
-              testID="group-ask-to-join"
-            />
-          )
-        ) : null}
-        {joinError ? (
-          <Notice tone="error" testID="group-join-error">
-            {joinError}
-          </Notice>
         ) : null}
         {data.status === 'archived' ? <Notice tone="info">{t('groups.archived')}</Notice> : null}
         {data.my_membership?.status === 'restricted' ? (

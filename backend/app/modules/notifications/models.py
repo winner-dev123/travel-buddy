@@ -39,6 +39,8 @@ class NotificationType(StrEnum):
     PROVIDER_REVIEW = "provider_review"
     # Group voice rooms (ADR-0039).
     VOICE_ROOM_STARTED = "voice_room_started"
+    # Join requests to public and unlisted groups (GRP-006).
+    GROUP_JOIN_REQUEST = "group_join_request"
 
 
 class Notification(Base):

@@ -17,9 +17,9 @@ export interface Group {
   /** GRP-003: interest keys (the onboarding interests) and an optional linked trip. */
   interests?: string[];
   trip_id?: string | null;
-  visibility?: 'private' | 'unlisted' | 'public';
+  visibility?: GroupVisibility;
   /** GRP-006: `request_to_join` groups take join requests (behind `group_join_requests`). */
-  join_policy?: 'invite_only' | 'request_to_join';
+  join_policy?: GroupJoinPolicy;
   owner: UserSummary;
   status: 'active' | 'archived' | 'suspended';
   conversation_id: string;
@@ -85,7 +85,57 @@ export const groupKeys = {
   settings: (id: string) => ['groups', 'settings', id] as const,
   sentInvitations: (id: string) => ['groups', 'sent-invitations', id] as const,
   joinRequests: (id: string) => ['groups', 'join-requests', id] as const,
+  card: (id: string) => ['groups', 'card', id] as const,
+  destination: (destinationId: string) => ['groups', 'destination', destinationId] as const,
 };
+
+export type GroupVisibility = 'private' | 'unlisted' | 'public';
+export type GroupJoinPolicy = 'invite_only' | 'request_to_join';
+
+/** Contract `GroupCard` (GRP-004): what anyone may see of a public or unlisted group. Never its
+ * members, chat or owner. */
+export interface GroupCard {
+  id: string;
+  name: string;
+  description: string | null;
+  cover: MediaRef | null;
+  primary_destination: DestinationSummary;
+  start_date: string | null;
+  end_date: string | null;
+  visibility: GroupVisibility;
+  join_policy: GroupJoinPolicy;
+  member_count: number;
+  member_capacity: number;
+  interests: string[];
+  status: 'active' | 'archived' | 'suspended';
+  is_member: boolean;
+  /** My own pending request, which I can withdraw. */
+  my_join_request: { id: string; status: JoinRequest['status']; created_at: string } | null;
+}
+
+/** A calendar day (`YYYY-MM-DD`) read as a local day, not a UTC midnight. */
+export function groupDay(iso: string, locale: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale, {
+    dateStyle: 'medium',
+  });
+}
+
+/** `GET /v1/groups/{id}/card`: members always; others for public and unlisted groups. */
+export function getGroupCard(client: ApiClient, id: string): Promise<GroupCard> {
+  return client.get<GroupCard>(`/v1/groups/${id}/card`);
+}
+
+/** `GET /v1/destinations/{id}/groups`: public groups for a destination (behind
+ * `group_public_visibility`), newest first. */
+export function listDestinationGroups(
+  client: ApiClient,
+  destinationId: string,
+): Promise<Page<GroupCard>> {
+  return client.get<Page<GroupCard>>(`/v1/destinations/${destinationId}/groups`, {
+    query: { limit: 10 },
+  });
+}
 
 /** Interests a group can carry (the onboarding interests, with their labels). */
 export const GROUP_INTERESTS = [
@@ -117,6 +167,9 @@ export interface GroupFields {
   end_date?: string | null;
   interests?: string[];
   trip_id?: string | null;
+  /** GRP-004/006: only sent when the server flags allow them. */
+  visibility?: GroupVisibility;
+  join_policy?: GroupJoinPolicy;
 }
 
 /** Link invitations carry the token after `#t=`; people may paste the whole link or the code. */
@@ -185,7 +238,18 @@ export interface JoinRequest {
 }
 
 export function listJoinRequests(client: ApiClient, groupId: string): Promise<Page<JoinRequest>> {
-  return client.get<Page<JoinRequest>>(`/v1/groups/${groupId}/join-requests`);
+  return client.get<Page<JoinRequest>>(`/v1/groups/${groupId}/join-requests`, {
+    query: { limit: 100 },
+  });
+}
+
+/** Withdraw my pending request (idempotent). */
+export function cancelJoinRequest(
+  client: ApiClient,
+  groupId: string,
+  requestId: string,
+): Promise<void> {
+  return client.post(`/v1/groups/${groupId}/join-requests/${requestId}/cancel`);
 }
 
 export function requestToJoin(

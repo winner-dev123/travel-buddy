@@ -988,7 +988,28 @@
       "save": "Save changes",
       "stale": "Someone else changed this group. It's up to date now; check it and save again.",
       "capacityPremium": "Raising the member limit needs the owner's Premium.",
-      "notAllowed": "Only the group's admins can edit it."
+      "notAllowed": "Only the group's admins can edit it.",
+      "visibility": "Who can find it",
+      "visibility_": {
+        "private": "Private",
+        "unlisted": "Unlisted",
+        "public": "Public"
+      },
+      "visibilityHelp": {
+        "private": "Only members see the group. New people join with an invitation.",
+        "unlisted": "Anyone with the link sees a short card about the group. It isn't listed on destination pages.",
+        "public": "The group's card appears on its destination page, so travelers heading there can find it."
+      },
+      "joinPolicy": "How people join",
+      "joinPolicy_": {
+        "invite_only": "Invitation only",
+        "request_to_join": "Request to join"
+      },
+      "joinPolicyHelp": {
+        "invite_only": "Only people you invite can join.",
+        "request_to_join": "Travelers can ask to join. The owner or an admin approves each request."
+      },
+      "accessUnavailable": "Public groups and join requests aren't available right now. Keep the group private and try again later."
     },
     "invite": {
       "open": "Invite a connection",
@@ -1010,13 +1031,36 @@
       "approve": "Approve",
       "decline": "Decline",
       "lapsed": "Approving requests is paused while the owner's Premium is inactive.",
-      "gone": "This request was already answered or withdrawn."
+      "gone": "This request was already answered or withdrawn.",
+      "full": "The group is full. Make room or raise the capacity before approving.",
+      "profile": "See {{name}}'s profile"
     },
     "joinRequest": {
       "ask": "Request to join",
       "sent": "Request sent. The group's admins will review it.",
       "inviteOnly": "This group takes members by invitation only.",
-      "already": "You've already asked to join this group."
+      "already": "You've already asked to join this group.",
+      "filtered": "Your message includes words we don't allow. Please rephrase it.",
+      "links": "New accounts can share one link per message for their first week.",
+      "restricted": "Your account can't send join requests right now.",
+      "tooMany": "You've sent a lot of join requests. Try again a little later.",
+      "sentOn": "You asked on {{date}}.",
+      "withdraw": "Withdraw request",
+      "message": "Message to the admins (optional)",
+      "messageHint": "Say hello and share your travel dates. Up to 300 characters."
+    },
+    "card": {
+      "public": "Public group",
+      "unlisted": "Unlisted group",
+      "closed": "This group isn't taking new members right now.",
+      "signIn": "Sign in to ask to join this group."
+    },
+    "destination_": {
+      "title": "Travel groups",
+      "intro": "Public groups of travelers heading here.",
+      "members_one": "{{count}} member · up to {{capacity}}",
+      "members_other": "{{count}} members · up to {{capacity}}",
+      "askToJoin": "Open to requests"
     }
   },
   "explore": {
@@ -1324,7 +1368,8 @@
       "eligibility": "Who can receive it",
       "eligibilityHint": "Required. Say who qualifies, for example a minimum age or where it can be used.",
       "terms": "Terms link (optional)",
-      "deliveredBy": "Who delivers it"
+      "deliveredBy": "Who delivers it",
+      "rewardsKept": "This draft has more than one reward. They stay as they are; change them on the web."
     },
     "policies": {
       "first_correct": "First correct answer",
@@ -2151,7 +2196,8 @@
       "viewPublic": "See public profile",
       "close": "Close this profile",
       "closeTitle": "Close this profile?",
-      "closeBody": "It disappears for travelers, open requests are cancelled, and you can't reopen it."
+      "closeBody": "It disappears for travelers, open requests are cancelled, and you can't reopen it.",
+      "blocked": "Blocked travelers"
     },
     "offeringsAdmin": {
       "new": "New offering",
@@ -2195,7 +2241,16 @@
       "failed": "Your reply wasn't posted. Try again.",
       "already": "Your team already replied to this review."
     },
-    "blockedTraveler": "{{name}} can't send your team requests or messages."
+    "blockedTraveler": "{{name}} can't send your team requests or messages.",
+    "blocked": {
+      "title": "Blocked travelers",
+      "intro": "These travelers can't send your team requests or messages. Unblock someone to let them reach you again.",
+      "empty": "You haven't blocked anyone.",
+      "failed": "Couldn't load blocked travelers.",
+      "since": "Blocked on {{date}}",
+      "more": "Show more"
+    },
+    "travelerBlockedYou": "{{name}} blocked your team, so you can't reach each other here. Only they can undo it."
   },
   "privacyCentre": {
     "profile": "Profile visibility",

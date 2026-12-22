@@ -17,6 +17,7 @@ import { i18n } from '@/i18n';
 
 import RequestDetail from '../app/provider-requests/[id]';
 import Provider from '../app/providers/[id]';
+import BlockedTravelers from '../app/providers/blocked/[id]';
 
 const mockApi = {
   get: jest.fn(),
@@ -215,22 +216,25 @@ describe('public replies to reviews (PROV-011)', () => {
 });
 
 describe('blocking a traveler (PROV-012)', () => {
-  function serveRequest(role: ProviderRole, restriction: 'blocked' | null = null) {
+  let blockedBy: Inquiry['blocked_by'] = null;
+  function serveRequest(role: ProviderRole, by: Inquiry['blocked_by'] = null) {
+    blockedBy = by;
     mockApi.get.mockImplementation(async (path: string) => {
-      if (path === '/v1/provider-inquiries/r1') return inquiry();
+      if (path === '/v1/provider-inquiries/r1') return inquiry({ blocked_by: blockedBy });
       if (path === '/v1/providers/p1') return provider(role);
-      if (path === '/v1/conversations/c-prov') {
-        return { id: 'c-prov', kind: 'provider', send_restriction: restriction };
-      }
       throw new Error(`unexpected ${path}`);
+    });
+    mockApi.put.mockImplementation(async () => {
+      blockedBy = 'provider';
+    });
+    mockApi.delete.mockImplementation(async () => {
+      blockedBy = null;
     });
   }
 
   it('blocks the traveler after confirming, then can unblock', async () => {
     mockParams = { id: 'r1' };
     serveRequest('owner');
-    mockApi.put.mockResolvedValue(undefined);
-    mockApi.delete.mockResolvedValue(undefined);
     await renderUi(<RequestDetail />);
     await fireEvent.press(await screen.findByTestId('request-block'));
     expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Block traveler']);
@@ -250,10 +254,21 @@ describe('blocking a traveler (PROV-012)', () => {
 
   it('shows a traveler blocked earlier', async () => {
     mockParams = { id: 'r1' };
-    serveRequest('manager', 'blocked');
+    serveRequest('manager', 'provider');
     await renderUi(<RequestDetail />);
     expect(await screen.findByTestId('request-unblock')).toBeTruthy();
     expect(screen.getByTestId('request-blocked')).toBeTruthy();
+  });
+
+  it('offers no unblock when the traveler made the block', async () => {
+    mockParams = { id: 'r1' };
+    serveRequest('owner', 'traveler');
+    await renderUi(<RequestDetail />);
+    expect(await screen.findByTestId('request-blocked-by-traveler')).toHaveTextContent(
+      "Bo blocked your team, so you can't reach each other here. Only they can undo it.",
+    );
+    expect(screen.queryByTestId('request-unblock')).toBeNull();
+    expect(screen.queryByTestId('request-block')).toBeNull();
   });
 
   it('offers agents no block', async () => {
@@ -263,5 +278,52 @@ describe('blocking a traveler (PROV-012)', () => {
     await screen.findByTestId('request-accept');
     await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/providers/p1'));
     expect(screen.queryByTestId('request-block-section')).toBeNull();
+  });
+});
+
+describe('blocked travelers (PROV-012)', () => {
+  const blocked = (user: typeof bo, at: string) => ({ user, blocked_at: at });
+  const cy = { id: 'u3', handle: 'cy', display_name: 'Cy', avatar: null };
+
+  it('lists blocked travelers page by page and unblocks one', async () => {
+    mockParams = { id: 'p1' };
+    let remaining = [blocked(bo, '2026-12-20T10:00:00Z'), blocked(cy, '2026-12-01T10:00:00Z')];
+    mockApi.get.mockImplementation(
+      async (path: string, options?: { query?: { cursor?: string } }) => {
+        if (path !== '/v1/providers/p1/blocked-travelers') throw new Error(`unexpected ${path}`);
+        const second = options?.query?.cursor === 'next';
+        return {
+          data: second ? remaining.slice(1) : remaining.slice(0, 1),
+          page: second
+            ? { next_cursor: null, has_more: false }
+            : { next_cursor: 'next', has_more: remaining.length > 1 },
+        };
+      },
+    );
+    mockApi.delete.mockImplementation(async () => {
+      remaining = remaining.filter((row) => row.user.id !== 'u2');
+    });
+    await renderUi(<BlockedTravelers />);
+    expect(await screen.findByTestId('blocked-u2')).toHaveTextContent(
+      /Bo.*Blocked on Dec 20, 2026/,
+    );
+    expect(screen.queryByTestId('blocked-u3')).toBeNull();
+    await fireEvent.press(screen.getByTestId('blocked-more'));
+    expect(await screen.findByTestId('blocked-u3')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('blocked-unblock-u2'));
+    await waitFor(() =>
+      expect(mockApi.delete).toHaveBeenCalledWith('/v1/providers/p1/blocked-travelers/u2'),
+    );
+    await waitFor(() => expect(screen.queryByTestId('blocked-u2')).toBeNull());
+    expect(screen.getByTestId('blocked-u3')).toBeTruthy();
+  });
+
+  it('says when nobody is blocked', async () => {
+    mockParams = { id: 'p1' };
+    mockApi.get.mockResolvedValue(page([]));
+    await renderUi(<BlockedTravelers />);
+    expect(await screen.findByTestId('blocked-empty')).toHaveTextContent(
+      "You haven't blocked anyone.",
+    );
   });
 });
