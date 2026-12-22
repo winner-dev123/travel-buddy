@@ -281,8 +281,8 @@ Verification column: **U** = unit test, **I** = integration test, **S** = securi
 | T-OPS-08 | Direct table access through Supabase's auto-generated Data API using the public anon key, bypassing the backend's authorization | RLS deny-all on every table, `anon`/`authenticated` privileges and default privileges revoked, function EXECUTE revoked from PUBLIC, all re-applied after every migration. Data API disabled in the dashboard. `service_role` key never distributed (ADR-0018). The publishable key is used for Supabase Auth endpoints only: Realtime public channels disabled, no Storage buckets or policies, no Edge Functions (ADR-0020) | I, S |
 | T-OPS-05 | Backup exposure, or no backup at all | Encrypted backups. Restricted restore role. Restore drills. **Open:** the Supabase Free plan has no backups or point-in-time recovery; upgrade (Pro + PITR) before real user data (docs/11 §7, NFR-004) | O |
 | T-OPS-09 | Realtime and job gaps on the serverless API hide failures or delay safety actions | The WebSocket gateway is off on Vercel (`REALTIME_GATEWAY_ENABLED=false`, close code `4012`), so the apps poll; polling stays inside the normal rate-limit classes. Jobs (notifications, media processing, voice-room member removal, retention purges) run after responses and from the daily cron (`CRON_SECRET`, ≥ 32 characters, checked at boot when set), so on a quiet day they wait (docs/11 §1.1, §1.17) | O |
-| T-OPS-10 | A forged app update installs over the tester build | Android test builds ship as APKs on GitHub Releases with a SHA-256 in the release notes. **Open:** the `mobile-apk` workflow runs `expo prebuild` and `assembleRelease`, which signs with the template `debug.keystore` (a widely published key), so anyone can sign an APK that Android accepts as an update of `com.travelbuddy.app`. Use a private upload key (and Play App Signing) before any distribution beyond testers (docs/14 §6) | O |
-| T-OPS-11 | Development credentials reach a deployed environment | `APP_ENV` boot guard (dev IdP, dev billing, fake AI, weak cursor key, missing platform key, in-memory rate limits). **Open:** LiveKit's key and secret have no strength check, so `livekit-server --dev`'s `devkey` / `secret` would be accepted outside development (`backend/app/core/config.py`) | U |
+| T-OPS-10 | A forged app update installs over the tester build | Android test builds ship as APKs on GitHub Releases with a SHA-256 in the release notes. Since 1.0.5 (c38d85d) release APKs are signed with a private keystore held in the repository secrets; Android refuses an update signed with any other key (checked: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Before 1.0.5 the template `debug.keystore` was used. For Play, keep this key as the upload key with Play App Signing (docs/14 §6) | O |
+| T-OPS-11 | Development credentials reach a deployed environment | `APP_ENV` boot guard (dev IdP, dev billing, fake AI, weak cursor key, missing platform key, in-memory rate limits). The guard also refuses the `livekit-server --dev` credentials (`devkey` / `secret`) and any LiveKit secret shorter than 32 characters (9976810, `backend/app/core/config.py`) | U |
 
 ### 4.12 Group voice rooms (A11; ADR-0039)
 
@@ -375,8 +375,8 @@ Engineering gaps found while updating this model (each is marked **Open** in §4
 
 1. Wire a real malware scanner and CSAM hash matching (T-MED-01, T-MED-03, SAFE-004).
 2. ~~Keep reported message attachments as evidence and let staff view photos and play voice clips in the console (T-MSG-11).~~ Done in 4f7d79b and 8ed6d42.
-3. Sign Android builds with a private key instead of the template debug key (T-OPS-10).
-4. Refuse weak or development LiveKit credentials outside development (T-OPS-11).
+3. ~~Sign Android builds with a private key instead of the template debug key (T-OPS-10).~~ Done in c38d85d (1.0.5).
+4. ~~Refuse weak or development LiveKit credentials outside development (T-OPS-11).~~ Done in 9976810.
 5. ~~A retention rule for voice-room rows (T-VOICE-06).~~ Done in 483c190 (90 days after the room ended).
 6. Backups with point-in-time recovery (T-OPS-05).
 

@@ -8,10 +8,11 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 
 **Status (2026-12-22):** no store submission yet.
 
-* **Android** ships to testers as APKs attached to GitHub Releases (`v1.0.0` to `v1.0.3` published,
-  each with its SHA-256 in the notes). The app is at 1.0.4, versionCode 5 (`mobile/app.json`,
-  commit b7cbd55); publish its release next to the others. The APKs come from the manual
-  `mobile-apk` workflow, signed with the template debug key, and point at the staging API.
+* **Android** ships to testers as APKs attached to GitHub Releases (`v1.0.0` to `v1.0.5`, each
+  with its SHA-256 in the notes; 1.0.5 is versionCode 6). The APKs come from the manual
+  `mobile-apk` workflow and point at the staging API. From 1.0.5 they are signed with the private
+  release key (certificate SHA-256 `fcf9db95…7b2d`); 1.0.0–1.0.4 used the template debug key, so
+  testers uninstalled once.
 * **Google Play:** the upload is postponed by the owner.
 * **App Store:** no iOS build exists yet.
 * **Since the last review the app gained** voice messages (ADR-0040), group voice rooms on LiveKit
@@ -103,10 +104,11 @@ come through our API, not from Wikimedia. If an SDK is added, update this table 
 upload is postponed by the owner (Owner decision: when to resume it); no iOS build. Before any
 store or wider distribution:
 
-* **Signing:** the `mobile-apk` workflow (`npx expo prebuild`, then `assembleRelease`) signs with the
-  template `debug.keystore`, which is widely published, so anyone could sign an APK that installs
-  as an update over the testers' app (docs/08 T-OPS-10). Create a private upload key (or EAS
-  credentials), and build an AAB for Play App Signing. ⬜
+* **Signing:** release APKs are signed with a private keystore kept in the repository secrets
+  `ANDROID_RELEASE_KEYSTORE_BASE64` / `ANDROID_RELEASE_KEYSTORE_PASSWORD` (c38d85d); each build
+  prints its certificate. Owner: keep an offline backup of the keystore, since losing it means
+  no more updates over installed apps ✅. For Play: use this key as the upload key and build an
+  AAB for Play App Signing ⬜
 * **Voice needs a native build:** LiveKit and `expo-audio` are native modules; Expo Go shows that
   voice rooms aren't available. The release APKs include them ✅.
 * **Permissions to check in the built APK:** the app declares `RECORD_AUDIO`,
