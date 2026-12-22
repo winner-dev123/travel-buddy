@@ -114,6 +114,13 @@ function downloadError(error: unknown, t: TFunction): string {
   return t('offline.failed');
 }
 
+/** Guides and audio tours come in separate packs (audio is large). */
+export function packLabel(
+  kind: OfflinePackageSummary['kind'],
+): 'offline.pack' | 'offline.tourPack' {
+  return kind === 'audio_tour' ? 'offline.tourPack' : 'offline.pack';
+}
+
 /** Download a destination's packs for offline use, update or remove them (OFF-001, OFF-004). */
 export function OfflinePackages({ destination }: { destination: DestinationSummary }) {
   const { t } = useTranslation();
@@ -153,7 +160,10 @@ export function OfflinePackages({ destination }: { destination: DestinationSumma
             <View style={styles.row}>
               <View style={styles.fill}>
                 <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
-                  {t('offline.pack', { locale: pkg.locale, size: formatBytes(pkg.total_bytes) })}
+                  {t(packLabel(pkg.kind), {
+                    locale: pkg.locale,
+                    size: formatBytes(pkg.total_bytes),
+                  })}
                 </Text>
                 {older ? (
                   <Text

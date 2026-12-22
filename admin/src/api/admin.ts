@@ -1,3 +1,4 @@
+import { createContentApi } from './content';
 import { newIdempotencyKey, type Query, type RequestOptions } from './http';
 import type {
   AdminChallengeReward,
@@ -73,6 +74,8 @@ export function createAdminApi(request: Requester) {
 
     overview: () => request<AdminOverview>('/v1/admin/metrics/overview'),
     ops: () => request<OpsSummary>('/v1/admin/ops/summary'),
+    /** Guides and audio tours authoring (see `content.ts`). */
+    content: createContentApi(request),
 
     reports: (filters: ReportFilters, cursor?: string | null) =>
       page<AdminReport>('/v1/admin/reports', { ...filters }, cursor),

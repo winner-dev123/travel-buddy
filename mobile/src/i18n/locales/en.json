@@ -114,7 +114,8 @@
     "progressA11y": "Downloading, {{percent}} percent",
     "updateAvailable": "Update available",
     "update": "Update",
-    "updateA11y": "Update the {{locale}} guide pack for {{place}}"
+    "updateA11y": "Update the {{locale}} guide pack for {{place}}",
+    "tourPack": "{{locale}} audio tour pack · {{size}}"
   },
   "safety": {
     "discoveryTitle": "Before you meet other travelers",
@@ -1833,7 +1834,8 @@
       "guides_premium": "This guide is part of Premium.",
       "offline_packages": "You've used your free offline download.",
       "ai_trip_replan": "Replanning a trip with AI is part of Premium.",
-      "ai_itinerary_generations": "You've used this month's free AI trip plans."
+      "ai_itinerary_generations": "You've used this month's free AI trip plans.",
+      "audio_tours_premium": "This audio tour is part of Premium."
     },
     "benefit": {
       "groups": "Create travel groups and group challenges",
@@ -2304,5 +2306,48 @@
     "chatPhoto": "sent a photo",
     "chatGift": "sent a gift",
     "chatReadOnly": "You can read the group chat here, but you can't write in it right now."
+  },
+  "tours": {
+    "title": "Audio tours",
+    "player": "Audio tour",
+    "inPlace": "Audio tours in {{place}}",
+    "empty": "No audio tours here yet.",
+    "loadFailed": "Audio tours couldn't be loaded. Try again.",
+    "offlineList": "You're offline: these are the tours you downloaded.",
+    "stops_one": "{{count}} stop",
+    "stops_other": "{{count}} stops",
+    "available_one": "{{count}} narrated walk",
+    "available_other": "{{count}} narrated walks",
+    "premium": "Premium tour",
+    "premiumLocked": "Premium tour · locked",
+    "downloaded": "Downloaded",
+    "locked": "This audio tour is part of Premium.",
+    "signIn": "Sign in to listen to this audio tour.",
+    "missing": "This audio tour isn't available.",
+    "needsUpdate": "Update the app to listen to audio tours. You can still read every stop.",
+    "audioUnavailable": "This stop's narration isn't available right now.",
+    "startHint": "Press play to start at the first stop.",
+    "nowPlaying": "{{number}}. {{title}}",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous stop",
+    "next": "Next stop",
+    "back15": "Back 15 seconds",
+    "forward15": "Forward 15 seconds",
+    "seek": "Narration position",
+    "stopsTitle": "Stops",
+    "stopA11y": "Stop {{number}}: {{title}}, {{place}}, {{length}}",
+    "script": "Script",
+    "mapA11y_one": "Map of the tour with {{count}} stop",
+    "mapA11y_other": "Map of the tour with {{count}} stops",
+    "follow": "Play stops when I arrive",
+    "followPrivacy": "Uses your location only while this screen is open. It is compared with the stops on your phone and never sent to Travel Buddy.",
+    "locationDenied": "Location access is off, so stops won't start by themselves. You can still play them yourself.",
+    "arrived": "You've arrived at {{title}}.",
+    "arrivedOffer": "You're at {{title}}. Play it now?",
+    "playNow": "Play now",
+    "notNow": "Not now",
+    "credits": "Narration: {{credits}} · {{license}}",
+    "license": "License: {{license}}"
   }
 }

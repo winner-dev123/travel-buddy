@@ -7,11 +7,11 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations.schemas import DestinationSummary, PlaceSummary
-from app.modules.media.schemas import MediaRef
+from app.modules.media.schemas import MediaRef, NarrationAsset
 
 Tier = Literal["free", "premium", "purchasable"]
 
@@ -177,3 +177,157 @@ class OfflinePackageLicenseSummary(_Out):
 
 class OfflineLicenseList(_Out):
     data: list[OfflinePackageLicenseSummary]
+
+
+# ─────────────────────────────── staff authoring (contract ``Admin*``) ───────────────────────────
+
+ContentStatus = Literal["draft", "published", "retired"]
+_SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+_LOCALE = r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+
+
+class AdminGuide(_Out):
+    id: uuid.UUID
+    destination_id: uuid.UUID
+    slug: str
+    locale: str
+    version: int
+    status: ContentStatus
+    title: str
+    summary: str
+    sections: list[GuideSection]
+    tier: Tier
+    product_id: uuid.UUID | None
+    content_license: str
+    attribution: str | None
+    rights_expire_at: datetime | None
+    published_at: datetime | None
+    updated_at: datetime
+
+
+class AdminGuideList(_Out):
+    data: list[AdminGuide]
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class AdminGuideCreate(_In):
+    destination_id: uuid.UUID
+    slug: str = Field(min_length=2, max_length=80, pattern=_SLUG)
+    locale: str = Field(max_length=35, pattern=_LOCALE)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(default="", max_length=1000)
+    sections: list[GuideSection] = Field(default_factory=list, max_length=60)
+    tier: Tier = "free"
+    product_id: uuid.UUID | None = None
+    content_license: str = Field(min_length=1, max_length=200)
+    attribution: str | None = Field(default=None, max_length=300)
+    rights_expire_at: AwareDatetime | None = None
+
+
+class AdminGuideUpdate(_In):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    summary: str | None = Field(default=None, max_length=1000)
+    sections: list[GuideSection] | None = Field(default=None, max_length=60)
+    tier: Tier | None = None
+    product_id: uuid.UUID | None = None
+    content_license: str | None = Field(default=None, min_length=1, max_length=200)
+    attribution: str | None = Field(default=None, max_length=300)
+    rights_expire_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("send at least one field")
+        for name in ("title", "summary", "sections", "tier", "content_license"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} can't be null")
+        return self
+
+
+class AdminAudioTourStop(_Out):
+    id: uuid.UUID
+    sort_order: int
+    place_id: uuid.UUID
+    place: PlaceSummary | None
+    title: str
+    transcript: str | None
+    trigger_radius_m: int
+    duration_s: int
+    audio: NarrationAsset | None
+
+
+class AdminAudioTour(_Out):
+    id: uuid.UUID
+    destination_id: uuid.UUID
+    guide_id: uuid.UUID | None
+    slug: str
+    locale: str
+    version: int
+    status: ContentStatus
+    title: str
+    description: str
+    tier: Tier
+    product_id: uuid.UUID | None
+    content_license: str
+    rights_expire_at: datetime | None
+    published_at: datetime | None
+    updated_at: datetime
+    total_duration_s: int
+    stops: list[AdminAudioTourStop]
+
+
+class AdminAudioTourList(_Out):
+    data: list[AdminAudioTour]
+
+
+class AdminAudioTourCreate(_In):
+    destination_id: uuid.UUID
+    slug: str = Field(min_length=2, max_length=80, pattern=_SLUG)
+    locale: str = Field(max_length=35, pattern=_LOCALE)
+    title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=2000)
+    tier: Tier = "free"
+    product_id: uuid.UUID | None = None
+    guide_id: uuid.UUID | None = None
+    content_license: str = Field(min_length=1, max_length=200)
+    rights_expire_at: AwareDatetime | None = None
+
+
+class AdminAudioTourUpdate(_In):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    tier: Tier | None = None
+    product_id: uuid.UUID | None = None
+    guide_id: uuid.UUID | None = None
+    content_license: str | None = Field(default=None, min_length=1, max_length=200)
+    rights_expire_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("send at least one field")
+        for name in ("title", "description", "tier", "content_license"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} can't be null")
+        return self
+
+
+# Geofence bounds for authoring: below 20 m phone GPS can't tell inside from outside; above 500 m
+# a stop would trigger from the next street over (the table allows 10..1000 for imported content).
+MIN_TRIGGER_RADIUS_M = 20
+MAX_TRIGGER_RADIUS_M = 500
+
+
+class AdminStopInput(_In):
+    place_id: uuid.UUID
+    title: str = Field(min_length=1, max_length=200)
+    transcript: str | None = Field(default=None, max_length=20_000)
+    audio_media_id: uuid.UUID | None = None
+    trigger_radius_m: int = Field(default=50, ge=MIN_TRIGGER_RADIUS_M, le=MAX_TRIGGER_RADIUS_M)
+
+
+class AdminAudioTourStopsRequest(_In):
+    stops: list[AdminStopInput] = Field(max_length=50)

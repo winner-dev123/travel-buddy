@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { to: '/rewards', label: 'nav.rewards', permission: 'content.rewards.review' },
   { to: '/destinations', label: 'nav.destinations', permission: 'content.destinations.write' },
   { to: '/media', label: 'nav.media', permission: 'content.destinations.write' },
+  { to: '/content', label: 'nav.content', permission: 'content.destinations.write' },
   { to: '/users', label: 'nav.users', permission: 'users.read' },
   { to: '/billing', label: 'nav.billing', permission: 'entitlements.grant' },
   { to: '/billing/policy', label: 'nav.policy', permission: 'billing.configure' },

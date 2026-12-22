@@ -36,6 +36,7 @@ const REASON_TEXT = {
   'groups.create': 'paywall.reason.groups_create',
   'challenges.create': 'paywall.reason.challenges_create',
   'guides.premium': 'paywall.reason.guides_premium',
+  'audio_tours.premium': 'paywall.reason.audio_tours_premium',
   'offline.packages': 'paywall.reason.offline_packages',
   'ai.trip_replan': 'paywall.reason.ai_trip_replan',
   'ai.itinerary_generations': 'paywall.reason.ai_itinerary_generations',

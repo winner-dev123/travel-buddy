@@ -35,6 +35,9 @@ class MediaPurpose(StrEnum):
     # Destination covers and guide imagery uploaded by content staff (DEST-007). Published only
     # after a staff member verifies the rights; then the platform owns it (``owner_id`` NULL).
     EDITORIAL = "editorial"
+    # Audio tour narration (GUIDE-005), uploaded and rights-checked like editorial images but kept
+    # in private storage: tours can be premium, so listeners get short-lived signed links.
+    EDITORIAL_AUDIO = "editorial_audio"
     # Guides and travel companies (ADR-0036): public logos, covers and offering photos, and
     # private verification documents that only staff open through signed links (PROV-004).
     PROVIDER = "provider"
@@ -66,14 +69,18 @@ class MediaAsset(Base):
         enum_check("rejection_reason", RejectionReason, "rejection_reason_enum"),
         Index("ix_media_assets__owner_created", "owner_id", text("created_at DESC")),
         Index("ix_media_assets__status_created", "status", "created_at"),
-        CheckConstraint("owner_id IS NOT NULL OR purpose = 'editorial'", name="owner_required"),
         CheckConstraint(
-            "purpose <> 'editorial' OR (attribution_text IS NOT NULL "
+            "owner_id IS NOT NULL OR purpose IN ('editorial', 'editorial_audio')",
+            name="owner_required",
+        ),
+        CheckConstraint(
+            "purpose NOT IN ('editorial', 'editorial_audio') OR (attribution_text IS NOT NULL "
             "AND attribution_license IS NOT NULL)",
             name="editorial_attribution",
         ),
         CheckConstraint(
-            "rights_verified_at IS NULL OR purpose = 'editorial'", name="rights_editorial_only"
+            "rights_verified_at IS NULL OR purpose IN ('editorial', 'editorial_audio')",
+            name="rights_editorial_only",
         ),
     )
 

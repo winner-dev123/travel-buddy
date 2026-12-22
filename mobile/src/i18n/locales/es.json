@@ -115,7 +115,8 @@
     "progressA11y": "Descargando, {{percent}} por ciento",
     "updateAvailable": "Actualización disponible",
     "update": "Actualizar",
-    "updateA11y": "Actualizar el paquete de guías en {{locale}} de {{place}}"
+    "updateA11y": "Actualizar el paquete de guías en {{locale}} de {{place}}",
+    "tourPack": "Paquete de audioguías {{locale}} · {{size}}"
   },
   "safety": {
     "discoveryTitle": "Antes de quedar con otros viajeros",
@@ -1869,7 +1870,8 @@
       "guides_premium": "Esta guía es parte de Premium.",
       "offline_packages": "Ya usaste tu descarga sin conexión gratuita.",
       "ai_trip_replan": "Replanificar un viaje con IA es parte de Premium.",
-      "ai_itinerary_generations": "Ya usaste los planes de viaje con IA gratuitos de este mes."
+      "ai_itinerary_generations": "Ya usaste los planes de viaje con IA gratuitos de este mes.",
+      "audio_tours_premium": "Esta audioguía forma parte de Premium."
     },
     "benefit": {
       "groups": "Crea grupos de viaje y retos de grupo",
@@ -2355,5 +2357,51 @@
     "chatPhoto": "envió una foto",
     "chatGift": "envió un regalo",
     "chatReadOnly": "Puedes leer el chat del grupo aquí, pero ahora no puedes escribir."
+  },
+  "tours": {
+    "title": "Audioguías",
+    "player": "Audioguía",
+    "inPlace": "Audioguías de {{place}}",
+    "empty": "Aún no hay audioguías aquí.",
+    "loadFailed": "No se pudieron cargar las audioguías. Inténtalo de nuevo.",
+    "offlineList": "Estás sin conexión: estas son las audioguías que descargaste.",
+    "stops_one": "{{count}} parada",
+    "stops_many": "{{count}} de paradas",
+    "stops_other": "{{count}} paradas",
+    "available_one": "{{count}} paseo narrado",
+    "available_many": "{{count}} de paseos narrados",
+    "available_other": "{{count}} paseos narrados",
+    "premium": "Audioguía Premium",
+    "premiumLocked": "Audioguía Premium · bloqueada",
+    "downloaded": "Descargada",
+    "locked": "Esta audioguía forma parte de Premium.",
+    "signIn": "Inicia sesión para escuchar esta audioguía.",
+    "missing": "Esta audioguía no está disponible.",
+    "needsUpdate": "Actualiza la app para escuchar audioguías. Puedes seguir leyendo cada parada.",
+    "audioUnavailable": "La narración de esta parada no está disponible ahora.",
+    "startHint": "Pulsa reproducir para empezar por la primera parada.",
+    "nowPlaying": "{{number}}. {{title}}",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "previous": "Parada anterior",
+    "next": "Parada siguiente",
+    "back15": "Retroceder 15 segundos",
+    "forward15": "Avanzar 15 segundos",
+    "seek": "Posición de la narración",
+    "stopsTitle": "Paradas",
+    "stopA11y": "Parada {{number}}: {{title}}, {{place}}, {{length}}",
+    "script": "Guion",
+    "mapA11y_one": "Mapa de la audioguía con {{count}} parada",
+    "mapA11y_many": "Mapa de la audioguía con {{count}} de paradas",
+    "mapA11y_other": "Mapa de la audioguía con {{count}} paradas",
+    "follow": "Reproducir las paradas al llegar",
+    "followPrivacy": "Usa tu ubicación solo mientras esta pantalla está abierta. Se compara con las paradas en tu teléfono y nunca se envía a Travel Buddy.",
+    "locationDenied": "El acceso a la ubicación está desactivado, así que las paradas no empezarán solas. Puedes reproducirlas tú.",
+    "arrived": "Has llegado a {{title}}.",
+    "arrivedOffer": "Estás en {{title}}. ¿La reproduces ahora?",
+    "playNow": "Reproducir ahora",
+    "notNow": "Ahora no",
+    "credits": "Narración: {{credits}} · {{license}}",
+    "license": "Licencia: {{license}}"
   }
 }

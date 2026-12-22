@@ -11,10 +11,12 @@ import {
   DownloadProgressBar,
   formatBytes,
   offlineKeys,
+  packLabel,
   usePackageDownload,
 } from '@/features/offline/OfflinePackages';
 import {
   downloadedGuides,
+  downloadedTours,
   listDownloads,
   listPackages,
   removeDownload,
@@ -30,6 +32,7 @@ async function downloadsWithGuides() {
     (await listDownloads()).map(async (entry) => ({
       ...entry,
       guides: await downloadedGuides(entry.package_id),
+      tours: entry.kind === 'audio_tour' ? await downloadedTours(entry.package_id) : [],
     })),
   );
 }
@@ -110,7 +113,7 @@ export default function DownloadsScreen() {
                     {entry.destination_name}
                   </Text>
                   <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                    {t('offline.pack', {
+                    {t(packLabel(entry.kind), {
                       locale: entry.locale,
                       size: formatBytes(entry.total_bytes),
                     })}
@@ -159,6 +162,15 @@ export default function DownloadsScreen() {
                     router.push({ pathname: '/guides/[id]', params: { id: guide.id } })
                   }
                   testID={`download-guide-${guide.id}`}
+                />
+              ))}
+              {entry.tours.map((tour) => (
+                <MenuRow
+                  key={tour.id}
+                  icon="headset-outline"
+                  label={tour.title}
+                  onPress={() => router.push({ pathname: '/tours/[id]', params: { id: tour.id } })}
+                  testID={`download-tour-${tour.id}`}
                 />
               ))}
             </View>

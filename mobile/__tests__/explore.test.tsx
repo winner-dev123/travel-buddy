@@ -260,6 +260,13 @@ describe('explore', () => {
             },
           ],
         };
+      if (path === '/v1/destinations/d-lisbon/audio-tours')
+        return {
+          data: [
+            { id: 'at1', title: 'Alfama by ear' },
+            { id: 'at2', title: 'Belém' },
+          ],
+        };
       throw new Error(path);
     });
     await renderUi(<Explore />);
@@ -270,6 +277,12 @@ describe('explore', () => {
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/guides/[id]',
       params: { id: 'g1' },
+    });
+    expect(screen.getByText('2 narrated walks')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('explore-tours'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/tours',
+      params: { destinationId: 'd-lisbon', name: 'Lisbon' },
     });
     expect(mockApi.get).toHaveBeenCalledWith('/v1/places/nearby', {
       query: { near: '38.722,-9.139', radius_m: 5000, limit: 30 },

@@ -127,6 +127,25 @@ async function fetchVerified(url: string, sha256: string): Promise<string> {
   throw new OfflineIntegrityError(`could not download ${url.split('/').pop()}`);
 }
 
+function hex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Binary files (audio tour narration): checked byte for byte, one retry like JSON files. */
+async function fetchVerifiedBytes(url: string, sha256: string): Promise<Uint8Array> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(url);
+    if (response.ok) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const digest = hex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes));
+      if (digest === sha256) {
+        return bytes;
+      }
+    }
+  }
+  throw new OfflineIntegrityError(`could not download ${url.split('/').pop()}`);
+}
+
 /**
  * License the package to this device, verify the signed manifest, then download every file and
  * check its SHA-256 (a corrupted file is fetched once more before giving up; OFF-001). Progress
@@ -151,8 +170,13 @@ export async function downloadPackage(
   let bytes = 0;
   onProgress?.({ bytes, total, files: 0, fileCount: files.length });
   for (const [index, entry] of files.entries()) {
-    const text = await fetchVerified(`${license.download.base_url}${entry.path}`, entry.sha256);
-    await new File(target, entry.path).write(text);
+    const url = `${license.download.base_url}${entry.path}`;
+    if (entry.content_type && !entry.content_type.startsWith('application/json')) {
+      // Audio and other binary files are written as raw bytes, checked against the manifest.
+      await new File(target, entry.path).write(await fetchVerifiedBytes(url, entry.sha256));
+    } else {
+      await new File(target, entry.path).write(await fetchVerified(url, entry.sha256));
+    }
     bytes += entry.bytes;
     onProgress?.({
       bytes: Math.min(bytes, total),
@@ -234,12 +258,74 @@ export async function offlineGuide<T>(guideId: string): Promise<T | null> {
     if (!index.exists) {
       continue;
     }
-    const contents = JSON.parse(await index.text()) as { guides: { id: string; file: string }[] };
-    const match = contents.guides.find((guide) => guide.id === guideId);
+    const contents = JSON.parse(await index.text()) as { guides?: { id: string; file: string }[] };
+    // Audio tour packs have no guides.
+    const match = (contents.guides ?? []).find((guide) => guide.id === guideId);
     if (match) {
       const file = new File(packageDir(entry.package_id), match.file);
       return file.exists ? (JSON.parse(await file.text()) as T) : null;
     }
+  }
+  return null;
+}
+
+interface TourIndex {
+  tours?: { id: string; title?: string; file: string }[];
+}
+
+async function tourIndex(packageId: string): Promise<TourIndex> {
+  const index = new File(packageDir(packageId), 'index.json');
+  if (!index.exists) {
+    return {};
+  }
+  try {
+    return JSON.parse(await index.text()) as TourIndex;
+  } catch {
+    return {};
+  }
+}
+
+/** The audio tours in a download (audio tour packs), for the Downloads and tour list screens. */
+export async function downloadedTours(packageId: string): Promise<{ id: string; title: string }[]> {
+  return ((await tourIndex(packageId)).tours ?? []).map((tour) => ({
+    id: tour.id,
+    title: tour.title ?? '',
+  }));
+}
+
+/**
+ * A downloaded audio tour, read from the device (OFF-002): each stop gets `local_uri`, where its
+ * narration file is on the device (null when that file is missing).
+ */
+export async function offlineTour<T extends { stops: { audio_file?: string }[] }>(
+  tourId: string,
+): Promise<
+  (Omit<T, 'stops'> & { stops: (T['stops'][number] & { local_uri: string | null })[] }) | null
+> {
+  for (const entry of await listDownloads()) {
+    if (entry.kind !== 'audio_tour') {
+      continue;
+    }
+    const match = ((await tourIndex(entry.package_id)).tours ?? []).find(
+      (tour) => tour.id === tourId,
+    );
+    if (!match) {
+      continue;
+    }
+    const file = new File(packageDir(entry.package_id), match.file);
+    if (!file.exists) {
+      return null;
+    }
+    const tour = JSON.parse(await file.text()) as T;
+    return {
+      ...tour,
+      stops: tour.stops.map((stop) => {
+        const audio = stop.audio_file
+          ? new File(packageDir(entry.package_id), stop.audio_file)
+          : null;
+        return { ...stop, local_uri: audio && audio.exists ? audio.uri : null };
+      }),
+    };
   }
   return null;
 }

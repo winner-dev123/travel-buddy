@@ -40,6 +40,7 @@ import { MAP_CARD_INSET, MapCard } from '@/features/map/MapCard';
 import { PlacesMap } from '@/features/map/PlacesMap';
 import { placeIcon } from '@/features/map/placeIcons';
 import { LocalProviders } from '@/features/providers/LocalProviders';
+import { listAudioTours, tourKeys } from '@/features/tours/api';
 import { PhotoViewer } from '@/features/feed/PhotoGallery';
 import type { DestinationSummary, MediaRef } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -109,6 +110,11 @@ function Explore() {
   const guides = useQuery({
     queryKey: ['guides', 'destination', destination?.id ?? ''],
     queryFn: () => listGuides(getApiClient(), destination!.id),
+    enabled: destination !== null && isOn('guides'),
+  });
+  const tours = useQuery({
+    queryKey: tourKeys.list(destination?.id ?? ''),
+    queryFn: () => listAudioTours(getApiClient(), destination!.id),
     enabled: destination !== null && isOn('guides'),
   });
   const point =
@@ -269,6 +275,26 @@ function Explore() {
             </Text>
           </Pressable>
         ))}
+        {destination && (tours.data ?? []).length > 0 ? (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/tours',
+                params: { destinationId: destination.id, name: destination.name },
+              })
+            }
+            accessibilityRole="link"
+            style={[styles.row, { borderColor: theme.colors.divider }]}
+            testID="explore-tours"
+          >
+            <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+              {t('tours.title')}
+            </Text>
+            <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+              {t('tours.available', { count: (tours.data ?? []).length })}
+            </Text>
+          </Pressable>
+        ) : null}
         {destination && isOn('provider_marketplace') ? (
           <LocalProviders destination={destination} />
         ) : null}

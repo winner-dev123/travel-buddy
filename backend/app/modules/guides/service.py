@@ -8,6 +8,10 @@
 * Lists show one entry per guide (``slug``): its latest version in the locale that best matches
   the reader's ``Accept-Language`` (then English, then any).
 * Audio tour stops carry a geofence radius that the device evaluates; no location is sent here.
+  Their narration is ``editorial_audio`` media with verified rights, served through signed links
+  that are minted only after the entitlement check.
+* Staff authoring (drafts, versions, publishing) lives in ``authoring``, re-exported here for the
+  admin module.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from app.core.time import Clock
 from app.modules.billing import service as billing
 from app.modules.destinations import service as destinations
 from app.modules.destinations.schemas import DestinationSummary
+from app.modules.guides import authoring as authoring  # re-exported for the admin module
 from app.modules.guides.models import AudioTour as AudioTourRow
 from app.modules.guides.models import AudioTourStop as StopRow
 from app.modules.guides.models import DestinationGuide
@@ -134,10 +139,70 @@ def guide_document(row: DestinationGuide, destination: DestinationSummary) -> Gu
     )
 
 
+async def tour_document(
+    session: AsyncSession,
+    row: AudioTourRow,
+    destination: DestinationSummary,
+    preferences: Sequence[str],
+    *,
+    sign: media.Signer | None,
+) -> tuple[AudioTour, dict[uuid.UUID, uuid.UUID]]:
+    """The contract ``AudioTour`` of a stored tour (API responses and offline packages), with the
+    narration media of each shown stop. Stops whose place left the catalog or whose narration is
+    not playable (not ready, rights revoked) are left out."""
+    stops = list(
+        await session.scalars(
+            select(StopRow).where(StopRow.tour_id == row.id).order_by(StopRow.sort_order)
+        )
+    )
+    places = await destinations.place_summaries(session, [s.place_id for s in stops], preferences)
+    audio = await media.narration_refs(
+        session, [s.audio_media_id for s in stops if s.audio_media_id is not None], sign=sign
+    )
+    shown = [
+        (s, s.audio_media_id)
+        for s in stops
+        if s.place_id in places and s.audio_media_id is not None and s.audio_media_id in audio
+    ]
+    document = AudioTour(
+        id=row.id,
+        destination=destination,
+        locale=row.locale,
+        title=row.title,
+        description=row.description,
+        tier=row.tier,  # type: ignore[arg-type]
+        version=row.version,
+        total_duration_s=sum(s.duration_s for s, _ in shown),
+        stops=[
+            AudioTourStop(
+                id=s.id,
+                sort_order=s.sort_order,
+                place=places[s.place_id],
+                title=s.title,
+                audio=audio[media_id],
+                transcript=s.transcript,
+                trigger_radius_m=s.trigger_radius_m,
+                duration_s=s.duration_s,
+            )
+            for s, media_id in shown
+        ],
+        content_license=row.content_license,
+    )
+    return document, {s.id: media_id for s, media_id in shown}
+
+
 class GuideService:
-    def __init__(self, *, sessionmaker: async_sessionmaker[AsyncSession], clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        sessionmaker: async_sessionmaker[AsyncSession],
+        clock: Clock,
+        sign: media.Signer | None = None,
+    ) -> None:
+        """``sign`` mints links to the private narration files (``media.narration_signer``)."""
         self._sessionmaker = sessionmaker
         self._clock = clock
+        self._sign = sign
 
     async def _destination(
         self, session: AsyncSession, destination_id: uuid.UUID, preferences: Sequence[str]
@@ -291,40 +356,11 @@ class GuideService:
                 session, viewer_id, kind="audio_tour", content_id=row.id, tier=row.tier, at=now
             ):
                 raise _locked(viewer_id, "audio_tour")
-            stops = list(
-                await session.scalars(
-                    select(StopRow).where(StopRow.tour_id == row.id).order_by(StopRow.sort_order)
-                )
+            # Narration links are signed only now, after the entitlement check above.
+            document, _ = await tour_document(
+                session, row, summaries[row.destination_id], preferences, sign=self._sign
             )
-            places = await destinations.place_summaries(
-                session, [s.place_id for s in stops], preferences
-            )
-            audio = await media.refs(session, [s.audio_media_id for s in stops])
-        shown = [s for s in stops if s.place_id in places and s.audio_media_id in audio]
-        return AudioTour(
-            id=row.id,
-            destination=summaries[row.destination_id],
-            locale=row.locale,
-            title=row.title,
-            description=row.description,
-            tier=row.tier,  # type: ignore[arg-type]
-            version=row.version,
-            total_duration_s=sum(s.duration_s for s in shown),
-            stops=[
-                AudioTourStop(
-                    id=s.id,
-                    sort_order=s.sort_order,
-                    place=places[s.place_id],
-                    title=s.title,
-                    audio=audio[s.audio_media_id],
-                    transcript=s.transcript,
-                    trigger_radius_m=s.trigger_radius_m,
-                    duration_s=s.duration_s,
-                )
-                for s in shown
-            ],
-            content_license=row.content_license,
-        )
+        return document
 
 
 async def export_user_data(

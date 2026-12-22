@@ -6,6 +6,8 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string | undefined;
   readonly fieldErrors: { field: string; message: string }[];
+  /** The problem's `errors[]` with their codes (e.g. why a tour can't be published). */
+  readonly problemErrors: { field: string; code: string; message: string }[];
 
   constructor(problem: Problem) {
     super(problem.detail || problem.title || problem.code);
@@ -14,6 +16,7 @@ export class ApiError extends Error {
     this.code = problem.code;
     this.requestId = problem.request_id;
     this.fieldErrors = (problem.errors ?? []).map((e) => ({ field: e.field, message: e.message }));
+    this.problemErrors = (problem.errors ?? []).map((e) => ({ field: e.field, code: e.code, message: e.message }));
   }
 }
 

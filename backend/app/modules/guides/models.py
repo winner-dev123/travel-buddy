@@ -117,8 +117,9 @@ class AudioTourStop(Base):
         Uuid, ForeignKey("places.id", ondelete="RESTRICT"), nullable=False
     )
     title: Mapped[str] = mapped_column(Text)
-    audio_media_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("media_assets.id", ondelete="RESTRICT"), nullable=False
+    # NULL while a draft stop waits for its narration; publishing requires it (migration 0056).
+    audio_media_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("media_assets.id", ondelete="RESTRICT")
     )
     transcript: Mapped[str | None] = mapped_column(Text)
     # Geofence radius, evaluated on the device only (GUIDE-005: no location goes to the server).

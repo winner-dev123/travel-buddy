@@ -38,6 +38,7 @@ export const PAYWALL_REASONS = [
   'groups.create',
   'challenges.create',
   'guides.premium',
+  'audio_tours.premium',
   'offline.packages',
   'ai.trip_replan',
   'ai.itinerary_generations',

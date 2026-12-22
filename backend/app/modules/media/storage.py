@@ -74,7 +74,13 @@ class ObjectStorage(Protocol):
 
     async def delete_private(self, key: str) -> None: ...
 
-    def presign_get(self, key: str) -> tuple[str, datetime]: ...
+    async def read_private(self, key: str) -> bytes | None:
+        """A processed private object (offline package builds), or ``None`` when missing."""
+        ...
+
+    def presign_get(
+        self, key: str, *, ttl: timedelta = PRIVATE_URL_TTL
+    ) -> tuple[str, datetime]: ...
 
 
 # ─────────────────────────────── S3-compatible ───────────────────────────────
@@ -211,7 +217,15 @@ class S3Storage:
     async def delete_private(self, key: str) -> None:
         await self._delete(self._private, key)
 
-    def presign_get(self, key: str) -> tuple[str, datetime]:
+    async def read_private(self, key: str) -> bytes | None:
+        response = await self._send("GET", self._private, key)
+        if response.status_code == 404:
+            return None
+        if response.status_code != 200:
+            raise StorageError(f"GET answered {response.status_code}")
+        return response.content
+
+    def presign_get(self, key: str, *, ttl: timedelta = PRIVATE_URL_TTL) -> tuple[str, datetime]:
         now = self._clock.now()
         url = sigv4.presign_url(
             method="GET",
@@ -221,10 +235,10 @@ class S3Storage:
             access_key=self._key,
             secret=self._secret,
             region=self._region,
-            expires_seconds=int(PRIVATE_URL_TTL.total_seconds()),
+            expires_seconds=int(ttl.total_seconds()),
             at=now,
         )
-        return url, now + PRIVATE_URL_TTL
+        return url, now + ttl
 
 
 # ─────────────────────────────── in-process (development, tests) ───────────────────────────────
@@ -346,8 +360,12 @@ class LocalStorage:
     async def delete_private(self, key: str) -> None:
         self.private.pop(key, None)
 
-    def presign_get(self, key: str) -> tuple[str, datetime]:
-        expires_at = self._clock.now() + PRIVATE_URL_TTL
+    async def read_private(self, key: str) -> bytes | None:
+        found = self.private.get(key)
+        return found[0] if found else None
+
+    def presign_get(self, key: str, *, ttl: timedelta = PRIVATE_URL_TTL) -> tuple[str, datetime]:
+        expires_at = self._clock.now() + ttl
         token = self._token({"key": key, "exp": expires_at.timestamp(), "op": "get"})
         return f"{self._base}/private/{token}", expires_at
 

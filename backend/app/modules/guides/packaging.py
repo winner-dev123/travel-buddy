@@ -1,10 +1,11 @@
 """Build offline packages (BL-4.08; OFF-001).
 
 ``python -m app.modules.guides.packaging --destination portugal/lisbon [--locale en ...]`` packages
-the destination's published guides, one package per locale (default: every locale with guides),
-into private object storage. Unchanged content keeps its published version; changed content becomes
-the next version. Needs S3-compatible storage (``MEDIA_STORAGE=s3``): the development store lives in
-the API process memory.
+the destination's published guides, one ``guide`` package per locale (default: every locale with
+guides), and its published audio tours with their narration, one ``audio_tour`` package per locale
+(default: every locale with tours), into private object storage. Unchanged content keeps its
+published version; changed content becomes the next version. Needs S3-compatible storage
+(``MEDIA_STORAGE=s3``): the development store lives in the API process memory.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ from app.core.config import get_settings
 from app.core.db import Database
 from app.core.time import SystemClock
 from app.modules.destinations.service import id_for_path
-from app.modules.guides.models import DestinationGuide
-from app.modules.guides.packages import build_guide_package
+from app.modules.guides.models import AudioTour, DestinationGuide
+from app.modules.guides.packages import build_guide_package, build_tour_package
 from app.modules.media.service import MediaSettings
 
 
@@ -43,26 +44,32 @@ async def _run(path: str, locales: list[str]) -> list[str]:
                 destination_id = await id_for_path(session, path)
                 if destination_id is None:
                     raise SystemExit(f"unknown destination {path!r}")
-                wanted = locales or sorted(
-                    set(
-                        await session.scalars(
-                            select(DestinationGuide.locale).where(
-                                DestinationGuide.destination_id == destination_id,
-                                DestinationGuide.status == "published",
+                for kind, model, build in (
+                    ("guide", DestinationGuide, build_guide_package),
+                    ("audio_tour", AudioTour, build_tour_package),
+                ):
+                    wanted = locales or sorted(
+                        set(
+                            await session.scalars(
+                                select(model.locale).where(
+                                    model.destination_id == destination_id,
+                                    model.status == "published",
+                                )
                             )
                         )
                     )
-                )
-                for locale in wanted:
-                    package = await build_guide_package(
-                        session,
-                        storage,
-                        destination_id=destination_id,
-                        locale=locale,
-                        now=clock.now(),
-                    )
-                    if package is not None:
-                        built.append(f"{locale}: v{package.version} ({package.total_bytes} bytes)")
+                    for locale in wanted:
+                        package = await build(
+                            session,
+                            storage,
+                            destination_id=destination_id,
+                            locale=locale,
+                            now=clock.now(),
+                        )
+                        if package is not None:
+                            built.append(
+                                f"{kind} {locale}: v{package.version} ({package.total_bytes} bytes)"
+                            )
     finally:
         await database.dispose()
     return built
