@@ -10,6 +10,7 @@ import { getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice } from '@/components/Form';
 import {
+  DEFAULT_COLLECTION,
   exploreKeys,
   getPlace,
   listSavedPlaces,
@@ -17,6 +18,7 @@ import {
   unsavePlace,
 } from '@/features/explore/api';
 import { placePhotoMedia, usePlacePhotos } from '@/features/explore/placePhotos';
+import { SavePlaceSheet } from '@/features/explore/SavePlaceSheet';
 import { PhotoViewer } from '@/features/feed/PhotoGallery';
 import { openWalkingDirections } from '@/features/map/directions';
 import { PlacesMap } from '@/features/map/PlacesMap';
@@ -35,6 +37,7 @@ export default function PlaceScreen() {
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
   const [noMapsApp, setNoMapsApp] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const place = useQuery({
     queryKey: exploreKeys.place(id),
@@ -47,14 +50,26 @@ export default function PlaceScreen() {
   });
   const photos = usePlacePhotos(id);
   const gallery = placePhotoMedia(id, photos.data ?? []);
-  const isSaved = (saved.data ?? []).some((entry) => entry.place.id === id);
-  const toggle = useMutation({
-    mutationFn: () =>
-      isSaved
-        ? unsavePlace(getApiClient(), id)
-        : savePlace(getApiClient(), id).then(() => undefined),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: exploreKeys.saved }),
+  // TRIP-003: a place can be in several collections, each with its own note.
+  const entries = (saved.data ?? []).filter((entry) => entry.place.id === id);
+  const isSaved = entries.length > 0;
+  const collections = [...new Set((saved.data ?? []).map((entry) => entry.collection))];
+  const refreshSaved = () => void queryClient.invalidateQueries({ queryKey: exploreKeys.saved });
+  const save = useMutation({
+    mutationFn: (choice: { collection: string; note: string | null }) =>
+      savePlace(getApiClient(), id, choice),
+    onSuccess: () => {
+      setSaving(false);
+      refreshSaved();
+    },
   });
+  const unsave = useMutation({
+    mutationFn: () =>
+      Promise.all(entries.map((entry) => unsavePlace(getApiClient(), id, entry.collection))),
+    onSuccess: refreshSaved,
+  });
+  const collectionName = (name: string) =>
+    name === DEFAULT_COLLECTION ? t('saved.defaultCollection') : name;
 
   const data = place.data;
   const checked = data ? new Date(data.data_freshness_at).toLocaleDateString(i18n.language) : '';
@@ -244,17 +259,54 @@ export default function PlaceScreen() {
               </View>
             </View>
             {data.data_stale ? <Notice tone="info">{t('explore.stale')}</Notice> : null}
+            {signedIn && isSaved ? (
+              <View style={{ gap: theme.spacing[1] }} testID="place-saved-in">
+                <View style={styles.row}>
+                  <Ionicons name="bookmark" size={16} color={theme.colors.primary} />
+                  <Text
+                    style={[theme.typography.label, styles.shrink, { color: theme.colors.primary }]}
+                  >
+                    {t('saved.savedIn', {
+                      collections: entries
+                        .map((entry) => collectionName(entry.collection))
+                        .join(', '),
+                    })}
+                  </Text>
+                </View>
+                {entries
+                  .filter((entry) => entry.note)
+                  .map((entry) => (
+                    <Text
+                      key={entry.collection}
+                      accessibilityLabel={t('saved.noteA11y', { note: entry.note })}
+                      style={[theme.typography.body, { color: theme.colors.textSecondary }]}
+                    >
+                      {entry.note}
+                    </Text>
+                  ))}
+              </View>
+            ) : null}
             {signedIn ? (
               <Button
                 label={isSaved ? t('explore.unsave') : t('explore.save')}
                 variant={isSaved ? 'secondary' : 'primary'}
-                onPress={() => toggle.mutate()}
-                busy={toggle.isPending}
+                onPress={() => (isSaved ? unsave.mutate() : setSaving(true))}
+                busy={unsave.isPending}
                 disabled={saved.isLoading}
                 testID="place-save"
               />
             ) : null}
-            {toggle.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
+            {unsave.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
+            {saving ? (
+              <SavePlaceSheet
+                placeName={data.name}
+                collections={collections}
+                busy={save.isPending}
+                error={save.isError ? t('user.actionFailed') : null}
+                onSave={(choice) => save.mutate(choice)}
+                onClose={() => setSaving(false)}
+              />
+            ) : null}
           </>
         ) : null}
       </ScrollView>

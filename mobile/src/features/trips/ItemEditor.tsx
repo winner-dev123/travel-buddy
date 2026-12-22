@@ -307,9 +307,10 @@ function PlacePicker({
     enabled: term.length >= 2 && ids.length > 0,
   });
   const inTrip = new Set(ids);
-  const savedHere = (saved.data ?? [])
-    .map((entry) => entry.place)
-    .filter((place) => inTrip.size === 0 || inTrip.has(place.destination_id));
+  // A place saved in several collections is listed once.
+  const savedHere = [
+    ...new Map((saved.data ?? []).map((entry) => [entry.place.id, entry.place])).values(),
+  ].filter((place) => inTrip.size === 0 || inTrip.has(place.destination_id));
   const searching = term.length >= 2;
   const list = searching ? (found.data ?? []) : savedHere;
   const loading = searching ? found.isLoading : saved.isLoading;

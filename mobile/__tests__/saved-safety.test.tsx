@@ -69,7 +69,10 @@ describe('saved places', () => {
     mockApi.delete.mockResolvedValue(undefined);
     await renderUi(<SavedPlaces />);
 
-    expect(await screen.findByTestId('saved-p1')).toHaveTextContent('Tile MuseumMuseum · Go early');
+    expect(await screen.findByTestId('saved-p1')).toHaveTextContent('Tile MuseumMuseumGo early');
+    // The note is its own line, read out as the traveller's note (TRIP-003).
+    expect(screen.getByLabelText('Your note: Go early')).toBeTruthy();
+    expect(screen.queryByTestId('saved-note-p2')).toBeNull();
     expect(screen.getByText('Rainy day')).toBeTruthy();
     expect(screen.getByText('Saved')).toBeTruthy(); // the default collection, named
     await fireEvent.press(screen.getByTestId('saved-p1'));
@@ -79,7 +82,9 @@ describe('saved places', () => {
     });
     await fireEvent.press(screen.getByLabelText('Remove Gulbenkian from saved places'));
     await waitFor(() =>
-      expect(mockApi.delete).toHaveBeenCalledWith('/v1/users/me/saved-places/p2'),
+      expect(mockApi.delete).toHaveBeenCalledWith('/v1/users/me/saved-places/p2', {
+        query: { collection: 'Rainy day' },
+      }),
     );
     expect(mockApi.get).toHaveBeenCalledWith('/v1/users/me/saved-places', {
       query: { limit: 100 },
