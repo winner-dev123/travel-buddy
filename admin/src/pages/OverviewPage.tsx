@@ -8,7 +8,11 @@ import { useI18n } from '../i18n/I18n';
 export function OverviewPage() {
   const { t, number, age, money, dateTime } = useI18n();
   const { api, can } = useSession();
-  const overview = useQuery({ queryKey: ['overview'], queryFn: api.overview, refetchInterval: 60_000 });
+  const overview = useQuery({
+    queryKey: ['overview'],
+    queryFn: api.overview,
+    refetchInterval: 60_000,
+  });
   const ops = useQuery({
     queryKey: ['ops'],
     queryFn: api.ops,
@@ -31,7 +35,9 @@ export function OverviewPage() {
       </div>
 
       {overview.isPending && <Loading />}
-      {overview.isError && <ErrorNotice error={overview.error} onRetry={() => void overview.refetch()} />}
+      {overview.isError && (
+        <ErrorNotice error={overview.error} onRetry={() => void overview.refetch()} />
+      )}
 
       {overview.data && (
         <>
@@ -44,13 +50,21 @@ export function OverviewPage() {
                   t('overview.queueClear')
                 ) : (
                   <span className="stack" style={{ gap: 2 }}>
-                    <span>{t('overview.unassigned', { count: overview.data.moderation.unassigned_reports })}</span>
+                    <span>
+                      {t('overview.unassigned', {
+                        count: overview.data.moderation.unassigned_reports,
+                      })}
+                    </span>
                     {overview.data.moderation.oldest_open_age_seconds !== null && (
                       <span>
-                        {t('overview.oldest', { age: age(overview.data.moderation.oldest_open_age_seconds) })}
+                        {t('overview.oldest', {
+                          age: age(overview.data.moderation.oldest_open_age_seconds),
+                        })}
                       </span>
                     )}
-                    {can('moderation.reports.read') && <Link to="/reports">{t('overview.openQueue')}</Link>}
+                    {can('moderation.reports.read') && (
+                      <Link to="/reports">{t('overview.openQueue')}</Link>
+                    )}
                   </span>
                 )
               }
@@ -65,7 +79,10 @@ export function OverviewPage() {
             <Stat label={t('overview.posts')} value={number(overview.data.posts_7d)} />
             <Stat label={t('overview.suspended')} value={number(overview.data.users.suspended)} />
             {overview.data.open_data_requests !== null && (
-              <Stat label={t('overview.privacy')} value={number(overview.data.open_data_requests)} />
+              <Stat
+                label={t('overview.privacy')}
+                value={number(overview.data.open_data_requests)}
+              />
             )}
           </div>
 
@@ -83,7 +100,9 @@ export function OverviewPage() {
                       style={{ gap: 4, alignItems: 'flex-start' }}
                     >
                       <span className="stat-value">{money(r.amount_minor, r.currency)}</span>
-                      {r.environment === 'sandbox' && <Badge tone="warning">{t('overview.testMode')}</Badge>}
+                      {r.environment === 'sandbox' && (
+                        <Badge tone="warning">{t('overview.testMode')}</Badge>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -106,9 +125,12 @@ export function OverviewPage() {
             <dt>{t('overview.jobsDue')}</dt>
             <dd>
               {number(ops.data.jobs.queued_due ?? 0)}
-              {ops.data.jobs.oldest_due_age_seconds ? ` · ${age(ops.data.jobs.oldest_due_age_seconds)}` : ''}
+              {ops.data.jobs.oldest_due_age_seconds
+                ? ` · ${age(ops.data.jobs.oldest_due_age_seconds)}`
+                : ''}
             </dd>
           </dl>
+          <Link to="/ops">{t('overview.openOps')}</Link>
         </Card>
       )}
     </>

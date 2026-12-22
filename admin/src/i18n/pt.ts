@@ -22,9 +22,11 @@ export const pt: Record<MessageKey, string> = {
   'common.deletedAccount': 'Conta excluída',
   'common.saved': 'Salvo.',
 
-  'errors.network_error': 'Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.',
+  'errors.network_error':
+    'Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.',
   'errors.forbidden': 'Sua função na equipe não permite isso.',
-  'errors.justification_required': 'Informe primeiro o motivo do trabalho (de 10 a 500 caracteres).',
+  'errors.justification_required':
+    'Informe primeiro o motivo do trabalho (de 10 a 500 caracteres).',
   'errors.not_found': 'Não encontrado. Pode ter sido excluído.',
   'errors.validation_failed': 'Alguns campos precisam de atenção.',
   'errors.mfa_required':
@@ -68,7 +70,8 @@ export const pt: Record<MessageKey, string> = {
     'Contas da equipe precisam usar um app autenticador, como Google Authenticator, Microsoft Authenticator ou 1Password. Leia este código com ele e digite os 6 dígitos que aparecerem.',
   'signin.enrollKey': 'Não conseguiu ler? Digite esta chave:',
   'signin.enrollSubmit': 'Ativar',
-  'signin.enrolled': 'A verificação em duas etapas está ativa. Digite um novo código para concluir o acesso.',
+  'signin.enrolled':
+    'A verificação em duas etapas está ativa. Digite um novo código para concluir o acesso.',
   'signin.otherAccount': 'Usar outra conta',
   'signin.notice.signed_out': 'Você saiu.',
   'signin.notice.timed_out':
@@ -122,6 +125,7 @@ export const pt: Record<MessageKey, string> = {
   'overview.system': 'Sistema',
   'overview.outbox': 'Eventos aguardando publicação',
   'overview.jobsDue': 'Tarefas em segundo plano pendentes',
+  'overview.openOps': 'Abrir operações',
   'overview.updated': 'Atualizado {time}',
   'overview.openQueue': 'Abrir a fila',
 
@@ -192,7 +196,8 @@ export const pt: Record<MessageKey, string> = {
   'report.showMedia': 'Mostrar a mídia',
   'report.reloadMedia': 'Carregar de novo (os links valem 5 minutos)',
   'report.noMedia': 'Nenhuma foto ou mensagem de voz.',
-  'report.mediaUnavailable': 'Este arquivo não pode ser mostrado aqui (ainda em processamento ou não está mais guardado).',
+  'report.mediaUnavailable':
+    'Este arquivo não pode ser mostrado aqui (ainda em processamento ou não está mais guardado).',
   'report.photo': 'Foto denunciada',
   'report.voiceClip': 'Mensagem de voz denunciada',
   'report.video': 'Vídeo denunciado',
@@ -232,7 +237,8 @@ export const pt: Record<MessageKey, string> = {
   'restriction.media_upload_limited': 'Não pode enviar fotos',
 
   'providers.title': 'Guias e empresas',
-  'providers.help': 'Guias e empresas de turismo se cadastram no app. Os viajantes só os veem depois da aprovação da equipe.',
+  'providers.help':
+    'Guias e empresas de turismo se cadastram no app. Os viajantes só os veem depois da aprovação da equipe.',
   'providers.status': 'Situação',
   'providers.kind': 'Tipo',
   'providers.col.name': 'Nome',
@@ -307,7 +313,8 @@ export const pt: Record<MessageKey, string> = {
   'provider.rating': 'Nota',
   'provider.ratingValue': '{rating} em {count} avaliações',
   'provider.private': 'Conferido pela equipe (privado)',
-  'provider.privateHelp': 'Nunca aparece para os viajantes. Fica travado depois da primeira aprovação.',
+  'provider.privateHelp':
+    'Nunca aparece para os viajantes. Fica travado depois da primeira aprovação.',
   'provider.legalName': 'Nome civil ou razão social',
   'provider.registration': 'Número de registro',
   'provider.country': 'País',
@@ -325,7 +332,8 @@ export const pt: Record<MessageKey, string> = {
   'provider.memberSince': 'desde {date}',
 
   'provider.documents': 'Documentos',
-  'provider.documentsHelp': 'Cada abertura fica registrada. Os arquivos são apagados 90 dias depois da decisão.',
+  'provider.documentsHelp':
+    'Cada abertura fica registrada. Os arquivos são apagados 90 dias depois da decisão.',
   'provider.noDocuments': 'Nenhum documento.',
   'provider.doc.kind': 'Documento',
   'provider.doc.number': 'Número',
@@ -337,8 +345,10 @@ export const pt: Record<MessageKey, string> = {
   'provider.doc.deleted': 'Apagado',
   'provider.doc.expired': 'Vencido',
   'provider.doc.open': 'Abrir',
-  'provider.doc.gone': 'Este arquivo foi apagado depois dos 90 dias de retenção. O registro da conferência continua.',
-  'provider.doc.processing': 'Este arquivo ainda está sendo processado. Tente de novo em um minuto.',
+  'provider.doc.gone':
+    'Este arquivo foi apagado depois dos 90 dias de retenção. O registro da conferência continua.',
+  'provider.doc.processing':
+    'Este arquivo ainda está sendo processado. Tente de novo em um minuto.',
 
   'decision.title': 'Decisão',
   'decision.outcome': 'Resultado',
@@ -346,7 +356,8 @@ export const pt: Record<MessageKey, string> = {
   'decision.request_changes': 'Pedir ajustes: o solicitante corrige e envia de novo',
   'decision.reject': 'Recusar: definitivo, só é possível começar um novo cadastro',
   'decision.note': 'Observação para o solicitante',
-  'decision.noteHint': 'Aparece no app. Obrigatória para pedir ajustes ou recusar. Até 1000 caracteres.',
+  'decision.noteHint':
+    'Aparece no app. Obrigatória para pedir ajustes ou recusar. Até 1000 caracteres.',
   'decision.noteRequired': 'Diga ao solicitante o que ajustar, ou por que foi recusado.',
   'decision.documents': 'Documentos',
   'decision.documentsHelp': 'Na aprovação, os documentos não marcados são aceitos.',
@@ -414,7 +425,8 @@ export const pt: Record<MessageKey, string> = {
     'Uma nova função vale depois que a pessoa entrar de novo neste painel com o app autenticador. Ao retirar uma função, a pessoa sai na hora.',
 
   'suspend.title': 'Suspender esta conta',
-  'suspend.warning': 'A pessoa sai de todos os dispositivos na hora e não consegue entrar até o fim da suspensão.',
+  'suspend.warning':
+    'A pessoa sai de todos os dispositivos na hora e não consegue entrar até o fim da suspensão.',
   'suspend.reason': 'Motivo',
   'suspend.notes': 'Observações (só a equipe vê)',
   'suspend.for': 'Por',
@@ -543,7 +555,8 @@ export const pt: Record<MessageKey, string> = {
 
   'privacy.state': 'Situação',
   'destinations.title': 'Destinos',
-  'destinations.help': 'Destaque destinos, esconda-os de todas as páginas públicas e escolha a capa entre imagens editoriais com direitos verificados. Sem busca, só o diretório aparece; busque para achar qualquer cidade.',
+  'destinations.help':
+    'Destaque destinos, esconda-os de todas as páginas públicas e escolha a capa entre imagens editoriais com direitos verificados. Sem busca, só o diretório aparece; busque para achar qualquer cidade.',
   'destinations.search': 'Nome ou slug',
   'destinations.status': 'Visibilidade',
   'destinations.featuredOnly': 'Só destaques',
@@ -561,14 +574,16 @@ export const pt: Record<MessageKey, string> = {
   'destinations.unhide': 'Mostrar de novo',
   'destinations.setCover': 'Capa…',
   'destinations.coverTitle': 'Capa de {name}',
-  'destinations.coverHelp': 'Só imagens editoriais com direitos verificados podem ser capa. Verifique imagens novas em Imagens editoriais primeiro.',
+  'destinations.coverHelp':
+    'Só imagens editoriais com direitos verificados podem ser capa. Verifique imagens novas em Imagens editoriais primeiro.',
   'destinations.noVerifiedMedia': 'Ainda não há imagens editoriais verificadas.',
   'destinations.removeCover': 'Remover a capa',
   'destinations.useCover': 'Usar esta imagem',
   'destinationStatus.active': 'Visível',
   'destinationStatus.hidden': 'Escondido',
   'media.title': 'Imagens editoriais',
-  'media.help': 'Imagens enviadas pela equipe de conteúdo para capas de destinos. Confira autor, licença e fonte antes de verificar; só imagens verificadas aparecem. Revogar apaga a imagem em todos os lugares.',
+  'media.help':
+    'Imagens enviadas pela equipe de conteúdo para capas de destinos. Confira autor, licença e fonte antes de verificar; só imagens verificadas aparecem. Revogar apaga a imagem em todos os lugares.',
   'media.rights': 'Direitos',
   'media.rights.pending': 'A conferir',
   'media.rights.verified': 'Verificadas',
@@ -589,16 +604,19 @@ export const pt: Record<MessageKey, string> = {
   'media.status.rejected': 'Rejeitada',
   'media.status.takenDown': 'Removida',
   'media.verifyTitle': 'Verificar os direitos',
-  'media.verifyHelp': 'Confirme que podemos publicar esta imagem com esta licença. O crédito aparece junto com a imagem.',
+  'media.verifyHelp':
+    'Confirme que podemos publicar esta imagem com esta licença. O crédito aparece junto com a imagem.',
   'media.credit': 'Crédito (autor)',
   'media.creditHint': 'Como deve aparecer, por exemplo “Foto de Ana Souza”.',
   'media.license': 'Licença',
   'media.sourceUrl': 'Link da fonte (opcional)',
   'media.sourceInvalid': 'Use um link que comece com http:// ou https://.',
   'media.revokeTitle': 'Revogar os direitos',
-  'media.revokeHelp': 'A imagem guardada é apagada e todas as capas que a usam somem na hora. Para usá-la de novo, envie-a outra vez.',
+  'media.revokeHelp':
+    'A imagem guardada é apagada e todas as capas que a usam somem na hora. Para usá-la de novo, envie-a outra vez.',
   'rewards.title': 'Prêmios de desafios',
-  'rewards.help': 'Prêmios de desconto e promocionais precisam de análise da plataforma antes de o desafio ser publicado. Confira o patrocinador, os termos e quem pode ganhar.',
+  'rewards.help':
+    'Prêmios de desconto e promocionais precisam de análise da plataforma antes de o desafio ser publicado. Confira o patrocinador, os termos e quem pode ganhar.',
   'rewards.filter': 'Situação da análise',
   'rewards.filter.pending': 'A analisar',
   'rewards.filter.approved': 'Aprovados',
@@ -619,7 +637,8 @@ export const pt: Record<MessageKey, string> = {
   'rewards.approveTitle': 'Aprovar “{title}”',
   'rewards.rejectTitle': 'Rejeitar “{title}”',
   'rewards.approveHelp': 'Os admins do grupo poderão publicar o desafio com este prêmio.',
-  'rewards.rejectHelp': 'O desafio não pode ser publicado com este prêmio até os admins mudarem o prêmio.',
+  'rewards.rejectHelp':
+    'O desafio não pode ser publicado com este prêmio até os admins mudarem o prêmio.',
   'rewards.note': 'Observação (opcional)',
   'rewards.noteHint': 'Fica no registro de auditoria com o seu motivo de trabalho.',
   'rewardType.badge': 'Insígnia',
@@ -633,8 +652,15 @@ export const pt: Record<MessageKey, string> = {
   'rewardStatus.pending': 'A analisar',
   'rewardStatus.approved': 'Aprovado',
   'rewardStatus.rejected': 'Rejeitado',
+  'challengeStatus.draft': 'Rascunho',
+  'challengeStatus.scheduled': 'Agendado',
+  'challengeStatus.active': 'Ativo',
+  'challengeStatus.judging': 'Em julgamento',
+  'challengeStatus.completed': 'Concluído',
+  'challengeStatus.cancelled': 'Cancelado',
   'policy.title': 'Limites dos planos',
-  'policy.help': 'Quanto as contas Free e Premium podem usar, e por quanto tempo os admins de grupo mantêm os recursos Premium depois que o Premium do dono acaba. As mudanças valem na hora.',
+  'policy.help':
+    'Quanto as contas Free e Premium podem usar, e por quanto tempo os admins de grupo mantêm os recursos Premium depois que o Premium do dono acaba. As mudanças valem na hora.',
   'policy.quotas': 'Cotas',
   'policy.col.quota': 'Cota',
   'policy.col.free': 'Free',
@@ -658,7 +684,8 @@ export const pt: Record<MessageKey, string> = {
   'quotaPeriod.monthly': 'Por mês',
   'quotaPeriod.none': 'Ao mesmo tempo',
   'ops.title': 'Operações',
-  'ops.help': 'Níveis de serviço da moderação e o processamento em segundo plano agora. Atualiza a cada minuto.',
+  'ops.help':
+    'Níveis de serviço da moderação e o processamento em segundo plano agora. Atualiza a cada minuto.',
   'ops.none': '—',
   'ops.moderation': 'Moderação',
   'ops.openReports': 'Denúncias aguardando',

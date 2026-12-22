@@ -5,8 +5,19 @@ import { useSearchParams } from 'react-router';
 import { usePaged } from '../api/hooks';
 import type { AdminChallengeReward, RewardReviewStatus } from '../api/types';
 import { useSession } from '../auth/session';
-import { Badge, Button, Dialog, Empty, ErrorNotice, Field, Loading, LoadMore, type Tone } from '../components/ui';
+import {
+  Badge,
+  Button,
+  Dialog,
+  Empty,
+  ErrorNotice,
+  Field,
+  Loading,
+  LoadMore,
+  type Tone,
+} from '../components/ui';
 import { useI18n } from '../i18n/I18n';
+import type { MessageKey } from '../i18n/en';
 
 const FILTERS = ['pending', 'approved', 'rejected', 'all'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -26,10 +37,13 @@ export function RewardsPage() {
   const filter: Filter = (FILTERS as readonly string[]).includes(params.get('status') ?? '')
     ? (params.get('status') as Filter)
     : 'pending';
-  const [deciding, setDeciding] = useState<{ reward: AdminChallengeReward; decision: 'approved' | 'rejected' } | null>(
-    null,
+  const [deciding, setDeciding] = useState<{
+    reward: AdminChallengeReward;
+    decision: 'approved' | 'rejected';
+  } | null>(null);
+  const list = usePaged(['challenge-rewards', filter], (cursor) =>
+    api.challengeRewards(filter, cursor),
   );
-  const list = usePaged(['challenge-rewards', filter], (cursor) => api.challengeRewards(filter, cursor));
 
   return (
     <>
@@ -74,10 +88,13 @@ export function RewardsPage() {
                   <td>
                     <strong>{reward.title}</strong>
                     <div className="muted">
-                      {t(`rewardType.${reward.reward_type}`)} · {t('rewards.quantity', { count: reward.quantity })}
+                      {t(`rewardType.${reward.reward_type}`)} ·{' '}
+                      {t('rewards.quantity', { count: reward.quantity })}
                     </div>
                     {reward.sponsor_name && (
-                      <div className="muted">{t('rewards.sponsor', { name: reward.sponsor_name })}</div>
+                      <div className="muted">
+                        {t('rewards.sponsor', { name: reward.sponsor_name })}
+                      </div>
                     )}
                     {reward.description && <p className="pre-wrap">{reward.description}</p>}
                   </td>
@@ -98,22 +115,32 @@ export function RewardsPage() {
                     <strong>{reward.challenge_title}</strong>
                     <div className="muted">
                       {t('rewards.starts', { when: dateTime(reward.challenge_starts_at) })} ·{' '}
-                      {reward.challenge_status}
+                      {t(`challengeStatus.${reward.challenge_status}` as MessageKey)}
                     </div>
                   </td>
                   <td>
-                    <Badge tone={TONE[reward.review_status]}>{t(`rewardStatus.${reward.review_status}`)}</Badge>
+                    <Badge tone={TONE[reward.review_status]}>
+                      {t(`rewardStatus.${reward.review_status}`)}
+                    </Badge>
                   </td>
                   <td>
                     {reward.challenge_status === 'draft' && (
                       <div className="row">
                         {reward.review_status !== 'approved' && (
-                          <Button small variant="primary" onClick={() => setDeciding({ reward, decision: 'approved' })}>
+                          <Button
+                            small
+                            variant="primary"
+                            onClick={() => setDeciding({ reward, decision: 'approved' })}
+                          >
                             {t('rewards.approve')}
                           </Button>
                         )}
                         {reward.review_status !== 'rejected' && (
-                          <Button small variant="danger" onClick={() => setDeciding({ reward, decision: 'rejected' })}>
+                          <Button
+                            small
+                            variant="danger"
+                            onClick={() => setDeciding({ reward, decision: 'rejected' })}
+                          >
                             {t('rewards.reject')}
                           </Button>
                         )}
@@ -132,7 +159,11 @@ export function RewardsPage() {
         onClick={() => void list.fetchNextPage()}
       />
       {deciding && (
-        <DecisionDialog reward={deciding.reward} decision={deciding.decision} onClose={() => setDeciding(null)} />
+        <DecisionDialog
+          reward={deciding.reward}
+          decision={deciding.decision}
+          onClose={() => setDeciding(null)}
+        />
       )}
     </>
   );
@@ -153,7 +184,10 @@ function DecisionDialog({
   const [note, setNote] = useState('');
   const review = useMutation({
     mutationFn: () =>
-      api.reviewChallengeReward(reward.id, { decision, ...(note.trim() ? { note: note.trim() } : {}) }),
+      api.reviewChallengeReward(reward.id, {
+        decision,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['challenge-rewards'] });
       onClose();
@@ -167,18 +201,33 @@ function DecisionDialog({
   return (
     <Dialog
       open
-      title={approving ? t('rewards.approveTitle', { title: reward.title }) : t('rewards.rejectTitle', { title: reward.title })}
+      title={
+        approving
+          ? t('rewards.approveTitle', { title: reward.title })
+          : t('rewards.rejectTitle', { title: reward.title })
+      }
       onClose={onClose}
     >
       <form className="stack" onSubmit={submit}>
         <p className="muted">{approving ? t('rewards.approveHelp') : t('rewards.rejectHelp')}</p>
         <Field label={t('rewards.note')} hint={t('rewards.noteHint')}>
-          {(props) => <textarea {...props} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}
+          {(props) => (
+            <textarea
+              {...props}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          )}
         </Field>
         {review.isError && <ErrorNotice error={review.error} />}
         <div className="dialog-actions">
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" variant={approving ? 'primary' : 'danger'} disabled={review.isPending}>
+          <Button
+            type="submit"
+            variant={approving ? 'primary' : 'danger'}
+            disabled={review.isPending}
+          >
             {approving ? t('rewards.approve') : t('rewards.reject')}
           </Button>
         </div>

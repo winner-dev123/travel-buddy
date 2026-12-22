@@ -25,7 +25,8 @@ export const en = {
   'errors.justification_required': 'Add a work reason first (10 to 500 characters).',
   'errors.not_found': 'Not found. It may have been deleted.',
   'errors.validation_failed': 'Some fields need attention.',
-  'errors.mfa_required': 'Staff access needs two-step sign-in. Sign out and sign in again with your authenticator app.',
+  'errors.mfa_required':
+    'Staff access needs two-step sign-in. Sign out and sign in again with your authenticator app.',
   'errors.rate_limited': 'Too many requests. Wait a moment and try again.',
   'errors.generic': 'Something went wrong.',
 
@@ -74,7 +75,8 @@ export const en = {
   'signin.error.INVALID_LOGIN_CREDENTIALS': 'Wrong email or password.',
   'signin.error.INVALID_PASSWORD': 'Wrong email or password.',
   'signin.error.EMAIL_NOT_FOUND': 'Wrong email or password.',
-  'signin.error.TOO_MANY_ATTEMPTS_TRY_LATER': 'Too many attempts. Wait a few minutes and try again.',
+  'signin.error.TOO_MANY_ATTEMPTS_TRY_LATER':
+    'Too many attempts. Wait a few minutes and try again.',
   'signin.error.USER_DISABLED': 'This account is disabled.',
   'signin.error.INVALID_MFA_PENDING_CREDENTIAL': 'That took too long. Sign in again.',
   'signin.error.INVALID_CODE':
@@ -116,6 +118,7 @@ export const en = {
   'overview.system': 'System',
   'overview.outbox': 'Events waiting to publish',
   'overview.jobsDue': 'Background jobs due',
+  'overview.openOps': 'Open operations',
   'overview.updated': 'Updated {time}',
   'overview.openQueue': 'Open the queue',
 
@@ -226,7 +229,8 @@ export const en = {
   'restriction.media_upload_limited': 'Can’t upload photos',
 
   'providers.title': 'Guides and companies',
-  'providers.help': 'Guides and travel companies apply in the app. Travelers see them only after staff approve.',
+  'providers.help':
+    'Guides and travel companies apply in the app. Travelers see them only after staff approve.',
   'providers.status': 'Status',
   'providers.kind': 'Type',
   'providers.col.name': 'Name',
@@ -319,7 +323,8 @@ export const en = {
   'provider.memberSince': 'since {date}',
 
   'provider.documents': 'Documents',
-  'provider.documentsHelp': 'Each opening is recorded. Files are deleted 90 days after the decision.',
+  'provider.documentsHelp':
+    'Each opening is recorded. Files are deleted 90 days after the decision.',
   'provider.noDocuments': 'No documents.',
   'provider.doc.kind': 'Document',
   'provider.doc.number': 'Number',
@@ -331,7 +336,8 @@ export const en = {
   'provider.doc.deleted': 'Deleted',
   'provider.doc.expired': 'Expired',
   'provider.doc.open': 'Open',
-  'provider.doc.gone': 'This file was deleted after the 90-day retention. The record of the check stays.',
+  'provider.doc.gone':
+    'This file was deleted after the 90-day retention. The record of the check stays.',
   'provider.doc.processing': 'This file is still being processed. Try again in a minute.',
 
   'decision.title': 'Decision',
@@ -340,7 +346,8 @@ export const en = {
   'decision.request_changes': 'Ask for changes: they fix it and send it again',
   'decision.reject': 'Reject: final, they can only start a new application',
   'decision.note': 'Note to the applicant',
-  'decision.noteHint': 'They see it in the app. Needed to ask for changes or reject. Up to 1000 characters.',
+  'decision.noteHint':
+    'They see it in the app. Needed to ask for changes or reject. Up to 1000 characters.',
   'decision.noteRequired': 'Tell the applicant what to change, or why it is rejected.',
   'decision.documents': 'Documents',
   'decision.documentsHelp': 'On approval, documents you leave unmarked are accepted.',
@@ -506,7 +513,8 @@ export const en = {
   'safety.saved': 'The filter is saved.',
 
   'audit.title': 'Audit log',
-  'audit.help': 'Every staff action and every look at personal data, with the reason given. Read only.',
+  'audit.help':
+    'Every staff action and every look at personal data, with the reason given. Read only.',
   'audit.resourceType': 'Resource type',
   'audit.resourceId': 'Resource ID',
   'audit.actorId': 'Who (account ID)',
@@ -536,7 +544,8 @@ export const en = {
 
   'privacy.state': 'State',
   'destinations.title': 'Destinations',
-  'destinations.help': 'Feature destinations, hide them from every public page, and choose their cover among editorial images with verified rights. Without a search only the directory is listed; search to find any town.',
+  'destinations.help':
+    'Feature destinations, hide them from every public page, and choose their cover among editorial images with verified rights. Without a search only the directory is listed; search to find any town.',
   'destinations.search': 'Name or slug',
   'destinations.status': 'Visibility',
   'destinations.featuredOnly': 'Featured only',
@@ -554,14 +563,16 @@ export const en = {
   'destinations.unhide': 'Show again',
   'destinations.setCover': 'Cover…',
   'destinations.coverTitle': 'Cover for {name}',
-  'destinations.coverHelp': 'Only editorial images with verified rights can be covers. Verify new images under Editorial images first.',
+  'destinations.coverHelp':
+    'Only editorial images with verified rights can be covers. Verify new images under Editorial images first.',
   'destinations.noVerifiedMedia': 'No verified editorial images yet.',
   'destinations.removeCover': 'Remove the cover',
   'destinations.useCover': 'Use this image',
   'destinationStatus.active': 'Visible',
   'destinationStatus.hidden': 'Hidden',
   'media.title': 'Editorial images',
-  'media.help': 'Images uploaded by the content team for destination covers. Check the author, licence and source before verifying; only verified images are shown. Revoking deletes the image everywhere.',
+  'media.help':
+    'Images uploaded by the content team for destination covers. Check the author, licence and source before verifying; only verified images are shown. Revoking deletes the image everywhere.',
   'media.rights': 'Rights',
   'media.rights.pending': 'To check',
   'media.rights.verified': 'Verified',
@@ -582,16 +593,19 @@ export const en = {
   'media.status.rejected': 'Rejected',
   'media.status.takenDown': 'Taken down',
   'media.verifyTitle': 'Verify the rights',
-  'media.verifyHelp': 'Confirm we may publish this image under this licence. The credit is shown with the image.',
+  'media.verifyHelp':
+    'Confirm we may publish this image under this licence. The credit is shown with the image.',
   'media.credit': 'Credit (author)',
   'media.creditHint': 'As it should appear, e.g. “Photo by Ana Souza”.',
   'media.license': 'Licence',
   'media.sourceUrl': 'Source link (optional)',
   'media.sourceInvalid': 'Use a link that starts with http:// or https://.',
   'media.revokeTitle': 'Revoke the rights',
-  'media.revokeHelp': 'The stored image is deleted and every cover using it disappears at once. To use it again, upload it again.',
+  'media.revokeHelp':
+    'The stored image is deleted and every cover using it disappears at once. To use it again, upload it again.',
   'rewards.title': 'Challenge rewards',
-  'rewards.help': 'Discount and promotional rewards need a platform review before their challenge can be published. Check the sponsor, the terms and who may win.',
+  'rewards.help':
+    'Discount and promotional rewards need a platform review before their challenge can be published. Check the sponsor, the terms and who may win.',
   'rewards.filter': 'Review status',
   'rewards.filter.pending': 'To review',
   'rewards.filter.approved': 'Approved',
@@ -612,7 +626,8 @@ export const en = {
   'rewards.approveTitle': 'Approve “{title}”',
   'rewards.rejectTitle': 'Reject “{title}”',
   'rewards.approveHelp': 'The group admins can then publish the challenge with this reward.',
-  'rewards.rejectHelp': 'The challenge can’t be published with this reward until the admins change it.',
+  'rewards.rejectHelp':
+    'The challenge can’t be published with this reward until the admins change it.',
   'rewards.note': 'Note (optional)',
   'rewards.noteHint': 'Kept in the audit log with your work reason.',
   'rewardType.badge': 'Badge',
@@ -626,8 +641,15 @@ export const en = {
   'rewardStatus.pending': 'To review',
   'rewardStatus.approved': 'Approved',
   'rewardStatus.rejected': 'Rejected',
+  'challengeStatus.draft': 'Draft',
+  'challengeStatus.scheduled': 'Scheduled',
+  'challengeStatus.active': 'Active',
+  'challengeStatus.judging': 'Judging',
+  'challengeStatus.completed': 'Completed',
+  'challengeStatus.cancelled': 'Cancelled',
   'policy.title': 'Plan limits',
-  'policy.help': 'How much Free and Premium accounts may use, and how long group admins keep Premium features after the owner’s Premium ends. Changes apply at once.',
+  'policy.help':
+    'How much Free and Premium accounts may use, and how long group admins keep Premium features after the owner’s Premium ends. Changes apply at once.',
   'policy.quotas': 'Quotas',
   'policy.col.quota': 'Quota',
   'policy.col.free': 'Free',
@@ -651,7 +673,8 @@ export const en = {
   'quotaPeriod.monthly': 'Per month',
   'quotaPeriod.none': 'At any time',
   'ops.title': 'Operations',
-  'ops.help': 'Moderation service levels and background processing right now. Refreshed every minute.',
+  'ops.help':
+    'Moderation service levels and background processing right now. Refreshed every minute.',
   'ops.none': '—',
   'ops.moderation': 'Moderation',
   'ops.openReports': 'Waiting reports',
