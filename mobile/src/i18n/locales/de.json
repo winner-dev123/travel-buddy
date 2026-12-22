@@ -1129,7 +1129,29 @@
       "edit": "Entwurf bearbeiten",
       "answersKeep_one": "Leer lassen, um die {{count}} aktuelle Antwort zu behalten.",
       "answersKeep_other": "Leer lassen, um die {{count}} aktuellen Antworten zu behalten.",
-      "stale": "Jemand anderes hat diesen Entwurf geändert. Öffne ihn neu und versuch es noch einmal."
+      "stale": "Jemand anderes hat diesen Entwurf geändert. Öffne ihn neu und versuch es noch einmal.",
+      "picture": "Bild (optional)",
+      "picturePreview": "Bildvorschau",
+      "addPicture": "Bild hinzufügen",
+      "changePicture": "Bild ändern",
+      "removePicture": "Bild entfernen",
+      "method": "Wie Antworten bewertet werden",
+      "answersOptional": "Akzeptierte Antworten (optional)",
+      "hintNumber": "Hinweis {{number}} (optional)",
+      "addHint": "Weiteren Hinweis hinzufügen",
+      "prize": "Preis (optional)",
+      "prizeHint": "Was die Gewinnerin oder der Gewinner bekommt, in wenigen Worten. Kein Bargeld, keine Gutscheinkarten, keine Verlosungen.",
+      "rules": "Teilnahmeregeln (optional)",
+      "rewardType": "Belohnung",
+      "rewardTitle": "Name der Belohnung (optional)",
+      "reviewedHint": "Das Travel-Buddy-Team prüft Rabatt- und Werbebelohnungen, bevor du veröffentlichen kannst.",
+      "rewardDescription": "Was die Belohnung ist (optional)",
+      "quantity": "Wie viele vergeben (1–100)",
+      "sponsor": "Sponsor (optional)",
+      "eligibility": "Wer sie bekommen kann",
+      "eligibilityHint": "Pflichtfeld. Gib an, wer sie bekommen kann, zum Beispiel ein Mindestalter oder wo sie gilt.",
+      "terms": "Link zu den Bedingungen (optional)",
+      "deliveredBy": "Wer sie übergibt"
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",
@@ -1208,7 +1230,42 @@
     },
     "endsOn": "Endet am {{date}}",
     "startsOn": "Beginnt am {{date}}",
-    "endedOn": "Beendet am {{date}}"
+    "endedOn": "Beendet am {{date}}",
+    "report": "Challenge melden",
+    "more": "Challenge-Optionen",
+    "methods": {
+      "exact": "Exakte Übereinstimmung",
+      "ai_assisted": "Mit KI-Unterstützung",
+      "admin_review": "Die Jury entscheidet"
+    },
+    "methodHelp": {
+      "exact": "Antworten, die zu deiner Liste passen, zählen sofort. Groß- und Kleinschreibung, Akzente und Satzzeichen spielen keine Rolle.",
+      "ai_assisted": "Antworten, die zu deiner Liste passen, zählen sofort. Eine KI prüft den Rest; ist sie unsicher oder geht es um eine echte Belohnung, entscheidet die Jury.",
+      "admin_review": "Die Jury entscheidet über jede Antwort. Akzeptierte Antworten sind optional."
+    },
+    "deliverers": {
+      "group_admin": "Die Organisatoren der Gruppe",
+      "sponsor": "Der Sponsor"
+    },
+    "disputes": {
+      "open": "Einsprüche",
+      "title": "Einsprüche",
+      "intro": "Teilnehmende erheben Einspruch gegen Antworten und Ergebnisse. Gib jedem statt oder lehne ihn ab, mit einer Notiz, die sie lesen.",
+      "empty": "Keine Einsprüche zu dieser Challenge.",
+      "loadFailed": "Die Einsprüche konnten nicht geladen werden.",
+      "status": {
+        "open": "Offen",
+        "upheld": "Stattgegeben",
+        "rejected": "Abgelehnt"
+      },
+      "note": "Entscheidung: {{note}}",
+      "noteLabel": "Deine Entscheidung, für die teilnehmende Person",
+      "uphold": "Stattgeben",
+      "reject": "Ablehnen",
+      "already": "Jemand aus der Jury hat über diesen Einspruch schon entschieden.",
+      "notYours": "Du hast diesen Einspruch erhoben, deshalb entscheidet jemand anderes aus der Jury.",
+      "resolved": "Entschieden"
+    }
   },
   "help": {
     "title": "Hilfe & Rechtliches",

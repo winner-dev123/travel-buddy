@@ -1149,7 +1149,29 @@
       "answersKeep_one": "Déjalo vacío para mantener la {{count}} respuesta actual.",
       "answersKeep_many": "Déjalo vacío para mantener las {{count}} respuestas actuales.",
       "answersKeep_other": "Déjalo vacío para mantener las {{count}} respuestas actuales.",
-      "stale": "Alguien más cambió este borrador. Ábrelo de nuevo e inténtalo otra vez."
+      "stale": "Alguien más cambió este borrador. Ábrelo de nuevo e inténtalo otra vez.",
+      "picture": "Imagen (opcional)",
+      "picturePreview": "Vista previa de la imagen",
+      "addPicture": "Añadir una imagen",
+      "changePicture": "Cambiar la imagen",
+      "removePicture": "Quitar la imagen",
+      "method": "Cómo se juzgan las respuestas",
+      "answersOptional": "Respuestas aceptadas (opcional)",
+      "hintNumber": "Pista {{number}} (opcional)",
+      "addHint": "Añadir otra pista",
+      "prize": "Premio (opcional)",
+      "prizeHint": "Qué recibe quien gane, en pocas palabras. Sin dinero, tarjetas regalo ni sorteos.",
+      "rules": "Reglas de participación (opcional)",
+      "rewardType": "Recompensa",
+      "rewardTitle": "Nombre de la recompensa (opcional)",
+      "reviewedHint": "El equipo de Travel Buddy revisa las recompensas de descuento y promocionales antes de que puedas publicar.",
+      "rewardDescription": "En qué consiste la recompensa (opcional)",
+      "quantity": "Cuántas dar (1–100)",
+      "sponsor": "Patrocinador (opcional)",
+      "eligibility": "Quién puede recibirla",
+      "eligibilityHint": "Obligatorio. Indica quién puede recibirla, por ejemplo una edad mínima o dónde se puede usar.",
+      "terms": "Enlace a las condiciones (opcional)",
+      "deliveredBy": "Quién la entrega"
     },
     "policies": {
       "first_correct": "La primera respuesta correcta",
@@ -1228,7 +1250,42 @@
     },
     "endsOn": "Termina el {{date}}",
     "startsOn": "Empieza el {{date}}",
-    "endedOn": "Terminó el {{date}}"
+    "endedOn": "Terminó el {{date}}",
+    "report": "Denunciar el desafío",
+    "more": "Opciones del desafío",
+    "methods": {
+      "exact": "Coincidencia exacta",
+      "ai_assisted": "Con ayuda de IA",
+      "admin_review": "Deciden los jueces"
+    },
+    "methodHelp": {
+      "exact": "Las respuestas que coinciden con tu lista cuentan al instante. No importan las mayúsculas, los acentos ni la puntuación.",
+      "ai_assisted": "Las respuestas que coinciden con tu lista cuentan al instante. Un juez de IA revisa el resto; si no está seguro, o hay un premio real en juego, decide un juez.",
+      "admin_review": "Los jueces deciden cada respuesta. Las respuestas aceptadas son opcionales."
+    },
+    "deliverers": {
+      "group_admin": "Los organizadores del grupo",
+      "sponsor": "El patrocinador"
+    },
+    "disputes": {
+      "open": "Reclamaciones",
+      "title": "Reclamaciones",
+      "intro": "Los participantes presentan reclamaciones sobre respuestas y resultados. Acepta o rechaza cada una con una nota que leerán.",
+      "empty": "No hay reclamaciones en este desafío.",
+      "loadFailed": "No se pudieron cargar las reclamaciones.",
+      "status": {
+        "open": "Abierta",
+        "upheld": "Aceptada",
+        "rejected": "Rechazada"
+      },
+      "note": "Decisión: {{note}}",
+      "noteLabel": "Tu decisión, para el participante",
+      "uphold": "Aceptar",
+      "reject": "Rechazar",
+      "already": "Otro juez ya decidió esta reclamación.",
+      "notYours": "Tú presentaste esta reclamación, así que la decide otro juez.",
+      "resolved": "Decididas"
+    }
   },
   "help": {
     "title": "Ayuda y legal",

@@ -1129,7 +1129,29 @@
       "edit": "Edit draft",
       "answersKeep_one": "Leave empty to keep the {{count}} current answer.",
       "answersKeep_other": "Leave empty to keep the {{count}} current answers.",
-      "stale": "Someone else changed this draft. Reopen it and try again."
+      "stale": "Someone else changed this draft. Reopen it and try again.",
+      "picture": "Picture (optional)",
+      "picturePreview": "Picture preview",
+      "addPicture": "Add a picture",
+      "changePicture": "Change picture",
+      "removePicture": "Remove picture",
+      "method": "How answers are judged",
+      "answersOptional": "Accepted answers (optional)",
+      "hintNumber": "Hint {{number}} (optional)",
+      "addHint": "Add another hint",
+      "prize": "Prize (optional)",
+      "prizeHint": "What the winner gets, in a few words. No cash, gift cards or raffles.",
+      "rules": "Participation rules (optional)",
+      "rewardType": "Reward",
+      "rewardTitle": "Reward name (optional)",
+      "reviewedHint": "The Travel Buddy team checks discount and promotional rewards before you can publish.",
+      "rewardDescription": "What the reward is (optional)",
+      "quantity": "How many to give (1–100)",
+      "sponsor": "Sponsor (optional)",
+      "eligibility": "Who can receive it",
+      "eligibilityHint": "Required. Say who qualifies, for example a minimum age or where it can be used.",
+      "terms": "Terms link (optional)",
+      "deliveredBy": "Who delivers it"
     },
     "policies": {
       "first_correct": "First correct answer",
@@ -1208,7 +1230,42 @@
     },
     "endsOn": "Ends {{date}}",
     "startsOn": "Starts {{date}}",
-    "endedOn": "Ended {{date}}"
+    "endedOn": "Ended {{date}}",
+    "report": "Report challenge",
+    "more": "Challenge options",
+    "methods": {
+      "exact": "Exact match",
+      "ai_assisted": "AI-assisted",
+      "admin_review": "Judges decide"
+    },
+    "methodHelp": {
+      "exact": "Answers that match your list count at once. Capitals, accents and punctuation don't matter.",
+      "ai_assisted": "Answers that match your list count at once. An AI judge checks the rest; when it isn't sure, or a real-world reward is at stake, a judge decides.",
+      "admin_review": "Judges decide every answer. Accepted answers are optional."
+    },
+    "deliverers": {
+      "group_admin": "Group organizers",
+      "sponsor": "The sponsor"
+    },
+    "disputes": {
+      "open": "Disputes",
+      "title": "Disputes",
+      "intro": "Participants raise disputes about answers and results. Uphold or reject each one with a note they will read.",
+      "empty": "No disputes on this challenge.",
+      "loadFailed": "Couldn't load the disputes.",
+      "status": {
+        "open": "Open",
+        "upheld": "Upheld",
+        "rejected": "Rejected"
+      },
+      "note": "Decision: {{note}}",
+      "noteLabel": "Your decision, for the participant",
+      "uphold": "Uphold",
+      "reject": "Reject",
+      "already": "Another judge already decided this dispute.",
+      "notYours": "You raised this dispute, so another judge decides it.",
+      "resolved": "Decided"
+    }
   },
   "help": {
     "title": "Help & legal",
