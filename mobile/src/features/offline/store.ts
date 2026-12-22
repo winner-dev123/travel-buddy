@@ -42,6 +42,14 @@ export interface DownloadedPackage {
   downloaded_at: string;
 }
 
+/** How far a download has got: bytes of verified files so far, out of the package's total. */
+export interface DownloadProgress {
+  bytes: number;
+  total: number;
+  files: number;
+  fileCount: number;
+}
+
 export class OfflineIntegrityError extends Error {}
 
 const root = () => new Directory(Paths.document, 'offline');
@@ -78,7 +86,24 @@ export async function listPackages(
   const result = await client.get<{ data: OfflinePackageSummary[] }>(
     `/v1/destinations/${destinationId}/offline-packages`,
   );
-  return result.data;
+  return result.data ?? [];
+}
+
+/**
+ * The download on this device that a newer published version of the package replaces: same
+ * destination, language and kind, lower version (OFF-001 updates).
+ */
+export function outdatedDownload(
+  pkg: OfflinePackageSummary,
+  downloads: readonly DownloadedPackage[],
+): DownloadedPackage | undefined {
+  return downloads.find(
+    (entry) =>
+      entry.destination_id === pkg.destination_id &&
+      entry.locale === pkg.locale &&
+      entry.kind === pkg.kind &&
+      entry.version < pkg.version,
+  );
 }
 
 async function manifestKeys(client: ApiClient): Promise<ManifestKey[]> {
@@ -104,12 +129,14 @@ async function fetchVerified(url: string, sha256: string): Promise<string> {
 
 /**
  * License the package to this device, verify the signed manifest, then download every file and
- * check its SHA-256 (a corrupted file is fetched once more before giving up; OFF-001).
+ * check its SHA-256 (a corrupted file is fetched once more before giving up; OFF-001). Progress
+ * is reported after each verified file, in bytes of the manifest's sizes.
  */
 export async function downloadPackage(
   client: ApiClient,
   pkg: OfflinePackageSummary,
   destinationName: string,
+  onProgress?: (progress: DownloadProgress) => void,
 ): Promise<DownloadedPackage> {
   const license = await client.post<OfflineLicense>(`/v1/offline-packages/${pkg.id}/licenses`, {
     body: { device_id: await getDeviceId() }, // licenses are per device (OFF-004)
@@ -119,9 +146,20 @@ export async function downloadPackage(
   }
   const target = packageDir(pkg.id);
   target.create({ intermediates: true, idempotent: true });
-  for (const entry of license.manifest.files) {
+  const files = license.manifest.files;
+  const total = files.reduce((sum, entry) => sum + entry.bytes, 0) || license.manifest.total_bytes;
+  let bytes = 0;
+  onProgress?.({ bytes, total, files: 0, fileCount: files.length });
+  for (const [index, entry] of files.entries()) {
     const text = await fetchVerified(`${license.download.base_url}${entry.path}`, entry.sha256);
     await new File(target, entry.path).write(text);
+    bytes += entry.bytes;
+    onProgress?.({
+      bytes: Math.min(bytes, total),
+      total,
+      files: index + 1,
+      fileCount: files.length,
+    });
   }
   const downloaded: DownloadedPackage = {
     package_id: pkg.id,

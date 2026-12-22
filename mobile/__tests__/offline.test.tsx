@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiNetworkError } from '@/api';
 import { canonicalJson, verifyManifest, type OfflineManifest } from '@/features/offline/manifest';
+import { OfflinePackages } from '@/features/offline/OfflinePackages';
 import {
   downloadPackage,
   listDownloads,
@@ -291,4 +292,111 @@ it('reads the downloaded copy of a guide when offline', async () => {
   expect(await screen.findByText("You're offline: this is your downloaded copy.")).toBeTruthy();
   expect(screen.getByText('Hills everywhere.')).toBeTruthy();
   await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/guides/g1'));
+});
+
+describe('download progress and updates', () => {
+  const sizes = Object.values(CONTENT).map(byteLength);
+  const total = sizes.reduce((sum, size) => sum + size, 0);
+  const pkg2: OfflinePackageSummary = { ...pkg, id: 'pkg-2', version: 2 };
+
+  /** The packages the server publishes for Lisbon now, and the signing keys. */
+  function publish(packages: OfflinePackageSummary[]) {
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/destinations/d-lisbon/offline-packages'
+        ? { data: packages }
+        : { offline_manifest_keys: [KEY] },
+    );
+  }
+
+  /** Files are served one at a time: each waits until the test lets it through. */
+  function gatedFetch() {
+    const gates: (() => void)[] = [];
+    globalThis.fetch = jest.fn(
+      (url: string) =>
+        new Promise((resolve) => {
+          const name = String(url).split('/').pop() ?? '';
+          gates.push(() => resolve({ ok: true, text: async () => CONTENT[name] }));
+        }),
+    ) as unknown as typeof fetch;
+    return async () => {
+      await waitFor(() => expect(gates.length).toBeGreaterThan(0));
+      gates.shift()!();
+    };
+  }
+
+  it('reports progress after each verified file, in bytes', async () => {
+    serve(signed());
+    const progress: unknown[] = [];
+    await downloadPackage(mockApi as never, pkg, 'Lisbon', (p) => progress.push(p));
+    expect(progress).toEqual([
+      { bytes: 0, total, files: 0, fileCount: 2 },
+      { bytes: sizes[0], total, files: 1, fileCount: 2 },
+      { bytes: total, total, files: 2, fileCount: 2 },
+    ]);
+  });
+
+  it('shows bytes and percent while a pack downloads', async () => {
+    serve(signed());
+    publish([pkg]);
+    const next = gatedFetch();
+    await renderUi(<OfflinePackages destination={{ id: 'd-lisbon', name: 'Lisbon' } as never} />);
+    await fireEvent.press(await screen.findByTestId('offline-download-pkg-1'));
+    expect(await screen.findByLabelText('Downloading, 0 percent')).toBeTruthy();
+    await next();
+    const percent = Math.round(((sizes[0] ?? 0) / total) * 100);
+    expect(await screen.findByLabelText(`Downloading, ${percent} percent`)).toBeTruthy();
+    expect(screen.getByTestId('offline-progress-pkg-1')).toHaveTextContent(
+      `1 KB of 1 KB · ${percent}%`,
+    );
+    await next();
+    expect(await screen.findByTestId('offline-remove-pkg-1')).toBeTruthy();
+    expect(screen.queryByTestId('offline-progress-pkg-1')).toBeNull();
+  });
+
+  it('offers a newer version of a downloaded pack and replaces the old copy', async () => {
+    serve(signed());
+    await downloadPackage(mockApi as never, pkg, 'Lisbon');
+    serve(signed({ package_id: 'pkg-2', version: 2 }));
+    publish([pkg2]);
+    await renderUi(<OfflinePackages destination={{ id: 'd-lisbon', name: 'Lisbon' } as never} />);
+    expect(await screen.findByTestId('offline-update-available-pkg-2')).toHaveTextContent(
+      'Update available',
+    );
+    await fireEvent.press(screen.getByTestId('offline-update-pkg-2'));
+    expect(await screen.findByTestId('offline-remove-pkg-2')).toBeTruthy();
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/offline-packages/pkg-2/licenses', {
+      body: { device_id: 'device-0001-abcd' },
+    });
+    expect((await listDownloads()).map((entry) => [entry.package_id, entry.version])).toEqual([
+      ['pkg-2', 2],
+    ]);
+  });
+
+  it('says nothing about updates when the download is current', async () => {
+    serve(signed());
+    await downloadPackage(mockApi as never, pkg, 'Lisbon');
+    publish([pkg]);
+    await renderUi(<OfflinePackages destination={{ id: 'd-lisbon', name: 'Lisbon' } as never} />);
+    expect(await screen.findByTestId('offline-remove-pkg-1')).toBeTruthy();
+    expect(screen.queryByText('Update available')).toBeNull();
+  });
+
+  it('updates a download from the Downloads screen, with its progress', async () => {
+    serve(signed());
+    await downloadPackage(mockApi as never, pkg, 'Lisbon');
+    serve(signed({ package_id: 'pkg-2', version: 2 }));
+    publish([pkg2]);
+    const next = gatedFetch();
+    await renderUi(<Downloads />);
+    expect(await screen.findByTestId('download-update-available-pkg-1')).toHaveTextContent(
+      'Update available',
+    );
+    await fireEvent.press(screen.getByTestId('download-update-pkg-1'));
+    expect(await screen.findByTestId('download-progress-pkg-1')).toBeTruthy();
+    await next();
+    await next();
+    expect(await screen.findByTestId('download-pkg-2')).toBeTruthy();
+    expect(screen.queryByTestId('download-pkg-1')).toBeNull();
+    expect(screen.queryByText('Update available')).toBeNull();
+  });
 });
