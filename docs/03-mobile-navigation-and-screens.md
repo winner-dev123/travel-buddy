@@ -391,7 +391,7 @@ Rules: queued chat messages show a "pending" clock and are sent in order with th
 
 Tokens live in [`mobile/src/theme/tokens.ts`](../mobile/src/theme/tokens.ts). The contrast of every text pair and essential UI boundary is verified by a unit test (`theme/__tests__/contrast.test.ts`), so a token change that breaks WCAG AA fails CI.
 
-The look is called **Noir** (2026-11-11). Since 2026-12-17 it follows the owner's **Travel Buddy design package** (mockups of every main screen, palette, logo, icons, splash and gift animations; kept outside the repository): pure black backgrounds, charcoal cards edged with a thin rose hairline, warm-white text and a single accent, with book-serif titles over a neutral sans. Since 2026-12-22 the accent comes from the owner's pin logo (a map pin with a heart and a paper plane, magenta `#E6026A` through coral `#FA3A50` to orange `#FC8B2D`): coral pink `#FF4D63` and the pin's pink-to-orange gradient on black; it replaced the package's metallic gold at the owner's request. Dark is the default theme. Light is the same system on warm ivory with the pin's deep magenta `#C8024F`. The aim is a calm, editorial feel in which photos carry the colour: a story with a photo is told over its picture.
+The look is called **Noir** (2026-11-11). Since 2026-12-17 it follows the owner's **Travel Buddy design package** (mockups of every main screen, palette, logo, icons, splash and gift animations; kept outside the repository): pure black backgrounds, charcoal cards edged with a thin rose hairline, warm-white text and a single accent, with book-serif titles over a neutral sans. Since 2026-12-22 the accent comes from the owner's pin logo (a map pin with a heart and a paper plane, magenta `#E6026A` through coral `#FA3A50` to orange `#FC8B2D`): coral pink `#FF4D63` and the pin's pink-to-orange gradient on black; it replaced the package's metallic gold at the owner's request. **Light is the default theme** since 2026-12-22, when the owner asked for a bright app: clean neutral whites (`#FCFCFD` screens, `#F3F3F6` cards, white raised surfaces) with the pin's deep magenta `#C8024F`. Dark is the same system on black with coral pink, one tap away in Appearance. The aim is a calm, editorial feel in which photos carry the colour: a story with a photo is told over its picture.
 
 Where a mockup shows something the product does not have, the app keeps its real behaviour: the five tabs of §2 (the mockups disagree on the tab bar), no invented ratings or review counts, and destinations without a cover photo get a typographic card instead of a stock image.
 
@@ -399,18 +399,18 @@ Where a mockup shows something the product does not have, the app keeps its real
 
 | Token pair | Light | Ratio | Dark | Ratio | Minimum |
 |---|---|---|---|---|---|
-| textPrimary / background | `#17140E` / `#FAF8F4` | 17.32 | `#F7F3EA` / `#000000` | 18.96 | 4.5 |
-| textSecondary / surface | `#5F5A4F` / `#F2EEE6` | 5.93 | `#A3A09A` / `#111112` | 7.24 | 4.5 |
+| textPrimary / background | `#16161A` / `#FCFCFD` | 17.60 | `#F7F3EA` / `#000000` | 18.96 | 4.5 |
+| textSecondary / surface | `#5C5C66` / `#F3F3F6` | 5.97 | `#A3A09A` / `#111112` | 7.24 | 4.5 |
 | onPrimary / primary | `#FFFFFF` / `#C8024F` | 5.87 | `#1A0508` / `#FF4D63` | 6.07 | 4.5 |
-| primary (links) / background | `#C8024F` / `#FAF8F4` | 5.53 | `#FF4D63` / `#000000` | 6.49 | 4.5 |
+| primary (links) / background | `#C8024F` / `#FCFCFD` | 5.73 | `#FF4D63` / `#000000` | 6.49 | 4.5 |
 | onPrimaryMuted / primaryMuted | `#8A0838` / `#FCE3EA` | 7.97 | `#FFB3BF` / `#2A0F16` | 10.57 | 4.5 |
 | onDanger / danger | `#FFFFFF` / `#B42318` | 6.57 | `#2B0A07` / `#F2857B` | 7.32 | 4.5 |
 | onWarningSurface / warningSurface | `#734700` / `#FBEFD9` | 7.01 | `#F5CE85` / `#33260B` | 9.87 | 4.5 |
 | onSuccessSurface / successSurface | `#1D6537` / `#E4F2E9` | 6.12 | `#8FDDB0` / `#10291C` | 9.69 | 4.5 |
 | onInfoSurface / infoSurface | `#2B4375` / `#E8ECF6` | 8.21 | `#B8C8EE` / `#0D1117` | 11.30 | 4.5 |
-| tabBarInactive / tabBarBackground | `#6A6558` / `#FFFFFF` | 5.81 | `#9A9894` / `#050505` | 7.08 | 4.5 |
-| borderStrong (inputs) / surface | `#857E70` / `#F2EEE6` | 3.48 | `#A35563` / `#111112` | 3.63 | 3.0 |
-| focusRing / background | `#1D4ED8` / `#FAF8F4` | 6.32 | `#FFD6DC` / `#000000` | 15.90 | 3.0 |
+| tabBarInactive / tabBarBackground | `#66666F` / `#FFFFFF` | 5.68 | `#9A9894` / `#050505` | 7.08 | 4.5 |
+| borderStrong (inputs) / surface | `#7E7E8A` / `#F3F3F6` | 3.62 | `#A35563` / `#111112` | 3.63 | 3.0 |
+| focusRing / background | `#1D4ED8` / `#FCFCFD` | 6.54 | `#FFD6DC` / `#000000` | 15.90 | 3.0 |
 
 Surfaces step up in tone instead of casting shadows: `background` (the screen, pure black) → `surface` (cards, grouped rows) → `surfaceRaised` (pressed rows, secondary buttons, unread items). Cards, chips and secondary buttons are edged with `borderAccent`, a thin dark-rose hairline (decorative, like `divider`, so never the only boundary of a control). Input outlines use `borderStrong`, a muted rose that still meets 3:1. `primaryMuted` is a quiet tint of the accent for selected chips and avatar initials.
 
@@ -444,7 +444,7 @@ Two typefaces, both under the SIL Open Font License and bundled with the app (`t
 
 ### 10.4 Themes
 
-Dark is the default. The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are black too (`app.json`). The launcher icon is the owner's pin logo, a pink-to-orange map pin with a heart and a paper plane, on black (`assets/icon.png`, Android adaptive foreground and a white monochrome layer, `assets/favicon.png`, the white notification silhouette; it replaced the two-travellers logo on 2026-12-22 at the owner's request), and the launch screen shows the same pin on black (`assets/splash-icon.png`, `expo-splash-screen`). The heart is cut out, so the pin sits on any background and one file (`assets/brand/logo.png`) serves both themes. Android shows the splash image only inside a circle 192 dp across (of the 220 dp image), so the lockup is sized to fit that circle; a wider one loses the ends of the name. The artwork was cut out of the package images onto transparency, so it sits on any background. It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens dark and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
+Light is the default (it was dark until 2026-12-22). The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are white too (`app.json`). The launcher icon is the owner's pin logo, a pink-to-orange map pin with a heart and a paper plane, on white (`assets/icon.png`, Android adaptive foreground and a white monochrome layer, `assets/favicon.png`, the white notification silhouette; it replaced the two-travellers logo on 2026-12-22 at the owner's request), and the launch screen shows the same pin on white (`assets/splash-icon.png`, `expo-splash-screen`). The heart is cut out, so the pin sits on any background and one file (`assets/brand/logo.png`) serves both themes. Android shows the splash image only inside a circle 192 dp across (of the 220 dp image), so the lockup is sized to fit that circle; a wider one loses the ends of the name. The artwork was cut out of the package images onto transparency, so it sits on any background. It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens on white and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
 
 ### 10.4.1 Shared components
 

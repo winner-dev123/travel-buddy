@@ -20,7 +20,7 @@ export interface SettingsState {
  */
 export const useSettingsStore = create<SettingsState>()((set) => ({
   localeOverride: null,
-  themePreference: 'dark',
+  themePreference: 'light',
   setLocaleOverride: (localeOverride) => set({ localeOverride }),
   setThemePreference: (themePreference) => set({ themePreference }),
 }));

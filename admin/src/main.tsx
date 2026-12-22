@@ -6,8 +6,8 @@ import { KEYS, readItem } from './auth/storage';
 import { readConfig } from './config';
 import './styles.css';
 
-// Applied before the first paint so a light-theme choice doesn't flash dark.
-if (readItem('local', KEYS.theme) === 'light') document.documentElement.dataset.theme = 'light';
+// Applied before the first paint: light unless dark was chosen, so nothing flashes.
+if (readItem('local', KEYS.theme) !== 'dark') document.documentElement.dataset.theme = 'light';
 
 const root = createRoot(document.getElementById('root')!);
 

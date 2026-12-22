@@ -62,14 +62,14 @@
   --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
 }
 
-/* Dark is the default (the owner's preference, like the apps); light is opt-in. */
+/* Light is the default (set on <html> before the first paint, like the apps); dark is opt-in. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #faf8f4;
-  --surface: #f2eee6;
+  --bg: #fcfcfd;
+  --surface: #f3f3f6;
   --surface-raised: #ffffff;
-  --text: #17140e;
-  --text-muted: #5f5a4f;
+  --text: #16161a;
+  --text-muted: #5c5c66;
   --accent: #c8024f;
   --on-accent: #ffffff;
   --accent-muted: #fce3ea;
@@ -82,8 +82,8 @@
   --on-success-surface: #1d6537;
   --info-surface: #e8ecf6;
   --on-info-surface: #2b4375;
-  --divider: #e5dfd3;
-  --border-strong: #857e70;
+  --divider: #e6e6eb;
+  --border-strong: #7e7e8a;
   --focus: #1d4ed8;
   --shadow: 0 1px 2px rgba(23, 20, 14, 0.06), 0 10px 28px rgba(23, 20, 14, 0.06);
 }

@@ -76,11 +76,12 @@ export function Layout({ children }: { children: ReactNode }) {
   const { state, can, signOut, reason, config } = useSession();
   const [editingReason, setEditingReason] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    readItem('local', KEYS.theme) === 'light' ? 'light' : 'dark',
+    readItem('local', KEYS.theme) === 'dark' ? 'dark' : 'light',
   );
   const chooseTheme = (next: 'dark' | 'light') => {
     setTheme(next);
-    writeItem('local', KEYS.theme, next === 'light' ? 'light' : null);
+    // Light is the default (the owner's bright theme); only a dark choice is remembered.
+    writeItem('local', KEYS.theme, next === 'dark' ? 'dark' : null);
     if (next === 'light') document.documentElement.dataset.theme = 'light';
     else delete document.documentElement.dataset.theme;
   };

@@ -2,8 +2,9 @@
  * Design tokens (docs/03 §10). Pure black backgrounds, charcoal cards with thin rose hairlines,
  * warm-white text and one accent taken from the Travel Buddy pin logo: coral pink, with the
  * logo's pink-to-orange gradient on the main action; book serif titles (Source Serif 4) over a
- * neutral sans (Inter). Dark is the default theme; light is the same system on ivory with the
- * logo's deep magenta.
+ * neutral sans (Inter). Light is the default theme (the owner asked for a bright app on
+ * 2026-12-22): clean white surfaces with the logo's deep magenta; dark is the same system on black
+ * with coral pink.
  *
  * Every colour pair that renders text or an essential UI
  * boundary is verified for WCAG 2.2 AA contrast in `__tests__/contrast.test.ts`:
@@ -47,11 +48,11 @@ export interface ColorTokens {
 
 export const colors: Record<ColorSchemeName, ColorTokens> = {
   light: {
-    background: '#FAF8F4',
-    surface: '#F2EEE6',
+    background: '#FCFCFD',
+    surface: '#F3F3F6',
     surfaceRaised: '#FFFFFF',
-    textPrimary: '#17140E',
-    textSecondary: '#5F5A4F',
+    textPrimary: '#16161A',
+    textSecondary: '#5C5C66',
     primary: '#C8024F',
     onPrimary: '#FFFFFF',
     primaryMuted: '#FCE3EA',
@@ -64,13 +65,13 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     onSuccessSurface: '#1D6537',
     infoSurface: '#E8ECF6',
     onInfoSurface: '#2B4375',
-    divider: '#E5DFD3',
+    divider: '#E6E6EB',
     borderAccent: '#F2B9C6',
-    borderStrong: '#857E70',
+    borderStrong: '#7E7E8A',
     focusRing: '#1D4ED8',
     tabBarBackground: '#FFFFFF',
     tabBarActive: '#C8024F',
-    tabBarInactive: '#6A6558',
+    tabBarInactive: '#66666F',
   },
   dark: {
     background: '#000000',
