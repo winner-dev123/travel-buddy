@@ -586,6 +586,60 @@ def test_removed_members_are_told_at_once_and_members_can_report_groups(store: L
         )
 
 
+@pytest.mark.req("GCHAT-003")
+def test_announcements_reach_muted_members_but_respect_preferences_and_blocks(
+    store: LiveApp,  # noqa: F811
+) -> None:
+    owner, owner_id, _ = _premium(store)
+    group = _group(store, owner, name="Porto weekend")
+    chat = group["conversation_id"]
+    muted, _ = _join(store, owner, group["id"])
+    mentions_only, _ = _join(store, owner, group["id"])
+    opted_out, _ = _join(store, owner, group["id"])
+    blocker, _ = _join(store, owner, group["id"])
+    for token, level in ((muted, "none"), (mentions_only, "mentions")):
+        quiet = store.client.put(
+            f"/v1/conversations/{chat}/mute",
+            headers=_auth(token),
+            json={"muted_until": "2099-01-01T00:00:00Z", "notification_level": level},
+        )
+        assert quiet.status_code == 200, quiet.text
+    turned_off = store.client.patch(
+        "/v1/users/me/preferences",
+        headers=_auth(opted_out),
+        json={"notification_settings": {"group_announcement": {"in_app": False}}},
+    )
+    assert turned_off.status_code == 200, turned_off.text
+    assert (
+        store.client.put(f"/v1/users/{owner_id}/block", headers=_auth(blocker)).status_code == 204
+    )
+
+    def inbox(token: str, kind: str) -> list[dict[str, Any]]:
+        items = store.client.get("/v1/notifications", headers=_auth(token)).json()["data"]
+        return [n for n in items if n["type"] == kind]
+
+    assert _say(store, owner, chat, "An ordinary message").status_code == 201
+    announced = store.client.post(
+        f"/v1/groups/{group['id']}/announcements",
+        headers={**_auth(owner), "Idempotency-Key": str(uuid.uuid4())},
+        json={"client_message_id": str(uuid.uuid4()), "body": "Meet at 7 by the tram"},
+    )
+    assert announced.status_code == 201, announced.text
+    _tick(store)  # relay the events
+    _tick(store)  # notifications
+
+    for token in (muted, mentions_only):
+        assert inbox(token, "new_message") == []  # the chat stays quiet for ordinary messages
+        [notice] = inbox(token, "group_announcement")
+        assert notice["actor"]["id"] == owner_id
+        assert notice["entity_id"] == chat
+        assert "Porto weekend" in notice["body"]
+        assert "tram" not in str(notice)  # never the message body
+    assert inbox(opted_out, "group_announcement") == []  # the global preference wins
+    assert inbox(blocker, "group_announcement") == []
+    assert inbox(owner, "group_announcement") == []
+
+
 def _watch(live: LiveApp) -> None:
     db_scalar(
         live.db_url,

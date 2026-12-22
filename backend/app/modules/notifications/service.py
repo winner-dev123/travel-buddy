@@ -355,6 +355,8 @@ async def _new_message(session: AsyncSession, data: Mapping[str, Any]) -> bool:
     sender = _uuid(data.get("sender_id"))
     if conversation is None or message is None or sender is None:
         return False
+    if data.get("kind") == "announcement":
+        return await _group_announcement(session, data, conversation, message, sender)
     created = False
     for raw in data.get("notify_user_ids") or []:
         recipient = _uuid(raw)
@@ -391,6 +393,39 @@ async def _new_message(session: AsyncSession, data: Mapping[str, Any]) -> bool:
                 ),
             },
             dedupe_key=f"new_message:{message}",
+        )
+    return created
+
+
+async def _group_announcement(
+    session: AsyncSession,
+    data: Mapping[str, Any],
+    conversation: uuid.UUID,
+    message: uuid.UUID,
+    sender: uuid.UUID,
+) -> bool:
+    """GCHAT-003: one ``group_announcement`` per announcement and member, never collapsed into
+    ``new_message``. The sender listed every member (chat mute and level don't apply);
+    ``notify`` still honours the member's global preference for the type and blocks."""
+    created = False
+    for raw in data.get("notify_user_ids") or []:
+        recipient = _uuid(raw)
+        if recipient is None:
+            continue
+        created |= await notify(
+            session,
+            user_id=recipient,
+            kind="group_announcement",
+            actor_id=sender,
+            entity_type="conversation",
+            entity_id=conversation,
+            payload={
+                "conversation_id": str(conversation),
+                "group_id": data.get("group_id"),
+                "group_name": data.get("group_name"),
+                "seq": data.get("seq"),
+            },
+            dedupe_key=f"group_announcement:{message}",
         )
     return created
 

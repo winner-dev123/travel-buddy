@@ -1023,13 +1023,16 @@ class MessagingService:
         client_message_id: uuid.UUID,
         body: str,
         pin: bool,
+        group_name: str | None = None,
     ) -> dict[str, Any]:
-        """A group announcement (GCHAT-003); the group checked ``announcements.post``."""
+        """A group announcement (GCHAT-003); the group checked ``announcements.post``. Every
+        member hears about it, also those who muted the chat or chose mentions only."""
         out, _ = await self._send(
             principal,
             conversation_id,
             SendMessageRequest(client_message_id=client_message_id, body=body),
             kind=MessageKind.ANNOUNCEMENT,
+            group_name=group_name,
         )
         if pin:
             await self.pin(principal.user_id, conversation_id, out.id, on=True)
@@ -1043,6 +1046,7 @@ class MessagingService:
         request: SendMessageRequest,
         *,
         kind: str | None = None,
+        group_name: str | None = None,
     ) -> tuple[MessageOut, bool]:
         me = principal.user_id
         async with self._sessionmaker() as session, session.begin():
@@ -1158,10 +1162,13 @@ class MessagingService:
             )
             member_rows = others.all()
             recipients = [me, *(user for user, _, _ in member_rows)]
+            # Announcements reach every member (GCHAT-003): chat mute and level don't apply;
+            # the global preference for ``group_announcement`` and blocks still do.
             notify = [
                 str(user)
                 for user, muted_until, level in member_rows
-                if should_notify(
+                if message.kind == MessageKind.ANNOUNCEMENT
+                or should_notify(
                     level=level, muted_until=muted_until, now=now, mentioned=user in mentions
                 )
             ]
@@ -1178,6 +1185,11 @@ class MessagingService:
                     "sender_id": str(me),
                     "kind": message.kind,
                     "notify_user_ids": notify,
+                    **(
+                        {"group_id": str(conversation.group_id), "group_name": group_name}
+                        if message.kind == MessageKind.ANNOUNCEMENT
+                        else {}
+                    ),
                 },
             )
             [out] = await _messages_out(session, me, member, [message], self._sign)

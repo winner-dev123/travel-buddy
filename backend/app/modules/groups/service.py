@@ -113,7 +113,8 @@ class GroupChat(Protocol):
 Publish = Callable[[Sequence[uuid.UUID], dict[str, Any]], Awaitable[None]]
 
 # Posts an announcement as ``sender`` (permission already checked); returns the Message JSON.
-Announce = Callable[[Principal, uuid.UUID, uuid.UUID, str, bool], Awaitable[dict[str, Any]]]
+# The last argument is the group's name, for the members' notification.
+Announce = Callable[[Principal, uuid.UUID, uuid.UUID, str, bool, str], Awaitable[dict[str, Any]]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1350,9 +1351,12 @@ class GroupService:
             if context.group.status != GroupStatus.ACTIVE:
                 raise AppError(ErrorCode.CONFLICT, "This group is archived.")
             conversation_id = context.group.conversation_id
+            group_name = context.group.name
         if self._announce is None or conversation_id is None:
             raise AppError(ErrorCode.SERVICE_UNAVAILABLE, "Announcements aren't available.")
-        return await self._announce(principal, conversation_id, client_message_id, body, pin)
+        return await self._announce(
+            principal, conversation_id, client_message_id, body, pin, group_name
+        )
 
 
 # ─────────────────────────────── for other modules ───────────────────────────────
