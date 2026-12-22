@@ -26,6 +26,11 @@ import type {
   Preferences,
   PushDevice,
   PostTranslation,
+  GroupCard,
+  GroupCardPage,
+  GroupJoinRequest,
+  AudioTour,
+  AudioTourSummary,
   ConsentRecord,
   ConsentRequest,
   PrivacySettings,
@@ -165,10 +170,29 @@ export function createApi(c: ApiClient) {
         c.request<Destination>({ method: 'GET', path: '/v1/destinations/resolve', query: { near }, cache: 'no-store' }),
       guides: (id: UUID, cache?: CacheHint) =>
         c.request<{ data: GuideSummary[] }>({ method: 'GET', path: `/v1/destinations/${enc(id)}/guides`, cache }),
+      /** Public travel groups heading here (GRP-004; 403 feature_disabled while group_public_visibility is off). */
+      groups: (id: UUID, query: CursorQuery = {}, cache?: CacheHint) =>
+        c.request<GroupCardPage>({ method: 'GET', path: `/v1/destinations/${enc(id)}/groups`, query: { ...query }, cache }),
+      audioTours: (id: UUID, cache?: CacheHint) =>
+        c.request<{ data: AudioTourSummary[] }>({ method: 'GET', path: `/v1/destinations/${enc(id)}/audio-tours`, cache }),
     },
 
     guides: {
       get: (id: UUID, cache?: CacheHint) => c.request<Guide>({ method: 'GET', path: `/v1/guides/${enc(id)}`, cache }),
+    },
+
+    groups: {
+      /** What anyone may see of a public or unlisted group, plus my own pending join request. */
+      card: (id: UUID) => c.request<GroupCard>({ method: 'GET', path: `/v1/groups/${enc(id)}/card`, cache: 'no-store' }),
+      requestToJoin: (id: UUID, message: string | null, idempotencyKey: string = newIdempotencyKey()) =>
+        c.request<GroupJoinRequest>({ method: 'POST', path: `/v1/groups/${enc(id)}/join-requests`, body: { message }, idempotencyKey }),
+      cancelJoinRequest: (id: UUID, joinRequestId: UUID) =>
+        c.request<void>({ method: 'POST', path: `/v1/groups/${enc(id)}/join-requests/${enc(joinRequestId)}/cancel`, cache: 'no-store' }),
+    },
+
+    audioTours: {
+      /** A tour with its stops; premium tours answer 403 entitlement_required without the entitlement. */
+      get: (id: UUID) => c.request<AudioTour>({ method: 'GET', path: `/v1/audio-tours/${enc(id)}`, cache: 'no-store' }),
     },
 
     publicPosts: {

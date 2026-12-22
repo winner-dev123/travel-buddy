@@ -304,7 +304,14 @@
       "failed": "Die Karte konnte nicht geladen werden.",
       "devStyle": "Entwicklungskarte",
       "openExternal": "In OpenStreetMap öffnen"
-    }
+    },
+    "groups": "Reisegruppen auf dem Weg nach {name}",
+    "groupsHint": "Öffentliche Gruppen, die hier eine Reise planen. Frag an, ob du mitmachen kannst – die Organisatoren entscheiden.",
+    "groupMembers": "{count} von {capacity} Mitgliedern",
+    "groupRequestToJoin": "Auf Anfrage",
+    "groupInviteOnly": "Nur mit Einladung",
+    "premium": "Premium",
+    "tourMeta": "{stops, plural, one {# Station} other {# Stationen}} · {minutes} Min."
   },
   "pricing": {
     "meta": {
@@ -935,5 +942,43 @@
       "title": "Kommt in Phase 8",
       "body": "Dieser Administrationsbereich entsteht gemeinsam mit den Admin-APIs der Plattform."
     }
+  },
+  "groupPage": {
+    "members": "{count} von {capacity} Mitgliedern",
+    "interests": "Interessen",
+    "member": "Du bist Mitglied dieser Gruppe.",
+    "memberHint": "Gruppenchat, Ankündigungen und Challenges findest du in der Travel-Buddy-App.",
+    "getApp": "App herunterladen",
+    "pending": "Deine Anfrage wurde gesendet.",
+    "pendingHint": "Die Organisatoren nehmen sie an oder lehnen sie ab. Du bekommst eine Benachrichtigung.",
+    "cancel": "Anfrage zurückziehen",
+    "inviteOnly": "Diese Gruppe ist nur mit Einladung. Bitte ein Mitglied um eine Einladung.",
+    "full": "Diese Gruppe ist voll.",
+    "messageLabel": "Nachricht an die Organisatoren (optional)",
+    "messageHint": "Sag Hallo und warum du mitmachen möchtest. Bis zu 300 Zeichen.",
+    "ask": "Beitritt anfragen",
+    "error": "Das hat nicht geklappt. Versuche es erneut.",
+    "linkLimit": "Neue Konten dürfen noch nicht so viele Links enthalten. Entferne einige und versuche es erneut.",
+    "messageFiltered": "Diese Nachricht kann nicht gesendet werden. Bitte formuliere sie um.",
+    "notFoundTitle": "Diese Gruppe ist nicht verfügbar",
+    "notFoundBody": "Sie ist vielleicht privat, archiviert oder existiert nicht mehr.",
+    "unavailableTitle": "Reisegruppen sind noch nicht verfügbar",
+    "unavailableBody": "Gruppen kommen bald zu Travel Buddy."
+  },
+  "tourPage": {
+    "meta": "{stops, plural, one {# Station} other {# Stationen}} · {minutes} Min.",
+    "onDeviceHint": "Im Web startest du jede Station, wenn du dort bist. In der Travel-Buddy-App können Stationen automatisch beginnen, sobald du ankommst.",
+    "stopMinutes": "{minutes} Min.",
+    "play": "Abspielen: {title}",
+    "audioUnavailable": "Der Ton dieser Station ist noch nicht bereit.",
+    "transcript": "Transkript lesen",
+    "license": "Inhaltslizenz: {license}",
+    "premiumTitle": "Diese Audiotour gehört zu Premium",
+    "premiumBody": "Mit Premium hörst du alle Stationen dieser Tour.",
+    "premiumCta": "Premium ansehen",
+    "notFoundTitle": "Diese Audiotour ist nicht verfügbar",
+    "notFoundBody": "Sie wurde vielleicht entfernt oder aktualisiert.",
+    "unavailableTitle": "Audiotouren sind noch nicht verfügbar",
+    "unavailableBody": "Selbstgeführte Audiotouren sind unterwegs."
   }
 }

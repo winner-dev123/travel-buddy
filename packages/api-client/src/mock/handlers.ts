@@ -992,6 +992,8 @@ export function buildRouter(): Router<Handler> {
     ['/v1/users/me/sessions/*', 'Session management'],
     ['/v1/users/me/consents', 'Consent records'],
     ['/v1/posts/:postId/translation', 'Post translation (AI)'],
+    ['/v1/destinations/:destinationId/groups', 'Travel groups'],
+    ['/v1/destinations/:destinationId/audio-tours', 'Audio tours'],
     ['/v1/users/me/saved-places/*', 'Saved places'],
   ];
   for (const [pattern, feature] of unavailable) {

@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { ChevronRight, Clock, Headphones, Languages, Sparkles } from 'lucide-react';
-import type { Destination, DestinationSummary, Guide, PublicPost } from '@travelbuddy/domain-types';
+import { CalendarDays, ChevronRight, Clock, Headphones, Languages, Sparkles, Users } from 'lucide-react';
+import type { AudioTourSummary, Destination, DestinationSummary, GroupCard, Guide, PublicPost } from '@travelbuddy/domain-types';
 import type { LocaleCode } from '@travelbuddy/i18n';
 import { Badge, Button, Card, Container } from '@travelbuddy/ui';
 import { DestinationCard } from '@/components/destination-card';
@@ -19,6 +19,8 @@ export async function DestinationView({
   guide,
   subDestinations,
   stories,
+  groups = [],
+  tours = [],
 }: {
   locale: LocaleCode;
   siteUrl: string;
@@ -26,6 +28,10 @@ export async function DestinationView({
   guide: Guide | null;
   subDestinations: DestinationSummary[];
   stories: PublicPost[];
+  /** Public travel groups heading here (hidden when none or unavailable). */
+  groups?: GroupCard[];
+  /** Audio tours (the sidebar says "on the way" when there are none). */
+  tours?: AudioTourSummary[];
 }) {
   const [t, tn, format] = await Promise.all([getTranslations('destination'), getTranslations('shell'), getFormatter()]);
   const path = destinationHref(destination.path);
@@ -187,6 +193,42 @@ export async function DestinationView({
             )}
           </section>
 
+          {groups.length > 0 ? (
+            <section aria-labelledby="groups-heading">
+              <h2 id="groups-heading" className="font-display text-3xl font-semibold">
+                {t('groups', { name: destination.name })}
+              </h2>
+              <p className="mt-2 text-muted-foreground">{t('groupsHint')}</p>
+              <ul className="mt-6 grid gap-4 md:grid-cols-2">
+                {groups.map((g) => (
+                  <li key={g.id}>
+                    <Link href={`/groups/${g.id}`} className="flex h-full flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card transition-shadow hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="font-display text-lg font-semibold">{g.name}</span>
+                      {g.description ? <span className="line-clamp-2 text-sm text-muted-foreground">{g.description}</span> : null}
+                      <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground">
+                        {g.start_date ? (
+                          <span className="flex items-center gap-1">
+                            <CalendarDays className="size-3.5" aria-hidden="true" />
+                            {g.end_date
+                              ? format.dateTimeRange(new Date(g.start_date), new Date(g.end_date), { dateStyle: 'medium', timeZone: 'UTC' })
+                              : format.dateTime(new Date(g.start_date), { dateStyle: 'medium', timeZone: 'UTC' })}
+                          </span>
+                        ) : null}
+                        <span className="flex items-center gap-1">
+                          <Users className="size-3.5" aria-hidden="true" />
+                          {t('groupMembers', { count: g.member_count, capacity: g.member_capacity })}
+                        </span>
+                        <Badge tone="outline" className="py-0">
+                          {g.join_policy === 'request_to_join' ? t('groupRequestToJoin') : t('groupInviteOnly')}
+                        </Badge>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {faqs.length > 0 ? (
             <section aria-labelledby="faq-heading">
               <h2 id="faq-heading" className="font-display text-3xl font-semibold">
@@ -236,7 +278,29 @@ export async function DestinationView({
           <Card className="flex flex-col gap-2 p-5">
             <Headphones className="size-6 text-primary" aria-hidden="true" />
             <h2 className="font-display text-lg font-semibold">{t('audioTitle')}</h2>
-            <p className="text-sm text-muted-foreground">{t('audioBody')}</p>
+            {tours.length > 0 ? (
+              <ul className="flex flex-col divide-y divide-border">
+                {tours.map((tour) => (
+                  <li key={tour.id} className="py-2">
+                    <Link href={`/tours/${tour.id}`} className="group flex flex-col gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <span className="flex items-center gap-2 font-semibold group-hover:text-primary">
+                        <span lang={tour.locale}>{tour.title}</span>
+                        {tour.tier === 'premium' ? (
+                          <Badge tone="accent" className="py-0">
+                            {t('premium')}
+                          </Badge>
+                        ) : null}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t('tourMeta', { stops: tour.stop_count, minutes: Math.max(1, Math.round(tour.total_duration_s / 60)) })}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('audioBody')}</p>
+            )}
           </Card>
         </aside>
       </Container>

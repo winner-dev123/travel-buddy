@@ -304,7 +304,14 @@
       "failed": "The map could not be loaded.",
       "devStyle": "Development map",
       "openExternal": "Open in OpenStreetMap"
-    }
+    },
+    "groups": "Travel groups heading to {name}",
+    "groupsHint": "Public groups planning a trip here. Ask to join, and the organisers decide.",
+    "groupMembers": "{count} of {capacity} members",
+    "groupRequestToJoin": "Ask to join",
+    "groupInviteOnly": "Invite only",
+    "premium": "Premium",
+    "tourMeta": "{stops, plural, one {# stop} other {# stops}} · {minutes} min"
   },
   "pricing": {
     "meta": {
@@ -935,5 +942,43 @@
       "title": "Arriving in phase 8",
       "body": "This administration section is being built together with the platform’s admin APIs."
     }
+  },
+  "groupPage": {
+    "members": "{count} of {capacity} members",
+    "interests": "Interests",
+    "member": "You’re a member of this group.",
+    "memberHint": "Group chat, announcements and challenges are in the Travel Buddy app.",
+    "getApp": "Get the app",
+    "pending": "Your request has been sent.",
+    "pendingHint": "The organisers will accept or decline it. You’ll get a notification.",
+    "cancel": "Withdraw request",
+    "inviteOnly": "This group is invite-only. Ask a member for an invitation.",
+    "full": "This group is full.",
+    "messageLabel": "Message to the organisers (optional)",
+    "messageHint": "Say hello and why you’d like to join. Up to 300 characters.",
+    "ask": "Ask to join",
+    "error": "That didn’t work. Try again.",
+    "linkLimit": "New accounts can’t include that many links yet. Remove some and try again.",
+    "messageFiltered": "This message can’t be sent. Please rephrase it.",
+    "notFoundTitle": "This group isn’t available",
+    "notFoundBody": "It may be private, archived or no longer exist.",
+    "unavailableTitle": "Travel groups aren’t available yet",
+    "unavailableBody": "Groups are coming to Travel Buddy soon."
+  },
+  "tourPage": {
+    "meta": "{stops, plural, one {# stop} other {# stops}} · {minutes} min",
+    "onDeviceHint": "On the web, play each stop when you reach it. In the Travel Buddy app, stops can start automatically as you arrive.",
+    "stopMinutes": "{minutes} min",
+    "play": "Play: {title}",
+    "audioUnavailable": "This stop’s audio isn’t ready yet.",
+    "transcript": "Read the transcript",
+    "license": "Content licence: {license}",
+    "premiumTitle": "This audio tour is part of Premium",
+    "premiumBody": "Upgrade to listen to every stop of this tour.",
+    "premiumCta": "See Premium",
+    "notFoundTitle": "This audio tour isn’t available",
+    "notFoundBody": "It may have been removed or updated.",
+    "unavailableTitle": "Audio tours aren’t available yet",
+    "unavailableBody": "Self-guided audio tours are on the way."
   }
 }

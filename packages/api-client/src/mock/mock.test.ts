@@ -291,6 +291,15 @@ describe('mock platform — social and privacy', () => {
     expect(tagged.every((p) => p.tags.some((t) => t.toLowerCase() === someTag.toLowerCase()))).toBe(true);
   });
 
+  it('never simulates groups or audio tours (feature_not_available_in_mock)', async () => {
+    const { api } = await signIn(platform, 'noah');
+    const destination = (await api.destinations.list({ limit: 1 })).data[0]!;
+    await expectApiError(api.destinations.groups(destination.id), 503, 'feature_not_available_in_mock');
+    await expectApiError(api.destinations.audioTours(destination.id), 503, 'feature_not_available_in_mock');
+    await expectApiError(api.groups.card(destination.id), 503, 'feature_not_available_in_mock');
+    await expectApiError(api.audioTours.get(destination.id), 503, 'feature_not_available_in_mock');
+  });
+
   it('stores a review rating and shows it on the post', async () => {
     const { api } = await signIn(platform, 'noah');
     const destination = (await api.destinations.list({ limit: 1 })).data[0]!;

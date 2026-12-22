@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { isApiError } from '@travelbuddy/api-client';
-import type { Destination, Guide, PublicPost } from '@travelbuddy/domain-types';
+import type { AudioTourSummary, Destination, GroupCard, Guide, PublicPost } from '@travelbuddy/domain-types';
 import { publicApi } from '@/server/platform';
 
 const CATALOG = { revalidate: 3600, tags: ['destinations'] };
@@ -41,4 +41,21 @@ export async function getChildren(locale: string, destinationId: string) {
   const api = await publicApi(locale);
   const page = await api.destinations.children(destinationId, { limit: 50 }, CATALOG).catch(() => null);
   return page?.data ?? [];
+}
+
+/**
+ * Public travel groups heading to this destination (GRP-004). Empty while the platform keeps
+ * `group_public_visibility` off (403), or when groups are unavailable: the section is then hidden.
+ */
+export async function getDestinationGroups(locale: string, destinationId: string): Promise<GroupCard[]> {
+  const api = await publicApi(locale);
+  const page = await api.destinations.groups(destinationId, { limit: 6 }, { revalidate: 300, tags: ['groups'] }).catch(() => null);
+  return page?.data.filter((g) => g.status === 'active') ?? [];
+}
+
+/** Audio tours for this destination (GUIDE-005); empty when there are none or they're unavailable. */
+export async function getDestinationAudioTours(locale: string, destinationId: string): Promise<AudioTourSummary[]> {
+  const api = await publicApi(locale);
+  const result = await api.destinations.audioTours(destinationId, CATALOG).catch(() => null);
+  return result?.data ?? [];
 }

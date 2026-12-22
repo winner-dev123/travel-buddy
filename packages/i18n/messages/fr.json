@@ -304,7 +304,14 @@
       "failed": "Impossible de charger la carte.",
       "devStyle": "Carte de développement",
       "openExternal": "Ouvrir dans OpenStreetMap"
-    }
+    },
+    "groups": "Groupes de voyage en route vers {name}",
+    "groupsHint": "Des groupes publics qui préparent un voyage ici. Demandez à les rejoindre : les organisateurs décident.",
+    "groupMembers": "{count} membres sur {capacity}",
+    "groupRequestToJoin": "Sur demande",
+    "groupInviteOnly": "Sur invitation",
+    "premium": "Premium",
+    "tourMeta": "{stops, plural, one {# étape} other {# étapes}} · {minutes} min"
   },
   "pricing": {
     "meta": {
@@ -935,5 +942,43 @@
       "title": "Disponible en phase 8",
       "body": "Cette section d’administration est en cours de développement avec les API d’administration de la plateforme."
     }
+  },
+  "groupPage": {
+    "members": "{count} membres sur {capacity}",
+    "interests": "Centres d’intérêt",
+    "member": "Vous êtes membre de ce groupe.",
+    "memberHint": "Le chat du groupe, les annonces et les défis sont dans l’application Travel Buddy.",
+    "getApp": "Télécharger l’application",
+    "pending": "Votre demande a été envoyée.",
+    "pendingHint": "Les organisateurs l’accepteront ou la refuseront. Vous recevrez une notification.",
+    "cancel": "Retirer la demande",
+    "inviteOnly": "Ce groupe est sur invitation. Demandez une invitation à un membre.",
+    "full": "Ce groupe est complet.",
+    "messageLabel": "Message aux organisateurs (facultatif)",
+    "messageHint": "Présentez-vous et dites pourquoi vous voulez rejoindre le groupe. 300 caractères maximum.",
+    "ask": "Demander à rejoindre",
+    "error": "Cela n’a pas fonctionné. Réessayez.",
+    "linkLimit": "Les nouveaux comptes ne peuvent pas encore inclure autant de liens. Retirez-en et réessayez.",
+    "messageFiltered": "Ce message ne peut pas être envoyé. Reformulez-le, s’il vous plaît.",
+    "notFoundTitle": "Ce groupe n’est pas disponible",
+    "notFoundBody": "Il est peut-être privé, archivé ou n’existe plus.",
+    "unavailableTitle": "Les groupes de voyage ne sont pas encore disponibles",
+    "unavailableBody": "Les groupes arrivent bientôt sur Travel Buddy."
+  },
+  "tourPage": {
+    "meta": "{stops, plural, one {# étape} other {# étapes}} · {minutes} min",
+    "onDeviceHint": "Sur le web, lancez chaque étape à votre arrivée. Dans l’application Travel Buddy, les étapes peuvent démarrer seules quand vous arrivez.",
+    "stopMinutes": "{minutes} min",
+    "play": "Écouter : {title}",
+    "audioUnavailable": "L’audio de cette étape n’est pas encore prêt.",
+    "transcript": "Lire la transcription",
+    "license": "Licence du contenu : {license}",
+    "premiumTitle": "Cette visite audio fait partie de Premium",
+    "premiumBody": "Passez à Premium pour écouter toutes les étapes de cette visite.",
+    "premiumCta": "Découvrir Premium",
+    "notFoundTitle": "Cette visite audio n’est pas disponible",
+    "notFoundBody": "Elle a peut-être été retirée ou mise à jour.",
+    "unavailableTitle": "Les visites audio ne sont pas encore disponibles",
+    "unavailableBody": "Les visites audio guidées arrivent bientôt."
   }
 }

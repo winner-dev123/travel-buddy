@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { LocaleCode } from '@travelbuddy/i18n';
 import { DestinationView } from '@/features/destinations/destination-view';
-import { getChildren, getDestination, getDestinationStories, getFreeGuide } from '@/features/destinations/data';
+import { getChildren, getDestination, getDestinationAudioTours, getDestinationGroups, getDestinationStories, getFreeGuide } from '@/features/destinations/data';
 import { destinationHref } from '@/lib/paths';
 import { destinationRobots, publicPageMetadata } from '@/lib/seo';
 import { env } from '@/server/env';
@@ -45,10 +45,12 @@ export default async function CountryPage({ params }: { params: Promise<Params> 
   setRequestLocale(locale);
   const destination = await getDestination(locale, country);
   if (!destination || destination.kind !== 'country') notFound();
-  const [guide, children, stories] = await Promise.all([
+  const [guide, children, stories, groups, tours] = await Promise.all([
     destination.has_guides ? getFreeGuide(locale, destination.id) : Promise.resolve(null),
     getChildren(locale, destination.id),
     getDestinationStories(locale, destination.id),
+    getDestinationGroups(locale, destination.id),
+    getDestinationAudioTours(locale, destination.id),
   ]);
   return (
     <DestinationView
@@ -58,6 +60,8 @@ export default async function CountryPage({ params }: { params: Promise<Params> 
       guide={guide}
       subDestinations={children.filter((c) => c.kind === 'city')}
       stories={stories}
+      groups={groups}
+      tours={tours}
     />
   );
 }

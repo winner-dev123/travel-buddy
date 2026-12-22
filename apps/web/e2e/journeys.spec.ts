@@ -192,6 +192,14 @@ test('choosing a different reaction from the picker', async ({ page }) => {
   await expect(again.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('group and audio tour pages say plainly when the platform has none (no simulated groups)', async ({ page }) => {
+  await signInAs(page, /Noah Fischer/);
+  await page.goto('/groups/0193f1c2-0000-7000-8000-000000000001');
+  await expect(page.getByRole('heading', { name: 'Travel groups aren’t available yet' })).toBeVisible();
+  await page.goto('/tours/0193f1c2-0000-7000-8000-000000000001');
+  await expect(page.getByRole('heading', { name: 'Audio tours aren’t available yet' })).toBeVisible();
+});
+
 test('reacting to a post is optimistic and persisted', async ({ page }) => {
   await signInAs(page, /Noah Fischer/);
   const first = page.getByRole('article').first();
