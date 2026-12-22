@@ -441,7 +441,7 @@ def test_lapsed_groups_list_and_decline_but_do_not_approve(opened: LiveApp) -> N
     )
 
 
-@pytest.mark.req("GRP-006", "SAFE-004")
+@pytest.mark.req("GRP-006", "SAFE-001")
 def test_blocks_hide_requests_from_the_reviewer(opened: LiveApp) -> None:
     owner, _, _ = _premium(opened)
     group = _public(opened, owner)
