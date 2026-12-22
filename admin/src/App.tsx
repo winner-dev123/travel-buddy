@@ -11,6 +11,9 @@ import type { ConsoleConfig } from './config';
 import { I18nProvider } from './i18n/I18n';
 import { AuditPage } from './pages/AuditPage';
 import { BillingPage } from './pages/BillingPage';
+import { ContentPage } from './pages/content/ContentPage';
+import { GuideEditPage } from './pages/content/GuideEditPage';
+import { TourEditPage } from './pages/content/TourEditPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -63,6 +66,18 @@ export function ConsoleRoutes() {
       <Route
         path="/providers/:id"
         element={<Allowed permission="providers.verify"><ProviderDetailPage /></Allowed>}
+      />
+      <Route
+        path="/content"
+        element={<Allowed permission="content.destinations.write"><ContentPage /></Allowed>}
+      />
+      <Route
+        path="/content/guides/:id"
+        element={<Allowed permission="content.destinations.write"><GuideEditPage /></Allowed>}
+      />
+      <Route
+        path="/content/tours/:id"
+        element={<Allowed permission="content.destinations.write"><TourEditPage /></Allowed>}
       />
       <Route path="/users" element={<Allowed permission="users.read"><UsersPage /></Allowed>} />
       <Route path="/users/:id" element={<Allowed permission="users.read"><UserDetailPage /></Allowed>} />
