@@ -17,6 +17,7 @@ import { ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice } from '@/components/Form';
 import { refreshMe, sendConnectionRequest } from '@/features/account/api';
+import { ConnectComposer } from '@/features/account/ConnectComposer';
 import { exploreKeys, getDestination, type DestinationDetail } from '@/features/explore/api';
 import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import { getCoarsePosition } from '@/features/feed/location';
@@ -33,10 +34,13 @@ import {
   fetchSession,
   shareLocation,
   stopSharing,
+  NO_FILTERS,
+  type DiscoverFilters,
   type DiscoverySession,
   type ShareTarget,
   type TravelerCard,
 } from './api';
+import { DiscoverFiltersPanel } from './DiscoverFilters';
 import { CompanionMap } from './map/CompanionMap';
 import { SWEEP_MS, type GeoPoint, type MapPin } from './map/mapPage';
 import { CITY_VIEW_RADIUS_M, COUNTRY_VIEW_RADIUS_M, layoutPins } from './map/pinLayout';
@@ -58,9 +62,14 @@ function TravelerRow({ card, onOpen }: { card: TravelerCard; onOpen: () => void 
   const theme = useAppTheme();
   const key = useRef(getApiClient().newIdempotencyKey());
   const [sent, setSent] = useState(card.relationship === 'request_pending');
+  const [composing, setComposing] = useState(false);
   const connect = useMutation({
-    mutationFn: () => sendConnectionRequest(getApiClient(), card.user.id, key.current, 'discovery'),
-    onSuccess: () => setSent(true),
+    mutationFn: (note: string) =>
+      sendConnectionRequest(getApiClient(), card.user.id, key.current, 'discovery', note),
+    onSuccess: () => {
+      setComposing(false);
+      setSent(true);
+    },
   });
   const chips = [...card.shared.interests, ...card.shared.travel_styles];
   const where = card.presence.area?.name ?? card.presence.destination.name;
@@ -121,13 +130,24 @@ function TravelerRow({ card, onOpen }: { card: TravelerCard; onOpen: () => void 
         >
           {t('user.requestSent')}
         </Text>
+      ) : composing ? (
+        <ConnectComposer
+          name={card.user.display_name}
+          onSend={(note) => connect.mutate(note)}
+          onCancel={() => setComposing(false)}
+          busy={connect.isPending}
+          testID={`traveler-composer-${card.user.id}`}
+        />
       ) : card.can_request_connection ? (
         <Button
           label={t('user.connect')}
           variant="secondary"
           icon="person-add-outline"
-          onPress={() => connect.mutate()}
-          busy={connect.isPending}
+          onPress={() => {
+            key.current = getApiClient().newIdempotencyKey();
+            connect.reset();
+            setComposing(true);
+          }}
           testID={`traveler-connect-${card.user.id}`}
         />
       ) : null}
@@ -159,6 +179,7 @@ export function DiscoverSection() {
   const [lastScan, setLastScan] = useState<ScanResult | null>(null);
   const [scanId, setScanId] = useState(0);
   const [mapUnavailable, setMapUnavailable] = useState(false);
+  const [filters, setFilters] = useState<DiscoverFilters>(NO_FILTERS);
 
   const approximate = useQuery({
     queryKey: discoveryKeys.approximate,
@@ -226,7 +247,7 @@ export function DiscoverSection() {
         active = await shareLocation(client, { mode: 'destination', destinationId: city.id });
         queryClient.setQueryData(discoveryKeys.session, active);
       }
-      const cards = await discoverTravelers(client);
+      const cards = await discoverTravelers(client, filters);
       // Public centres of the city and the shared neighbourhoods, for the pins.
       const ids = new Set([active.destination.id]);
       cards.forEach((card) => card.presence.area && ids.add(card.presence.area.id));
@@ -501,6 +522,7 @@ export function DiscoverSection() {
           testID="discovery-search-companions"
         />
       ) : null}
+      {canSearch || current ? <DiscoverFiltersPanel value={filters} onChange={setFilters} /> : null}
       {uncovered ? (
         <Notice tone="info" testID="discovery-not-covered">
           {t('discovery.notCovered', { place: here?.label ?? '' })}

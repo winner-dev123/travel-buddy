@@ -96,8 +96,32 @@ export function stopSharing(client: ApiClient): Promise<void> {
   return client.delete('/v1/users/me/discovery-location');
 }
 
-export async function discoverTravelers(client: ApiClient): Promise<TravelerCard[]> {
-  const page = await client.get<{ data: TravelerCard[] }>('/v1/travelers/discover');
+/** DISC-005: travelers matching at least one choice in each group that has choices. */
+export interface DiscoverFilters {
+  travelStyles: string[];
+  interests: string[];
+  languages: string[];
+}
+
+export const NO_FILTERS: DiscoverFilters = { travelStyles: [], interests: [], languages: [] };
+
+export function filterCount(filters: DiscoverFilters): number {
+  return filters.travelStyles.length + filters.interests.length + filters.languages.length;
+}
+
+export async function discoverTravelers(
+  client: ApiClient,
+  filters: DiscoverFilters = NO_FILTERS,
+): Promise<TravelerCard[]> {
+  const query = {
+    ...(filters.travelStyles.length ? { travel_style: filters.travelStyles } : {}),
+    ...(filters.interests.length ? { interest: filters.interests } : {}),
+    ...(filters.languages.length ? { language: filters.languages } : {}),
+  };
+  const page = await client.get<{ data: TravelerCard[] }>(
+    '/v1/travelers/discover',
+    Object.keys(query).length ? { query } : undefined,
+  );
   return page.data;
 }
 

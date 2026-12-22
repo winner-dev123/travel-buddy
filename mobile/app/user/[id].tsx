@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -24,10 +24,12 @@ import {
   fetchProfile,
   fetchUserPosts,
   listConnectionRequests,
+  removeConnection,
   respondToRequest,
   sendConnectionRequest,
   setFollowing,
 } from '@/features/account/api';
+import { ConnectComposer } from '@/features/account/ConnectComposer';
 import { feedKeys } from '@/features/feed/api';
 import { useRealtimeStore } from '@/features/realtime/store';
 import { openDirect } from '@/features/messages/api';
@@ -35,7 +37,8 @@ import { Avatar, PostCard } from '@/features/feed/PostCard';
 import type { Post } from '@/features/feed/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-025 Another traveller's profile: follow, block, report and their stories. */
+/** SCR-025 Another traveller's profile: follow, connect with a note (SCR-135), remove the
+ * connection (CONN-008), block, report, their badges and their stories. */
 /** How often a profile with my request pending is re-read while realtime is down. */
 export const PENDING_POLL_MS = 15_000;
 
@@ -75,9 +78,12 @@ export default function UserProfileScreen() {
       router.push({ pathname: '/chat/[id]', params: { id: conversation.id } }),
   });
   const connectKey = useRef(getApiClient().newIdempotencyKey());
+  const [composing, setComposing] = useState(false);
   const connect = useMutation({
-    mutationFn: () => sendConnectionRequest(getApiClient(), id, connectKey.current),
+    mutationFn: (note: string) =>
+      sendConnectionRequest(getApiClient(), id, connectKey.current, 'profile', note),
     onSuccess: () => {
+      setComposing(false);
       queryClient.setQueryData(accountKeys.profile(id), (old: typeof profile.data) =>
         old ? { ...old, relationship: 'request_pending', can_request_connection: false } : old,
       );
@@ -112,6 +118,18 @@ export default function UserProfileScreen() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
       // Answering settles their "wants to connect" notification.
       settleRequestNotifications(queryClient, id);
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: () => removeConnection(getApiClient(), id),
+    onSuccess: () => {
+      queryClient.setQueryData(accountKeys.profile(id), (old: typeof profile.data) =>
+        old ? { ...old, relationship: 'none', can_message: false } : old,
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: accountKeys.profile(id), exact: true });
+      void queryClient.invalidateQueries({ queryKey: accountKeys.connections });
     },
   });
   const blockUser = useMutation({
@@ -221,7 +239,13 @@ export default function UserProfileScreen() {
         </View>
       ) : null}
       {data.badges?.length ? (
-        <View style={styles.badges} accessibilityLabel={t('user.badges')} testID="user-badges">
+        <Pressable
+          onPress={() => router.push({ pathname: '/user/badges', params: { id: data.id } })}
+          accessibilityRole="link"
+          accessibilityLabel={t('user.badgesLink', { count: data.badges.length })}
+          style={styles.badges}
+          testID="user-badges"
+        >
           {data.badges.map((badge) => (
             <View
               key={badge.id}
@@ -233,7 +257,13 @@ export default function UserProfileScreen() {
               </Text>
             </View>
           ))}
-        </View>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={theme.colors.textSecondary}
+            style={styles.badgesMore}
+          />
+        </Pressable>
       ) : null}
       {restricted ? <Notice tone="info">{t('user.private')}</Notice> : null}
       {!isMe ? (
@@ -275,13 +305,29 @@ export default function UserProfileScreen() {
                   label={t('user.connect')}
                   icon="person-add-outline"
                   variant="secondary"
-                  onPress={() => connect.mutate()}
-                  busy={connect.isPending}
+                  onPress={() => {
+                    // A new request: retrying this one reuses the key, a new one doesn't.
+                    connectKey.current = getApiClient().newIdempotencyKey();
+                    connect.reset();
+                    setComposing(true);
+                  }}
+                  disabled={composing}
                   testID="user-connect"
                 />
               </View>
             ) : null}
           </View>
+          {composing &&
+          data.relationship !== 'connected' &&
+          data.relationship !== 'request_pending' ? (
+            <ConnectComposer
+              name={data.display_name}
+              onSend={(note) => connect.mutate(note)}
+              onCancel={() => setComposing(false)}
+              busy={connect.isPending}
+              testID="user-connect-composer"
+            />
+          ) : null}
           {data.relationship === 'request_received' ? (
             <View
               style={[
@@ -334,11 +380,33 @@ export default function UserProfileScreen() {
                 : t('user.actionFailed')}
             </Notice>
           ) : null}
-          {follow.isError || blockUser.isError ? (
+          {follow.isError || blockUser.isError || disconnect.isError ? (
             <Notice tone="error">{t('user.actionFailed')}</Notice>
           ) : null}
           {/* Safety actions: always there, but quieter than the ones above. */}
           <View style={styles.safety}>
+            {data.relationship === 'connected' ? (
+              <QuietAction
+                icon="person-remove-outline"
+                label={t('user.removeConnection')}
+                busy={disconnect.isPending}
+                onPress={() =>
+                  Alert.alert(
+                    t('user.removeConnectionTitle', { name: data.display_name }),
+                    t('user.removeConnectionBody'),
+                    [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      {
+                        text: t('user.removeConnection'),
+                        style: 'destructive',
+                        onPress: () => disconnect.mutate(),
+                      },
+                    ],
+                  )
+                }
+                testID="user-remove-connection"
+              />
+            ) : null}
             <QuietAction
               icon="flag-outline"
               label={t('user.report')}
@@ -503,7 +571,8 @@ function Stat({
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   stat: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  badgesMore: { marginLeft: 2 },
   badge: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 },
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -520,7 +589,7 @@ const styles = StyleSheet.create({
   },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32 },
   emptyText: { textAlign: 'center' },
-  safety: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  safety: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
   request: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 16, gap: 12 },
   quiet: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
 });

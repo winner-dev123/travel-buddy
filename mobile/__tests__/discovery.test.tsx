@@ -1,4 +1,4 @@
-// req: DISC-001, DISC-002, DISC-004, DISC-006, DISC-010, DISC-012, LOC-004, LOC-010
+// req: DISC-001, DISC-002, DISC-004, DISC-005, DISC-006, DISC-010, DISC-012, LOC-004, LOC-010
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -329,6 +329,7 @@ describe('companions map', () => {
     expect(screen.getAllByText('In common: food, backpacking')).toHaveLength(2);
     expect(screen.getByTestId('traveler-u3')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('traveler-connect-u2'));
+    await fireEvent.press(await screen.findByTestId('traveler-composer-u2-send'));
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests', {
         idempotencyKey: 'key-1',
@@ -349,6 +350,52 @@ describe('companions map', () => {
     ).toBeTruthy();
     expect(screen.queryByTestId('traveler-u2')).toBeNull();
     expect(screen.getByTestId('discovery-search-companions')).toBeDisabled();
+  });
+
+  it('narrows the search by travel styles, interests and spoken languages', async () => {
+    useSessionStore.getState().setSignedIn(me(true));
+    const shared = {
+      id: 's-hel',
+      destination: helsinkiSummary,
+      area: null,
+      visibility: 'visible',
+      expires_at: '2026-11-12T12:00:00Z',
+    };
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/users/me/approximate-location') return aroundHelsinki;
+      if (path === '/v1/users/me/discovery-location') return shared;
+      if (path === '/v1/travelers/discover') return page([bo]);
+      if (path === '/v1/destinations/d-helsinki') return helsinki;
+      throw new Error(path);
+    });
+    await renderUi(<DiscoverSection />);
+    const toggle = await screen.findByTestId('discovery-filters-toggle');
+    expect(toggle).toHaveTextContent('Filters');
+    expect(screen.queryByTestId('discovery-filters')).toBeNull();
+    await fireEvent.press(toggle);
+    expect(screen.getByTestId('discovery-filters')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('discovery-filter-style-backpacking'));
+    await fireEvent.press(screen.getByTestId('discovery-filter-style-nature'));
+    await fireEvent.press(screen.getByTestId('discovery-filter-interest-food'));
+    await fireEvent.press(screen.getByTestId('discovery-filter-language-pt'));
+    expect(screen.getByTestId('discovery-filters-toggle')).toHaveTextContent('Filters (4)');
+
+    await fireEvent.press(screen.getByTestId('discovery-search-companions'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/travelers/discover', {
+        query: { travel_style: ['backpacking', 'nature'], interest: ['food'], language: ['pt'] },
+      }),
+    );
+    expect(await screen.findByTestId('traveler-u2')).toBeTruthy();
+
+    // Cleared, the next search asks for everyone again.
+    await fireEvent.press(screen.getByTestId('discovery-filters-clear'));
+    expect(screen.getByTestId('discovery-filters-toggle')).toHaveTextContent('Filters');
+    mockApi.get.mockClear();
+    await fireEvent.press(screen.getByTestId('discovery-search-companions'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/travelers/discover', undefined),
+    );
   });
 
   it('offers to switch when the connection now points to another city than the shared one', async () => {

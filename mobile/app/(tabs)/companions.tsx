@@ -241,7 +241,14 @@ function Companions() {
                       testID={`incoming-${request.id}`}
                     />
                     {request.note ? (
-                      <Text style={[theme.typography.body, { color: theme.colors.textPrimary }]}>
+                      <Text
+                        style={[theme.typography.body, { color: theme.colors.textPrimary }]}
+                        accessibilityLabel={t('companions.noteA11y', {
+                          name: request.requester.display_name,
+                          note: request.note,
+                        })}
+                        testID={`incoming-note-${request.id}`}
+                      >
                         “{request.note}”
                       </Text>
                     ) : null}
