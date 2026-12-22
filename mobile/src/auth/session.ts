@@ -289,6 +289,8 @@ export interface AppInfo {
   password_reset_url?: string | null;
   /** Server feature flags; the API refuses features whose flag is off (BL-6.10). */
   feature_flags?: Record<string, boolean>;
+  /** Walking route previews have a routing provider (GUIDE-003, ADR-0041). */
+  walking_routes?: boolean;
 }
 
 export const APP_INFO_KEY = ['client-config', 'app-info'] as const;

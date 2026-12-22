@@ -1,8 +1,12 @@
 /**
  * What every in-app map page shares (ADR-0030, ADR-0037): MapLibre GL JS pinned on jsDelivr and
  * checked with Subresource Integrity, OpenFreeMap vector tiles (free, keyless, OpenStreetMap
- * data), and a Content-Security-Policy that lets the page reach only those two hosts.
+ * data), and a Content-Security-Policy that lets the page reach only those two hosts. A page over
+ * a downloaded map region (ADR-0041) instead carries MapLibre, PMTiles and the style inline and
+ * reaches no host at all.
  */
+
+import { PMTILES_SCRIPT } from './vendor/pmtiles';
 
 export const MAPLIBRE_VERSION = '5.24.0';
 const CDN = `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist`;
@@ -126,6 +130,47 @@ export const CONTENT_SECURITY_POLICY = [
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');
+
+/**
+ * The CSP of a page drawing a downloaded map region (ADR-0041): everything is inline, from the
+ * signed pack and the app, and the page can't reach any host at all. Tiles and glyphs come from
+ * the app over the WebView bridge.
+ */
+export const OFFLINE_CONTENT_SECURITY_POLICY = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  "connect-src 'none'",
+  'img-src data: blob:',
+  'worker-src blob:',
+  'child-src blob:',
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+/** Inline text that can't end its <script> or <style> element early. */
+export function inlineCode(code: string, tag: 'script' | 'style'): string {
+  return code.replace(new RegExp(`</${tag}`, 'gi'), `<\\/${tag}`);
+}
+
+/**
+ * The renderer and its stylesheet from a downloaded map pack, inline: `<head>` lines of an
+ * offline page and the script tags that load MapLibre and PMTiles (ADR-0041).
+ */
+export function offlinePageParts(renderer: { script: string; stylesheet: string }): {
+  head: string;
+  scripts: string;
+} {
+  return {
+    head: `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="${OFFLINE_CONTENT_SECURITY_POLICY}">
+<meta name="referrer" content="no-referrer">
+<style>${inlineCode(renderer.stylesheet, 'style')}</style>`,
+    scripts: `<script>${inlineCode(renderer.script, 'script')}</script>
+<script>${inlineCode(PMTILES_SCRIPT, 'script')}</script>`,
+  };
+}
 
 /** `<head>` lines every map page starts with: viewport, CSP, no referrer, MapLibre's CSS. */
 export const PAGE_HEAD = `<meta charset="utf-8">

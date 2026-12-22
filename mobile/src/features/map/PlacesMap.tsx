@@ -3,6 +3,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import {
+  offlineRegions,
+  readGlyphs,
+  readRegion,
+  regionAssets,
+  regionCovering,
+  toBase64,
+  type OfflineRegion,
+} from '@/features/offline/mapRegion';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useReduceMotion } from '@/theme/useReduceMotion';
@@ -12,15 +21,59 @@ import {
   buildPlacesMapPage,
   parsePlacesMapMessage,
   placesCommandScript,
+  type OfflineMapAssets,
   type PlacePin,
   type PlacesMapCommand,
 } from './placesMapPage';
 import type { GeoPoint } from './webMap';
 
+/** Answers a byte request of an offline page: base64, or null when there is nothing to give. */
+function bytesScript(id: number, data: Uint8Array | null): string {
+  return `window.tbMap&&window.tbMap.bytes(${id},${data ? JSON.stringify(toBase64(data)) : 'null'});true;`;
+}
+
+/**
+ * The downloaded region that holds every point (ADR-0041), with what its page needs; null while
+ * none does or it is still being read. Checked again when the points or the scheme change.
+ */
+function useOfflineRegion(
+  points: readonly GeoPoint[],
+  scheme: 'light' | 'dark',
+  language: string,
+): { region: OfflineRegion; assets: OfflineMapAssets } | null {
+  const [found, setFound] = useState<{ region: OfflineRegion; assets: OfflineMapAssets } | null>(
+    null,
+  );
+  const key = JSON.stringify(points.map((p) => [p.lat, p.lng]));
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      let next: { region: OfflineRegion; assets: OfflineMapAssets } | null = null;
+      try {
+        const region = regionCovering(await offlineRegions(), points);
+        if (region) {
+          next = { region, assets: { ...(await regionAssets(region, scheme)), language } };
+        }
+      } catch {
+        next = null; // unreadable pack: the online map
+      }
+      if (alive) setFound((current) => (current === null && next === null ? current : next));
+    })();
+    return () => {
+      alive = false;
+    };
+    // `points` is read through its key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, scheme, language]);
+  return found;
+}
+
 export interface PlacesMapProps {
   pins: PlacePin[];
   /** Lines joining stops in order (one per day); drawn dashed, never as a route. */
   lines?: GeoPoint[][];
+  /** A walking route (GeoJSON [lng, lat] pairs), drawn as a solid line. */
+  route?: [number, number][] | null;
   selectedId?: string | null;
   /** A pin was tapped (its id), or the map (null). Only ids among `pins` are passed on. */
   onSelect?: (id: string | null) => void;
@@ -37,12 +90,15 @@ export interface PlacesMapProps {
 
 /**
  * Places on a map (GUIDE-001, ADR-0037): gold pins, numbered for a day's stops, on the same
- * locked-down MapLibre WebView as the Companions map. When the map can't load (offline, no
- * WebGL) it says so in place; the screens keep their lists, so nothing depends on it.
+ * locked-down MapLibre WebView as the Companions map. When every pin lies in a downloaded map
+ * region (ADR-0041), the map is drawn from the device, with or without a connection. When the map
+ * can't load (offline without a region, no WebGL) it says so in place; the screens keep their
+ * lists, so nothing depends on it.
  */
 export function PlacesMap({
   pins,
   lines = [],
+  route = null,
   selectedId = null,
   onSelect,
   interactive = true,
@@ -52,12 +108,13 @@ export function PlacesMap({
   testID,
   children,
 }: PlacesMapProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const reduceMotion = useReduceMotion();
   const ref = useRef<MapHandle>(null);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const offline = useOfflineRegion(pins, theme.scheme, i18n.language);
   const html = useMemo(
     () =>
       buildPlacesMapPage({
@@ -72,8 +129,9 @@ export function PlacesMap({
         reduceMotion,
         interactive,
         bottomInset,
+        offline: offline?.assets ?? null,
       }),
-    [theme, reduceMotion, interactive, bottomInset],
+    [theme, reduceMotion, interactive, bottomInset, offline],
   );
   const known = useMemo(() => new Set(pins.map((pin) => pin.id)), [pins]);
   const send = (command: PlacesMapCommand) =>
@@ -85,8 +143,9 @@ export function PlacesMap({
       JSON.stringify([
         pins.map((p) => [p.id, p.lat, p.lng, p.badge, p.title, p.label]),
         lines.map((line) => line.map((p) => [p.lat, p.lng])),
+        route,
       ]),
-    [pins, lines],
+    [pins, lines, route],
   );
   const selected = useRef(selectedId);
   useEffect(() => {
@@ -94,7 +153,7 @@ export function PlacesMap({
   }, [selectedId]);
   useEffect(() => {
     if (!ready) return;
-    send({ type: 'show', pins, lines, selectedId: selected.current, fit: true });
+    send({ type: 'show', pins, lines, route, selectedId: selected.current, fit: true });
     // `pins` and `lines` are read through their key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, shownKey]);
@@ -117,6 +176,24 @@ export function PlacesMap({
         break;
       case 'select':
         if (message.id === null || known.has(message.id)) onSelect?.(message.id);
+        break;
+      case 'read': {
+        // Only a page drawing a downloaded region asks; anything else gets nothing.
+        let data: Uint8Array | null = null;
+        try {
+          data = offline ? readRegion(offline.region, message.offset, message.length) : null;
+        } catch {
+          data = null;
+        }
+        ref.current?.injectJavaScript(bytesScript(message.id, data));
+        break;
+      }
+      case 'glyphs':
+        void (
+          offline ? readGlyphs(offline.region, message.font, message.range) : Promise.resolve(null)
+        )
+          .catch(() => null)
+          .then((data) => ref.current?.injectJavaScript(bytesScript(message.id, data)));
         break;
       default:
         break;

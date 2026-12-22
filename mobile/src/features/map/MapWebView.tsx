@@ -20,6 +20,9 @@ const ATTRIBUTION_HOSTS = new Set([
   'openstreetmap.org',
   'www.openstreetmap.org',
   'maplibre.org',
+  // The credit of downloaded map regions (ADR-0041).
+  'protomaps.com',
+  'www.protomaps.com',
 ]);
 
 export function handleMapNavigation(request: ShouldStartLoadRequest): boolean {

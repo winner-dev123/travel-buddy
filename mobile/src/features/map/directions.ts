@@ -8,17 +8,25 @@ import type { GeoPoint } from './webMap';
  * public coordinates go in the link, and only when the traveller asks; the app never sends
  * where they are.
  */
-export function walkingDirectionsUrl(to: GeoPoint, os: string = Platform.OS): string {
-  const point = `${to.lat.toFixed(6)},${to.lng.toFixed(6)}`;
-  return os === 'ios'
-    ? `https://maps.apple.com/?daddr=${point}&dirflg=w`
-    : `https://www.google.com/maps/dir/?api=1&destination=${point}&travelmode=walking`;
+export function walkingDirectionsUrl(
+  to: GeoPoint,
+  os: string = Platform.OS,
+  via: readonly GeoPoint[] = [],
+): string {
+  const at = (p: GeoPoint) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+  if (os === 'ios') return `https://maps.apple.com/?daddr=${at(to)}&dirflg=w`;
+  // A day's stops on the way (Google Maps takes waypoints; Apple Maps only the destination).
+  const waypoints = via.length ? `&waypoints=${encodeURIComponent(via.map(at).join('|'))}` : '';
+  return `https://www.google.com/maps/dir/?api=1&destination=${at(to)}${waypoints}&travelmode=walking`;
 }
 
 /** Opens walking directions; false when no app could open them. */
-export async function openWalkingDirections(to: GeoPoint): Promise<boolean> {
+export async function openWalkingDirections(
+  to: GeoPoint,
+  via: readonly GeoPoint[] = [],
+): Promise<boolean> {
   try {
-    await Linking.openURL(walkingDirectionsUrl(to));
+    await Linking.openURL(walkingDirectionsUrl(to, Platform.OS, via));
     return true;
   } catch {
     return false;

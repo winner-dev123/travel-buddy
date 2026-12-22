@@ -400,3 +400,26 @@ describe('download progress and updates', () => {
     expect(screen.queryByText('Update available')).toBeNull();
   });
 });
+
+it('offers the map of a destination as its own pack, with its credit (ADR-0041)', async () => {
+  const mapPack: OfflinePackageSummary = { ...pkg, kind: 'map_region', locale: 'mul' };
+  serve(signed({ kind: 'map_region', locale: 'mul', content_license: 'ODbL-1.0' }));
+  mockApi.get.mockImplementation(async (path: string) =>
+    path === '/v1/destinations/d-lisbon/offline-packages'
+      ? { data: [mapPack] }
+      : { offline_manifest_keys: [KEY] },
+  );
+  const view = await renderUi(
+    <OfflinePackages destination={{ id: 'd-lisbon', name: 'Lisbon' } as never} />,
+  );
+  expect(await screen.findByText('Offline map · 2 KB')).toBeTruthy();
+  const credit = 'Map data © OpenStreetMap contributors (ODbL) · tiles by Protomaps';
+  expect(screen.getByTestId('offline-map-credit-pkg-1')).toHaveTextContent(credit);
+  await fireEvent.press(screen.getByTestId('offline-download-pkg-1'));
+  expect(await screen.findByTestId('offline-remove-pkg-1')).toBeTruthy();
+  expect((await listDownloads()).map((entry) => entry.kind)).toEqual(['map_region']);
+  await view.unmount();
+
+  await renderUi(<Downloads />);
+  expect(await screen.findByTestId('download-map-credit-pkg-1')).toHaveTextContent(credit);
+});
