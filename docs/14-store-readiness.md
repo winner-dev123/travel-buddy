@@ -18,6 +18,10 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 * **Since the last review the app gained** voice messages (ADR-0040), group voice rooms on LiveKit
   (ADR-0039), 24 gold gifts (ADR-0034), place and destination photos from Wikimedia Commons
   (ADR-0038) and the microphone permission. §4, §5 and §7 now include audio.
+* **Background playback for audio tours (2026-12-22):** tour narration keeps playing with the
+  screen off, with the system media notification and lock screen controls. On Android this is a
+  `mediaPlayback` foreground service, which needs the Play Console declaration in §6; on iOS the
+  `audio` background mode. Arrival triggers stay foreground-only.
 
 ## 1. User-generated content (App Store Review Guideline 1.2, Google Play UGC policy)
 
@@ -112,7 +116,8 @@ store or wider distribution:
 * **Voice needs a native build:** LiveKit and `expo-audio` are native modules; Expo Go shows that
   voice rooms aren't available. The release APKs include them ✅.
 * **Permissions to check in the built APK:** the app declares `RECORD_AUDIO`,
-  `MODIFY_AUDIO_SETTINGS`, `CAMERA`, location (background location removed); plugins add
+  `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `CAMERA`,
+  location (background location removed); plugins add
   `BLUETOOTH`, `WAKE_LOCK` and `SYSTEM_ALERT_WINDOW` (the last from the Expo template). Check the
   merged manifest of the release build (`aapt dump permissions`) before the Play declarations, and
   drop `SYSTEM_ALERT_WINDOW` from release builds if nothing needs it. ⬜
@@ -134,7 +139,18 @@ store or wider distribution:
   * target audience 18+;
   * ads (none);
   * app access (a reviewer demo account);
-  * the account deletion web link (§2).
+  * the account deletion web link (§2);
+  * **foreground service permissions** (App content → Foreground service permissions), needed
+    since the app declares `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (expo-audio's
+    `AudioControlsService`, `foregroundServiceType="mediaPlayback"`). Declare the type **Media
+    playback** and describe the use: "Audio tours: the narration of a walking tour the traveller
+    started keeps playing with the screen off or while another app is open, with play/pause and
+    seek controls in the media notification and on the lock screen. The service runs only while a
+    tour is playing or paused and stops when the traveller leaves the tour." Impact if deferred or
+    interrupted: the narration stops mid-stop while the traveller walks with the phone locked.
+    Play asks for a short video of the feature: start a tour, lock the screen, show the
+    narration continuing and the lock screen controls. Voice messages and voice rooms do not use
+    this service (voice messages play in the foreground only).
 
   All ⬜, postponed with the Play upload. The content rating answers must now also declare voice
   chat between users (voice rooms) and audio messages.
@@ -179,4 +195,5 @@ iOS usage strings come from the config plugins (English) and `mobile/native-loca
 | Photos | Not asked: the system photo picker returns only the photos the user picks | `NSPhotoLibraryUsageDescription` (required by the picker module) | Photo picker, no media permission; legacy storage permissions only up to Android 12 (`maxSdkVersion 32`) |
 | Camera | Tapping "Take a photo" in the composer | `NSCameraUsageDescription` | `CAMERA` |
 | Microphone | Recording a voice message (asked by `expo-audio` when the record button is pressed), or taking a seat in a group voice room (Android asks when the seat is given; iOS asks when the microphone is first used). Listening in a room needs no permission; refusing it leaves the member listening only. No background recording | `NSMicrophoneUsageDescription` (from the config plugins, English only so far: §6) | `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (the voice-room plugins also add `BLUETOOTH`) |
+| Background audio (audio tours) | Not a prompt: narration the traveller started keeps playing with the screen off, with the media notification and lock screen controls. Leaving the tour ends it. Arrival triggers use foreground location only, while the tour screen is open | `UIBackgroundModes: audio` (from the `expo-audio` plugin, `enableBackgroundPlayback`); App Review may ask for the audible feature: audio tours | `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (Play Console declaration, §6). The media-session notification does not need `POST_NOTIFICATIONS` |
 | Notifications | "Turn on" on the Notifications screen | — (system prompt) | `POST_NOTIFICATIONS` (Android 13+) |
