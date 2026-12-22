@@ -2453,6 +2453,7 @@
     "mapA11y_other": "Mapa de la audioguía con {{count}} paradas",
     "follow": "Reproducir las paradas al llegar",
     "followPrivacy": "Usa tu ubicación solo mientras esta pantalla está abierta. Se compara con las paradas en tu teléfono y nunca se envía a Travel Buddy.",
+    "backgroundHint": "La narración sigue sonando con la pantalla apagada o en otra app. Las paradas empiezan al llegar solo mientras esta pantalla está abierta y visible.",
     "locationDenied": "El acceso a la ubicación está desactivado, así que las paradas no empezarán solas. Puedes reproducirlas tú.",
     "arrived": "Has llegado a {{title}}.",
     "arrivedOffer": "Estás en {{title}}. ¿La reproduces ahora?",

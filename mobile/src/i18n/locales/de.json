@@ -2398,6 +2398,7 @@
     "mapA11y_other": "Karte der Tour mit {{count}} Stationen",
     "follow": "Stationen bei Ankunft abspielen",
     "followPrivacy": "Nutzt deinen Standort nur, solange dieser Bildschirm offen ist. Er wird auf deinem Handy mit den Stationen verglichen und nie an Travel Buddy gesendet.",
+    "backgroundHint": "Die Erzählung läuft auch bei ausgeschaltetem Bildschirm oder in einer anderen App weiter. Stationen starten bei Ankunft nur, solange dieser Bildschirm geöffnet und sichtbar ist.",
     "locationDenied": "Der Standortzugriff ist aus, daher starten Stationen nicht von selbst. Du kannst sie weiterhin selbst abspielen.",
     "arrived": "Du bist bei {{title}} angekommen.",
     "arrivedOffer": "Du bist bei {{title}}. Jetzt abspielen?",

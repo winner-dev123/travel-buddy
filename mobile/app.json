@@ -32,7 +32,9 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "RECORD_AUDIO",
-        "MODIFY_AUDIO_SETTINGS"
+        "MODIFY_AUDIO_SETTINGS",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
       "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
@@ -98,7 +100,7 @@
           "microphonePermission": "Travel Buddy uses the microphone when you speak in a group voice room or record a voice message, and only while you do.",
           "recordAudioAndroid": true,
           "enableBackgroundRecording": false,
-          "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": true
         }
       ],
       [

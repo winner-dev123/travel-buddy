@@ -150,7 +150,10 @@ function VoicePlayer({
     if (playing && playing !== player) playing.pause();
     playing = player;
     if (!fresh() && finished) void player.seekTo(0);
-    void audio.setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
+    // Voice messages play in the foreground only (an audio tour may have turned background on).
+    void audio
+      .setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false })
+      .catch(() => undefined);
     player.play();
   };
 

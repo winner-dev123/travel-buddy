@@ -2398,6 +2398,7 @@
     "mapA11y_other": "Map of the tour with {{count}} stops",
     "follow": "Play stops when I arrive",
     "followPrivacy": "Uses your location only while this screen is open. It is compared with the stops on your phone and never sent to Travel Buddy.",
+    "backgroundHint": "Narration keeps playing with the screen off or in another app. Stops start on arrival only while this screen is open and showing.",
     "locationDenied": "Location access is off, so stops won't start by themselves. You can still play them yourself.",
     "arrived": "You've arrived at {{title}}.",
     "arrivedOffer": "You're at {{title}}. Play it now?",

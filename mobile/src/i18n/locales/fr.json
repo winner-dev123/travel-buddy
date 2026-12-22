@@ -2453,6 +2453,7 @@
     "mapA11y_other": "Carte de la visite avec {{count}} étapes",
     "follow": "Lancer les étapes à mon arrivée",
     "followPrivacy": "Utilise votre position uniquement quand cet écran est ouvert. Elle est comparée aux étapes sur votre téléphone et n'est jamais envoyée à Travel Buddy.",
+    "backgroundHint": "La narration continue écran éteint ou dans une autre app. Les étapes ne démarrent à votre arrivée que si cet écran est ouvert et affiché.",
     "locationDenied": "L'accès à la position est désactivé : les étapes ne démarreront pas seules. Vous pouvez toujours les lancer vous-même.",
     "arrived": "Vous êtes arrivé à {{title}}.",
     "arrivedOffer": "Vous êtes à {{title}}. Lancer maintenant ?",

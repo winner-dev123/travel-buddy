@@ -2453,6 +2453,7 @@
     "mapA11y_other": "Mapa do tour com {{count}} paradas",
     "follow": "Tocar as paradas quando eu chegar",
     "followPrivacy": "Usa sua localização só enquanto esta tela está aberta. Ela é comparada com as paradas no seu celular e nunca é enviada ao Travel Buddy.",
+    "backgroundHint": "A narração continua com a tela desligada ou em outro app. As paradas começam na chegada só enquanto esta tela está aberta e visível.",
     "locationDenied": "O acesso à localização está desligado, então as paradas não vão começar sozinhas. Você ainda pode tocá-las.",
     "arrived": "Você chegou a {{title}}.",
     "arrivedOffer": "Você está em {{title}}. Tocar agora?",
