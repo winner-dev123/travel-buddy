@@ -1,15 +1,16 @@
 /*
- * Travel Buddy design tokens (docs/web/04-design-system.md, docs/web/01 §13).
+ * Travel Buddy design tokens (docs/web/04-design-system.md §2).
  *
  * Raw values live in --tb-* custom properties so that themes can swap them at runtime.
  * Tailwind CSS 4 utilities (bg-primary, text-muted-foreground, …) are mapped via @theme inline.
  *
- * Contrast notes (WCAG 2.2 AA):
- *  - primary #087F8C on white 4.75:1 → OK for text and as a fill behind white text.
- *  - secondary #15B8A6 with white is 2.5:1 → teal is decorative or uses dark foreground (6.3:1).
- *  - accent #FF735C with white is 2.7:1 → coral CTAs use dark foreground #17252A (5.9:1).
- *  - the brief's secondary text #69777B is 4.44:1 on #FAFAF7 → body copy uses #5F6D71 (5.1:1);
- *    #69777B remains available as --tb-slate for icons and large text.
+ * Palette (2026-12-22): taken from the owner's pin logo (magenta #E6026A → coral #FA3A50 →
+ * orange #FC8B2D) and matched to the mobile app (mobile/src/theme/tokens.ts). Light is the default
+ * theme; dark is the same system on black. Every text pair is checked for WCAG 2.2 AA in
+ * apps/web/src/lib/brand-tokens.test.ts, which also keeps tokens.ts in step with this file.
+ *  - secondary (logo orange) is decorative on light surfaces: markers, icon wells, glows. Text on a
+ *    secondary fill uses secondary-foreground.
+ *  - accent is the deep end of the logo gradient; the main call to action uses --tb-gradient.
  */
 
 @theme inline {
@@ -36,10 +37,13 @@
   --color-accent-hover: var(--tb-accent-hover);
   --color-accent-foreground: var(--tb-accent-foreground);
   --color-accent-soft: var(--tb-accent-soft);
+  --color-gradient-from: var(--tb-gradient-from);
+  --color-gradient-to: var(--tb-gradient-to);
 
   --color-success: var(--tb-success);
   --color-warning: var(--tb-warning);
   --color-danger: var(--tb-danger);
+  --color-danger-foreground: var(--tb-danger-foreground);
   --color-info: var(--tb-info);
 
   --font-display: var(--font-fraunces), 'Iowan Old Style', Georgia, ui-serif, serif;
@@ -63,98 +67,77 @@
 
 :root {
   color-scheme: light;
-  --tb-background: #fafaf7;
+  --tb-background: #fcfcfd;
   --tb-surface: #ffffff;
-  --tb-surface-muted: #f1f4f0;
-  --tb-foreground: #17252a;
-  --tb-muted-foreground: #5f6d71;
-  --tb-slate: #69777b;
-  --tb-border: #e2e7e3;
-  --tb-input: #cfd7d3;
-  --tb-ring: #087f8c;
-  --tb-overlay: rgb(14 26 29 / 0.55);
+  --tb-surface-muted: #f3f3f6;
+  --tb-foreground: #16161a;
+  --tb-muted-foreground: #5c5c66;
+  --tb-slate: #66666f;
+  --tb-border: #e6e6eb;
+  --tb-input: #7e7e8a;
+  --tb-ring: #1d4ed8;
+  --tb-overlay: rgb(0 0 0 / 0.55);
 
-  --tb-primary: #087f8c;
-  --tb-primary-hover: #066a75;
+  --tb-primary: #c8024f;
+  --tb-primary-hover: #a30241;
   --tb-primary-foreground: #ffffff;
-  --tb-primary-soft: #e2f3f4;
-  /* Small primary-coloured text on tinted fills (5.8:1 on primary-soft; #087F8C is only ~4.2:1). */
-  --tb-primary-strong: #066a75;
-  --tb-secondary: #15b8a6;
-  --tb-secondary-foreground: #17252a;
-  --tb-secondary-soft: #ddf5f1;
-  --tb-accent: #ff735c;
-  --tb-accent-hover: #ff5f45;
-  --tb-accent-foreground: #17252a;
-  --tb-accent-soft: #ffece8;
+  --tb-primary-soft: #fce3ea;
+  /* Small primary-coloured text on tinted fills. */
+  --tb-primary-strong: #8a0838;
+  --tb-secondary: #fc8b2d;
+  --tb-secondary-foreground: #16161a;
+  --tb-secondary-soft: #ffeedf;
+  --tb-accent: #c2410c;
+  --tb-accent-hover: #a3370a;
+  --tb-accent-foreground: #ffffff;
+  --tb-accent-soft: #fdebdd;
+  --tb-gradient-from: #c8024f;
+  --tb-gradient-to: #c2410c;
 
-  --tb-success: #1e7f4f;
-  --tb-warning: #9a6200;
-  --tb-danger: #c2362b;
-  --tb-info: #1f6fb2;
+  --tb-success: #1d6537;
+  --tb-warning: #734700;
+  --tb-danger: #b42318;
+  --tb-danger-foreground: #ffffff;
+  --tb-info: #2b4375;
 
-  --tb-shadow-card: 0 1px 2px rgb(23 37 42 / 0.05), 0 6px 20px rgb(23 37 42 / 0.06);
-  --tb-shadow-lift: 0 12px 40px rgb(23 37 42 / 0.14);
+  --tb-shadow-card: 0 1px 2px rgb(22 22 26 / 0.05), 0 6px 20px rgb(22 22 26 / 0.06);
+  --tb-shadow-lift: 0 12px 40px rgb(22 22 26 / 0.14);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --tb-background: #0e1a1d;
-  --tb-surface: #142429;
-  --tb-surface-muted: #1a2e34;
-  --tb-foreground: #ecf2f1;
-  --tb-muted-foreground: #9db0b3;
-  --tb-slate: #8a9c9f;
-  --tb-border: #243a40;
-  --tb-input: #31494f;
-  --tb-ring: #2fb3bf;
+  --tb-background: #000000;
+  --tb-surface: #111112;
+  --tb-surface-muted: #1c1c1e;
+  --tb-foreground: #f7f3ea;
+  --tb-muted-foreground: #a3a09a;
+  --tb-slate: #9a9894;
+  --tb-border: #242426;
+  --tb-input: #a35563;
+  --tb-ring: #ffd6dc;
   --tb-overlay: rgb(0 0 0 / 0.6);
 
-  --tb-primary: #2fb3bf;
-  --tb-primary-hover: #4cc3ce;
-  --tb-primary-foreground: #0e1a1d;
-  --tb-primary-soft: #12343a;
-    --tb-primary-strong: #4cc3ce;
-  --tb-secondary: #2dd4bf;
-  --tb-secondary-foreground: #0e1a1d;
-  --tb-secondary-soft: #113a36;
-  --tb-accent: #ff8a75;
-  --tb-accent-hover: #ff9d8b;
-  --tb-accent-foreground: #17252a;
-  --tb-accent-soft: #3a2420;
+  --tb-primary: #ff4d63;
+  --tb-primary-hover: #ff6b7e;
+  --tb-primary-foreground: #1a0508;
+  --tb-primary-soft: #2a0f16;
+  --tb-primary-strong: #ffb3bf;
+  --tb-secondary: #ff8a3d;
+  --tb-secondary-foreground: #1a0508;
+  --tb-secondary-soft: #2e1a0c;
+  --tb-accent: #ff8a3d;
+  --tb-accent-hover: #ff9d5c;
+  --tb-accent-foreground: #1a0508;
+  --tb-accent-soft: #2e1a0c;
+  --tb-gradient-from: #ff3d6e;
+  --tb-gradient-to: #ff8a3d;
 
-  --tb-success: #4cc38a;
-  --tb-warning: #e0a43a;
-  --tb-danger: #f07167;
-  --tb-info: #6cb4ee;
+  --tb-success: #8fddb0;
+  --tb-warning: #f5ce85;
+  --tb-danger: #f2857b;
+  --tb-danger-foreground: #2b0a07;
+  --tb-info: #b8c8ee;
 
   --tb-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
   --tb-shadow-lift: 0 12px 40px rgb(0 0 0 / 0.45);
-}
-
-/* Before hydration (or without JS), follow the OS preference unless light was chosen explicitly. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --tb-background: #0e1a1d;
-    --tb-surface: #142429;
-    --tb-surface-muted: #1a2e34;
-    --tb-foreground: #ecf2f1;
-    --tb-muted-foreground: #9db0b3;
-    --tb-slate: #8a9c9f;
-    --tb-border: #243a40;
-    --tb-input: #31494f;
-    --tb-ring: #2fb3bf;
-    --tb-primary: #2fb3bf;
-    --tb-primary-hover: #4cc3ce;
-    --tb-primary-foreground: #0e1a1d;
-    --tb-primary-soft: #12343a;
-    --tb-primary-strong: #4cc3ce;
-    --tb-secondary: #2dd4bf;
-    --tb-secondary-foreground: #0e1a1d;
-    --tb-secondary-soft: #113a36;
-    --tb-accent: #ff8a75;
-    --tb-accent-hover: #ff9d8b;
-    --tb-accent-soft: #3a2420;
-  }
 }

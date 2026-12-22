@@ -16,13 +16,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm',
-        accent: 'bg-accent text-accent-foreground hover:bg-accent-hover shadow-sm',
+        accent: 'bg-linear-to-r from-gradient-from to-gradient-to text-accent-foreground hover:brightness-110 shadow-sm',
         secondary: 'bg-surface text-foreground border border-border hover:bg-surface-muted',
         ghost: 'text-foreground hover:bg-surface-muted',
         soft: 'bg-primary-soft text-primary-strong hover:brightness-95',
-        danger: 'bg-danger text-white hover:brightness-110',
+        danger: 'bg-danger text-danger-foreground hover:brightness-110',
         link: 'text-primary underline-offset-4 hover:underline rounded-sm px-0 h-auto',
-        inverse: 'bg-white/95 text-[#17252a] hover:bg-white shadow-sm',
+        inverse: 'bg-white/95 text-[#16161a] hover:bg-white shadow-sm',
       },
       size: {
         sm: 'h-9 px-4 text-sm',

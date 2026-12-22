@@ -24,78 +24,53 @@ If this document and `tokens.css` disagree, the code is a bug. Fix one or the ot
 
 ### 2.1 Brand and surface tokens
 
-Values are exactly 01 §13. Ratios are WCAG 2.x relative-luminance contrast, measured against the stated background.
+Since 2026-12-22 the palette follows the owner's pin logo (magenta `#E6026A` → coral `#FA3A50` → orange `#FC8B2D`) and matches the mobile app (`mobile/src/theme/tokens.ts`). It replaces the earlier ocean-blue/teal/coral palette. Light is the default theme; dark is the same system on black.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--color-primary` | `#087F8C` Ocean Blue | `#2FB3BF` | Primary buttons, links, active nav, focus ring |
-| `--color-primary-foreground` | `#FFFFFF` | `#0E1A1D` | Text/icons on primary |
-| `--color-secondary` | `#15B8A6` Tropical Teal | `#2DD4BF` | Decorative fills, chips, illustrations, progress |
-| `--color-secondary-foreground` | `#17252A` | `#0E1A1D` | Text on secondary (**dark only**) |
-| `--color-secondary-strong` | `#0F766E` | `#2DD4BF` | Teal used **as text or icon** on light surfaces |
-| `--color-accent` | `#FF735C` Sunset Coral | `#FF8A75` | Conversion CTAs ("Join free", "Plan my trip"), highlights |
-| `--color-accent-foreground` | `#17252A` | `#0E1A1D` | Text on accent (**dark only**) |
-| `--color-accent-strong` | `#C2412D` | `#FF8A75` | Coral used **as text or icon** on light surfaces |
-| `--color-background` | `#FAFAF7` | `#0E1A1D` | Page background |
-| `--color-surface` | `#FFFFFF` | `#142429` | Cards, panels, inputs |
-| `--color-surface-raised` | `#FFFFFF` | `#1A2E34` | Popovers, menus (dark: lighter instead of a shadow) |
-| `--color-surface-sunken` | `#F2F3EE` | `#0A1417` | Wells, code, skeleton base |
-| `--color-foreground` | `#17252A` | `#ECF2F1` | Body text |
-| `--color-muted-foreground` | `#5F6D71` | `#9DB0B3` | Secondary text, captions, meta |
-| `--color-slate` | `#69777B` | `#9DB0B3` | Brief's original secondary text. **Icons and large text (≥ 24 px, or ≥ 18.66 px bold) only** |
+| `--color-primary` | `#C8024F` | `#FF4D63` | Primary buttons, links, active nav, wordmark |
+| `--color-primary-hover` | `#A30241` | `#FF6B7E` | Hover of primary fills |
+| `--color-primary-foreground` | `#FFFFFF` | `#1A0508` | Text/icons on primary |
+| `--color-primary-soft` | `#FCE3EA` | `#2A0F16` | Selected chips, icon wells, badges |
+| `--color-primary-strong` | `#8A0838` | `#FFB3BF` | Primary-coloured text on `primary-soft` |
+| `--color-secondary` | `#FC8B2D` | `#FF8A3D` | Logo orange. **Decorative on light surfaces** (markers, icon wells, glows) |
+| `--color-secondary-foreground` | `#16161A` | `#1A0508` | Text on a secondary fill |
+| `--color-accent` | `#C2410C` | `#FF8A3D` | Deep end of the logo gradient; highlights and reaction state |
+| `--color-accent-foreground` | `#FFFFFF` | `#1A0508` | Text on accent and on the gradient |
+| `--color-gradient-from` → `--color-gradient-to` | `#C8024F` → `#C2410C` | `#FF3D6E` → `#FF8A3D` | The main call to action (`Button variant="accent"`) |
+| `--color-background` | `#FCFCFD` | `#000000` | Page background |
+| `--color-surface` | `#FFFFFF` | `#111112` | Cards, panels, inputs |
+| `--color-surface-muted` | `#F3F3F6` | `#1C1C1E` | Wells, hover fills, skeleton base |
+| `--color-foreground` | `#16161A` | `#F7F3EA` | Body text |
+| `--color-muted-foreground` | `#5C5C66` | `#A3A09A` | Secondary text, captions, meta |
+| `--color-slate` | `#66666F` | `#9A9894` | Icons and large text |
 
-### 2.2 Measured contrast
+### 2.2 Contrast
 
-| Pair | Ratio | AA normal (4.5) | AA large / UI (3.0) |
-|---|---|---|---|
-| `#17252A` on `#FAFAF7` | 15.1:1 | ✓ | ✓ |
-| `#17252A` on `#FFFFFF` | 15.7:1 | ✓ | ✓ |
-| `#5F6D71` on `#FAFAF7` | 5.1:1 | ✓ | ✓ |
-| `#5F6D71` on `#FFFFFF` | 5.4:1 | ✓ | ✓ |
-| **`#69777B` on `#FAFAF7`** (brief value) | **4.44:1** | **✗** | ✓ |
-| `#087F8C` on `#FFFFFF` | 4.75:1 | ✓ | ✓ |
-| `#087F8C` on `#FAFAF7` | 4.54:1 | ✓ (narrow) | ✓ |
-| `#FFFFFF` on `#087F8C` (primary button) | 4.75:1 | ✓ | ✓ |
-| **`#FFFFFF` on `#15B8A6`** | **2.49:1** | **✗** | **✗** |
-| `#17252A` on `#15B8A6` | 6.3:1 | ✓ | ✓ |
-| `#0F766E` on `#FAFAF7` | 5.2:1 | ✓ | ✓ |
-| **`#FFFFFF` on `#FF735C`** | **2.67:1** | **✗** | **✗** |
-| `#17252A` on `#FF735C` (accent button) | 5.9:1 | ✓ | ✓ |
-| `#C2412D` on `#FAFAF7` | 4.9:1 | ✓ | ✓ |
-| `#ECF2F1` on `#0E1A1D` | 15.7:1 | ✓ | ✓ |
-| `#ECF2F1` on `#142429` | 14.1:1 | ✓ | ✓ |
-| `#9DB0B3` on `#0E1A1D` | 7.9:1 | ✓ | ✓ |
-| `#9DB0B3` on `#142429` | 7.1:1 | ✓ | ✓ |
-| `#2FB3BF` on `#0E1A1D` / `#0E1A1D` on `#2FB3BF` | 7.0:1 | ✓ | ✓ |
-| `#2FB3BF` on `#142429` | 6.3:1 | ✓ | ✓ |
-| `#0E1A1D` on `#2DD4BF` | 9.5:1 | ✓ | ✓ |
-| `#0E1A1D` on `#FF8A75` | 7.7:1 | ✓ | ✓ |
+Every text pair (≥ 4.5:1) and every input outline and focus ring (≥ 3:1, WCAG 1.4.11) is checked in both themes by `apps/web/src/lib/brand-tokens.test.ts`. The same test keeps `tokens.ts` equal to `tokens.css`. To add a colour, add its pairs to that test.
 
-**Rules that follow from the table:**
+**Rules:**
 
-* **AA adjustment.** The brief's secondary text `#69777B` measures 4.44:1 on the warm background, just under AA for body text. Body-size secondary text uses `--color-muted-foreground` `#5F6D71` (5.1:1), which is visually almost identical. `#69777B` survives as `--color-slate` for icons and large text, where 3:1 applies.
-* **Teal and coral never carry white text.** Buttons, badges and chips filled with `--color-secondary` or `--color-accent` use the dark foreground token. The primary (Ocean Blue) is the only brand fill that carries white text.
-* **Teal and coral as text** on light surfaces use the `-strong` variants. In dark mode the base values already pass.
+* **Orange never carries white text, and is not used as small text on light surfaces.** It is the logo's warm end and stays decorative there; text on an orange fill uses `--color-secondary-foreground`.
+* **One gradient.** The pink-to-orange gradient is reserved for the main call to action, as in the app. Other buttons are solid.
 * **Never rely on colour alone.** Status always pairs colour with an icon and text (for example ✓ Connected, not a green dot).
 
 ### 2.3 Semantic tokens
 
-| Token | Light (text / fill) | Dark (text / fill) | Contrast (text on background) | Use |
-|---|---|---|---|---|
-| `--color-success` | `#15803D` | `#4ADE80` | 4.8:1 light · ≥ 10:1 dark | Confirmations, "Connected", correct answer |
-| `--color-warning` | `#A16207` text · `#F59E0B` fill with `#17252A` text | `#FBBF24` | 4.9:1 light | Grace periods, expiring discovery, restrictions |
-| `--color-danger` | `#C62828` (white text on fill: 5.6:1) | `#F87171` (dark text on fill) | 5.6:1 light · 6.6:1 dark | Destructive actions, errors, validation |
-| `--color-info` | `#2563EB` | `#60A5FA` | 5.2:1 light · 7.0:1 dark | Neutral notices, "Mock data" banner border |
-| `--color-*-subtle` | 8–12 % tint of the hue on surface | 16 % tint on surface | n/a (backgrounds only; text on them uses the base hue) | Alert and toast backgrounds |
-| `--color-border` | `#E3E6E1` | `#23383E` | decorative (< 3:1 allowed) | Card outlines, dividers |
-| `--color-input` | `#7E8B8E` (3.5:1 on white, 3.4:1 on background) | `#5C7378` (3.2:1 on surface) | ≥ 3:1 (WCAG 1.4.11) | Borders of inputs, checkboxes, switches (identifying boundaries) |
-| `--color-ring` | `#087F8C` | `#2FB3BF` | ≥ 4.5:1 against background | Focus ring |
-| `--color-overlay` | `rgb(14 26 29 / 0.60)` | `rgb(0 0 0 / 0.70)` | — | Dialog and sheet scrims |
-| `--color-scrim-hero` | `linear-gradient(to top, rgb(14 26 29 / .75), transparent 60%)` | same | Guarantees ≥ 4.5:1 for white text over photos | Text over imagery |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--color-success` | `#1D6537` | `#8FDDB0` | Confirmations, "Connected", correct answer |
+| `--color-warning` | `#734700` | `#F5CE85` | Grace periods, expiring discovery, restrictions |
+| `--color-danger` / `-foreground` | `#B42318` / `#FFFFFF` | `#F2857B` / `#2B0A07` | Destructive actions, errors, validation |
+| `--color-info` | `#2B4375` | `#B8C8EE` | Neutral notices |
+| `--color-border` | `#E6E6EB` | `#242426` | Card outlines, dividers (decorative, < 3:1 allowed) |
+| `--color-input` | `#7E7E8A` | `#A35563` | Borders of inputs, checkboxes, switches (≥ 3:1) |
+| `--color-ring` | `#1D4ED8` | `#FFD6DC` | Focus ring (≥ 3:1 against the background) |
+| `--color-overlay` | `rgb(0 0 0 / 0.55)` | `rgb(0 0 0 / 0.60)` | Dialog and sheet scrims |
 
 ### 2.4 Data visualisation (admin)
 
-Admin charts use an AA-checked categorical set derived from the brand: `#087F8C`, `#C2412D`, `#6D28D9`, `#A16207`, `#15803D`, `#475569`. Every chart offers a table view, and series are distinguished by marker shape as well as colour.
+Admin charts use an AA-checked categorical set derived from the brand: `#C8024F`, `#C2410C`, `#6D28D9`, `#A16207`, `#15803D`, `#475569`. Every chart offers a table view, and series are distinguished by marker shape as well as colour.
 
 ## 3. Typography
 
@@ -210,7 +185,7 @@ EnvironmentBanner is in normal document flow at the top of `<body>`. It is never
 
 ### 5.4 Focus states
 
-* **Spec:** `outline: 2px solid var(--color-ring); outline-offset: 2px;` on `:focus-visible` only (no ring on mouse click). The offset gap shows the page background, so the ring sits against the background (≥ 4.5:1 in both themes) even on coral or teal components.
+* **Spec:** `outline: 2px solid var(--color-ring); outline-offset: 2px;` on `:focus-visible` only (no ring on mouse click). The offset gap shows the page background, so the ring sits against the background (≥ 3:1 in both themes) even on gradient or tinted components.
 * Inside dark imagery (hero cards), components use `--ring-on-media`: a white 2 px ring plus a 4 px `rgb(14 26 29 / .6)` halo, keeping ≥ 3:1 against any photo.
 * Focus is never removed (`outline: none` is banned by lint unless a replacement ring is applied in the same rule).
 * Focus is never obscured by sticky header or bottom nav (WCAG 2.4.11): `scroll-padding-top` and `scroll-padding-bottom` equal to their heights.
@@ -241,12 +216,13 @@ EnvironmentBanner is in normal document flow at the top of `<body>`. It is never
 
 ## 7. Theming
 
-* **Mechanism:** `data-theme="light" | "dark"` on `<html>`. With no attribute, the theme follows `prefers-color-scheme` through `@media` rules in `tokens.css`. All colours are CSS variables, so a theme switch is a repaint, never a re-render.
+* **Mechanism:** `data-theme="light" | "dark"` on `<html>`. With no attribute (no JavaScript), the light values in `tokens.css` apply. All colours are CSS variables, so a theme switch is a repaint, never a re-render.
+* **Default:** light, like the mobile app (owner's choice, 2026-12-22). `system` follows `prefers-color-scheme` once someone picks it.
 * **Preference storage:** `localStorage["tb-theme"]` = `light | dark | system`. It is stored per device; theme is not a server preference, because public pages are static and cannot read cookies (01 §5).
-* **No flash:** a tiny inline script in `<head>` (before paint) reads the preference and sets `data-theme`. It is the only inline script on public pages and is allowed by a CSP **hash** (static pages cannot carry per-request nonces). See [08 — Security](08-security-privacy.md).
+* **No flash:** `public/theme-init.js`, a tiny same-origin script loaded in `<head>` before paint, reads the preference and sets `data-theme`. See [08 — Security](08-security-privacy.md).
 * `color-scheme: light dark` is set so native controls and scrollbars match.
 * The `ThemeToggle` offers three states (Light, Dark, System) as a radio menu.
-* Images: brand placeholders have dark-mode palettes. Photos get no filter. Logos use `currentColor` SVGs.
+* Images: brand placeholders have dark-mode palettes. Photos get no filter. The pin logo is one transparent PNG that reads on both themes.
 
 ## 8. Voice and tone
 

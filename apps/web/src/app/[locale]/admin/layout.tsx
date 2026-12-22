@@ -42,7 +42,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
   ).filter((item) => item.permission === null || granted.has(item.permission));
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="border-e border-border bg-[#0f2a2f] p-4 text-white md:sticky md:top-0 md:h-dvh">
+      <aside className="border-e border-border bg-[#16161a] p-4 text-white md:sticky md:top-0 md:h-dvh">
         <div className="flex items-center justify-between gap-2">
           <Link href="/admin" className="[&_span]:text-white">
             <Logo />

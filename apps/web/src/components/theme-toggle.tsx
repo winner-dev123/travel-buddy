@@ -8,6 +8,8 @@ import { cn } from '@travelbuddy/ui';
 type Mode = 'light' | 'dark' | 'system';
 const KEY = 'tb-theme';
 const EVENT = 'tb-theme-change';
+/** Bright by default, like the mobile app (owner's choice, 2026-12-22). Keep in step with public/theme-init.js. */
+const DEFAULT_MODE: Mode = 'light';
 
 function apply(mode: Mode) {
   const dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -17,9 +19,9 @@ function apply(mode: Mode) {
 function readMode(): Mode {
   try {
     const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return v === 'light' || v === 'dark' || v === 'system' ? v : DEFAULT_MODE;
   } catch {
-    return 'system';
+    return DEFAULT_MODE;
   }
 }
 
@@ -34,8 +36,7 @@ function subscribe(callback: () => void): () => void {
 
 function choose(next: Mode) {
   try {
-    if (next === 'system') localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, next);
+    localStorage.setItem(KEY, next);
   } catch {
     // storage unavailable: still apply for this page view
   }
@@ -43,10 +44,10 @@ function choose(next: Mode) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Three-way theme switch (light / dark / system), persisted per browser. */
+/** Three-way theme switch (light / dark / system), persisted per browser; light until one is picked. */
 export function ThemeToggle({ className }: { className?: string }) {
   const t = useTranslations('theme');
-  const mode = useSyncExternalStore(subscribe, readMode, () => 'system' as Mode);
+  const mode = useSyncExternalStore(subscribe, readMode, () => DEFAULT_MODE);
 
   useEffect(() => {
     if (mode !== 'system') return;

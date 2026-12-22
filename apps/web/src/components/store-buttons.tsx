@@ -14,7 +14,7 @@ export async function StoreButtons({ className, tone = 'dark' }: { className?: s
   ];
   const base = cn(
     'inline-flex h-14 min-w-44 items-center gap-3 rounded-2xl px-4 text-start transition-colors',
-    tone === 'dark' ? 'bg-[#17252a] text-white hover:bg-black' : 'bg-white text-[#17252a] hover:bg-white/90',
+    tone === 'dark' ? 'bg-[#16161a] text-white hover:bg-black' : 'bg-white text-[#16161a] hover:bg-white/90',
   );
   return (
     <div className={cn('flex flex-wrap gap-3', className)}>
