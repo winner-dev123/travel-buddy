@@ -118,7 +118,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pip-audit
-      - run: pip-audit --strict --progress-spinner off .
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath INT32_MIN / -1 crash, published 2026-12-22): every
+      # Pillow release is affected and none fixes it yet. The API never uses ImageMath (only Image
+      # and ImageOps; tests/unit/test_pillow_surface.py keeps it that way). Remove the ignore once
+      # a fixed Pillow ships, and upgrade.
+      - run: pip-audit --strict --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9 .
       # The image also installs the `gcp` extra (pyproject.toml); keep this spec in sync with it.
       - run: |
           echo 'cloud-sql-python-connector[asyncpg]>=1.23,<2' > gcp-requirements.txt
