@@ -183,6 +183,19 @@ screen. To make pushes reach devices:
 3. Web Push for the browser needs `WEB_PUSH_VAPID_PRIVATE_KEY` (the public key is served in
    `/v1/client-config`).
 
+**Staging (2026-12-22, Android 1.0.5+):** Expo account `travelbuddy-tb` (Google sign-in, the
+project's Google account), organization `travel-buddy-app`, project `travel-buddy`, id
+`42f219ff-2269-4fb9-a016-12b2426d9229` (`app.json` `owner` and `extra.eas.projectId`).
+`google-services.json` of `travel-buddy-tb` is committed (its Android API key is public by design
+and allowlisted in `.gitleaks.toml`). The Firebase Admin SDK service-account key is stored on the
+Expo project as the FCM V1 key for `com.travelbuddy.app` (uploaded with `eas credentials -p
+android` → Google Service Account → FCM V1; the Expo website's wizard also demands an upload
+keystore, which builds don't need since they run on GitHub Actions). The FCM API
+(`fcm.googleapis.com`) is enabled. Checked: a message to a traveller whose app was closed showed
+"New message" about 6 s later, and tapping it opened the chat. On Android 12 and older the
+notification permission is granted at install, so the app registers at sign-in without the
+Notifications-screen prompt. iOS (APNs key) is pending an iOS build.
+
 ### 1.10 Store billing (BL-6.01, ADR-0017)
 
 Each store answers `503` until its settings exist; Stripe (web) is separate (section 6).
@@ -376,7 +389,7 @@ The API enforces 30 minutes idle and 12 hours in total per staff session (ADM-00
 
 * **Realtime needs nothing to configure.** With no `REDIS_URL`, `REALTIME_BUS=auto` uses PostgreSQL `LISTEN`/`NOTIFY`, so messages, typing, receipts and notifications made by the worker reach open apps across the API and worker processes. It needs a **session-mode** connection (Supabase session pooler on port 5432 or a direct connection); behind the transaction pooler (port 6543) it falls back to in-process delivery, and the worker's notifications then reach apps only by polling.
 * **Keep the API and the worker in the database's region.** Every request makes several database round trips, so the distance between them multiplies. Measured on 2026-11-12 with the API in Railway US West and Supabase in us-east-1: about 0.4 s for a request without the database, 2–4 s for one with it. To fix it, in Railway open each service (api, worker) → Settings → Deploy → Region, choose **US East (Virginia)** and redeploy. Expect database requests to drop well under a second. (§1.0 already assumes US East.)
-* **Push for a closed app** is separate from realtime: it needs the Expo (EAS) project ID and FCM credentials for Android (§1.9, docs/14 §6). Until then, the app sees new messages and requests while it's open, and catches up when it's opened.
+* **Push for a closed app** is separate from realtime: it goes through the Expo project and FCM (§1.9) and works on staging since Android 1.0.5 (2026-12-22).
 
 ### 1.17 Staging on Vercel with a new Supabase project (2026-12-21)
 
