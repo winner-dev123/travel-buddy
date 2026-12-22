@@ -7,6 +7,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { useSessionStore } from '@/auth/sessionStore';
 import { Chip } from '@/components/Chip';
 import { Button, Notice, TextField } from '@/components/Form';
 import { searchPlaces, type PlaceSummary } from '@/features/explore/api';
@@ -172,8 +173,12 @@ export default function ComposeScreen() {
   const [destination, setDestination] = useState<DestinationSummary | null>(null);
   const [spotSearch, setSpotSearch] = useState('');
   const [spot, setSpot] = useState<PlaceSummary | null>(null);
-  // Location precision: the whole town (default, least revealing) or one tagged place in it.
-  const [precise, setPrecise] = useState(false);
+  // Location precision: the whole town (least revealing) or one tagged place in it. Starts from
+  // the traveller's privacy setting (PROF-007 `post_location_default`).
+  const placeByDefault = useSessionStore(
+    (state) => state.me?.privacy.post_location_default === 'place',
+  );
+  const [precise, setPrecise] = useState(placeByDefault);
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [photoNotice, setPhotoNotice] = useState<string | null>(null);
   // One key for this draft: a retried submit never creates a second post.
@@ -211,7 +216,7 @@ export default function ComposeScreen() {
     setDestination(next);
     setSpot(null);
     setSpotSearch('');
-    setPrecise(false);
+    setPrecise(placeByDefault);
   };
   const choosePrecision = (next: boolean) => {
     setPrecise(next);

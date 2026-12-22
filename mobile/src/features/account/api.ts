@@ -2,8 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { ApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
-import type { Me } from '@/auth/types';
-import type { Page, Post, UserSummary } from '@/features/feed/types';
+import type { ConnectionRequestsFrom, Me, PostLocationDefault } from '@/auth/types';
+import type { MediaRef, Page, Post, UserSummary } from '@/features/feed/types';
 
 export const accountKeys = {
   blocks: ['me', 'blocks'] as const,
@@ -14,6 +14,7 @@ export const accountKeys = {
     ['me', 'connection-requests', direction] as const,
   connections: ['me', 'connections'] as const,
   posts: (id: string) => ['user', id, 'posts'] as const,
+  badges: (id: string) => ['user', id, 'badges'] as const,
   dataRequests: ['me', 'data-requests'] as const,
   sessions: ['me', 'sessions'] as const,
   followRequests: ['me', 'follow-requests'] as const,
@@ -35,6 +36,10 @@ export async function updateProfile(
     bio: string | null;
     account_visibility: 'public' | 'private';
     avatar_media_id: string | null;
+    home_country_code: string | null;
+    travel_styles: string[];
+    interests: string[];
+    languages_spoken: string[];
   }>,
 ): Promise<Me> {
   const me = await client.patch<Me>('/v1/users/me', { body: changes });
@@ -44,7 +49,14 @@ export async function updateProfile(
 
 export async function updatePrivacy(
   client: ApiClient,
-  changes: Partial<{ search_engine_indexing: boolean }>,
+  changes: Partial<{
+    search_engine_indexing: boolean;
+    connection_requests_from: ConnectionRequestsFrom;
+    profile_visibility: 'public' | 'connections';
+    show_trips_on_profile: boolean;
+    read_receipts_enabled: boolean;
+    post_location_default: PostLocationDefault;
+  }>,
 ): Promise<Me> {
   await client.patch('/v1/users/me/privacy', { body: changes });
   return refreshMe(client);
@@ -176,6 +188,18 @@ export interface PublicProfile {
   badges?: { id: string; key: string; name: string }[];
 }
 
+/** Contract `UserBadge` (CHAL-012, SCR-115). */
+export interface UserBadge {
+  badge: { id: string; key: string; name: string; icon?: MediaRef | null };
+  awarded_at: string;
+  source_type: 'challenge' | 'platform';
+  source_id: string | null;
+}
+
+export async function fetchBadges(client: ApiClient, userId: string): Promise<UserBadge[]> {
+  return (await client.get<{ data: UserBadge[] }>(`/v1/users/${userId}/badges`)).data;
+}
+
 export function fetchProfile(client: ApiClient, userId: string): Promise<PublicProfile> {
   return client.get<PublicProfile>(`/v1/users/${userId}`);
 }
@@ -255,11 +279,21 @@ export function sendConnectionRequest(
   recipientId: string,
   idempotencyKey: string,
   context: 'profile' | 'discovery' = 'profile',
+  note?: string,
 ): Promise<ConnectionRequest> {
+  const text = note?.trim();
   return client.post<ConnectionRequest>('/v1/connections/requests', {
     idempotencyKey,
-    body: { recipient_id: recipientId, context },
+    body: { recipient_id: recipientId, context, ...(text ? { note: text } : {}) },
   });
+}
+
+/** The longest note a connection request can carry (SCR-135). */
+export const CONNECTION_NOTE_MAX = 140;
+
+/** CONN-008: ends the connection between us (`DELETE /v1/connections/{user_id}`). */
+export function removeConnection(client: ApiClient, userId: string): Promise<void> {
+  return client.delete(`/v1/connections/${userId}`);
 }
 
 export function listConnectionRequests(

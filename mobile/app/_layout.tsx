@@ -12,6 +12,7 @@ import { usePush } from '@/features/push/usePush';
 import { ActionSheetHost } from '@/components/ActionSheet';
 import { InAppBannerHost } from '@/components/InAppBanner';
 import { useAccountTimeZone } from '@/features/account/timeZone';
+import { LocationPrimerHost } from '@/features/feed/LocationPrimer';
 import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCache';
 import { hydrateOutbox } from '@/features/messages/outbox';
 import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
@@ -137,6 +138,7 @@ export default function RootLayout() {
         <RealtimeConnection />
         <InAppBannerHost />
         <ActionSheetHost />
+        <LocationPrimerHost />
         <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       </QueryClientProvider>
     </SafeAreaProvider>

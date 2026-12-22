@@ -24,6 +24,10 @@ export interface AccountRestriction {
   appealable: boolean;
 }
 
+export type ConnectionRequestsFrom = 'everyone' | 'shared_context' | 'nobody';
+/** Contract `LocationPrecision`: how precisely a new story is located by default. */
+export type PostLocationDefault = 'none' | 'destination' | 'place';
+
 export interface Me {
   account: {
     id: string;
@@ -41,10 +45,32 @@ export interface Me {
     bio: string | null;
     account_visibility: 'public' | 'private';
     avatar?: { id: string; status: string; url: string | null } | null;
+    /** ISO 3166-1 alpha-2, or null when not given (PROF-001/003). */
+    home_country_code?: string | null;
+    travel_styles?: string[];
+    interests?: string[];
+    /** BCP 47 tags (PROF-003). */
+    languages_spoken?: string[];
   };
   /** `ui_locale_automatic`: true (or absent) until the person picks a language. */
-  preferences: { ui_locale: string; ui_locale_automatic?: boolean; time_zone: string };
-  privacy: { discovery_enabled: boolean; search_engine_indexing: boolean };
+  preferences: {
+    ui_locale: string;
+    ui_locale_automatic?: boolean;
+    time_zone: string;
+    content_languages?: string[];
+    currency_code?: string;
+  };
+  privacy: {
+    discovery_enabled: boolean;
+    search_engine_indexing: boolean;
+    discovery_granularity?: 'city' | 'neighborhood';
+    connection_requests_from?: ConnectionRequestsFrom;
+    profile_visibility?: 'public' | 'connections';
+    show_trips_on_profile?: boolean;
+    /** Reciprocal: off also hides when others read my messages. */
+    read_receipts_enabled?: boolean;
+    post_location_default?: PostLocationDefault;
+  };
   roles: string[];
   onboarding_completed: boolean;
   /** Server-computed; the UI uses it only for display (every gate is server-side). */

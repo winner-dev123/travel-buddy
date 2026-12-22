@@ -1,5 +1,7 @@
 import * as Location from 'expo-location';
 
+import { askLocationPrimer, primerAvailable } from './primerStore';
+
 /** A device position as the API receives it: rounded, with when and how precisely it was taken. */
 export interface DeviceFix {
   near: string;
@@ -33,6 +35,22 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null
     clearTimeout(timer);
   }
 }
+/**
+ * Foreground location permission. The first time (the OS hasn't asked yet), the primer explains
+ * why before the OS prompt, and "Not now" leaves the OS question for later (SCR-015).
+ */
+export async function requestLocationPermission(
+  { primer }: { primer: boolean } = { primer: true },
+): Promise<boolean> {
+  if (primer && primerAvailable()) {
+    const current = await Location.getForegroundPermissionsAsync();
+    if (current.status === 'granted') return true;
+    if (current.status === 'undetermined' && !(await askLocationPrimer())) return false;
+  }
+  const permission = await Location.requestForegroundPermissionsAsync();
+  return permission.status === 'granted';
+}
+
 /** The API refuses fixes older than 15 minutes (LOC-007); the app locates again a minute before. */
 export const FIX_MAX_AGE_MS = 14 * 60_000;
 
@@ -44,8 +62,7 @@ export const FIX_MAX_AGE_MS = 14 * 60_000;
  * approximate location, the OS answers with a rough one and its accuracy travels with it (LOC-008).
  */
 export async function getCoarsePosition(): Promise<CoarsePosition> {
-  const permission = await Location.requestForegroundPermissionsAsync();
-  if (permission.status !== 'granted') {
+  if (!(await requestLocationPermission())) {
     return { status: 'denied' };
   }
   try {

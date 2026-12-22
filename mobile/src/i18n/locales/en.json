@@ -158,6 +158,42 @@
       "art": "Art",
       "photography": "Photography",
       "budget": "Budget travel"
+    },
+    "photoTitle": "Add a profile photo",
+    "photoHint": "A photo helps other travelers recognize you. You can change it anytime.",
+    "countryTitle": "Where are you from?",
+    "countryHint": "Your home country shows on your profile. You can leave it out.",
+    "stylesTitle": "How do you like to travel?",
+    "stylesHint": "Pick the styles that fit you. They help you find like-minded travelers.",
+    "bioTitle": "Tell travelers about yourself",
+    "bioHint": "A line or two about you and the trips you love.",
+    "locationTitle": "Use your location?",
+    "locationHint": "Travel Buddy can use your location to show you what is around you.",
+    "locationPoints": {
+      "nearby": "Stories, places and travelers in the city you are in.",
+      "rounded": "Your location is rounded and used only to find your city. It isn't stored or shown to anyone.",
+      "later": "Your phone asks next. You can change this anytime in its settings."
+    },
+    "locationAllow": "Allow location access",
+    "locationContinue": "Continue",
+    "locationNotNow": "Not now",
+    "locationDenied": "Location access is off. You can turn it on later in your phone's settings.",
+    "discoveryTitle": "Can other travelers find you?",
+    "discoveryHint": "Traveler discovery stays off unless you turn it on. You can change this anytime in Companions.",
+    "discoveryHidden": "Stay hidden",
+    "discoveryHiddenBody": "Other travelers can't find you through discovery.",
+    "discoveryVisible": "Let travelers find me",
+    "discoveryVisibleBody": "Travelers in the same city can see you while you share it.",
+    "travelStyles": {
+      "adventure": "Adventure",
+      "backpacking": "Backpacking",
+      "luxury": "Luxury",
+      "food": "Food and drink",
+      "culture": "Culture",
+      "photography": "Photography",
+      "digital_nomad": "Digital nomad",
+      "nature": "Nature",
+      "family": "Family"
     }
   },
   "notFound": {
@@ -291,7 +327,15 @@
       "completed": "Ready",
       "rejected": "Not possible",
       "cancelled": "Cancelled"
-    }
+    },
+    "homeCountry": "Home country",
+    "homeCountryChoose": "Choose your home country",
+    "homeCountrySearch": "Your home country",
+    "homeCountryClear": "Remove home country",
+    "travelStyles": "Travel styles",
+    "languagesSpoken": "Languages you speak",
+    "languagesMax_one": "Up to {{count}} language.",
+    "languagesMax_other": "Up to {{count}} languages."
   },
   "feed": {
     "title": "Travel stories",
@@ -476,7 +520,17 @@
     "message": "Message",
     "badges": "Badges",
     "blockTitle": "Block {{name}}?",
-    "blockBody": "You won't see each other's profiles, stories, trips or messages, and any connection between you ends. They aren't told."
+    "blockBody": "You won't see each other's profiles, stories, trips or messages, and any connection between you ends. They aren't told.",
+    "connectTitle": "Connect with {{name}}",
+    "connectNote": "Add a note (optional)",
+    "connectNoteHint_one": "{{count}} character left",
+    "connectNoteHint_other": "{{count}} characters left",
+    "sendRequest": "Send request",
+    "removeConnection": "Remove connection",
+    "removeConnectionTitle": "Remove {{name}} from your connections?",
+    "removeConnectionBody": "You'll no longer be connected.",
+    "badgesLink_one": "{{count}} badge. Open badges and achievements",
+    "badgesLink_other": "{{count}} badges. Open badges and achievements"
   },
   "report": {
     "title": "Report",
@@ -532,7 +586,8 @@
       "matchBody": "Shared interests",
       "near": "Meet nearby",
       "nearBody": "Approximate locations"
-    }
+    },
+    "noteA11y": "Note from {{name}}: {{note}}"
   },
   "discovery": {
     "consentTitle": "Traveler discovery",
@@ -587,7 +642,17 @@
     "ipCredit": "IP location by DB-IP",
     "openProfile": "Open profile: {{name}}",
     "movedBody": "Your connection says you're in {{city}} now, but you're sharing {{shared}}.",
-    "moveHere": "Switch to {{city}}"
+    "moveHere": "Switch to {{city}}",
+    "filters": {
+      "title": "Filters",
+      "active_one": "Filters ({{count}})",
+      "active_other": "Filters ({{count}})",
+      "hint": "Your next search shows travelers who match at least one choice in each group.",
+      "styles": "Travel styles",
+      "interests": "Interests",
+      "languages": "Languages they speak",
+      "clear": "Clear filters"
+    }
   },
   "messages": {
     "title": "Messages",
@@ -1129,7 +1194,18 @@
     },
     "endsOn": "Ends {{date}}",
     "startsOn": "Starts {{date}}",
-    "endedOn": "Ended {{date}}"
+    "endedOn": "Ended {{date}}",
+    "badges": {
+      "title": "Badges and achievements",
+      "count_one": "{{count}} badge earned",
+      "count_other": "{{count}} badges earned",
+      "earned": "Earned {{date}}",
+      "fromChallenge": "From a challenge",
+      "fromPlatform": "From Travel Buddy",
+      "empty": "No badges yet.",
+      "emptyMine": "You haven't earned a badge yet. Take part in challenges to earn them.",
+      "loadFailed": "Badges couldn't load."
+    }
   },
   "help": {
     "title": "Help & legal",
@@ -1262,7 +1338,12 @@
     "units": {
       "km": "Kilometres",
       "mi": "Miles"
-    }
+    },
+    "contentLanguages": "Languages of stories",
+    "contentLanguagesHint": "Your feed shows stories in these languages. Choose none to see every language.",
+    "allLanguages": "Show every language",
+    "currency": "Currency",
+    "currencyHint": "Your preferred currency for prices and budgets."
   },
   "update": {
     "title": "Update Travel Buddy",
@@ -1419,7 +1500,8 @@
       "notifications": "Your alerts and activity",
       "privacy": "Control who sees your profile and data",
       "blocked": "View and manage your blocked list",
-      "delete": "Permanently delete your account and data"
+      "delete": "Permanently delete your account and data",
+      "badges": "What you've earned in challenges and on Travel Buddy"
     }
   },
   "appearance": {
@@ -1856,7 +1938,33 @@
   "privacyCentre": {
     "profile": "Profile visibility",
     "contact": "Messages and safety",
-    "data": "Your data"
+    "data": "Your data",
+    "profileVisibility": "Who can see your profile details",
+    "profileVisibilityValues": {
+      "public": "Everyone",
+      "connections": "Only my connections"
+    },
+    "profileVisibilityHint": "Others always see your name and photo.",
+    "showTrips": "Show my trips on my profile",
+    "showTripsHint": "Trips you share appear on your profile for the people who can see it.",
+    "connections": "Connections",
+    "connectionRequests": "Who can send you connection requests",
+    "connectionRequestsValues": {
+      "everyone": "Everyone",
+      "shared_context": "Travelers I share a city, trip or group with",
+      "nobody": "No one"
+    },
+    "connectionRequestsHint": "A shared city or trip counts only when you both chose to share it.",
+    "readReceipts": "Read receipts",
+    "readReceiptsHint": "When they're off, you won't see when others read your messages either.",
+    "stories": "Stories",
+    "postLocation": "Default location of new stories",
+    "postLocationValues": {
+      "none": "No location",
+      "destination": "Town or city",
+      "place": "Exact place"
+    },
+    "postLocationHint": "You can change it on each story before you share it."
   },
   "map": {
     "list": "List",
