@@ -1,9 +1,9 @@
 /**
- * Design tokens (docs/03 §10). One accent from the Travel Buddy pin logo, book serif titles
- * (Source Serif 4) over a neutral sans (Inter). Light is the default theme (the owner asked for a
- * bright app on 2026-12-22): a light skin-tone background, cream cards, warm near-black text and a
- * vivid raspberry pink with a hot-pink gradient on the main action. Dark is the same system on
- * black with a bright pink and the logo's pink-to-orange gradient.
+ * Design tokens (docs/03 §10). Since 2026-12-22 the palette follows the owner's reference (a
+ * warm, editorial fashion layout): stone and greige backgrounds, taupe hairlines, warm near-black
+ * text and one cinnamon-rust accent, with camel and chocolate in the dark theme. Book serif titles
+ * (Source Serif 4) over a neutral sans (Inter). Light is the default theme; dark is the same
+ * system on a warm brown-black with a camel accent.
  *
  * Every colour pair that renders text or an essential UI
  * boundary is verified for WCAG 2.2 AA contrast in `__tests__/contrast.test.ts`:
@@ -47,56 +47,56 @@ export interface ColorTokens {
 
 export const colors: Record<ColorSchemeName, ColorTokens> = {
   light: {
-    background: '#FCEEE4',
-    surface: '#FFF7F2',
-    surfaceRaised: '#FFFFFF',
-    textPrimary: '#1F1A17',
-    textSecondary: '#625650',
-    primary: '#D4006E',
+    background: '#E4E0DB',
+    surface: '#EFEBE6',
+    surfaceRaised: '#F8F6F2',
+    textPrimary: '#1C1714',
+    textSecondary: '#5C524A',
+    primary: '#7A4423',
     onPrimary: '#FFFFFF',
-    primaryMuted: '#FFE1EC',
-    onPrimaryMuted: '#A3004F',
+    primaryMuted: '#EADBCD',
+    onPrimaryMuted: '#5E3218',
     danger: '#B42318',
     onDanger: '#FFFFFF',
     warningSurface: '#FBEFD9',
     onWarningSurface: '#734700',
     successSurface: '#E4F2E9',
     onSuccessSurface: '#1D6537',
-    infoSurface: '#E8ECF6',
-    onInfoSurface: '#2B4375',
-    divider: '#F2DED2',
-    borderAccent: '#F7B6CF',
-    borderStrong: '#8C7D74',
-    focusRing: '#1D4ED8',
-    tabBarBackground: '#FFF7F2',
-    tabBarActive: '#D4006E',
-    tabBarInactive: '#6E625B',
+    infoSurface: '#E9E2D8',
+    onInfoSurface: '#4A3B2E',
+    divider: '#D6CEC4',
+    borderAccent: '#CDBFB0',
+    borderStrong: '#857A6F',
+    focusRing: '#3A2A1F',
+    tabBarBackground: '#EFEBE6',
+    tabBarActive: '#7A4423',
+    tabBarInactive: '#665D55',
   },
   dark: {
-    background: '#000000',
-    surface: '#111112',
-    surfaceRaised: '#1C1C1E',
-    textPrimary: '#F7F3EA',
-    textSecondary: '#A3A09A',
-    primary: '#FF5CA8',
-    onPrimary: '#1A0508',
-    primaryMuted: '#2A0F1C',
-    onPrimaryMuted: '#FFB8D6',
+    background: '#14110F',
+    surface: '#1E1A17',
+    surfaceRaised: '#2A2420',
+    textPrimary: '#EFE9E1',
+    textSecondary: '#B3A89C',
+    primary: '#D2A27A',
+    onPrimary: '#1A120C',
+    primaryMuted: '#33261C',
+    onPrimaryMuted: '#E6C9AD',
     danger: '#F2857B',
     onDanger: '#2B0A07',
     warningSurface: '#33260B',
     onWarningSurface: '#F5CE85',
     successSurface: '#10291C',
     onSuccessSurface: '#8FDDB0',
-    infoSurface: '#0D1117',
-    onInfoSurface: '#B8C8EE',
-    divider: '#242426',
-    borderAccent: '#4A1C30',
-    borderStrong: '#A8557C',
-    focusRing: '#FFD6E8',
-    tabBarBackground: '#050505',
-    tabBarActive: '#FF5CA8',
-    tabBarInactive: '#9A9894',
+    infoSurface: '#1F1A15',
+    onInfoSurface: '#D9CBB8',
+    divider: '#2E2722',
+    borderAccent: '#3D3129',
+    borderStrong: '#8A7A6B',
+    focusRing: '#EFE9E1',
+    tabBarBackground: '#171310',
+    tabBarActive: '#D2A27A',
+    tabBarInactive: '#A0968B',
   },
 };
 
@@ -105,8 +105,8 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
  * `onPrimary`; both stops are contrast-tested in `__tests__/contrast.test.ts`.
  */
 export const accentGradient: Record<ColorSchemeName, readonly [string, string]> = {
-  light: ['#E6007A', '#C8007A'],
-  dark: ['#FF4F9A', '#FF8A3D'],
+  light: ['#8B5030', '#6B3A1E'],
+  dark: ['#D9AE86', '#B07A50'],
 };
 
 /** Scrims over photos. Text on a photo is always `onPhoto`: photos ignore the theme. */
@@ -124,8 +124,8 @@ export const scrims = {
   onPhoto: '#FFFFFF',
   /** Secondary text on a photo (always over a scrim). */
   onPhotoQuiet: 'rgba(255,255,255,0.8)',
-  /** The accent on a photo: the place name, counts, the bookmark. */
-  onPhotoAccent: '#FFB38A',
+  /** The accent on a photo: the place name, counts, the bookmark (light camel). */
+  onPhotoAccent: '#E9D3B8',
 } as const;
 
 type ColorKey = keyof ColorTokens;

@@ -4,11 +4,11 @@
     "slug": "travel-buddy",
     "owner": "travel-buddy-app",
     "scheme": "travelbuddy",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FCEEE4",
+    "backgroundColor": "#E4E0DB",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.travelbuddy.app",
@@ -19,9 +19,9 @@
     },
     "android": {
       "package": "com.travelbuddy.app",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#E4E0DB",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -81,7 +81,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#FCEEE4"
+          "backgroundColor": "#E4E0DB"
         }
       ],
       "expo-status-bar",
@@ -107,7 +107,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#D4006E"
+          "color": "#7A4423"
         }
       ]
     ],

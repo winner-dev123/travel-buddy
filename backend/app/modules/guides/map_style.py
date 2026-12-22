@@ -43,7 +43,7 @@ PALETTES: Final[dict[Scheme, dict[str, str]]] = {
         "path": "#3a3b44",
         "minor": "#3a3b44",
         "major": "#4a4b55",
-        "highway": "#5a2a35",  # a muted rose: the accent of the pin logo
+        "highway": "#4a3d33",  # a warm taupe: the stone-and-cinnamon palette
         "casing": "#17181d",
         "rail": "#41424b",
         "boundary": "#7d7e8a",
@@ -65,7 +65,7 @@ PALETTES: Final[dict[Scheme, dict[str, str]]] = {
         "path": "#e2dccf",
         "minor": "#ffffff",
         "major": "#ffffff",
-        "highway": "#f8d3cf",
+        "highway": "#e8d9c6",
         "casing": "#d8d0bf",
         "rail": "#c9c2b4",
         "boundary": "#9c9585",

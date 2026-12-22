@@ -70,7 +70,7 @@ describe('appearance settings', () => {
     expect(screen.getByTestId('appearance-light')).toBeSelected();
     expect(screen.getByTestId('appearance-dark')).not.toBeSelected();
     expect(
-      screen.getByText('Soft peach with a bright pink. The look Travel Buddy opens with.'),
+      screen.getByText('Warm stone with a cinnamon accent. The look Travel Buddy opens with.'),
     ).toBeTruthy();
     expect(screen.getByTestId('appearance-system')).not.toBeSelected();
     expect(screen.getByText('Match this phone')).toBeTruthy();

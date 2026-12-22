@@ -280,7 +280,12 @@ describe('language and region (PROF-006)', () => {
         new Promise((resolve) => replies.push(() => resolve({ ...saved, ...body }))),
     );
     await renderScreen(<LanguageScreen />);
-    await screen.findByTestId('content-languages-en');
+    // Wait for the saved choice, not just the chip: tapping before it loads races the query.
+    await waitFor(() =>
+      expect(screen.getByTestId('content-languages-en')).toHaveProp('accessibilityState', {
+        selected: true,
+      }),
+    );
 
     await fireEvent.press(screen.getByTestId('content-languages-es'));
     await fireEvent.press(screen.getByTestId('content-languages-fr'));
