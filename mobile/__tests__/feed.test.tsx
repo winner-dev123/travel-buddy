@@ -7,6 +7,7 @@ import { Linking } from 'react-native';
 
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
+import { useFeedFilters } from '@/features/feed/filters';
 import type { FeedPage, Post } from '@/features/feed/types';
 import { ApiProblem } from '@/api';
 import { i18n } from '@/i18n';
@@ -126,6 +127,8 @@ const me = {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  // The tab and its filters last for the session: every test starts on For you, unfiltered.
+  useFeedFilters.getState().resetAll();
   await i18n.changeLanguage('en');
 });
 
@@ -604,6 +607,7 @@ describe('composer', () => {
           visibility: 'public',
           location_precision: 'destination',
           destination_id: 'd-lisbon',
+          language: 'en',
         },
       }),
     );
@@ -655,6 +659,7 @@ describe('composer', () => {
           visibility: 'public',
           location_precision: 'place',
           place_id: 'pl-1',
+          language: 'en',
         },
       }),
     );

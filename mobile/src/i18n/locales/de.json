@@ -298,7 +298,8 @@
     "tabs": {
       "for_you": "Für dich",
       "following": "Gefolgt",
-      "nearby": "In der Nähe"
+      "nearby": "In der Nähe",
+      "destinations": "Reiseziele"
     },
     "source": {
       "gps": "Geschichten in deiner Nähe in {{place}}",
@@ -313,7 +314,30 @@
     "emptyFollowing": "Folge Reisenden, um ihre Geschichten hier zu sehen.",
     "error": "Geschichten konnten nicht geladen werden. Zum Aktualisieren nach unten ziehen.",
     "filters": {
-      "all": "Alle"
+      "all": "Alle",
+      "button": "Filter",
+      "buttonActive_one": "Filter · {{count}}",
+      "buttonActive_other": "Filter · {{count}}",
+      "title": "Geschichten filtern",
+      "close": "Filter schließen",
+      "place": "Reiseziel",
+      "distance": "Entfernung",
+      "km": "{{km}} km",
+      "sort": "Reihenfolge",
+      "sorts": {
+        "ranked": "Für dich ausgewählt",
+        "recent": "Neueste zuerst",
+        "popular": "Beliebteste zuerst"
+      },
+      "language": "Sprache",
+      "myLanguages": "Meine Sprachen",
+      "type": "Art der Geschichte",
+      "tag": "Schlagwort",
+      "tagPlaceholder": "zum Beispiel: Streetfood",
+      "reset": "Zurücksetzen",
+      "resetA11y": "Filter zurücksetzen",
+      "apply": "Geschichten zeigen",
+      "empty": "Keine Geschichten passen zu diesen Filtern. Versuch es mit weniger Filtern."
     },
     "nearby": {
       "locating": "Deine Stadt wird ermittelt …",
@@ -323,6 +347,11 @@
       "empty": "Noch keine Geschichten aus {{place}}. Teile als Erste:r eine.",
       "privacy": "Dein Standort wird gerundet und nur verwendet, um deine Stadt zu finden. Er wird weder gespeichert noch jemandem gezeigt.",
       "showForYou": "Geschichten Für dich ansehen"
+    },
+    "destinations": {
+      "none": "Folge einem Reiseziel, um seine Geschichten hier zu sehen. Wähle eins unter Entdecken oder füge eine anstehende Reise hinzu.",
+      "explore": "Reiseziel finden",
+      "empty": "Noch keine Geschichten von deinen Reisezielen."
     }
   },
   "post": {
@@ -395,7 +424,24 @@
       "hours": "vor {{count}} Std.",
       "days": "vor {{count}} Tg."
     },
-    "photoCredit": "Foto: {{credit}} · {{license}}"
+    "photoCredit": "Foto: {{credit}} · {{license}}",
+    "edited": "Bearbeitet",
+    "tagA11y": "Geschichten mit dem Schlagwort {{tag}}",
+    "rating_one": "Bewertet mit {{count}} von 5 Sternen",
+    "rating_other": "Bewertet mit {{count}} von 5 Sternen",
+    "reactions": {
+      "title": "Reagieren",
+      "close": "Reaktionen schließen",
+      "like": "Gefällt mir",
+      "love": "Liebe ich",
+      "helpful": "Hilfreich",
+      "wow": "Wow",
+      "option_one": "{{reaction}}, {{count}} Reaktion",
+      "option_other": "{{reaction}}, {{count}} Reaktionen",
+      "remove": "Meine Reaktion entfernen",
+      "removeA11y": "Reaktion entfernen: {{reaction}}",
+      "hint": "Lange drücken, um eine Reaktion zu wählen"
+    }
   },
   "compose": {
     "open": "Geschichte teilen",
@@ -437,7 +483,23 @@
     "precisionTown": "Ort",
     "precisionTownBody": "Den ganzen Ort teilen",
     "precisionSpot": "Bestimmter Ort",
-    "precisionSpotBody": "Einen Ort markieren"
+    "precisionSpotBody": "Einen Ort markieren",
+    "rating": "Bewertung",
+    "ratingRequired": "Wähle eine Bewertung von 1 bis 5 Sternen.",
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne",
+    "tags": "Schlagwörter",
+    "tagsPlaceholder": "zum Beispiel: Streetfood",
+    "tagsHint_one": "Du kannst noch {{count}} Schlagwort hinzufügen. Trenne sie mit Kommas.",
+    "tagsHint_other": "Du kannst noch {{count}} Schlagwörter hinzufügen. Trenne sie mit Kommas.",
+    "tagsFull": "Du hast so viele Schlagwörter hinzugefügt, wie eine Geschichte haben kann.",
+    "addTag": "Schlagwort hinzufügen",
+    "tagTooLong_one": "Ein Schlagwort hat höchstens {{count}} Zeichen.",
+    "tagTooLong_other": "Ein Schlagwort hat höchstens {{count}} Zeichen.",
+    "language": "Sprache deiner Geschichte",
+    "tripFailed": "Die Reise konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
+    "tripItems_one": "{{count}} geplanter Programmpunkt",
+    "tripItems_other": "{{count}} geplante Programmpunkte"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -964,6 +1026,24 @@
     "missing": "Dieser Reiseführer ist nicht verfügbar.",
     "attribution": "Quelle: {{source}}",
     "cityGuide": "Stadtführer {{place}}"
+  },
+  "destinationPage": {
+    "title": "Reiseziel",
+    "open": "Seite von {{place}} öffnen",
+    "missing": "Dieses Reiseziel ist nicht verfügbar.",
+    "loadFailed": "Dieses Reiseziel wurde nicht geladen. Prüfe deine Verbindung und versuch es noch einmal.",
+    "follow": "In meinem Feed folgen",
+    "following": "In meinem Feed gefolgt",
+    "followHint": "Seine Geschichten erscheinen in deinem Tab „Reiseziele“.",
+    "followingHint": "Seine Geschichten erscheinen in deinem Tab „Reiseziele“. Tippe, um nicht mehr zu folgen.",
+    "followFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
+    "explore": "Orte in {{place}} entdecken",
+    "allGuides_one": "{{count}} Reiseführer ansehen",
+    "allGuides_other": "Alle {{count}} Reiseführer ansehen",
+    "stories": "Geschichten",
+    "guidesFor": "Reiseführer für {{place}}",
+    "guidesFailed": "Die Reiseführer konnten nicht geladen werden. Versuch es noch einmal.",
+    "noGuides": "Für dieses Reiseziel gibt es noch keine Reiseführer."
   },
   "challenges": {
     "title": "Challenge",

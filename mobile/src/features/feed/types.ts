@@ -71,7 +71,18 @@ export interface Post {
   media: MediaRef[];
   published_at: string;
   edited_at: string | null;
-  counts: { reactions: number; comments: number; bookmarks: number; shares: number };
+  counts: {
+    reactions: number;
+    comments: number;
+    bookmarks: number;
+    shares: number;
+    /** Reactions per kind (POST-005); absent on guest (public) posts. */
+    reactions_by_type?: Partial<Record<ReactionType, number>>;
+  };
+  /** Reviews: 1 to 5 stars. */
+  rating?: number | null;
+  /** Itinerary summaries: the trip shared. */
+  trip_id?: string | null;
   /** Absent on guest (public) posts. */
   viewer?: {
     reaction: ReactionType | null;

@@ -300,7 +300,8 @@
     "tabs": {
       "for_you": "Pour vous",
       "following": "Abonnements",
-      "nearby": "À proximité"
+      "nearby": "À proximité",
+      "destinations": "Destinations"
     },
     "source": {
       "gps": "Récits près de vous à {{place}}",
@@ -315,7 +316,31 @@
     "emptyFollowing": "Suivez des voyageurs pour voir leurs récits ici.",
     "error": "Impossible de charger les récits. Tirez vers le bas pour réessayer.",
     "filters": {
-      "all": "Tout"
+      "all": "Tout",
+      "button": "Filtres",
+      "buttonActive_one": "Filtres · {{count}}",
+      "buttonActive_many": "Filtres · {{count}}",
+      "buttonActive_other": "Filtres · {{count}}",
+      "title": "Filtrer les récits",
+      "close": "Fermer les filtres",
+      "place": "Destination",
+      "distance": "Distance",
+      "km": "{{km}} km",
+      "sort": "Ordre",
+      "sorts": {
+        "ranked": "Sélection pour vous",
+        "recent": "Les plus récents",
+        "popular": "Les plus populaires"
+      },
+      "language": "Langue",
+      "myLanguages": "Mes langues",
+      "type": "Type de récit",
+      "tag": "Mot-clé",
+      "tagPlaceholder": "par exemple : cuisine de rue",
+      "reset": "Réinitialiser",
+      "resetA11y": "Réinitialiser les filtres",
+      "apply": "Voir les récits",
+      "empty": "Aucun récit ne correspond à ces filtres. Essayez avec moins de filtres."
     },
     "nearby": {
       "locating": "Recherche de votre ville…",
@@ -325,6 +350,11 @@
       "empty": "Pas encore d'histoires de {{place}}. Soyez le premier à en partager une.",
       "privacy": "Votre position est arrondie et sert seulement à trouver votre ville. Elle n'est ni conservée ni montrée à qui que ce soit.",
       "showForYou": "Voir les histoires Pour vous"
+    },
+    "destinations": {
+      "none": "Suivez une destination pour voir ses récits ici. Choisissez-en une dans Explorer ou ajoutez un prochain voyage.",
+      "explore": "Trouver une destination",
+      "empty": "Pas encore de récits de vos destinations."
     }
   },
   "post": {
@@ -399,7 +429,26 @@
       "hours": "il y a {{count}} h",
       "days": "il y a {{count}} j"
     },
-    "photoCredit": "Photo : {{credit}} · {{license}}"
+    "photoCredit": "Photo : {{credit}} · {{license}}",
+    "edited": "Modifié",
+    "tagA11y": "Récits avec le mot-clé {{tag}}",
+    "rating_one": "Note : {{count}} étoile sur 5",
+    "rating_many": "Note : {{count}} étoiles sur 5",
+    "rating_other": "Note : {{count}} étoiles sur 5",
+    "reactions": {
+      "title": "Réagir",
+      "close": "Fermer les réactions",
+      "like": "J'aime",
+      "love": "J'adore",
+      "helpful": "Utile",
+      "wow": "Waouh",
+      "option_one": "{{reaction}}, {{count}} réaction",
+      "option_many": "{{reaction}}, {{count}} réactions",
+      "option_other": "{{reaction}}, {{count}} réactions",
+      "remove": "Retirer ma réaction",
+      "removeA11y": "Retirer la réaction : {{reaction}}",
+      "hint": "Appui long pour choisir une réaction"
+    }
   },
   "compose": {
     "open": "Partager un récit",
@@ -443,7 +492,27 @@
     "precisionTown": "Ville",
     "precisionTownBody": "Partager toute la ville",
     "precisionSpot": "Lieu précis",
-    "precisionSpotBody": "Identifier un endroit"
+    "precisionSpotBody": "Identifier un endroit",
+    "rating": "Note",
+    "ratingRequired": "Choisissez une note de 1 à 5 étoiles.",
+    "stars_one": "{{count}} étoile",
+    "stars_many": "{{count}} étoiles",
+    "stars_other": "{{count}} étoiles",
+    "tags": "Mots-clés",
+    "tagsPlaceholder": "par exemple : cuisine de rue",
+    "tagsHint_one": "Vous pouvez ajouter {{count}} mot-clé de plus. Séparez-les par des virgules.",
+    "tagsHint_many": "Vous pouvez ajouter {{count}} mots-clés de plus. Séparez-les par des virgules.",
+    "tagsHint_other": "Vous pouvez ajouter {{count}} mots-clés de plus. Séparez-les par des virgules.",
+    "tagsFull": "Vous avez ajouté autant de mots-clés qu’un récit peut en avoir.",
+    "addTag": "Ajouter le mot-clé",
+    "tagTooLong_one": "Un mot-clé compte au plus {{count}} caractère.",
+    "tagTooLong_many": "Un mot-clé compte au plus {{count}} caractères.",
+    "tagTooLong_other": "Un mot-clé compte au plus {{count}} caractères.",
+    "language": "Langue de votre récit",
+    "tripFailed": "Le voyage n'a pas pu être chargé. Vérifiez votre connexion et réessayez.",
+    "tripItems_one": "{{count}} étape prévue",
+    "tripItems_many": "{{count}} étapes prévues",
+    "tripItems_other": "{{count}} étapes prévues"
   },
   "notifications": {
     "title": "Notifications",
@@ -979,6 +1048,25 @@
     "missing": "Ce guide n'est pas disponible.",
     "attribution": "Source : {{source}}",
     "cityGuide": "Guide de {{place}}"
+  },
+  "destinationPage": {
+    "title": "Destination",
+    "open": "Ouvrir la page de {{place}}",
+    "missing": "Cette destination n'est pas disponible.",
+    "loadFailed": "Cette destination ne s'est pas chargée. Vérifiez votre connexion et réessayez.",
+    "follow": "Suivre dans mon fil",
+    "following": "Suivie dans mon fil",
+    "followHint": "Ses récits apparaîtront dans votre onglet Destinations.",
+    "followingHint": "Ses récits apparaissent dans votre onglet Destinations. Touchez pour ne plus la suivre.",
+    "followFailed": "Cela n'a pas fonctionné. Réessayez.",
+    "explore": "Explorer les lieux à {{place}}",
+    "allGuides_one": "Voir {{count}} guide",
+    "allGuides_many": "Voir les {{count}} guides",
+    "allGuides_other": "Voir les {{count}} guides",
+    "stories": "Récits",
+    "guidesFor": "Guides de {{place}}",
+    "guidesFailed": "Les guides n'ont pas pu être chargés. Réessayez.",
+    "noGuides": "Pas encore de guide pour cette destination."
   },
   "challenges": {
     "title": "Défi",

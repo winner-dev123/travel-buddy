@@ -27,9 +27,20 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { Wordmark } from '@/components/Wordmark';
 import { feedKeys, fetchFeed, fetchPublicPosts } from '@/features/feed/api';
+import { FeedFilterSheet } from '@/features/feed/FeedFilterSheet';
+import {
+  activeFilterCount,
+  appliesTo,
+  CATEGORY_FILTERS,
+  DEFAULT_FILTERS,
+  useFeedFilters,
+  useTabFilters,
+  type FeedFilters,
+} from '@/features/feed/filters';
 import { PostCard } from '@/features/feed/PostCard';
 import { getCoarsePosition, isFresh, type CoarsePosition } from '@/features/feed/location';
-import type { FeedPage, Post, PostKind } from '@/features/feed/types';
+import { languageName } from '@/features/feed/TranslatableBody';
+import type { FeedPage, FeedTab, Post, PostKind } from '@/features/feed/types';
 import type { Suggestion } from '@/features/search/api';
 import { PlaceSearchSheet } from '@/features/search/PlaceSearchSheet';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -49,18 +60,10 @@ export default function HomeScreen() {
   );
 }
 
-const TABS = ['for_you', 'nearby', 'following'] as const;
-const FILTERS: (PostKind | null)[] = [
-  null,
-  'tip',
-  'experience',
-  'attraction_recommendation',
-  'restaurant_recommendation',
-];
-type HomeTab = (typeof TABS)[number];
+const TABS = ['for_you', 'nearby', 'following', 'destinations'] as const satisfies FeedTab[];
 
 function HomeFeed() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const reduceMotion = useReduceMotion();
@@ -88,8 +91,18 @@ function HomeFeed() {
   const signedIn = status === 'signed_in';
   // While the saved sign-in is checked, the screen is neither signed in nor a guest's.
   const restoring = status === 'restoring';
-  const [tab, setTab] = useState<HomeTab>('for_you');
-  const [category, setCategory] = useState<PostKind | null>(null);
+  // The tab and each tab's filters stay as chosen for the session (FEED-003).
+  const tab = useFeedFilters((state) => state.tab);
+  const setTab = useFeedFilters((state) => state.setTab);
+  const setFilters = useFeedFilters((state) => state.setFilters);
+  const resetFilters = useFeedFilters((state) => state.resetFilters);
+  const filters = useTabFilters(tab);
+  const category = filters.category;
+  const setCategory = (value: PostKind | null) => setFilters(tab, { ...filters, category: value });
+  const [filtering, setFiltering] = useState(false);
+  const activeFilters = signedIn ? activeFilterCount(tab, filters) : 0;
+  const destinationId =
+    appliesTo(tab, 'destination') && filters.destination ? filters.destination.id : undefined;
   const [searching, setSearching] = useState(false);
   const nearby = signedIn && tab === 'nearby';
   const queryClient = useQueryClient();
@@ -105,7 +118,11 @@ function HomeFeed() {
   const deviceFix = position.data?.status === 'granted' ? position.data.fix : undefined;
 
   const query = useInfiniteQuery({
-    queryKey: feedKeys.list(signedIn ? tab : 'guest', near, category),
+    queryKey: feedKeys.list(
+      signedIn ? tab : 'guest',
+      near,
+      signedIn ? filterKey(tab, filters) : null,
+    ),
     queryFn: async ({ pageParam }) => {
       if (!signedIn) return fetchPublicPosts(getApiClient(), pageParam);
       let fix = nearby ? deviceFix : undefined;
@@ -118,7 +135,12 @@ function HomeFeed() {
       return fetchFeed(getApiClient(), tab, pageParam, {
         near: nearby ? (fix?.near ?? near) : undefined,
         fix,
+        radiusKm: filters.radiusKm,
         categories: category ? [category] : undefined,
+        destinationId,
+        sort: filters.sort,
+        language: filters.language ?? undefined,
+        tag: filters.tag ?? undefined,
       });
     },
     initialPageParam: undefined as string | undefined,
@@ -135,6 +157,24 @@ function HomeFeed() {
   const visible = resetAt > 0 ? pages.slice(0, resetAt) : pages;
   const posts: Post[] = visible.flatMap((page) => page.data);
   const context = pages[0]?.context;
+  // The Destinations tab follows the browse destination and upcoming trips; without either the
+  // server falls back to interests or everyone's stories, and the tab says how to choose one.
+  const followsDestinations = context?.source === 'selected' || context?.source === 'upcoming_trip';
+
+  // "Lisbon · Most recent · #food": what the active filters are, beside the reset.
+  const filterSummary = (on: FeedTab, chosen: FeedFilters) =>
+    [
+      appliesTo(on, 'destination') ? chosen.destination?.name : undefined,
+      appliesTo(on, 'radiusKm') && chosen.radiusKm !== DEFAULT_FILTERS.radiusKm
+        ? t('feed.filters.km', { km: chosen.radiusKm })
+        : undefined,
+      chosen.sort !== 'ranked' ? t(`feed.filters.sorts.${chosen.sort}`) : undefined,
+      chosen.language ? languageName(chosen.language, i18n.language) : undefined,
+      chosen.category ? t(`post.kinds.${chosen.category}`) : undefined,
+      chosen.tag ? `#${chosen.tag}` : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
   // Nearby needs this device's location; without it, offer the city feed instead of a dead end.
   const forYouInstead = (
@@ -203,7 +243,19 @@ function HomeFeed() {
           contentContainerStyle={styles.chips}
           testID="feed-filters"
         >
-          {FILTERS.map((value) => (
+          <Chip
+            label={
+              activeFilters > 0
+                ? t('feed.filters.buttonActive', { count: activeFilters })
+                : t('feed.filters.button')
+            }
+            icon="options-outline"
+            onPress={() => setFiltering(true)}
+            selected={activeFilters > 0}
+            tone="quiet"
+            testID="feed-filters-open"
+          />
+          {CATEGORY_FILTERS.map((value) => (
             <Chip
               key={value ?? 'all'}
               label={value ? t(`post.kinds.${value}`) : t('feed.filters.all')}
@@ -215,6 +267,40 @@ function HomeFeed() {
             />
           ))}
         </ScrollView>
+      ) : null}
+      {activeFilters > 0 ? (
+        <View style={[styles.headerRow, { gap: theme.spacing[3] }]} testID="feed-filters-active">
+          <Text
+            style={[styles.fill, theme.typography.caption, { color: theme.colors.textSecondary }]}
+            numberOfLines={2}
+            testID="feed-filters-summary"
+          >
+            {filterSummary(tab, filters)}
+          </Text>
+          <Pressable
+            onPress={() => resetFilters(tab)}
+            accessibilityRole="button"
+            accessibilityLabel={t('feed.filters.resetA11y')}
+            hitSlop={8}
+            testID="feed-filters-reset"
+          >
+            <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
+              {t('feed.filters.reset')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {signedIn && tab === 'destinations' && context && !followsDestinations ? (
+        <View style={{ gap: theme.spacing[2] }} testID="feed-destinations-none">
+          <Notice tone="info">{t('feed.destinations.none')}</Notice>
+          <Button
+            label={t('feed.destinations.explore')}
+            variant="secondary"
+            icon="compass-outline"
+            onPress={() => router.push('/explore')}
+            testID="feed-destinations-explore"
+          />
+        </View>
       ) : null}
       {nearby ? (
         position.isPending || (position.isFetching && position.data?.status !== 'granted') ? (
@@ -326,9 +412,13 @@ function HomeFeed() {
             >
               {tab === 'following'
                 ? t('feed.emptyFollowing')
-                : nearby && context?.destination
-                  ? t('feed.nearby.empty', { place: context.destination.name })
-                  : t('feed.empty')}
+                : activeFilters > 0
+                  ? t('feed.filters.empty')
+                  : tab === 'destinations'
+                    ? t('feed.destinations.empty')
+                    : nearby && context?.destination
+                      ? t('feed.nearby.empty', { place: context.destination.name })
+                      : t('feed.empty')}
             </Text>
           )
         }
@@ -339,6 +429,17 @@ function HomeFeed() {
         scrollEventThrottle={32}
         testID="feed-list"
       />
+      {filtering ? (
+        <FeedFilterSheet
+          tab={tab}
+          value={filters}
+          onApply={(chosen) => {
+            setFilters(tab, chosen);
+            setFiltering(false);
+          }}
+          onClose={() => setFiltering(false)}
+        />
+      ) : null}
       <PlaceSearchSheet
         visible={searching}
         onClose={() => setSearching(false)}
@@ -375,6 +476,18 @@ function HomeFeed() {
       ) : null}
     </SafeAreaView>
   );
+}
+
+/** The part of the query key that tells one tab's filters from another set. */
+function filterKey(tab: FeedTab, filters: FeedFilters): string {
+  return [
+    appliesTo(tab, 'destination') ? (filters.destination?.id ?? '') : '',
+    appliesTo(tab, 'radiusKm') ? filters.radiusKm : '',
+    filters.sort,
+    filters.language ?? '',
+    filters.category ?? '',
+    filters.tag ?? '',
+  ].join('|');
 }
 
 const styles = StyleSheet.create({

@@ -298,7 +298,8 @@
     "tabs": {
       "for_you": "For you",
       "following": "Following",
-      "nearby": "Nearby"
+      "nearby": "Nearby",
+      "destinations": "Destinations"
     },
     "source": {
       "gps": "Stories near you in {{place}}",
@@ -313,7 +314,30 @@
     "emptyFollowing": "Follow travelers to see their stories here.",
     "error": "We couldn't load stories. Pull down to try again.",
     "filters": {
-      "all": "All"
+      "all": "All",
+      "button": "Filters",
+      "buttonActive_one": "Filters · {{count}}",
+      "buttonActive_other": "Filters · {{count}}",
+      "title": "Filter stories",
+      "close": "Close filters",
+      "place": "Destination",
+      "distance": "Distance",
+      "km": "{{km}} km",
+      "sort": "Order",
+      "sorts": {
+        "ranked": "Best for you",
+        "recent": "Most recent",
+        "popular": "Most popular"
+      },
+      "language": "Language",
+      "myLanguages": "My languages",
+      "type": "Type of story",
+      "tag": "Tag",
+      "tagPlaceholder": "for example: street food",
+      "reset": "Reset",
+      "resetA11y": "Reset filters",
+      "apply": "Show stories",
+      "empty": "No stories match these filters. Try fewer filters."
     },
     "nearby": {
       "locating": "Finding your city…",
@@ -323,6 +347,11 @@
       "empty": "No stories from {{place}} yet. Be the first to share one.",
       "privacy": "Your location is rounded and used only to find your city. It isn't stored or shown to anyone.",
       "showForYou": "See stories For you"
+    },
+    "destinations": {
+      "none": "Follow a destination to see its stories here. Choose one in Explore, or add an upcoming trip.",
+      "explore": "Find a destination",
+      "empty": "No stories from your destinations yet."
     }
   },
   "post": {
@@ -395,7 +424,24 @@
       "hours": "{{count}} h ago",
       "days": "{{count}} d ago"
     },
-    "photoCredit": "Photo: {{credit}} · {{license}}"
+    "photoCredit": "Photo: {{credit}} · {{license}}",
+    "edited": "Edited",
+    "tagA11y": "Stories tagged {{tag}}",
+    "rating_one": "Rated {{count}} star out of 5",
+    "rating_other": "Rated {{count}} stars out of 5",
+    "reactions": {
+      "title": "React",
+      "close": "Close reactions",
+      "like": "Like",
+      "love": "Love",
+      "helpful": "Helpful",
+      "wow": "Wow",
+      "option_one": "{{reaction}}, {{count}} reaction",
+      "option_other": "{{reaction}}, {{count}} reactions",
+      "remove": "Remove my reaction",
+      "removeA11y": "Remove reaction: {{reaction}}",
+      "hint": "Long press to choose a reaction"
+    }
   },
   "compose": {
     "open": "Share a story",
@@ -437,7 +483,23 @@
     "precisionTown": "Town",
     "precisionTownBody": "Share the whole town",
     "precisionSpot": "Specific place",
-    "precisionSpotBody": "Tag one spot in it"
+    "precisionSpotBody": "Tag one spot in it",
+    "rating": "Rating",
+    "ratingRequired": "Choose a rating from 1 to 5 stars.",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "tags": "Tags",
+    "tagsPlaceholder": "for example: street food",
+    "tagsHint_one": "You can add {{count}} more tag. Separate tags with commas.",
+    "tagsHint_other": "You can add {{count}} more tags. Separate tags with commas.",
+    "tagsFull": "You've added as many tags as a story can have.",
+    "addTag": "Add tag",
+    "tagTooLong_one": "A tag can have at most {{count}} character.",
+    "tagTooLong_other": "A tag can have at most {{count}} characters.",
+    "language": "Language of your story",
+    "tripFailed": "The trip couldn't be loaded. Check your connection and try again.",
+    "tripItems_one": "{{count}} planned stop",
+    "tripItems_other": "{{count}} planned stops"
   },
   "notifications": {
     "title": "Notifications",
@@ -964,6 +1026,24 @@
     "missing": "This guide isn't available.",
     "attribution": "Source: {{source}}",
     "cityGuide": "{{place}} city guide"
+  },
+  "destinationPage": {
+    "title": "Destination",
+    "open": "Open the {{place}} page",
+    "missing": "This destination isn't available.",
+    "loadFailed": "This destination didn't load. Check your connection and try again.",
+    "follow": "Follow in my feed",
+    "following": "Following in my feed",
+    "followHint": "Its stories will appear in your Destinations tab.",
+    "followingHint": "Its stories appear in your Destinations tab. Tap to stop following.",
+    "followFailed": "That didn't work. Try again.",
+    "explore": "Explore places in {{place}}",
+    "allGuides_one": "See {{count}} guide",
+    "allGuides_other": "See all {{count}} guides",
+    "stories": "Stories",
+    "guidesFor": "Guides to {{place}}",
+    "guidesFailed": "Guides couldn't be loaded. Try again.",
+    "noGuides": "No guides for this destination yet."
   },
   "challenges": {
     "title": "Challenge",
