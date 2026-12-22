@@ -8,7 +8,7 @@ import type { DestinationSummary, MediaRef } from '@/features/feed/types';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-const EMBLEM = require('../../../assets/brand/compass-emblem.png') as number;
+const EMBLEM = require('../../../assets/brand/logo.png') as number;
 
 /** Left (under the name) dark, right lighter, so the photo shows and the text stays legible. */
 const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] as const;
@@ -17,7 +17,7 @@ const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] a
  * A featured destination on Explore (design package "Popular destinations"): the name large in
  * the serif and the country under it, over a photo of the place: its editorial cover (DEST-007)
  * or else its Wikidata item's photo from Wikimedia Commons, credited (ADR-0038). Without either,
- * a dark card with a faint compass; nothing stands in for a photo the place doesn't have.
+ * a dark card with a faint logo; nothing stands in for a photo the place doesn't have.
  */
 export function DestinationCard({
   destination,

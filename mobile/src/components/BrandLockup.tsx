@@ -3,11 +3,11 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The gold compass rose over a globe, from the design package's splash screen.
-const EMBLEM = require('../../assets/brand/compass-emblem.png') as number;
+// The Travel Buddy logo: two travellers arm in arm over mountains and a path.
+const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
- * The full brand lockup (design package splash): compass emblem, the app name in gold serif and
+ * The full brand lockup : the logo, the app name in gold serif and
  * a thin ornament rule. For the welcome and sign-in screens; inner screens use `Wordmark`.
  */
 export function BrandLockup({ size = 112 }: { size?: number }) {
@@ -17,7 +17,7 @@ export function BrandLockup({ size = 112 }: { size?: number }) {
     <View style={[styles.wrap, { gap: theme.spacing[3] }]} testID="brand-lockup">
       <Image
         source={EMBLEM}
-        style={{ width: size, height: size * (480 / 464) }}
+        style={{ width: size, height: size }}
         resizeMode="contain"
         accessible={false}
       />

@@ -355,7 +355,7 @@ describe('explore', () => {
     expect(screen.getByText('Photo: Lacobrigo / Wikimedia Commons · CC BY-SA 4.0')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('explore-featured-lisbon-pt-credit'));
     expect(openURL).toHaveBeenCalledWith('https://commons.wikimedia.org/wiki/File:Lisboa837.png');
-    // Paris has none: its card keeps the compass, with nothing standing in for a photo.
+    // Paris has none: its card keeps the faint logo, with nothing standing in for a photo.
     expect(screen.getByTestId('explore-featured-paris-fr')).toBeTruthy();
     expect(screen.queryByTestId('explore-featured-paris-fr-photo')).toBeNull();
     expect(screen.queryByTestId('explore-featured-paris-fr-credit')).toBeNull();

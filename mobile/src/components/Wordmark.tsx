@@ -3,14 +3,12 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The gold compass emblem, the same artwork as the launcher icon (464 x 480). It sits on a black
-// disc like the icon, so its pale highlights stay visible on the light theme too.
-const EMBLEM = require('../../assets/brand/compass-emblem.png') as number;
-const EMBLEM_RATIO = 464 / 480;
-const BADGE_BLACK = '#000000';
+// The Travel Buddy logo, the same artwork as the launcher icon (square). Its blue and orange read
+// on both themes, so it needs no backing disc.
+const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
- * The brand lockup from the design package: the gold compass emblem, then the app name in the serif with
+ * The brand lockup: the logo, then the app name in the serif with
  * its last word in gold ("Travel Buddy"). `label` is what screen readers announce instead, e.g. the
  * screen's own title, since the logo itself says nothing about where the user is.
  */
@@ -22,7 +20,6 @@ export function Wordmark({ size = 26, label }: { size?: number; label?: string }
   const first = split > 0 ? name.slice(0, split + 1) : name;
   const last = split > 0 ? name.slice(split + 1) : '';
   const badge = size + 10;
-  const emblem = Math.round(badge * 0.84);
   return (
     <View
       style={styles.row}
@@ -31,15 +28,10 @@ export function Wordmark({ size = 26, label }: { size?: number; label?: string }
       accessibilityLabel={label ?? name}
       testID="wordmark"
     >
-      <View
-        style={[
-          styles.badge,
-          { width: badge, height: badge, borderRadius: badge / 2, backgroundColor: BADGE_BLACK },
-        ]}
-      >
+      <View style={[styles.badge, { width: badge, height: badge }]}>
         <Image
           source={EMBLEM}
-          style={{ width: Math.round(emblem * EMBLEM_RATIO), height: emblem }}
+          style={{ width: badge, height: badge }}
           resizeMode="contain"
           accessible={false}
           testID="wordmark-emblem"
