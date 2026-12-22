@@ -35,6 +35,7 @@ from app.modules.voice_rooms.domain import (
     LIVEKIT_EMPTY_TIMEOUT_S,
     MAX_LIVE_ROOMS_PER_GROUP,
     MAX_PARTICIPANTS,
+    RECORD_RETENTION,
     SEATS,
     can_end,
     can_speak,
@@ -668,6 +669,19 @@ def make_handlers(service: VoiceRoomService) -> dict[str, platform.JobHandler]:
         await service.member_gone(group_id, user_id)
 
     return {MEMBER_GONE_JOB: member_gone}
+
+
+async def purge_expired(session: AsyncSession) -> int:
+    """Ended rooms and their participation RECORD_RETENTION after the room ended (daily,
+    BL-1.18). Participation goes first in its own batch, so the cascade stays small."""
+    expired = (VoiceRoom.status == "ended") & (
+        VoiceRoom.ended_at < platform.ago(days=RECORD_RETENTION.days)
+    )
+    return await platform.delete_batch(
+        session,
+        VoiceRoomParticipant,
+        VoiceRoomParticipant.room_id.in_(select(VoiceRoom.id).where(expired)),
+    ) + await platform.delete_batch(session, VoiceRoom, expired)
 
 
 async def export_user_data(

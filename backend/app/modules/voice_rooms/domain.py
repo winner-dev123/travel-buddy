@@ -28,6 +28,9 @@ LIVEKIT_EMPTY_TIMEOUT_S: Final = 300
 LIVEKIT_DEPARTURE_TIMEOUT_S: Final = 20
 # A join token only has to be valid when the app connects; LiveKit renews it while connected.
 JOIN_TOKEN_TTL: Final = timedelta(minutes=10)
+# Rooms and who was in them are deleted this long after the room ended (owner decision, docs/15
+# activity 18). Reports can't point at a room, so no room is held for a review.
+RECORD_RETENTION: Final = timedelta(days=90)
 
 _ROOM_PREFIX: Final = "tb-voice-"
 

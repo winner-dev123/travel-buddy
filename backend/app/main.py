@@ -1047,6 +1047,7 @@ def build_job_runner(
         "ai_assistant": ai_service.purge_expired,
         "offline_packages": offline_packages.purge_expired,
         "location": location_service.purge_expired,
+        "voice_rooms": voice_rooms_service.purge_expired,
     }
     periodic = [Periodic(f"retention.{name}", f"retention.{name}", DAILY) for name in purges]
     periodic.append(Periodic(abuse_signals.JOB_KIND, abuse_signals.JOB_KIND, timedelta(hours=1)))

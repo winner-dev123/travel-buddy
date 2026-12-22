@@ -22,7 +22,7 @@ from app.core.time import FixedClock
 from app.main import create_app
 from tests.conftest import make_identity_settings, make_settings
 from tests.contract_schemas import assert_matches_contract
-from tests.integration.conftest import LiveApp
+from tests.integration.conftest import LiveApp, db_scalar
 from tests.integration.test_billing import CRON, _seed_products
 from tests.integration.test_destinations import catalog  # noqa: F401 - module-scoped fixture
 from tests.integration.test_groups import _group, _join, _premium
@@ -509,3 +509,51 @@ def test_without_a_livekit_project_rooms_are_unavailable(
         owner, _, _, group_id = _setup(live)
         _problem(_start(live, owner, group_id), 503, "voice_unavailable")
         assert _rooms(live, owner, group_id) == []
+
+
+@pytest.mark.req("SAFE-009")
+def test_room_records_go_90_days_after_the_room_ended(voice: LiveApp) -> None:
+    owner, _, member_id, group_id = _setup(voice)
+    rooms = []
+    for title in ("Long ago", "Last week"):
+        room = _start(voice, owner, group_id, title).json()
+        assert _hook(voice, "participant_joined", room["id"], member_id).status_code == 204
+        assert _hook(voice, "room_finished", room["id"]).status_code == 204
+        rooms.append(uuid.UUID(room["id"]))
+    old, recent = rooms
+    live = uuid.UUID(_start(voice, owner, group_id, "Right now").json()["id"])
+    _hook(voice, "participant_joined", str(live), member_id)
+    db_scalar(
+        voice.db_url,
+        "UPDATE voice_rooms SET created_at = now() - interval '92 days', "
+        "ended_at = now() - interval '91 days' WHERE id = :r RETURNING 1",
+        r=old,
+    )
+    db_scalar(
+        voice.db_url,
+        "UPDATE voice_rooms SET ended_at = now() - interval '89 days' WHERE id = :r RETURNING 1",
+        r=recent,
+    )
+
+    _tick(voice)  # registers the periodic tasks
+    db_scalar(
+        voice.db_url,
+        "UPDATE periodic_tasks SET next_run_at = now() - interval '1 second' "
+        "WHERE name = 'retention.voice_rooms' RETURNING 1",
+    )
+    _tick(voice)
+    _tick(voice)
+
+    def kept(room: uuid.UUID) -> tuple[object, object]:
+        return (
+            db_scalar(voice.db_url, "SELECT count(*) FROM voice_rooms WHERE id = :r", r=room),
+            db_scalar(
+                voice.db_url,
+                "SELECT count(*) FROM voice_room_participants WHERE room_id = :r",
+                r=room,
+            ),
+        )
+
+    assert kept(old) == (0, 0)
+    assert kept(recent) == (1, 1)
+    assert kept(live) == (1, 1)

@@ -24,6 +24,7 @@ REQUIRED_TASKS = {
     "retention.trust_safety",
     "retention.feed",
     "retention.notifications",
+    "retention.voice_rooms",
 }
 
 
