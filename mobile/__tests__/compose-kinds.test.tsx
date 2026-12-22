@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ApiProblem } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
 import { i18n } from '@/i18n';
@@ -260,5 +261,24 @@ describe("the story's language (POST-011)", () => {
     await fireEvent.press(screen.getByTestId('compose-publish'));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(postBody()).toMatchObject({ language: 'es' });
+  });
+});
+
+describe('spam rules (SAFE-005)', () => {
+  it.each([
+    ['duplicate_post', 409, 'You posted this already in the last 24 hours.'],
+    [
+      'link_limit_exceeded',
+      422,
+      'New accounts can include only 1 link per post for their first week.',
+    ],
+  ])('explains %s', async (code, status, message) => {
+    mockApi.post.mockRejectedValueOnce(
+      new ApiProblem({ type: 'x', title: 'No', status, code }, 'r'),
+    );
+    await renderCompose();
+    await fireEvent.changeText(screen.getByTestId('compose-body'), 'See https://example.com');
+    await fireEvent.press(screen.getByTestId('compose-publish'));
+    expect(await screen.findByTestId('compose-error')).toHaveTextContent(message);
   });
 });

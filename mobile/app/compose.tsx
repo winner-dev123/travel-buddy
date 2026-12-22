@@ -179,6 +179,10 @@ function AddTile({
 }
 
 /** SCR-030 Composer: stories with up to ten photos and an optional destination. */
+// The backend's link limit for accounts younger than a week (SAFE-005); the problem body doesn't
+// reach the screen, so the number lives here too.
+const NEW_ACCOUNT_MAX_LINKS = 1;
+
 export default function ComposeScreen() {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
@@ -298,7 +302,11 @@ export default function ComposeScreen() {
         ? t('compose.verifyEmail')
         : publish.error instanceof ApiProblem && publish.error.code === 'account_restricted'
           ? t('compose.restricted')
-          : t('compose.failed');
+          : publish.error instanceof ApiProblem && publish.error.code === 'duplicate_post'
+            ? t('compose.duplicate')
+            : publish.error instanceof ApiProblem && publish.error.code === 'link_limit_exceeded'
+              ? t('compose.tooManyLinks', { count: NEW_ACCOUNT_MAX_LINKS })
+              : t('compose.failed');
 
   return (
     <SafeAreaView

@@ -548,7 +548,10 @@
     "language": "Sprache deiner Geschichte",
     "tripFailed": "Die Reise konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
     "tripItems_one": "{{count}} geplanter Programmpunkt",
-    "tripItems_other": "{{count}} geplante Programmpunkte"
+    "tripItems_other": "{{count}} geplante Programmpunkte",
+    "duplicate": "Du hast das bereits in den letzten 24 Stunden gepostet.",
+    "tooManyLinks_one": "Neue Konten dürfen in der ersten Woche nur {{count}} Link pro Beitrag enthalten.",
+    "tooManyLinks_other": "Neue Konten dürfen in der ersten Woche nur {{count}} Links pro Beitrag enthalten."
   },
   "notifications": {
     "title": "Benachrichtigungen",

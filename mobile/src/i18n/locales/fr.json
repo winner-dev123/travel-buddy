@@ -562,7 +562,11 @@
     "tripFailed": "Le voyage n'a pas pu être chargé. Vérifiez votre connexion et réessayez.",
     "tripItems_one": "{{count}} étape prévue",
     "tripItems_many": "{{count}} étapes prévues",
-    "tripItems_other": "{{count}} étapes prévues"
+    "tripItems_other": "{{count}} étapes prévues",
+    "duplicate": "Vous avez déjà publié ceci au cours des dernières 24 heures.",
+    "tooManyLinks_one": "Les nouveaux comptes ne peuvent inclure que {{count}} lien par publication pendant leur première semaine.",
+    "tooManyLinks_other": "Les nouveaux comptes ne peuvent inclure que {{count}} liens par publication pendant leur première semaine.",
+    "tooManyLinks_many": "Les nouveaux comptes ne peuvent inclure que {{count}} liens par publication pendant leur première semaine."
   },
   "notifications": {
     "title": "Notifications",

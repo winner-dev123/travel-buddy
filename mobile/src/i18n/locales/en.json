@@ -548,7 +548,10 @@
     "language": "Language of your story",
     "tripFailed": "The trip couldn't be loaded. Check your connection and try again.",
     "tripItems_one": "{{count}} planned stop",
-    "tripItems_other": "{{count}} planned stops"
+    "tripItems_other": "{{count}} planned stops",
+    "duplicate": "You posted this already in the last 24 hours.",
+    "tooManyLinks_one": "New accounts can include only {{count}} link per post for their first week.",
+    "tooManyLinks_other": "New accounts can include only {{count}} links per post for their first week."
   },
   "notifications": {
     "title": "Notifications",

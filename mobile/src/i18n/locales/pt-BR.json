@@ -562,7 +562,11 @@
     "tripFailed": "Não foi possível carregar a viagem. Verifique sua conexão e tente de novo.",
     "tripItems_one": "{{count}} parada planejada",
     "tripItems_many": "{{count}} paradas planejadas",
-    "tripItems_other": "{{count}} paradas planejadas"
+    "tripItems_other": "{{count}} paradas planejadas",
+    "duplicate": "Você já publicou isto nas últimas 24 horas.",
+    "tooManyLinks_one": "Contas novas podem incluir só {{count}} link por publicação na primeira semana.",
+    "tooManyLinks_other": "Contas novas podem incluir só {{count}} links por publicação na primeira semana.",
+    "tooManyLinks_many": "Contas novas podem incluir só {{count}} links por publicação na primeira semana."
   },
   "notifications": {
     "title": "Notificações",
