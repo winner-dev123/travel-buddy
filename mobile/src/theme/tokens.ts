@@ -1,8 +1,9 @@
 /**
- * Design tokens: the "Noir" look from the Travel Buddy design package (docs/03 §10). Pure black
- * backgrounds, charcoal cards with thin gold hairlines, warm-white text and one metallic-gold
- * accent; book serif titles (Source Serif 4) over a neutral sans (Inter). Dark is the default
- * theme; light is the same system on ivory with a bronze accent.
+ * Design tokens (docs/03 §10). Pure black backgrounds, charcoal cards with thin rose hairlines,
+ * warm-white text and one accent taken from the Travel Buddy pin logo: coral pink, with the
+ * logo's pink-to-orange gradient on the main action; book serif titles (Source Serif 4) over a
+ * neutral sans (Inter). Dark is the default theme; light is the same system on ivory with the
+ * logo's deep magenta.
  *
  * Every colour pair that renders text or an essential UI
  * boundary is verified for WCAG 2.2 AA contrast in `__tests__/contrast.test.ts`:
@@ -34,7 +35,7 @@ export interface ColorTokens {
   onInfoSurface: string;
   /** Decorative dividers only — not contrast-tested, never the sole affordance. */
   divider: string;
-  /** The thin gold outline of cards, chips and icon buttons. Decorative, like `divider`. */
+  /** The thin accent outline of cards, chips and icon buttons. Decorative, like `divider`. */
   borderAccent: string;
   /** Input outlines and other essential boundaries (≥ 3:1). */
   borderStrong: string;
@@ -51,10 +52,10 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     surfaceRaised: '#FFFFFF',
     textPrimary: '#17140E',
     textSecondary: '#5F5A4F',
-    primary: '#7A5910',
+    primary: '#C8024F',
     onPrimary: '#FFFFFF',
-    primaryMuted: '#F3E8CC',
-    onPrimaryMuted: '#5A4108',
+    primaryMuted: '#FCE3EA',
+    onPrimaryMuted: '#8A0838',
     danger: '#B42318',
     onDanger: '#FFFFFF',
     warningSurface: '#FBEFD9',
@@ -64,11 +65,11 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     infoSurface: '#E8ECF6',
     onInfoSurface: '#2B4375',
     divider: '#E5DFD3',
-    borderAccent: '#D9C38F',
+    borderAccent: '#F2B9C6',
     borderStrong: '#857E70',
     focusRing: '#1D4ED8',
     tabBarBackground: '#FFFFFF',
-    tabBarActive: '#7A5910',
+    tabBarActive: '#C8024F',
     tabBarInactive: '#6A6558',
   },
   dark: {
@@ -77,10 +78,10 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     surfaceRaised: '#1C1C1E',
     textPrimary: '#F7F3EA',
     textSecondary: '#A3A09A',
-    primary: '#D4AF37',
-    onPrimary: '#171103',
-    primaryMuted: '#2A2310',
-    onPrimaryMuted: '#E5C687',
+    primary: '#FF4D63',
+    onPrimary: '#1A0508',
+    primaryMuted: '#2A0F16',
+    onPrimaryMuted: '#FFB3BF',
     danger: '#F2857B',
     onDanger: '#2B0A07',
     warningSurface: '#33260B',
@@ -90,11 +91,11 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
     infoSurface: '#0D1117',
     onInfoSurface: '#B8C8EE',
     divider: '#242426',
-    borderAccent: '#4A3E1C',
-    borderStrong: '#8C7536',
-    focusRing: '#F2E9D8',
+    borderAccent: '#4A1C26',
+    borderStrong: '#A35563',
+    focusRing: '#FFD6DC',
     tabBarBackground: '#050505',
-    tabBarActive: '#D4AF37',
+    tabBarActive: '#FF4D63',
     tabBarInactive: '#9A9894',
   },
 };
@@ -104,8 +105,8 @@ export const colors: Record<ColorSchemeName, ColorTokens> = {
  * `onPrimary`; both stops are contrast-tested in `__tests__/contrast.test.ts`.
  */
 export const accentGradient: Record<ColorSchemeName, readonly [string, string]> = {
-  light: ['#8A6614', '#6B4D0C'],
-  dark: ['#E5C687', '#C9A13A'],
+  light: ['#C8024F', '#C2410C'],
+  dark: ['#FF3D6E', '#FF8A3D'],
 };
 
 /** Scrims over photos. Text on a photo is always `onPhoto`: photos ignore the theme. */
@@ -123,8 +124,8 @@ export const scrims = {
   onPhoto: '#FFFFFF',
   /** Secondary text on a photo (always over a scrim). */
   onPhotoQuiet: 'rgba(255,255,255,0.8)',
-  /** The gold accent on a photo: the place name, counts, the bookmark. */
-  onPhotoAccent: '#E5C687',
+  /** The accent on a photo: the place name, counts, the bookmark. */
+  onPhotoAccent: '#FFB38A',
 } as const;
 
 type ColorKey = keyof ColorTokens;

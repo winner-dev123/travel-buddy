@@ -3,16 +3,13 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The Travel Buddy logo, the same artwork as the launcher icon (square): gold and ivory on the
-// dark theme, gold and bronze on the light theme (ivory would vanish on its pale background).
-const EMBLEM = {
-  dark: require('../../assets/brand/logo.png') as number,
-  light: require('../../assets/brand/logo-light.png') as number,
-};
+// The Travel Buddy logo, the same artwork as the launcher icon: a pink-to-orange map pin with a
+// heart and a paper plane. The heart is see-through, so one file suits both themes.
+const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
  * The brand lockup: the logo, then the app name in the serif with
- * its last word in gold ("Travel Buddy"). `label` is what screen readers announce instead, e.g. the
+ * its last word in the accent ("Travel Buddy"). `label` is what screen readers announce instead, e.g. the
  * screen's own title, since the logo itself says nothing about where the user is.
  */
 export function Wordmark({ size = 26, label }: { size?: number; label?: string }) {
@@ -33,7 +30,7 @@ export function Wordmark({ size = 26, label }: { size?: number; label?: string }
     >
       <View style={[styles.badge, { width: badge, height: badge }]}>
         <Image
-          source={EMBLEM[theme.scheme]}
+          source={EMBLEM}
           style={{ width: badge, height: badge }}
           resizeMode="contain"
           accessible={false}

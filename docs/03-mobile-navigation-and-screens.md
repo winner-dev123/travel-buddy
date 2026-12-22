@@ -348,7 +348,7 @@ screen was folded into another one; ✅ built, ⚠️ partly, ⬜ not yet (reaso
 | SCR-024 destination page | ⚠️ | Destination content shows in Explore once chosen (guides, places, offline packages, neighbourhoods); no standalone page |
 | SCR-025, SCR-063 traveller profile | ✅ | `/user/[id]` (summary of stories, followers and following; badges; the lists open at `/user/follows`) |
 | SCR-026 notifications | ✅ | `/notifications` (push opt-in banner; unread items are marked with a dot) |
-| SCR-040 Explore | ✅ | `/(tabs)/explore` lists places, featured destinations and neighbourhoods, with a List / Map switch over the places (ADR-0037: gold pins carrying the glyph of the place's category, such as a library for a museum or an umbrella for a beach; a tapped pin shows a card that opens the place). "Places near me" explains an approximate position and links to the settings. Offline map regions wait for ADR-0008 |
+| SCR-040 Explore | ✅ | `/(tabs)/explore` lists places, featured destinations and neighbourhoods, with a List / Map switch over the places (ADR-0037: accent-coloured pins carrying the glyph of the place's category, such as a library for a museum or an umbrella for a beach; a tapped pin shows a card that opens the place). "Places near me" explains an approximate position and links to the settings. Offline map regions wait for ADR-0008 |
 | SCR-041 "Where to?" search | ✅ | Full-screen sheet opened from every destination field (Explore, trips, composer, groups, upcoming trips, onboarding, Companions; ADR-0035): current location, recent choices (device only, forgotten at sign-out), popular destinations; towns, neighbourhoods, countries and places to visit as you type, with where they are; no streets. A place opens from Explore, is tagged from the composer and gives its town elsewhere |
 | SCR-041 place, SCR-042 planner, SCR-043 review | ✅ | `/places/[id]` (still map of the place and walking directions in the phone's maps app, ADR-0037), `/trips/plan`, `/trips/review` (the proposed stops on a map, ADR-0037) |
 | SCR-044 guides list, SCR-045 guide reader | ✅ | Guides listed in Explore; `/guides/[id]` |
@@ -363,7 +363,7 @@ screen was folded into another one; ✅ built, ⚠️ partly, ⬜ not yet (reaso
 | SCR-119 chat settings | ✅ | `/settings/chat`, from Profile → Preferences → Chat and the palette button in a chat: send button on the right or the left (left-handed use) with a live preview; background None, Coast or Mountains (built-in CC0 trip photos, `assets/chat-backgrounds/CREDITS.md`) or one of the traveller's own story photos, downloaded into the app's documents (`state/chatPreferences.ts`, `chat-preferences.json`) |
 | SCR-083 reply thread | ✅ | `/chat/thread` in group chats, opened from a message's reply count or "Reply in thread"; replies also stay quoted in the chat |
 | SCR-084 pinned messages | ✅ | Pinned bar in `/chat/[id]` |
-| SCR-074 voice rooms | 🟡 | Group screen: live rooms with who is in them, "Start a voice room" with a title (not for restricted members). `/voice/[id]`: joins on arrival from the list, who is in the room with a gold ring on whoever is talking, mute, leave, and "End the room for everyone" for the host and group owners, admins and moderators; restricted members listen only; a "voice room started" notification opens it; live updates over `voice_room.updated`. LiveKit is native: development and store builds only, Expo Go shows that voice needs the full app. Waiting on the LiveKit Cloud project (BL-6.16) |
+| SCR-074 voice rooms | 🟡 | Group screen: live rooms with who is in them, "Start a voice room" with a title (not for restricted members). `/voice/[id]`: joins on arrival from the list, who is in the room with an accent ring on whoever is talking, mute, leave, and "End the room for everyone" for the host and group owners, admins and moderators; restricted members listen only; a "voice room started" notification opens it; live updates over `voice_room.updated`. LiveKit is native: development and store builds only, Expo Go shows that voice needs the full app. Waiting on the LiveKit Cloud project (BL-6.16) |
 | SCR-085..090 challenges | ✅ | `/challenges`, `/challenges/[id]`, `/challenges/new`, `/challenges/review`, `/challenges/fulfillments`, `/rewards`; team threads in `/chat/[id]` |
 | SCR-100 my profile, SCR-106 settings home | ✅ | `/(tabs)/profile` (profile summary, then settings grouped as Account, Your travels, Preferences, Safety and support) |
 | SCR-101 edit profile, SCR-107 privacy | ✅ | `/settings/profile`, `/settings/privacy`; follow requests at `/settings/follow-requests` |
@@ -391,7 +391,7 @@ Rules: queued chat messages show a "pending" clock and are sent in order with th
 
 Tokens live in [`mobile/src/theme/tokens.ts`](../mobile/src/theme/tokens.ts). The contrast of every text pair and essential UI boundary is verified by a unit test (`theme/__tests__/contrast.test.ts`), so a token change that breaks WCAG AA fails CI.
 
-The look is called **Noir** (2026-11-11). Since 2026-12-17 it follows the owner's **Travel Buddy design package** (mockups of every main screen, palette, logo, icons, splash and gift animations; kept outside the repository): pure black backgrounds, charcoal cards edged with a thin gold hairline, warm-white text and a single metallic-gold accent, with book-serif titles over a neutral sans. Dark is the default theme. Light is the same system on warm ivory with a bronze accent. The aim is a calm, editorial feel in which photos carry the colour: a story with a photo is told over its picture.
+The look is called **Noir** (2026-11-11). Since 2026-12-17 it follows the owner's **Travel Buddy design package** (mockups of every main screen, palette, logo, icons, splash and gift animations; kept outside the repository): pure black backgrounds, charcoal cards edged with a thin rose hairline, warm-white text and a single accent, with book-serif titles over a neutral sans. Since 2026-12-22 the accent comes from the owner's pin logo (a map pin with a heart and a paper plane, magenta `#E6026A` through coral `#FA3A50` to orange `#FC8B2D`): coral pink `#FF4D63` and the pin's pink-to-orange gradient on black; it replaced the package's metallic gold at the owner's request. Dark is the default theme. Light is the same system on warm ivory with the pin's deep magenta `#C8024F`. The aim is a calm, editorial feel in which photos carry the colour: a story with a photo is told over its picture.
 
 Where a mockup shows something the product does not have, the app keeps its real behaviour: the five tabs of §2 (the mockups disagree on the tab bar), no invented ratings or review counts, and destinations without a cover photo get a typographic card instead of a stock image.
 
@@ -401,23 +401,23 @@ Where a mockup shows something the product does not have, the app keeps its real
 |---|---|---|---|---|---|
 | textPrimary / background | `#17140E` / `#FAF8F4` | 17.32 | `#F7F3EA` / `#000000` | 18.96 | 4.5 |
 | textSecondary / surface | `#5F5A4F` / `#F2EEE6` | 5.93 | `#A3A09A` / `#111112` | 7.24 | 4.5 |
-| onPrimary / primary | `#FFFFFF` / `#7A5910` | 6.43 | `#171103` / `#D4AF37` | 8.93 | 4.5 |
-| primary (links) / background | `#7A5910` / `#FAF8F4` | 6.07 | `#D4AF37` / `#000000` | 9.99 | 4.5 |
-| onPrimaryMuted / primaryMuted | `#5A4108` / `#F3E8CC` | 7.85 | `#E5C687` / `#2A2310` | 9.48 | 4.5 |
+| onPrimary / primary | `#FFFFFF` / `#C8024F` | 5.87 | `#1A0508` / `#FF4D63` | 6.07 | 4.5 |
+| primary (links) / background | `#C8024F` / `#FAF8F4` | 5.53 | `#FF4D63` / `#000000` | 6.49 | 4.5 |
+| onPrimaryMuted / primaryMuted | `#8A0838` / `#FCE3EA` | 7.97 | `#FFB3BF` / `#2A0F16` | 10.57 | 4.5 |
 | onDanger / danger | `#FFFFFF` / `#B42318` | 6.57 | `#2B0A07` / `#F2857B` | 7.32 | 4.5 |
 | onWarningSurface / warningSurface | `#734700` / `#FBEFD9` | 7.01 | `#F5CE85` / `#33260B` | 9.87 | 4.5 |
 | onSuccessSurface / successSurface | `#1D6537` / `#E4F2E9` | 6.12 | `#8FDDB0` / `#10291C` | 9.69 | 4.5 |
 | onInfoSurface / infoSurface | `#2B4375` / `#E8ECF6` | 8.21 | `#B8C8EE` / `#0D1117` | 11.30 | 4.5 |
 | tabBarInactive / tabBarBackground | `#6A6558` / `#FFFFFF` | 5.81 | `#9A9894` / `#050505` | 7.08 | 4.5 |
-| borderStrong (inputs) / surface | `#857E70` / `#F2EEE6` | 3.48 | `#8C7536` / `#111112` | 4.24 | 3.0 |
-| focusRing / background | `#1D4ED8` / `#FAF8F4` | 6.32 | `#F2E9D8` / `#000000` | 17.42 | 3.0 |
+| borderStrong (inputs) / surface | `#857E70` / `#F2EEE6` | 3.48 | `#A35563` / `#111112` | 3.63 | 3.0 |
+| focusRing / background | `#1D4ED8` / `#FAF8F4` | 6.32 | `#FFD6DC` / `#000000` | 15.90 | 3.0 |
 
-Surfaces step up in tone instead of casting shadows: `background` (the screen, pure black) → `surface` (cards, grouped rows) → `surfaceRaised` (pressed rows, secondary buttons, unread items). Cards, chips and secondary buttons are edged with `borderAccent`, a thin dark-gold hairline (decorative, like `divider`, so never the only boundary of a control). Input outlines use `borderStrong`, a muted gold that still meets 3:1. `primaryMuted` is a quiet tint of the accent for selected chips and avatar initials.
+Surfaces step up in tone instead of casting shadows: `background` (the screen, pure black) → `surface` (cards, grouped rows) → `surfaceRaised` (pressed rows, secondary buttons, unread items). Cards, chips and secondary buttons are edged with `borderAccent`, a thin dark-rose hairline (decorative, like `divider`, so never the only boundary of a control). Input outlines use `borderStrong`, a muted rose that still meets 3:1. `primaryMuted` is a quiet tint of the accent for selected chips and avatar initials.
 
 Two further token groups are tested in the same file:
 
-* **`accentGradient`** (dark metallic gold `#E5C687 → #C9A13A`, light `#8A6614 → #6B4D0C`) fills the main call to action, the compose button and the rule under a screen title. `onPrimary` text meets 4.5:1 on both ends (11.41 and 7.73 in dark).
-* **`scrims`** are for text on photos, which ignore the theme: white text on a `rgba(0,0,0,0.6)` chip, or over the gradients of a photo card (`photoTop` behind the author row, `photoDeep` under the headline), stays readable over a bright photo. On a photo, secondary text is `onPhotoQuiet` and the gold accent is the lighter `onPhotoAccent` (`#E5C687`).
+* **`accentGradient`** (dark: the pin's pink to orange `#FF3D6E → #FF8A3D`; light: magenta to burnt orange `#C8024F → #C2410C`) fills the main call to action, the compose button and the rule under a screen title. `onPrimary` text meets 4.5:1 on both ends (5.75 and 8.38 in dark, 5.87 and 5.18 in light).
+* **`scrims`** are for text on photos, which ignore the theme: white text on a `rgba(0,0,0,0.6)` chip, or over the gradients of a photo card (`photoTop` behind the author row, `photoDeep` under the headline), stays readable over a bright photo. On a photo, secondary text is `onPhotoQuiet` and the accent is the lighter peach `onPhotoAccent` (`#FFB38A`).
 
 Colour is never the only carrier of meaning: status chips pair colour with text or icon, errors include a message, the current tab changes glyph as well as colour, and an unread notification has a dot and is announced as unread.
 
@@ -444,7 +444,7 @@ Two typefaces, both under the SIL Open Font License and bundled with the app (`t
 
 ### 10.4 Themes
 
-Dark is the default. The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are black too (`app.json`). The launcher icon is the design package's gold compass rose over a globe, the same emblem as the splash and the sign-in lockup (`assets/icon.png`, Android adaptive foreground and monochrome layers, `assets/favicon.png`; changed from the package's map pin on 2026-12-18 at the owner's request), and the launch screen shows its splash lockup, the gold compass rose with the name in gold serif (`assets/splash-icon.png`, `expo-splash-screen`). Android shows the splash image only inside a circle 192 dp across (of the 220 dp image), so the lockup is sized to fit that circle; a wider one loses the ends of the name. The artwork was cut out of the package images onto transparency, so it sits on any background. It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens dark and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
+Dark is the default. The traveller chooses Dark, Light or "Match this phone" on SCR-117 (`/settings/appearance`); the choice applies at once and is kept on the device in `ui-preferences.json` (`state/uiPreferences.ts`), so it survives a restart and is not tied to an account. A missing or damaged file means the default. Both themes define the same token set (enforced by test). The window background, the launcher icon and its adaptive background are black too (`app.json`). The launcher icon is the owner's pin logo, a pink-to-orange map pin with a heart and a paper plane, on black (`assets/icon.png`, Android adaptive foreground and a white monochrome layer, `assets/favicon.png`, the white notification silhouette; it replaced the two-travellers logo on 2026-12-22 at the owner's request), and the launch screen shows the same pin on black (`assets/splash-icon.png`, `expo-splash-screen`). The heart is cut out, so the pin sits on any background and one file (`assets/brand/logo.png`) serves both themes. Android shows the splash image only inside a circle 192 dp across (of the 220 dp image), so the lockup is sized to fit that circle; a wider one loses the ends of the name. The artwork was cut out of the package images onto transparency, so it sits on any background. It stays up until the typefaces are registered (`launch/launchScreen.ts`), so the app opens dark and the first frame is the finished one. The launch screen is the same in both themes, because it is drawn before the saved choice can be read. Map styles get matching light and dark variants in Phase 4.
 
 ### 10.4.1 Shared components
 
@@ -452,18 +452,18 @@ Screens are built from a small set in `mobile/src/components/` so the look stays
 
 | Component | Use |
 |---|---|
-| `ScreenTitle` | Heading of a tab: optional overline, serif title, short gold rule, optional trailing action |
-| `Button` | `primary` (metallic-gold gradient, rounded rectangle), `secondary` (raised surface, gold hairline), `ghost` (gold text); optional icon; busy state |
-| `Chip` | Filters and single choices (`radio` role when exclusive): gold-hairline outline, the selected chip is filled |
-| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with a gold line icon, label, optional description, count and chevron; the card has a gold hairline, and a group with an `icon` gets a gold title led by it (Privacy centre) |
-| `SwitchRow` | The package's gold toggle: a light thumb on a gold track when on, a grey thumb on a dark track when off |
+| `ScreenTitle` | Heading of a tab: optional overline, serif title, short accent rule, optional trailing action |
+| `Button` | `primary` (pink-to-orange gradient, rounded rectangle), `secondary` (raised surface, accent hairline), `ghost` (accent text); optional icon; busy state |
+| `Chip` | Filters and single choices (`radio` role when exclusive): accent-hairline outline, the selected chip is filled |
+| `MenuGroup` / `MenuRow` | Settings lists: a titled card of rows with a accent line icon, label, optional description, count and chevron; the card has a accent hairline, and a group with an `icon` gets a accent title led by it (Privacy centre) |
+| `SwitchRow` | The accent toggle: a light thumb on an accent track when on, a grey thumb on a dark track when off |
 | `ActionTile` | Secondary shortcuts side by side (My trips, Downloads): icon well over a label |
-| `CompanionMap` | The Companions map (ADR-0030): MapLibre GL JS in a WebView with OpenFreeMap's dark (or Positron) style, a gold radar sweep, avatar pins; driven by props, locked down by CSP and Subresource Integrity |
-| `TextField`, `Notice`, `ActionSheet` | Inputs with a gold focus border, inline status messages, bottom sheets |
-| `PostCard`, `PhotoGallery`, `Avatar` | Story cards. With a ready photo the story is told over it: author row with gold-ringed avatar, destination and age ("2 h ago") on top, the bookmark in gold, the kind and a serif headline (three lines) below, the place in gold with likes and comments. Without one, a dark card with the same parts. A third-party photo (editorial, Wikimedia Commons) carries its credit, "Photo: author · licence", under it and in the full-screen viewer; tapping it opens the source page. Avatars with an optional gold ring |
-| `Wordmark`, `BrandLockup` | The brand: the gold compass emblem (the launcher icon's artwork, on a small black disc so it shows on the light theme too) and "Travel **Buddy**" (last word gold) in a screen header; the full emblem, gold name and ornament rule on sign-in |
-| `UnderlineTabs` | Section tabs in small capitals, the current one gold with a gold underline (Home: For you, Nearby, Following) |
-| `NotificationBell` | The gold bell of a tab header with the unread count |
+| `CompanionMap` | The Companions map (ADR-0030): MapLibre GL JS in a WebView with OpenFreeMap's dark (or Positron) style, a accent radar sweep, avatar pins; driven by props, locked down by CSP and Subresource Integrity |
+| `TextField`, `Notice`, `ActionSheet` | Inputs with a accent focus border, inline status messages, bottom sheets |
+| `PostCard`, `PhotoGallery`, `Avatar` | Story cards. With a ready photo the story is told over it: author row with accent-ringed avatar, destination and age ("2 h ago") on top, the bookmark in accent, the kind and a serif headline (three lines) below, the place in accent with likes and comments. Without one, a dark card with the same parts. A third-party photo (editorial, Wikimedia Commons) carries its credit, "Photo: author · licence", under it and in the full-screen viewer; tapping it opens the source page. Avatars with an optional accent ring |
+| `Wordmark`, `BrandLockup` | The brand: the pin logo (the launcher icon's artwork) and "Travel **Buddy**" (last word in the accent) in a screen header; the full emblem, accent name and ornament rule on sign-in |
+| `UnderlineTabs` | Section tabs in small capitals, the current one accent with a accent underline (Home: For you, Nearby, Following) |
+| `NotificationBell` | The accent bell of a tab header with the unread count |
 | `DestinationCard` | A featured destination on Explore: serif name and region over the destination's Commons photo, credited (ADR-0038); a dark card with a faint compass while it has none |
 
 The web app can adopt the same token values later; nothing in `packages/` changed.

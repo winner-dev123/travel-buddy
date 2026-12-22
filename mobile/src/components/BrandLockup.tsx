@@ -3,15 +3,12 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The Travel Buddy logo: two travellers arm in arm over mountains and a path, in gold and ivory
-// (dark theme) or gold and bronze (light theme).
-const EMBLEM = {
-  dark: require('../../assets/brand/logo.png') as number,
-  light: require('../../assets/brand/logo-light.png') as number,
-};
+// The Travel Buddy logo, the same artwork as the launcher icon: a pink-to-orange map pin with a
+// heart and a paper plane. The heart is see-through, so one file suits both themes.
+const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
- * The full brand lockup : the logo, the app name in gold serif and
+ * The full brand lockup : the logo, the app name in the accent serif and
  * a thin ornament rule. For the welcome and sign-in screens; inner screens use `Wordmark`.
  */
 export function BrandLockup({ size = 112 }: { size?: number }) {
@@ -20,7 +17,7 @@ export function BrandLockup({ size = 112 }: { size?: number }) {
   return (
     <View style={[styles.wrap, { gap: theme.spacing[3] }]} testID="brand-lockup">
       <Image
-        source={EMBLEM[theme.scheme]}
+        source={EMBLEM}
         style={{ width: size, height: size }}
         resizeMode="contain"
         accessible={false}
