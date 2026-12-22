@@ -76,25 +76,21 @@ export async function DestinationView({
     <>
       <JsonLd data={structured} />
 
-      {/* Hero */}
+      {/* Hero. Light theme: a full-brightness photo banner with the text below (owner's "bright photos",
+          as in the mobile app). Dark theme: the text sits over the photo under a gradient. */}
       <section className="relative isolate overflow-hidden">
-        <MediaImage
-          media={destination.cover}
-          seed={destination.id}
-          sizes="100vw"
-          priority
-          credit="none"
-          className="absolute inset-0 -z-10"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/35 to-black/10" aria-hidden="true" />
-        <Container className="flex min-h-[26rem] flex-col justify-end gap-4 py-10 text-white sm:min-h-[32rem]">
+        <div className="relative h-64 sm:h-96 dark:absolute dark:inset-0 dark:-z-10 dark:h-auto">
+          <MediaImage media={destination.cover} seed={destination.id} sizes="100vw" priority credit="none" className="absolute inset-0" />
+        </div>
+        <div className="absolute inset-0 -z-10 hidden bg-gradient-to-t from-black/80 via-black/35 to-black/10 dark:block" aria-hidden="true" />
+        <Container className="flex flex-col gap-4 py-8 text-foreground dark:min-h-[26rem] dark:justify-end dark:py-10 dark:text-white dark:sm:min-h-[32rem]">
           <nav aria-label={t('breadcrumb')}>
-            <ol className="flex flex-wrap items-center gap-1 text-sm text-white/85">
+            <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground dark:text-white/85">
               {crumbs.map((c, i) => (
                 <li key={c.href} className="flex items-center gap-1">
                   {i > 0 ? <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden="true" /> : null}
                   {i === crumbs.length - 1 ? (
-                    <span aria-current="page" className="font-semibold text-white">
+                    <span aria-current="page" className="font-semibold text-foreground dark:text-white">
                       {c.name}
                     </span>
                   ) : (
@@ -106,9 +102,9 @@ export async function DestinationView({
               ))}
             </ol>
           </nav>
-          {destination.country_name ? <p className="text-lg font-medium text-white/90">{destination.country_name}</p> : null}
+          {destination.country_name ? <p className="text-lg font-medium text-muted-foreground dark:text-white/90">{destination.country_name}</p> : null}
           <h1 className="font-display text-display font-semibold">{destination.name}</h1>
-          {destination.tagline ? <p className="max-w-2xl text-lg text-white/90">{destination.tagline}</p> : null}
+          {destination.tagline ? <p className="max-w-2xl text-lg text-muted-foreground dark:text-white/90">{destination.tagline}</p> : null}
           <div className="mt-2 flex flex-wrap gap-3">
             <Button asChild variant="accent" size="lg">
               <Link href={`/register?next=${encodeURIComponent(`/assistant?destination=${destination.id}`)}`}>
@@ -116,7 +112,7 @@ export async function DestinationView({
                 {t('planCta', { name: destination.name })}
               </Link>
             </Button>
-            <Button asChild variant="inverse" size="lg">
+            <Button asChild variant="inverse" size="lg" className="border border-border dark:border-transparent">
               <Link href="/register">{t('joinCta')}</Link>
             </Button>
           </div>
