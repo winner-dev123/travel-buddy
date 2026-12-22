@@ -55,7 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     <>
       <JsonLd
         data={[
-          { '@context': 'https://schema.org', '@type': 'Organization', name: 'Travel Buddy', url: siteUrl, logo: `${siteUrl}/icon.svg` },
+          { '@context': 'https://schema.org', '@type': 'Organization', name: 'Travel Buddy', url: siteUrl, logo: `${siteUrl}/brand/icon-512.png` },
           { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Travel Buddy', url: siteUrl, inLanguage: locale },
         ]}
       />
