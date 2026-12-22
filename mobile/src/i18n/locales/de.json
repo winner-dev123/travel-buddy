@@ -109,7 +109,12 @@
     "used": "{{size}} auf diesem Gerät belegt",
     "failed": "Der Download wurde nicht abgeschlossen. Versuch es erneut.",
     "quota": "Du hast dein Offline-Download-Limit erreicht. Entferne zuerst einen Download.",
-    "offlineCopy": "Du bist offline: Das ist deine heruntergeladene Kopie."
+    "offlineCopy": "Du bist offline: Das ist deine heruntergeladene Kopie.",
+    "progress": "{{done}} von {{total}} · {{percent}} %",
+    "progressA11y": "Wird heruntergeladen, {{percent}} Prozent",
+    "updateAvailable": "Update verfügbar",
+    "update": "Aktualisieren",
+    "updateA11y": "Das {{locale}}-Guide-Paket für {{place}} aktualisieren"
   },
   "safety": {
     "discoveryTitle": "Bevor du andere Reisende triffst",
@@ -955,7 +960,26 @@
     "days_other": "{{count}} Tage",
     "durationHM": "{{h}} Std. {{m}} Min.",
     "durationH": "{{h}} Std.",
-    "durationM": "{{m}} Min."
+    "durationM": "{{m}} Min.",
+    "editDetails": "Name und Daten ändern",
+    "nameLabel": "Name der Reise",
+    "datesKeepDays": "Die Tage bleiben, wie sie sind: Füge Tage auf der Reise hinzu oder entferne sie.",
+    "datesInvalid": "Nutze Daten wie 2026-12-04; das Ende darf nicht vor dem Beginn liegen.",
+    "changedElsewhere": "Diese Reise wurde anderswo geändert. Die neueste Version ist geladen: Prüf sie und versuch es erneut.",
+    "needsConnection": "Du bist offline. Verbinde dich mit dem Internet, um das zu ändern.",
+    "addDay": "Tag hinzufügen",
+    "removeDay": "Tag entfernen",
+    "removeDayA11y": "Tag {{number}} entfernen",
+    "removeDayTitle": "Tag {{number}} entfernen?",
+    "removeDayBody": "Alles, was an diesem Tag geplant ist, wird ebenfalls entfernt.",
+    "delete": "Reise löschen",
+    "deleteTitle": "Diese Reise löschen?",
+    "deleteBody": "Die Reise und ihr Plan werden für dich und alle gelöscht, mit denen du sie geteilt hast.",
+    "shareAsPost": "Als Beitrag teilen",
+    "offlineCopy": "Offline: Das ist die auf diesem Gerät gespeicherte Kopie.",
+    "whichGroup": "Welche Gruppe sie sehen kann",
+    "noGroups": "Du bist noch in keiner Gruppe. Tritt unter „Gruppen“ einer bei oder erstelle eine, um eine Reise mit ihr zu teilen.",
+    "addGroupMembers": "Personen aus {{group}} hinzufügen"
   },
   "guides": {
     "title": "Reiseführer",
@@ -1323,7 +1347,15 @@
     "defaultCollection": "Gespeichert",
     "remove": "Entfernen",
     "removeA11y": "{{name}} aus gespeicherten Orten entfernen",
-    "error": "Deine gespeicherten Orte konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
+    "error": "Deine gespeicherten Orte konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
+    "saveTitle": "Diesen Ort speichern",
+    "collection": "Sammlung",
+    "newCollection": "Oder eine neue Sammlung",
+    "newCollectionPlaceholder": "Zum Beispiel: Regentag",
+    "note": "Notiz (optional)",
+    "save": "Speichern",
+    "savedIn": "Gespeichert in {{collections}}",
+    "noteA11y": "Deine Notiz: {{note}}"
   },
   "manageGroup": {
     "title": "Gruppe verwalten",
