@@ -168,6 +168,14 @@ Offline downloads need shared S3-compatible storage (section 1.4) and a manifest
 
 Without the key, licensing and manifests answer 503 and listing still works.
 
+**Map regions (ADR-0041).** `--map` also builds a `map_region` package for the destination (`--map-only` builds only that). It reads the newest Protomaps daily build by HTTP range requests (no download of the planet) and writes the area's tiles, two styles, glyphs and MapLibre GL JS into the pack:
+
+- the area is the destination's boundary envelope, else a box around its centroid; `--bbox w,s,e,n` overrides it, `--max-zoom` (10 to 15) lowers the detail. Countries and regions get no map pack;
+- `PROTOMAPS_BUILD_URL` (default `https://build.protomaps.com/{date}.pmtiles`; the command tries today and up to 7 days back) can point at a pinned copy or our own extract when the daily builds are unavailable. `MAP_GLYPHS_URL` (default the Protomaps basemaps-assets fonts), `MAP_PACK_MAX_ZOOM` (15) and `MAP_PACK_MAX_TILES` (6000) are optional;
+- the command needs outbound HTTPS to build.protomaps.com, protomaps.github.io and cdn.jsdelivr.net, so run it from a workstation or CI against the target database and storage, not from the serverless API. Rebuild a city's map every few months (OpenStreetMap changes) with the same command: a newer build publishes a new version, which the apps offer as an update.
+
+**Walking route previews (ADR-0041, GUIDE-003).** Set `ORS_API_KEY` (an OpenRouteService API key from openrouteservice.org; a secret) on the API project. `ORS_BASE_URL` (default `https://api.openrouteservice.org`) is optional. Without the key, `POST /v1/routes/walking` answers `503 routing_unavailable` and client-config reports `walking_routes: false`, so the apps hide the previews. The free plan has daily quotas; the endpoint's per-user limit is 10 a minute and 60 an hour.
+
 ### 1.9 Push notifications (BL-3.06, BL-6.06)
 
 The API sends mobile pushes through the Expo push service (`PUSH_PROVIDER=auto` uses it outside

@@ -374,6 +374,7 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 | `GET /v1/guides/{guideId}` | 4 | optional | — | read |  | GUIDE-002, GUIDE-004, GUIDE-006 |
 | `GET /v1/destinations/{destinationId}/audio-tours` | 4 | optional | — | read |  | GUIDE-005 |
 | `GET /v1/audio-tours/{tourId}` | 4 | bearer | — | read |  | GUIDE-005, GUIDE-004 |
+| `POST /v1/routes/walking` | 4 | bearer | — | search (own bucket: 10/min, 60/h per user) |  | GUIDE-003 |
 | `GET /v1/destinations/{destinationId}/offline-packages` | 4 | bearer | — | read |  | OFF-001 |
 | `POST /v1/offline-packages/{packageId}/licenses` | 4 | bearer | — | write |  | OFF-004, OFF-001 |
 | `DELETE /v1/offline-packages/{packageId}/licenses/{licenseId}` | 4 | bearer | natural | write |  | OFF-001 |

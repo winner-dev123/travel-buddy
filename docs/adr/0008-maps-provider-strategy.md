@@ -3,7 +3,7 @@
 - **Status:** Proposed (needs a provider and licensing decision, PRD Q-3)
 - **Date:** 2026-11-09
 - **Requirements:** GUIDE-001..003, OFF-001
-- **Related:** [ADR-0014](0014-web-maps-maplibre.md) (web uses MapLibre GL JS with the same tile provider); [ADR-0030](0030-companions-map-ip-start-and-area-pins.md) and [ADR-0037](0037-places-and-itinerary-maps.md) (mobile maps run MapLibre GL JS in a WebView with OpenFreeMap tiles until this lands; walking directions go to the phone's maps app)
+- **Related:** [ADR-0014](0014-web-maps-maplibre.md) (web uses MapLibre GL JS with the same tile provider); [ADR-0030](0030-companions-map-ip-start-and-area-pins.md) and [ADR-0037](0037-places-and-itinerary-maps.md) (mobile maps run MapLibre GL JS in a WebView with OpenFreeMap tiles until this lands; walking directions go to the phone's maps app); [ADR-0041](0041-offline-map-regions-and-walking-routes.md) settles offline tiles (Protomaps PMTiles extracts) and routing (OpenRouteService behind `RoutingProvider`), leaving the native renderer and geocoding open
 
 ## Context
 Offline map regions are a core feature. Several commercial map SDKs restrict offline caching (Google Maps Platform terms generally prohibit storing tiles for offline use). Building a navigation engine is out of scope.
