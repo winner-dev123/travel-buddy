@@ -1843,6 +1843,10 @@ paths:
         `scanning` are accepted and show a placeholder until ready. Rejected media fail with `media_rejected`.
         If `place_id` is given, the primary destination is derived from the place. The server writes
         destination ancestor rows for feed fan-out. Image metadata (EXIF/GPS) is stripped by the media pipeline.
+        Spam prevention (SAFE-005): Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+        Publishing the same text (ignoring case, accents, punctuation and spacing) with the same photos (by content)
+        as one of your posts from the last 24 hours is refused with `409 duplicate_post`.
       x-phase: 1
       x-requirements: [POST-001, POST-002, POST-003, POST-004, POST-005, SAFE-005]
       x-rate-limit-class: write
@@ -1863,8 +1867,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Post' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-        '409': { $ref: '#/components/responses/IdempotencyConflict' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '409':
+          description: '`duplicate_post` (the same post within 24 hours), `idempotency_key_reused` or `idempotency_key_in_progress`.'
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: '`validation_failed`, or `link_limit_exceeded` for more than one link from an account younger than 7 days.'
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/posts/{postId}:
@@ -1891,8 +1907,11 @@ paths:
       tags: [posts]
       operationId: updatePost
       summary: Edit my post
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-006]
+      x-requirements: [POST-006, SAFE-005]
       x-rate-limit-class: write
       parameters:
         - $ref: '#/components/parameters/PostId'
@@ -2016,8 +2035,11 @@ paths:
       tags: [posts]
       operationId: createComment
       summary: Comment on a post (or reply to a top-level comment)
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-011]
+      x-requirements: [POST-011, SAFE-005]
       x-rate-limit-class: write
       x-idempotency: required
       parameters:
@@ -2045,8 +2067,11 @@ paths:
       tags: [posts]
       operationId: updateComment
       summary: Edit my comment
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-011]
+      x-requirements: [POST-011, SAFE-005]
       x-rate-limit-class: write
       parameters:
         - $ref: '#/components/parameters/CommentId'
@@ -2981,6 +3006,8 @@ paths:
         `duration_ms` is read from the file by the server. In a direct chat with a connection
         made less than `new_connection_days` ago (default 7), a body with a term from the staff-managed filter
         is refused (`422 validation_failed`, `errors[].code = message_filtered`; SAFE-006).
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 3
       x-requirements: [DM-004, DM-005, DM-012, DM-013, DM-017, GCHAT-002, SAFE-005, SAFE-006]
       x-rate-limit-class: message
@@ -3022,9 +3049,11 @@ paths:
       tags: [messaging]
       operationId: editMessage
       summary: Edit my message (within the edit window, default 15 minutes)
-      description: The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006).
+      description: |
+        The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006), and so
+        does the new-account link limit (`422 link_limit_exceeded`, SAFE-005).
       x-phase: 3
-      x-requirements: [DM-010, SAFE-006]
+      x-requirements: [DM-010, SAFE-005, SAFE-006]
       x-rate-limit-class: message
       parameters:
         - $ref: '#/components/parameters/ConversationId'
@@ -4005,8 +4034,12 @@ paths:
       tags: [groups]
       operationId: postGroupAnnouncement
       summary: Post an administrator announcement into the group chat (`announcements.post`)
+      description: |
+        Every member is told with a `group_announcement` notification (entity: the group conversation; payload
+        `conversation_id`, `group_id`, `group_name`, `seq`), also members who muted the chat or chose mentions
+        only. The member's own preference for `group_announcement` and blocks still apply (GCHAT-003).
       x-phase: 3
-      x-requirements: [GCHAT-007]
+      x-requirements: [GCHAT-003, GCHAT-007]
       x-rate-limit-class: message
       x-idempotency: required
       parameters:
@@ -6058,10 +6091,10 @@ paths:
     get:
       tags: [admin]
       operationId: adminReportMedia
-      summary: Photos and voice clips of the reported message or post, with short-lived links (access audited)
+      summary: Photos and voice clips of the reported message, post or challenge, with short-lived links (access audited)
       description: |
-        For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos.
-        Other targets return an empty list. Attachments stay available here when the sender deletes the message
+        For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos;
+        for a reported challenge, its image as recorded in the evidence. Other targets return an empty list. Attachments stay available here when the sender deletes the message
         while the report is open: they are hidden from users at once and erased once the report is closed
         (legal hold, docs/08 T-MSG-11). Private media get 5-minute signed links; every call is audited.
       x-phase: 3
@@ -6427,6 +6460,45 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/destinations:
+    get:
+      tags: [admin]
+      operationId: adminListDestinations
+      summary: Destination catalog for content staff (audited)
+      description: |
+        By name (`default_name` order). `q` matches the start of the name or slug and also finds gazetteer
+        towns; without it only the editorial directory is listed. Hidden destinations are included (filter with
+        `status`). `cover` is the cover as the public sees it (only with verified rights); `cover_media_id` is
+        what is set. Every query is audited with its filters.
+      x-phase: 1
+      x-requirements: [DEST-004, DEST-007, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [active, hidden] }
+        - name: featured
+          in: query
+          required: false
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of destinations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminDestinationPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/admin/destinations/{destinationId}:
     patch:
       tags: [admin]
@@ -6466,6 +6538,35 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/media/editorial:
+    get:
+      tags: [admin]
+      operationId: adminListEditorialMedia
+      summary: Editorial media and their rights status (audited)
+      description: |
+        Newest first. `pending` (the default): uploaded, rights not verified yet; `verified`: publishable;
+        `all` also lists rejected and taken-down (deleted) assets. Every query is audited.
+      x-phase: 1
+      x-requirements: [DEST-007, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: rights
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, verified, all], default: pending }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of editorial media.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditorialMediaPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/admin/media/{mediaId}/rights:
     post:
       tags: [admin]
@@ -6498,6 +6599,36 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/challenge-rewards:
+    get:
+      tags: [admin]
+      operationId: adminListChallengeRewards
+      summary: Challenge rewards that need platform review (audited)
+      description: |
+        Discount and promotional rewards (`requires_platform_review`), oldest first: the order to work them in.
+        `review_status` defaults to `pending`; `all` lists every reviewed reward too. Each row names its
+        challenge. Every query is audited.
+      x-phase: 5
+      x-requirements: [CHAL-014, ADM-007, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.rewards.review
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - name: review_status
+          in: query
+          required: false
+          schema: { type: string, enum: [pending, approved, rejected, all], default: pending }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of rewards.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminChallengeRewardPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/admin/challenge-rewards/{rewardId}/review:
     post:
@@ -6919,7 +7050,7 @@ paths:
     get:
       tags: [admin]
       operationId: adminOpsSummary
-      summary: Operational health at a glance (moderation queue, outbox lag, job failures)
+      summary: Operational health at a glance (moderation queue and service levels, outbox lag, job failures)
       x-phase: 6
       x-requirements: [ADM-006]
       x-rate-limit-class: admin
@@ -9163,6 +9294,8 @@ components:
         - already_connected
         - discovery_disabled
         - location_unresolvable
+        - link_limit_exceeded
+        - duplicate_post
         - provider_field_locked
         - provider_incomplete
         - provider_not_approved
@@ -9948,6 +10081,23 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/DestinationSummary' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+    AdminDestination:
+      description: A destination as content staff see it (DEST-004, DEST-007).
+      allOf:
+        - { $ref: '#/components/schemas/DestinationSummary' }
+        - type: object
+          required: [status, is_featured, cover_media_id, updated_at]
+          properties:
+            status: { type: string, enum: [active, hidden] }
+            is_featured: { type: boolean }
+            cover_media_id: { type: [string, 'null'], format: uuid, description: 'The cover set, even when its rights were revoked (then `cover` is null).' }
+            updated_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminDestinationPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminDestination' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     Destination:
       allOf:
         - { $ref: '#/components/schemas/DestinationSummary' }
@@ -10206,6 +10356,12 @@ components:
             - { $ref: '#/components/schemas/MediaRef' }
             - { type: 'null' }
         created_at: { $ref: '#/components/schemas/Timestamp' }
+    EditorialMediaPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/EditorialMedia' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     EditorialRightsRequest:
       type: object
       additionalProperties: false
@@ -11260,6 +11416,23 @@ components:
         requires_platform_review: { type: boolean }
         review_status: { type: string, enum: [not_required, pending, approved, rejected] }
         created_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminChallengeReward:
+      description: A reward under platform review with the challenge it belongs to (CHAL-014).
+      allOf:
+        - { $ref: '#/components/schemas/ChallengeReward' }
+        - type: object
+          required: [group_id, challenge_title, challenge_status, challenge_starts_at]
+          properties:
+            group_id: { $ref: '#/components/schemas/Uuid' }
+            challenge_title: { type: string }
+            challenge_status: { type: string, description: 'The challenge status (rewards are reviewed while it is a `draft`).' }
+            challenge_starts_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminChallengeRewardPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminChallengeReward' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     CreateChallengeRequest:
       type: object
       additionalProperties: false
@@ -12719,12 +12892,17 @@ components:
         generated_at: { $ref: '#/components/schemas/Timestamp' }
         moderation:
           type: object
-          required: [open_reports, unassigned_reports, oldest_open_age_seconds, open_by_priority]
+          required: [open_reports, unassigned_reports, oldest_open_age_seconds, open_by_priority, resolved_last_7d, median_resolution_seconds_7d, p90_resolution_seconds_7d, open_older_than_24h, urgent_open]
           properties:
             open_reports: { type: integer, minimum: 0 }
             unassigned_reports: { type: integer, minimum: 0 }
             oldest_open_age_seconds: { type: [integer, 'null'], minimum: 0 }
             open_by_priority: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+            resolved_last_7d: { type: integer, minimum: 0, description: Reports actioned or dismissed in the last 7 days. }
+            median_resolution_seconds_7d: { type: [integer, 'null'], minimum: 0, description: 'Median time from report to resolution over the last 7 days (null: none resolved).' }
+            p90_resolution_seconds_7d: { type: [integer, 'null'], minimum: 0, description: 90th percentile of the same. }
+            open_older_than_24h: { type: integer, minimum: 0, description: Waiting reports filed more than 24 hours ago. }
+            urgent_open: { type: integer, minimum: 0, description: 'Waiting reports of priority 80 or more (minor safety, self-harm, violence; SAFE-003).' }
         outbox:
           type: object
           required: [unpublished_events, oldest_unpublished_age_seconds]

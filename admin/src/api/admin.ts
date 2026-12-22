@@ -1,6 +1,9 @@
 import { newIdempotencyKey, type Query, type RequestOptions } from './http';
 import type {
+  AdminChallengeReward,
   AdminDataRequest,
+  AdminDestination,
+  AdminDestinationUpdate,
   AdminOverview,
   AdminProduct,
   AdminProvider,
@@ -11,6 +14,12 @@ import type {
   AdminUser,
   AdminUserSummary,
   AuditLogEntry,
+  BillingPolicy,
+  ChallengeReward,
+  DestinationSummary as Destination,
+  EditorialMedia,
+  EditorialRights,
+  EditorialRightsRequest,
   EntitlementGrant,
   Me,
   MessageFilterPolicy,
@@ -24,6 +33,7 @@ import type {
   ProviderKind,
   ProviderStatus,
   ReportStatus,
+  UpdateBillingPolicy,
   Uuid,
 } from './types';
 
@@ -67,7 +77,7 @@ export function createAdminApi(request: Requester) {
     reports: (filters: ReportFilters, cursor?: string | null) =>
       page<AdminReport>('/v1/admin/reports', { ...filters }, cursor),
     report: (id: Uuid) => request<AdminReport>(`/v1/admin/reports/${id}`),
-    /** Photos and voice clips of the reported message or post, with 5-minute links (audited). */
+    /** Photos and voice clips of the reported message, post or challenge, with 5-minute links (audited). */
     reportMedia: (id: Uuid) => request<AdminReportMediaList>(`/v1/admin/reports/${id}/media`),
     assignReport: (id: Uuid, assigneeId: Uuid) =>
       request<AdminReport>(`/v1/admin/reports/${id}/assign`, {
@@ -146,6 +156,27 @@ export function createAdminApi(request: Requester) {
       request<AdminProvider>(`/v1/admin/providers/${id}/suspend`, { method: 'POST', body: { reason } }),
     reinstateProvider: (id: Uuid) =>
       request<AdminProvider>(`/v1/admin/providers/${id}/reinstate`, { method: 'POST' }),
+
+    destinations: (
+      filters: { q?: string; status?: 'active' | 'hidden'; featured?: boolean },
+      cursor?: string | null,
+    ) => page<AdminDestination>('/v1/admin/destinations', { ...filters }, cursor),
+    updateDestination: (id: Uuid, body: AdminDestinationUpdate) =>
+      request<Destination>(`/v1/admin/destinations/${id}`, { method: 'PATCH', body }),
+
+    editorialMedia: (rights: EditorialRights, cursor?: string | null) =>
+      page<EditorialMedia>('/v1/admin/media/editorial', { rights }, cursor),
+    setEditorialRights: (id: Uuid, body: EditorialRightsRequest) =>
+      request<EditorialMedia>(`/v1/admin/media/${id}/rights`, { method: 'POST', body }),
+
+    challengeRewards: (reviewStatus: 'pending' | 'approved' | 'rejected' | 'all', cursor?: string | null) =>
+      page<AdminChallengeReward>('/v1/admin/challenge-rewards', { review_status: reviewStatus }, cursor),
+    reviewChallengeReward: (id: Uuid, body: { decision: 'approved' | 'rejected'; note?: string }) =>
+      request<ChallengeReward>(`/v1/admin/challenge-rewards/${id}/review`, { method: 'POST', body }),
+
+    billingPolicy: () => request<BillingPolicy>('/v1/admin/billing/policy'),
+    updateBillingPolicy: (body: UpdateBillingPolicy) =>
+      request<BillingPolicy>('/v1/admin/billing/policy', { method: 'PUT', body }),
 
     messageFilter: () => request<MessageFilterPolicy>('/v1/admin/safety/message-filter'),
     updateMessageFilter: (body: { terms: string[]; new_connection_days: number; version: number }) =>

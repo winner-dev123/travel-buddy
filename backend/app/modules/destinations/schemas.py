@@ -51,6 +51,16 @@ class DestinationSummary(_Model):
     cover: MediaRef | None = None  # editorial media with verified rights (DEST-007)
 
 
+class AdminDestination(DestinationSummary):
+    """Contract ``AdminDestination``: a catalog row for content staff (DEST-004, DEST-007).
+    ``cover`` shows only a publishable cover; ``cover_media_id`` is what is set."""
+
+    status: Literal["active", "hidden"]
+    is_featured: bool
+    cover_media_id: uuid.UUID | None
+    updated_at: datetime
+
+
 class Destination(DestinationSummary):
     parent_id: uuid.UUID | None
     ancestors: list[DestinationSummary]

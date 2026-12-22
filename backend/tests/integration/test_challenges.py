@@ -675,3 +675,94 @@ def test_ai_judge_settles_badge_answers_and_routes_real_rewards_to_review(
     confirmed = _judge(store, admin, view["id"], claim["submission_id"], "correct").json()
     assert confirmed["evaluator"] == "admin"
     assert len(_winner_ids(store, admin, view["id"])) == 1
+
+
+@pytest.mark.req("SAFE-002")
+def test_members_report_challenges_with_an_evidence_snapshot(store: LiveApp) -> None:  # noqa: F811
+    from tests.integration.test_moderation import _admin, _staff
+
+    admin, member, group = _setup(store)
+    draft = _create(store, admin, group).json()
+    report = {"target_type": "challenge", "target_id": draft["id"], "reason": "scam"}
+    # Members don't see drafts, so they can't report one; outsiders never see the challenge.
+    _problem(store.client.post("/v1/reports", headers=_auth(member), json=report), 404, "not_found")
+    challenge = _started(store, admin, group)
+    report["target_id"] = challenge
+    outsider, _ = _user(store)
+    _problem(
+        store.client.post("/v1/reports", headers=_auth(outsider), json=report), 404, "not_found"
+    )
+    filed = store.client.post("/v1/reports", headers=_auth(member), json=report)
+    assert filed.status_code == 202, filed.text
+
+    moderator, _ = _staff(store)
+    seen = store.client.get(f"/v1/admin/reports/{filed.json()['id']}", headers=_admin(moderator))
+    assert seen.status_code == 200, seen.text
+    assert_matches_contract(seen.json(), "AdminReport")
+    evidence = seen.json()["evidence"]
+    assert evidence["title"] == "Where is the tower?"
+    assert evidence["group_id"] == group
+    assert evidence["rewards"][0]["title"] == "Explorer"
+    assert "Torre" not in json.dumps(evidence)  # accepted answers stay out
+    assert "Manueline" not in json.dumps(evidence)  # and so do hints
+    assert seen.json()["target_author"] is not None  # the challenge's creator
+
+
+@pytest.mark.req("CHAL-014", "ADM-007", "ADM-009")
+def test_staff_list_rewards_awaiting_review_and_decide(store: LiveApp) -> None:  # noqa: F811
+    from tests.integration.test_moderation import _admin, _staff
+
+    admin, _, group = _setup(store)
+    promo = {
+        "reward_type": "discount_code",
+        "title": "15% off a sunset cruise",
+        "sponsor_name": "Tagus Cruises",
+        "quantity": 2,
+        "eligibility_rules": "Adults only.",
+        "fulfillment_owner": "sponsor",
+    }
+    view = _create(store, admin, group, title="Name the bridge", rewards=[promo]).json()
+    moderator, _ = _staff(store)
+    support, _ = _staff(store, "support")
+    _problem(
+        store.client.get("/v1/admin/challenge-rewards", headers=_admin(support)), 403, "forbidden"
+    )
+    _problem(
+        store.client.get("/v1/admin/challenge-rewards", headers=_admin(moderator, None)),
+        400,
+        "justification_required",
+    )
+
+    def pending() -> list[dict[str, Any]]:
+        listed = store.client.get(
+            "/v1/admin/challenge-rewards", params={"limit": 100}, headers=_admin(moderator)
+        )
+        assert listed.status_code == 200, listed.text
+        assert_matches_contract(listed.json(), "AdminChallengeRewardPage")
+        return [r for r in listed.json()["data"] if r["challenge_id"] == view["id"]]
+
+    [row] = pending()
+    assert (row["title"], row["review_status"]) == ("15% off a sunset cruise", "pending")
+    assert (row["challenge_title"], row["challenge_status"], row["group_id"]) == (
+        "Name the bridge",
+        "draft",
+        group,
+    )
+    reviewed = store.client.post(
+        f"/v1/admin/challenge-rewards/{row['id']}/review",
+        headers=_admin(moderator),
+        json={"decision": "approved"},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    assert pending() == []
+    everything = store.client.get(
+        "/v1/admin/challenge-rewards",
+        params={"review_status": "approved", "limit": 100},
+        headers=_admin(moderator),
+    ).json()["data"]
+    assert row["id"] in [r["id"] for r in everything]
+    viewed = db_scalar(
+        store.db_url,
+        "SELECT count(*) FROM audit_logs WHERE action = 'challenge_rewards.viewed'",
+    )
+    assert viewed >= 2

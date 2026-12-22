@@ -9,14 +9,24 @@ import { Badge, Button, Dialog, Empty, ErrorNotice, Field, Loading, LoadMore } f
 import { useI18n } from '../i18n/I18n';
 
 const STATES = ['open', 'closed', 'all'] as const;
+const KINDS = ['', 'rectification', 'export', 'deletion'] as const;
 
 export function PrivacyPage() {
   const { t, date } = useI18n();
   const { api } = useSession();
   const [params, setParams] = useSearchParams();
   const state = (params.get('state') ?? 'open') as (typeof STATES)[number];
+  const kind = (params.get('kind') ?? '') as (typeof KINDS)[number];
   const [closing, setClosing] = useState<AdminDataRequest | null>(null);
-  const requests = usePaged(['data-requests', { state }], (cursor) => api.dataRequests({ state }, cursor));
+  const requests = usePaged(['data-requests', { state, kind }], (cursor) =>
+    api.dataRequests({ state, kind: kind || undefined }, cursor),
+  );
+  const setParam = (name: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace: true });
+  };
 
   return (
     <>
@@ -25,19 +35,32 @@ export function PrivacyPage() {
           <h1>{t('privacy.title')}</h1>
           <p className="muted">{t('privacy.help')}</p>
         </div>
-        <div className="row" role="group" aria-label={t('privacy.kind')}>
+        <div className="row" role="group" aria-label={t('privacy.state')}>
           {STATES.map((s) => (
             <Button
               key={s}
               small
               variant={s === state ? 'primary' : 'default'}
               aria-pressed={s === state}
-              onClick={() => setParams({ state: s }, { replace: true })}
+              onClick={() => setParam('state', s)}
             >
               {t(`privacy.state.${s}`)}
             </Button>
           ))}
         </div>
+      </div>
+      <div className="filters">
+        <Field label={t('privacy.kind')}>
+          {(props) => (
+            <select {...props} value={kind} onChange={(e) => setParam('kind', e.target.value)}>
+              {KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k ? t(`dataKind.${k}`) : t('common.all')}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
       </div>
 
       {requests.isPending && <Loading />}
@@ -79,7 +102,8 @@ export function PrivacyPage() {
                     </td>
                     <td>{t(`dataStatus.${request.status}`)}</td>
                     <td>
-                      {open && request.channel !== 'app' && (
+                      {/* Exports and deletions complete by themselves; staff close corrections. */}
+                      {open && request.kind === 'rectification' && (
                         <Button small onClick={() => setClosing(request)}>
                           {t('privacy.close')}
                         </Button>

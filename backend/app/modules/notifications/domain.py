@@ -400,6 +400,31 @@ VOICE_ROOM_TEXTS: Final[tuple[Text, Text]] = (
     },
 )
 
+# group_announcement (GCHAT-003): the body names who posted it and, when known, the group.
+GROUP_ANNOUNCEMENT_TEXTS: Final[tuple[Text, Text, Text]] = (
+    {
+        "en": "Group announcement",
+        "es": "Anuncio del grupo",
+        "pt-BR": "Aviso do grupo",
+        "fr": "Annonce du groupe",
+        "de": "Gruppenankündigung",
+    },
+    {
+        "en": "{actor} posted an announcement in {group}.",
+        "es": "{actor} publicó un anuncio en {group}.",
+        "pt-BR": "{actor} publicou um aviso em {group}.",
+        "fr": "{actor} a publié une annonce dans {group}.",
+        "de": "{actor} hat eine Ankündigung in {group} gepostet.",
+    },
+    {
+        "en": "{actor} posted an announcement in your group.",
+        "es": "{actor} publicó un anuncio en tu grupo.",
+        "pt-BR": "{actor} publicou um aviso no seu grupo.",
+        "fr": "{actor} a publié une annonce dans votre groupe.",
+        "de": "{actor} hat eine Ankündigung in deiner Gruppe gepostet.",
+    },
+)
+
 # challenge_started / challenge_result: (title, body) by variant; bodies use {title}.
 CHALLENGE_TEXTS: Final[dict[str, tuple[Text, Text]]] = {
     "started": (
@@ -737,6 +762,12 @@ def render(
             title=payload.get("title") or "",
             group=payload.get("group_name") or "",
         )
+    if kind == "group_announcement":
+        heading, named, unnamed = GROUP_ANNOUNCEMENT_TEXTS
+        group_name = str(payload.get("group_name") or "")
+        return _pick(heading, locale), _pick(named if group_name else unnamed, locale).format(
+            actor=actor or _pick(SOMEONE, locale), group=group_name
+        )
     if kind in ("challenge_started", "challenge_result"):
         default = "started" if kind == "challenge_started" else "cancelled"
         title, body = CHALLENGE_TEXTS.get(str(payload.get("variant")), CHALLENGE_TEXTS[default])
@@ -764,6 +795,7 @@ def renderable_kinds() -> frozenset[str]:
             "challenge_started",
             "challenge_result",
             "data_export_ready",
+            "group_announcement",
             "moderation_notice",
             "subscription_notice",
             "voice_room_started",

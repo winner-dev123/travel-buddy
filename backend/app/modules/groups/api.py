@@ -232,7 +232,7 @@ async def list_group_invitations(
     "/{group_id}/invitations",
     status_code=status.HTTP_201_CREATED,
     response_model=CreatedGroupInvitation,
-    openapi_extra=rate_limited("contact"),
+    openapi_extra=rate_limited("contact", bucket="group_invitations"),
 )
 async def create_group_invitation(
     group_id: uuid.UUID,
@@ -373,7 +373,7 @@ async def list_group_join_requests(
     status_code=status.HTTP_201_CREATED,
     response_model=GroupJoinRequestOut,
     dependencies=_JOIN_REQUESTS,
-    openapi_extra=rate_limited("contact"),
+    openapi_extra=rate_limited("contact", bucket="join_requests"),
 )
 async def create_group_join_request(
     group_id: uuid.UUID,

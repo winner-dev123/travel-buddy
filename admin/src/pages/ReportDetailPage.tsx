@@ -55,9 +55,11 @@ function reportedProvider(report: AdminReport): string | null {
   return typeof report.evidence.provider_id === 'string' ? report.evidence.provider_id : null;
 }
 
-/** Reported content that can carry photos or voice clips (messages list theirs in the evidence). */
+/** Reported content that can carry photos or voice clips (messages list theirs in the evidence,
+ * a challenge its image). */
 function mayHaveMedia(report: AdminReport): boolean {
   if (report.target_type === 'post') return true;
+  if (report.target_type === 'challenge') return typeof report.evidence.media_asset_id === 'string';
   if (report.target_type !== 'message') return false;
   const ids = report.evidence.attachment_ids;
   return Array.isArray(ids) && ids.length > 0;
@@ -132,6 +134,15 @@ export function ReportDetailPage() {
         <div className="stack">
           <Card title={t('report.evidence')}>
             {typeof r.evidence.body === 'string' && <p style={{ whiteSpace: 'pre-wrap' }}>{r.evidence.body}</p>}
+            {/* Challenges and groups: their name or title and the text members saw. */}
+            {typeof r.evidence.body !== 'string' && typeof r.evidence.description === 'string' && (
+              <div>
+                {(typeof r.evidence.title === 'string' || typeof r.evidence.name === 'string') && (
+                  <strong>{String(r.evidence.title ?? r.evidence.name)}</strong>
+                )}
+                <p className="pre-wrap">{r.evidence.description}</p>
+              </div>
+            )}
             <pre className="evidence">{JSON.stringify(r.evidence, null, 2)}</pre>
           </Card>
           {mayHaveMedia(r) && <ReportMediaCard reportId={r.id} />}

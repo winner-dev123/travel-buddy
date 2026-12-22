@@ -86,6 +86,7 @@ from app.modules.challenges.models import (
 from app.modules.challenges.schemas import (
     AcceptedAnswerList,
     AcceptedAnswerOut,
+    AdminChallengeReward,
     AnswerNormalization,
     BadgeSummary,
     ChallengeDisputeOut,
@@ -1919,6 +1920,49 @@ class ChallengeService:
         )
 
 
+async def challenge_evidence(
+    session: AsyncSession, challenge_id: uuid.UUID, reporter_id: uuid.UUID
+) -> tuple[uuid.UUID | None, dict[str, Any]] | None:
+    """Report evidence for a challenge (SAFE-002): what members saw when it was reported, and
+    who created it. Only members of its group can report it; a draft only by its creator (members
+    don't see drafts). Answers and hints stay out (they are secrets until the results)."""
+    row = await session.get(GroupChallenge, challenge_id)
+    if row is None or not await groups.is_group_member(session, row.group_id, reporter_id):
+        return None
+    if row.status == "draft" and row.created_by != reporter_id:
+        return None
+    rewards = (
+        await session.scalars(
+            select(ChallengeReward)
+            .where(ChallengeReward.challenge_id == row.id)
+            .order_by(ChallengeReward.created_at, ChallengeReward.id)
+        )
+    ).all()
+    return row.created_by, {
+        "group_id": str(row.group_id),
+        "kind": row.kind,
+        "title": row.title,
+        "description": row.description,
+        "status": row.status,
+        "prize_description": row.prize_description,
+        "participation_rules": row.participation_rules,
+        "starts_at": row.starts_at.isoformat(),
+        "ends_at": row.ends_at.isoformat(),
+        "media_asset_id": str(row.media_asset_id) if row.media_asset_id else None,
+        "rewards": [
+            {
+                "id": str(r.id),
+                "reward_type": r.reward_type,
+                "title": r.title,
+                "sponsor_name": r.sponsor_name,
+                "terms_url": r.terms_url,
+            }
+            for r in rewards
+        ],
+        "created_by": str(row.created_by) if row.created_by else None,
+    }
+
+
 async def profile_badges(session: AsyncSession, user_id: uuid.UUID) -> list[BadgeSummary]:
     """The badges a profile shows (``PublicProfile.badges``, CHAL-012), newest first and each
     badge once. The caller has already ruled out blocks and inactive accounts."""
@@ -1999,6 +2043,52 @@ async def review_reward(
     await session.flush()
     badge = await session.get(Badge, reward.badge_id) if reward.badge_id else None
     return reward_detail(reward, badge)
+
+
+async def staff_rewards(
+    session: AsyncSession,
+    *,
+    review_status: str | None,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[AdminChallengeReward]:
+    """Rewards that need platform review (discounts and promotions, CHAL-014), oldest first
+    (the order to work them in); ``after`` is the (created_at, id) of the previous page's last."""
+    query = (
+        select(ChallengeReward, GroupChallenge)
+        .join(GroupChallenge, GroupChallenge.id == ChallengeReward.challenge_id)
+        .where(ChallengeReward.requires_platform_review.is_(True))
+        .order_by(ChallengeReward.created_at, ChallengeReward.id)
+        .limit(limit)
+    )
+    if review_status is not None:
+        query = query.where(ChallengeReward.review_status == review_status)
+    if after is not None:
+        query = query.where(
+            tuple_(ChallengeReward.created_at, ChallengeReward.id)
+            > tuple_(literal(after[0]), literal(after[1]))
+        )
+    rows = (await session.execute(query)).tuples().all()
+    badge_ids = {reward.badge_id for reward, _ in rows if reward.badge_id}
+    badges = (
+        {b.id: b for b in await session.scalars(select(Badge).where(Badge.id.in_(badge_ids)))}
+        if badge_ids
+        else {}
+    )
+    return [
+        AdminChallengeReward.model_validate(
+            {
+                **reward_detail(
+                    reward, badges.get(reward.badge_id) if reward.badge_id else None
+                ).model_dump(),
+                "group_id": challenge.group_id,
+                "challenge_title": challenge.title,
+                "challenge_status": challenge.status,
+                "challenge_starts_at": challenge.starts_at,
+            }
+        )
+        for reward, challenge in rows
+    ]
 
 
 def _require_open_teams(row: GroupChallenge) -> None:

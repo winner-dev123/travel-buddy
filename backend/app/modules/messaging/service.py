@@ -194,6 +194,19 @@ async def _ensure_not_filtered(
         )
 
 
+async def _ensure_link_allowance(
+    session: AsyncSession, user_id: uuid.UUID, body: str | None
+) -> None:
+    """SAFE-005: one link per message while the account is younger than a week."""
+    if not body:
+        return
+    trust_safety.ensure_link_allowance(
+        body,
+        account_created_at=await identity.account_created_at(session, user_id),
+        now=await _db_now(session),
+    )
+
+
 def _floor(member: ConversationMember) -> int:
     return history_floor(
         joined_at_seq=member.joined_at_seq, cleared_through_seq=member.cleared_through_seq
@@ -1023,13 +1036,16 @@ class MessagingService:
         client_message_id: uuid.UUID,
         body: str,
         pin: bool,
+        group_name: str | None = None,
     ) -> dict[str, Any]:
-        """A group announcement (GCHAT-003); the group checked ``announcements.post``."""
+        """A group announcement (GCHAT-003); the group checked ``announcements.post``. Every
+        member hears about it, also those who muted the chat or chose mentions only."""
         out, _ = await self._send(
             principal,
             conversation_id,
             SendMessageRequest(client_message_id=client_message_id, body=body),
             kind=MessageKind.ANNOUNCEMENT,
+            group_name=group_name,
         )
         if pin:
             await self.pin(principal.user_id, conversation_id, out.id, on=True)
@@ -1043,6 +1059,7 @@ class MessagingService:
         request: SendMessageRequest,
         *,
         kind: str | None = None,
+        group_name: str | None = None,
     ) -> tuple[MessageOut, bool]:
         me = principal.user_id
         async with self._sessionmaker() as session, session.begin():
@@ -1070,6 +1087,7 @@ class MessagingService:
                     session, me, conversation, self._group_policy, self._provider_policy
                 )
             await _ensure_not_filtered(session, me, conversation, request.body)
+            await _ensure_link_allowance(session, me, request.body)
             if request.kind == "gift" and conversation.kind != ConversationKind.DIRECT:
                 raise _invalid("/kind", "Gifts can be sent in direct chats.")
             floor = _floor(member)
@@ -1158,10 +1176,13 @@ class MessagingService:
             )
             member_rows = others.all()
             recipients = [me, *(user for user, _, _ in member_rows)]
+            # Announcements reach every member (GCHAT-003): chat mute and level don't apply;
+            # the global preference for ``group_announcement`` and blocks still do.
             notify = [
                 str(user)
                 for user, muted_until, level in member_rows
-                if should_notify(
+                if message.kind == MessageKind.ANNOUNCEMENT
+                or should_notify(
                     level=level, muted_until=muted_until, now=now, mentioned=user in mentions
                 )
             ]
@@ -1178,6 +1199,11 @@ class MessagingService:
                     "sender_id": str(me),
                     "kind": message.kind,
                     "notify_user_ids": notify,
+                    **(
+                        {"group_id": str(conversation.group_id), "group_name": group_name}
+                        if message.kind == MessageKind.ANNOUNCEMENT
+                        else {}
+                    ),
                 },
             )
             [out] = await _messages_out(session, me, member, [message], self._sign)
@@ -1207,6 +1233,7 @@ class MessagingService:
                 session, user_id, conversation, self._group_policy, self._provider_policy
             )
             await _ensure_not_filtered(session, user_id, conversation, body)
+            await _ensure_link_allowance(session, user_id, body)
             message.body = body
             message.edited_at = now
             platform.record_event(

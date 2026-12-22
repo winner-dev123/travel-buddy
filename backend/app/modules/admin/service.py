@@ -48,9 +48,13 @@ from app.modules.billing.schemas import (
     UpdateProductRequest,
 )
 from app.modules.challenges import service as challenges
-from app.modules.challenges.schemas import RewardDetail, RewardReviewRequest
+from app.modules.challenges.schemas import (
+    AdminChallengeReward,
+    RewardDetail,
+    RewardReviewRequest,
+)
 from app.modules.destinations import service as destinations
-from app.modules.destinations.schemas import Destination
+from app.modules.destinations.schemas import AdminDestination, Destination
 from app.modules.identity import service as identity
 from app.modules.identity.schemas import (
     AdminDataRequest,
@@ -208,9 +212,9 @@ class AdminService:
             return out
 
     async def report_media(self, staff: Staff, report_id: uuid.UUID) -> AdminReportMediaList:
-        """The photos and voice clips of the reported message or post, with 5-minute links,
-        also when its sender deleted it during the review (held, docs/08 T-MSG-11). Only media
-        the report points at; every opening is audited."""
+        """The photos and voice clips of the reported message, post or challenge, with 5-minute
+        links, also when its sender deleted it during the review (held, docs/08 T-MSG-11). Only
+        media the report points at; every opening is audited."""
         async with self._sessionmaker() as session, session.begin():
             report = await trust_safety.get_report(session, report_id)
             if report is None:
@@ -222,6 +226,10 @@ class AdminService:
                 media_ids = [i for i in map(_uuid_or_none, raw) if i is not None]
             elif report.target_type == "post":
                 media_ids = await social.post_media_ids(session, report.target_id)
+            elif report.target_type == "challenge":
+                # The challenge image as it was when reported.
+                image = _uuid_or_none(report.evidence.get("media_asset_id"))
+                media_ids = [image] if image is not None else []
             items = await media.staff_refs(
                 session, media_ids, purposes=[report.target_type], sign=self._sign
             )
@@ -778,10 +786,11 @@ class AdminService:
         return product
 
     async def ops_summary(self) -> OpsSummary:
-        """ADM-006: moderation queue, outbox lag and job failures right now."""
+        """ADM-006: moderation queue and service levels, outbox lag and job failures."""
         now = self._clock.now()
         async with self._sessionmaker() as session:
             moderation = await trust_safety.report_queue_stats(session, now)
+            moderation |= await trust_safety.moderation_sla_stats(session, now)
             platform_stats = await platform.ops_stats(session, now)
         return OpsSummary(generated_at=now, moderation=moderation, **platform_stats)
 
@@ -852,6 +861,114 @@ class AdminService:
                 for row in rows
             ],
             page=PageInfo(next_cursor=next_cursor, has_more=has_more),
+        )
+
+    def _position(self, cursor: str | None, scope: str, filters: dict[str, Any]) -> Any:
+        """The decoded cursor of a filtered list, or None; refuses a cursor of another query."""
+        if not cursor:
+            return None
+        position = self._cursors.decode(cursor, scope=scope)
+        if position.get("f") != filters:
+            raise AppError(ErrorCode.INVALID_CURSOR, "The cursor belongs to another query.")
+        return position
+
+    async def destinations(
+        self,
+        staff: Staff,
+        *,
+        query: str | None,
+        status: str | None,
+        featured: bool | None,
+        cursor: str | None,
+        limit: int,
+    ) -> Page[AdminDestination]:
+        """The destination catalog for content staff (DEST-004), by name; audited."""
+        text = (query or "").strip() or None
+        filters = {"q": text, "status": status, "featured": featured}
+        position = self._position(cursor, "admin.destinations", filters)
+        after = (str(position["n"]), uuid.UUID(str(position["i"]))) if position else None
+        async with self._sessionmaker() as session, session.begin():
+            rows = await destinations.staff_list(
+                session,
+                query=text,
+                status=status,
+                featured=featured,
+                after=after,
+                limit=limit + 1,
+            )
+            _audit(session, staff, "destinations.viewed", "destination", "query", filters=filters)
+        more = len(rows) > limit
+        rows = rows[:limit]
+        next_cursor = (
+            self._cursors.encode(
+                {"f": filters, "n": rows[-1][0], "i": str(rows[-1][1].id)},
+                scope="admin.destinations",
+            )
+            if more and rows
+            else None
+        )
+        return Page[AdminDestination](
+            data=[row for _, row in rows], page=PageInfo(next_cursor=next_cursor, has_more=more)
+        )
+
+    async def editorial_media(
+        self, staff: Staff, *, rights: str, cursor: str | None, limit: int
+    ) -> Page[EditorialMedia]:
+        """Editorial media and their rights status (DEST-007); audited."""
+        filters = {"rights": rights}
+        position = self._position(cursor, "admin.editorial", filters)
+        after = (
+            (datetime.fromisoformat(str(position["c"])), uuid.UUID(str(position["i"])))
+            if position
+            else None
+        )
+        async with self._sessionmaker() as session, session.begin():
+            rows = await media.staff_editorial(session, rights=rights, after=after, limit=limit + 1)
+            _audit(session, staff, "editorial_media.viewed", "media", "query", filters=filters)
+        more = len(rows) > limit
+        rows = rows[:limit]
+        next_cursor = (
+            self._cursors.encode(
+                {"f": filters, "c": rows[-1].created_at.isoformat(), "i": str(rows[-1].id)},
+                scope="admin.editorial",
+            )
+            if more and rows
+            else None
+        )
+        return Page[EditorialMedia](
+            data=rows, page=PageInfo(next_cursor=next_cursor, has_more=more)
+        )
+
+    async def challenge_rewards(
+        self, staff: Staff, *, review_status: str | None, cursor: str | None, limit: int
+    ) -> Page[AdminChallengeReward]:
+        """Rewards that need platform review (CHAL-014), oldest first; audited."""
+        filters = {"review_status": review_status}
+        position = self._position(cursor, "admin.rewards", filters)
+        after = (
+            (datetime.fromisoformat(str(position["c"])), uuid.UUID(str(position["i"])))
+            if position
+            else None
+        )
+        async with self._sessionmaker() as session, session.begin():
+            rows = await challenges.staff_rewards(
+                session, review_status=review_status, after=after, limit=limit + 1
+            )
+            _audit(
+                session, staff, "challenge_rewards.viewed", "challenge_reward", "query", **filters
+            )
+        more = len(rows) > limit
+        rows = rows[:limit]
+        next_cursor = (
+            self._cursors.encode(
+                {"f": filters, "c": rows[-1].created_at.isoformat(), "i": str(rows[-1].id)},
+                scope="admin.rewards",
+            )
+            if more and rows
+            else None
+        )
+        return Page[AdminChallengeReward](
+            data=rows, page=PageInfo(next_cursor=next_cursor, has_more=more)
         )
 
     async def update_destination(

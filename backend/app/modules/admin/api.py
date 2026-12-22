@@ -44,8 +44,12 @@ from app.modules.billing.schemas import (
     UpdateBillingPolicyRequest,
     UpdateProductRequest,
 )
-from app.modules.challenges.schemas import RewardDetail, RewardReviewRequest
-from app.modules.destinations.schemas import Destination
+from app.modules.challenges.schemas import (
+    AdminChallengeReward,
+    RewardDetail,
+    RewardReviewRequest,
+)
+from app.modules.destinations.schemas import AdminDestination, Destination
 from app.modules.identity.schemas import (
     AdminDataRequest,
     AdminDataRequestPage,
@@ -394,6 +398,22 @@ async def admin_list_audit_logs(
     return _page(page)
 
 
+@router.get("/destinations", response_model=Page[AdminDestination])
+async def admin_list_destinations(
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.CONTENT_DESTINATIONS_WRITE, justified=True))],
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    status_filter: Annotated[Literal["active", "hidden"] | None, Query(alias="status")] = None,
+    featured: bool | None = None,
+    cursor: Cursor = None,
+    limit: Limit = 20,
+) -> JSONResponse:
+    page = await _service(request).destinations(
+        who, query=q, status=status_filter, featured=featured, cursor=cursor, limit=limit
+    )
+    return _page(page)
+
+
 @router.patch("/destinations/{destination_id}", response_model=Destination)
 async def admin_update_destination(
     destination_id: uuid.UUID,
@@ -421,6 +441,18 @@ async def admin_update_message_filter(
     return await _service(request).update_message_filter(who, body)
 
 
+@router.get("/media/editorial", response_model=Page[EditorialMedia])
+async def admin_list_editorial_media(
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.CONTENT_DESTINATIONS_WRITE, justified=True))],
+    rights: Literal["pending", "verified", "all"] = "pending",
+    cursor: Cursor = None,
+    limit: Limit = 20,
+) -> JSONResponse:
+    page = await _service(request).editorial_media(who, rights=rights, cursor=cursor, limit=limit)
+    return _page(page)
+
+
 @router.post("/media/{media_id}/rights", response_model=EditorialMedia)
 async def admin_set_editorial_rights(
     media_id: uuid.UUID,
@@ -429,6 +461,23 @@ async def admin_set_editorial_rights(
     who: Annotated[Staff, Depends(staff(Permission.CONTENT_DESTINATIONS_WRITE, justified=True))],
 ) -> EditorialMedia:
     return await _service(request).set_editorial_rights(who, media_id, body)
+
+
+@router.get("/challenge-rewards", response_model=Page[AdminChallengeReward])
+async def admin_list_challenge_rewards(
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.CONTENT_REWARDS_REVIEW, justified=True))],
+    review_status: Literal["pending", "approved", "rejected", "all"] = "pending",
+    cursor: Cursor = None,
+    limit: Limit = 20,
+) -> JSONResponse:
+    page = await _service(request).challenge_rewards(
+        who,
+        review_status=None if review_status == "all" else review_status,
+        cursor=cursor,
+        limit=limit,
+    )
+    return _page(page)
 
 
 @router.post("/challenge-rewards/{reward_id}/review", response_model=RewardDetail)

@@ -75,6 +75,18 @@ def test_limits_are_parsed_and_overrides_are_validated() -> None:
         parse_limits("ten per minute")
 
 
+@pytest.mark.req("DISC-009", "CONN-005")
+def test_discovery_and_connection_request_limits_follow_the_prd() -> None:
+    policy = RatePolicy.build()
+    assert policy.bucket("discovery").limits == (Limit(60, 3600), Limit(500, 86400))
+    assert policy.bucket("contact").limits == (Limit(20, 86400), Limit(5, 3600))
+    # Group invitations and join requests have their own daily buckets (docs/05 §5).
+    assert policy.bucket("group_invitations").limits == (Limit(50, 86400),)
+    assert policy.bucket("join_requests").limits == (Limit(20, 86400),)
+    assert policy.bucket("discovery").fails_closed
+    assert policy.bucket("contact").fails_closed
+
+
 # ─────────────────────────────── settings ───────────────────────────────
 
 

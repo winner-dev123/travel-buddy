@@ -28,7 +28,7 @@ from app.modules.messaging.domain import (
     snippet,
 )
 from app.modules.messaging.schemas import GiftCode, GiftEffectName, SendMessageRequest
-from app.modules.notifications.domain import render
+from app.modules.notifications.domain import render, renderable_kinds
 
 NOW = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
 
@@ -240,3 +240,21 @@ def test_a_voice_message_notification_says_so(locale: str, title: str, body: str
         title,
         body,
     )
+
+
+@pytest.mark.req("GCHAT-003")
+def test_a_group_announcement_notification_names_the_group() -> None:
+    payload = {"group_name": "Porto weekend"}
+    assert render("group_announcement", payload, actor="Ana", locale="en") == (
+        "Group announcement",
+        "Ana posted an announcement in Porto weekend.",
+    )
+    assert render("group_announcement", payload, actor=None, locale="pt-BR") == (
+        "Aviso do grupo",
+        "Alguém publicou um aviso em Porto weekend.",
+    )
+    assert render("group_announcement", {}, actor="Ana", locale="de") == (
+        "Gruppenankündigung",
+        "Ana hat eine Ankündigung in deiner Gruppe gepostet.",
+    )
+    assert "group_announcement" in renderable_kinds()

@@ -19,10 +19,15 @@ export const NAV: NavItem[] = [
   { to: '/', label: 'nav.overview', permission: 'users.read' },
   { to: '/reports', label: 'nav.reports', permission: 'moderation.reports.read' },
   { to: '/providers', label: 'nav.providers', permission: 'providers.verify' },
+  { to: '/rewards', label: 'nav.rewards', permission: 'content.rewards.review' },
+  { to: '/destinations', label: 'nav.destinations', permission: 'content.destinations.write' },
+  { to: '/media', label: 'nav.media', permission: 'content.destinations.write' },
   { to: '/users', label: 'nav.users', permission: 'users.read' },
   { to: '/billing', label: 'nav.billing', permission: 'entitlements.grant' },
+  { to: '/billing/policy', label: 'nav.policy', permission: 'billing.configure' },
   { to: '/privacy', label: 'nav.privacy', permission: 'privacy.requests.manage' },
   { to: '/safety', label: 'nav.safety', permission: 'safety.filters.manage' },
+  { to: '/ops', label: 'nav.ops', permission: 'audit.read' },
   { to: '/audit', label: 'nav.audit', permission: 'audit.read' },
   { to: '/staff', label: 'nav.staff', permission: 'roles.assign' },
 ];
@@ -91,7 +96,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <nav className="nav" aria-label={t('nav.main')}>
           {NAV.filter((item) => can(item.permission)).map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/'}>
+            <NavLink key={item.to} to={item.to} end={NAV.some((o) => o !== item && o.to.startsWith(item.to))}>
               {t(item.label)}
             </NavLink>
           ))}

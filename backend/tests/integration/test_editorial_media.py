@@ -178,3 +178,90 @@ def test_a_cover_needs_verified_rights_and_disappears_when_revoked(media: LiveAp
             "UPDATE destinations SET cover_media_id = NULL WHERE id = :d RETURNING 1",
             d=uuid.UUID(destination),
         )
+
+
+@pytest.mark.req("ADM-004", "ADM-007", "ADM-009")
+def test_staff_list_editorial_media_by_rights(media: LiveApp) -> None:
+    staff, _ = _staff(media, "admin")
+    moderator, _ = _staff(media, "moderator")
+    _problem(
+        media.client.get("/v1/admin/media/editorial", headers=_admin(moderator)), 403, "forbidden"
+    )
+
+    def listed(rights: str) -> list[str]:
+        response = media.client.get(
+            "/v1/admin/media/editorial",
+            params={"rights": rights, "limit": 100},
+            headers=_admin(staff),
+        )
+        assert response.status_code == 200, response.text
+        assert_matches_contract(response.json(), "EditorialMediaPage")
+        return [row["id"] for row in response.json()["data"]]
+
+    image = _ready_editorial(media, staff)
+    assert image in listed("pending")
+    assert image not in listed("verified")
+    assert _rights(media, staff, image, verified=True).status_code == 200
+    assert image not in listed("pending")
+    assert image in listed("verified")
+    assert _rights(media, staff, image, verified=False).status_code == 200
+    assert image not in listed("verified")
+    assert image in listed("all")  # taken down, still on record
+
+
+@pytest.mark.req("DEST-004", "ADM-007", "ADM-009")
+def test_staff_list_destinations_including_hidden_ones(media: LiveApp) -> None:
+    staff, _ = _staff(media, "admin")
+    support, _ = _staff(media, "support")
+    lisbon = _destination(media, "portugal/lisbon")
+    url = "/v1/admin/destinations"
+    _problem(media.client.get(url, headers=_admin(support)), 403, "forbidden")
+    _problem(media.client.get(url, headers=_admin(staff, None)), 400, "justification_required")
+
+    found = media.client.get(url, params={"q": "lisb"}, headers=_admin(staff))
+    assert found.status_code == 200, found.text
+    assert_matches_contract(found.json(), "AdminDestinationPage")
+    [row] = [d for d in found.json()["data"] if d["id"] == lisbon]
+    assert (row["status"], row["cover_media_id"]) == ("active", None)
+
+    first = media.client.get(url, params={"limit": 2}, headers=_admin(staff)).json()
+    assert len(first["data"]) == 2
+    assert first["page"]["has_more"]
+    second = media.client.get(
+        url, params={"limit": 2, "cursor": first["page"]["next_cursor"]}, headers=_admin(staff)
+    ).json()
+    assert {d["id"] for d in first["data"]}.isdisjoint(d["id"] for d in second["data"])
+    _problem(
+        media.client.get(
+            url,
+            params={"limit": 2, "cursor": first["page"]["next_cursor"], "q": "x"},
+            headers=_admin(staff),
+        ),
+        400,
+        "invalid_cursor",
+    )
+
+    was_featured = db_scalar(
+        media.db_url, "SELECT is_featured FROM destinations WHERE id = :d", d=uuid.UUID(lisbon)
+    )
+    try:
+        hidden = media.client.patch(
+            f"{url}/{lisbon}", headers=_admin(staff), json={"status": "hidden", "is_featured": True}
+        )
+        assert hidden.status_code == 200, hidden.text
+        rows = media.client.get(
+            url, params={"q": "lisbon", "status": "hidden"}, headers=_admin(staff)
+        ).json()["data"]
+        [row] = [d for d in rows if d["id"] == lisbon]
+        assert (row["status"], row["is_featured"]) == ("hidden", True)
+        featured = media.client.get(
+            url, params={"featured": "true", "limit": 100}, headers=_admin(staff)
+        ).json()["data"]
+        assert lisbon in [d["id"] for d in featured]
+    finally:  # the seeded catalog is shared by other tests
+        db_scalar(
+            media.db_url,
+            "UPDATE destinations SET status = 'active', is_featured = :f WHERE id = :d RETURNING 1",
+            d=uuid.UUID(lisbon),
+            f=was_featured,
+        )

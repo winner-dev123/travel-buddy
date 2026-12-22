@@ -35,9 +35,13 @@ from app.modules.profiles.schemas import UserSummary
 from app.modules.trust_safety.domain import (
     DEFAULT_MESSAGE_FILTER_TERMS,
     DEFAULT_NEW_CONNECTION_DAYS,
+    DUPLICATE_POST_WINDOW,
     MAX_TERM_LENGTH,
+    NEW_ACCOUNT_MAX_LINKS,
     clean_terms,
     matched_term,
+    post_fingerprint,
+    too_many_links,
 )
 from app.modules.trust_safety.models import (
     ContentReport,
@@ -610,6 +614,48 @@ async def ensure_not_restricted(
         raise AppError(ErrorCode.ACCOUNT_RESTRICTED, message)
 
 
+# ─────────────────────────────── spam (SAFE-005) ───────────────────────────────
+
+
+def ensure_link_allowance(
+    text: str | None, *, account_created_at: datetime | None, now: datetime, field: str = "/body"
+) -> None:
+    """Raise ``422 link_limit_exceeded`` when an account younger than a week puts more than
+    one link into a post, comment or message (SAFE-005)."""
+    if too_many_links(text, account_created_at=account_created_at, now=now):
+        message = "New accounts can share one link per post, comment or message for a week."
+        raise AppError(
+            ErrorCode.LINK_LIMIT_EXCEEDED,
+            message,
+            errors=[FieldError(field=field, code="link_limit_exceeded", message=message)],
+            extensions={"max_links": NEW_ACCOUNT_MAX_LINKS},
+        )
+
+
+def duplicate_post_since(now: datetime) -> datetime:
+    """Posts published after this count when looking for a repeat (24 hours)."""
+    return now - DUPLICATE_POST_WINDOW
+
+
+def fingerprint_post(body: str | None, media_hashes: Sequence[str]) -> str:
+    """Same text (normalized) and the same photos by content: a repeated post."""
+    return post_fingerprint(body, media_hashes)
+
+
+def duplicate_post_error() -> AppError:
+    """``409 duplicate_post``: the author published the same text and photos in the last
+    24 hours (SAFE-005)."""
+    return AppError(
+        ErrorCode.DUPLICATE_POST,
+        "You already posted this in the last 24 hours.",
+        errors=[
+            FieldError(
+                field="/body", code="duplicate_post", message="You already posted this today."
+            )
+        ],
+    )
+
+
 async def purge_expired(session: AsyncSession) -> int:
     """Resolved reports (with their evidence) 12 months after resolution; moderation actions after
     3 years, except restrictions still in force (docs/04 §14). Legal holds arrive with BL-6.x."""
@@ -727,4 +773,43 @@ async def report_queue_stats(session: AsyncSession, now: datetime) -> dict[str, 
             max(0, int((now - oldest).total_seconds())) if oldest else None
         ),
         "open_by_priority": by_priority,
+    }
+
+
+# Reports at or above this priority (minor safety, self-harm, violence) are urgent (SAFE-003).
+URGENT_PRIORITY = 80
+
+
+async def moderation_sla_stats(session: AsyncSession, now: datetime) -> dict[str, int | None]:
+    """Moderation service levels for the ops dashboard (ADM-006): how long resolved reports
+    took over the last 7 days (median and 90th percentile, seconds), how many were resolved,
+    and how many waiting reports are older than 24 hours or urgent."""
+    waiting = ContentReport.status.in_(_OPEN)
+    took = func.extract("epoch", ContentReport.resolved_at - ContentReport.created_at)
+    resolved, median, p90 = (
+        await session.execute(
+            select(
+                func.count(),
+                func.percentile_cont(0.5).within_group(took),
+                func.percentile_cont(0.9).within_group(took),
+            ).where(
+                ContentReport.status.in_((ReportStatus.ACTIONED, ReportStatus.DISMISSED)),
+                ContentReport.resolved_at >= now - timedelta(days=7),
+            )
+        )
+    ).one()
+    stale, urgent = (
+        await session.execute(
+            select(
+                func.count().filter(ContentReport.created_at < now - timedelta(hours=24)),
+                func.count().filter(ContentReport.priority >= URGENT_PRIORITY),
+            ).where(waiting)
+        )
+    ).one()
+    return {
+        "resolved_last_7d": int(resolved),
+        "median_resolution_seconds_7d": round(median) if median is not None else None,
+        "p90_resolution_seconds_7d": round(p90) if p90 is not None else None,
+        "open_older_than_24h": int(stale),
+        "urgent_open": int(urgent),
     }

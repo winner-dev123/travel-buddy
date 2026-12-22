@@ -10,8 +10,9 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import and_, delete, exists, func, or_, select, update
@@ -22,6 +23,7 @@ from app.core.errors import AppError, ErrorCode, FieldError
 from app.core.pagination import CursorCodec, Page, PageInfo
 from app.core.security.principal import Principal
 from app.modules.destinations import service as destinations
+from app.modules.identity import service as identity
 from app.modules.media import service as media
 from app.modules.platform import service as platform
 from app.modules.profiles import service as profiles
@@ -165,6 +167,9 @@ class PostService:
             ancestry = await _ancestry_or_422(session, destination_id)
             author = (await profiles.authors(session, [principal.user_id]))[principal.user_id]
             now = await session.scalar(select(func.now()))
+            await _check_spam(
+                session, principal.user_id, body, request.media_ids, now=now or datetime.now(UTC)
+            )
             post = PostRow(
                 author_id=principal.user_id,
                 kind=request.kind,
@@ -315,6 +320,7 @@ class PostService:
             )
             if "body" in changes:
                 post.body = clean_body(changes["body"])
+                await _check_links(session, post.author_id, post.body)
             for field in ("visibility", "travel_date", "rating"):
                 if field in changes:
                     setattr(post, field, changes[field])
@@ -473,6 +479,56 @@ _TRIP_CHECK: list[TripCheck] = []
 def set_trip_check(check: TripCheck) -> None:
     """Trips sit on the same layer, so main.py registers who may reference a trip (TRIP-006)."""
     _TRIP_CHECK[:] = [check]
+
+
+async def _check_links(session: AsyncSession, author_id: uuid.UUID, text: str) -> None:
+    """SAFE-005: one link per post or comment while the account is younger than a week."""
+    trust_safety.ensure_link_allowance(
+        text,
+        account_created_at=await identity.account_created_at(session, author_id),
+        now=await session.scalar(select(func.now())) or datetime.now(UTC),
+    )
+
+
+async def _check_spam(
+    session: AsyncSession,
+    author_id: uuid.UUID,
+    body: str,
+    media_ids: Sequence[uuid.UUID],
+    *,
+    now: datetime,
+) -> None:
+    """SAFE-005: new accounts share one link per post, and nobody publishes the same text and
+    photos twice within 24 hours (``409 duplicate_post``)."""
+    await _check_links(session, author_id, body)
+    recent = (
+        await session.execute(
+            select(PostRow.id, PostRow.body)
+            .where(
+                PostRow.author_id == author_id,
+                PostRow.status == "published",
+                PostRow.created_at > trust_safety.duplicate_post_since(now),
+            )
+            .order_by(PostRow.created_at.desc())
+            .limit(50)
+        )
+    ).all()
+    if not recent:
+        return
+    hashes = await media.content_hashes(session, media_ids)
+    wanted = trust_safety.fingerprint_post(body, [hashes.get(m, str(m)) for m in media_ids])
+    attached: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for post_id, media_id in await session.execute(
+        select(PostMedia.post_id, PostMedia.media_id).where(
+            PostMedia.post_id.in_([post_id for post_id, _ in recent])
+        )
+    ):
+        attached[post_id].append(media_id)
+    earlier = await media.content_hashes(session, [m for ids in attached.values() for m in ids])
+    for post_id, earlier_body in recent:
+        photos = [earlier.get(m, str(m)) for m in attached.get(post_id, [])]
+        if trust_safety.fingerprint_post(earlier_body, photos) == wanted:
+            raise trust_safety.duplicate_post_error()
 
 
 async def _check_trip(session: AsyncSession, author_id: uuid.UUID, trip_id: uuid.UUID) -> None:

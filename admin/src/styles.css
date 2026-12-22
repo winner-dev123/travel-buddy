@@ -658,6 +658,62 @@ audio.evidence-media {
   border: 0;
 }
 
+/* ─────────────────────────── content (destinations, editorial media) ─────────────────────────── */
+
+.thumb {
+  display: block;
+  width: 96px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--divider);
+}
+
+.pre-wrap {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cover-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.cover-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.cover-option.selected {
+  border-color: var(--accent);
+}
+
+.cover-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cover-option:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cover-option .thumb {
+  width: 100%;
+  height: 72px;
+}
+
 /* ─────────────────────────── dialog ─────────────────────────── */
 
 dialog {
