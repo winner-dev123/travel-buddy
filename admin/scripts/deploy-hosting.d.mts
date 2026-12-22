@@ -5,4 +5,4 @@ export interface HostingConfig {
   trailingSlashBehavior: string;
 }
 
-export function hostingConfig(apiOrigin: string): HostingConfig;
+export function hostingConfig(apiOrigin: string, mediaOrigins?: string[]): HostingConfig;

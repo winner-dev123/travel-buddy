@@ -6,6 +6,7 @@ import type {
   AdminProvider,
   AdminProviderSummary,
   AdminReport,
+  AdminReportMediaList,
   AdminTransaction,
   AdminUser,
   AdminUserSummary,
@@ -66,6 +67,8 @@ export function createAdminApi(request: Requester) {
     reports: (filters: ReportFilters, cursor?: string | null) =>
       page<AdminReport>('/v1/admin/reports', { ...filters }, cursor),
     report: (id: Uuid) => request<AdminReport>(`/v1/admin/reports/${id}`),
+    /** Photos and voice clips of the reported message or post, with 5-minute links (audited). */
+    reportMedia: (id: Uuid) => request<AdminReportMediaList>(`/v1/admin/reports/${id}/media`),
     assignReport: (id: Uuid, assigneeId: Uuid) =>
       request<AdminReport>(`/v1/admin/reports/${id}/assign`, {
         method: 'POST',

@@ -645,6 +645,19 @@ pre.evidence {
   word-break: break-word;
 }
 
+.evidence-media {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--divider);
+}
+
+audio.evidence-media {
+  width: 100%;
+  border: 0;
+}
+
 /* ─────────────────────────── dialog ─────────────────────────── */
 
 dialog {

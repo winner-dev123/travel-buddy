@@ -313,6 +313,59 @@ describe('reports', () => {
     const dialog = screen.getByRole('dialog', { name: 'Resolve the report' });
     expect(within(dialog).getByRole('option', { name: 'Remove the content' })).toBeInTheDocument();
     expect(within(dialog).queryByRole('option', { name: 'Limit who sees it' })).toBeNull();
+    // A review has no photos or voice clips to show.
+    expect(screen.queryByRole('button', { name: 'Show the media' })).toBeNull();
+  });
+
+  it('shows the photo and plays the voice clip of a reported message when asked', async () => {
+    const aboutMessage: AdminReport = {
+      ...REPORT,
+      id: 'report-3',
+      target_type: 'message',
+      target_id: 'msg-1',
+      reason: 'harassment',
+      evidence: { kind: 'voice', body: null, attachment_ids: ['m-photo', 'm-voice', 'm-gone'] },
+    };
+    const api = fakeApi({
+      report: vi.fn(async () => aboutMessage),
+      actions: vi.fn(async () => page([])),
+      reportMedia: vi.fn(async () => ({
+        items: [
+          {
+            id: 'm-photo',
+            kind: 'image' as const,
+            status: 'ready' as const,
+            url: 'https://files.example.com/photo?sig=1',
+            url_expires_at: '2026-11-11T10:05:00Z',
+          },
+          {
+            id: 'm-voice',
+            kind: 'audio' as const,
+            status: 'ready' as const,
+            url: 'https://files.example.com/voice?sig=2',
+            url_expires_at: '2026-11-11T10:05:00Z',
+            duration_ms: 2500,
+          },
+          { id: 'm-gone', kind: 'image' as const, status: 'unavailable' as const, url: null, url_expires_at: null },
+        ],
+      })),
+    });
+    renderConsole(<ConsoleRoutes />, { api, role: 'moderator', route: '/reports/report-3' });
+    // Nothing is fetched (or audited) until staff ask.
+    const show = await screen.findByRole('button', { name: 'Show the media' });
+    expect(api.reportMedia).not.toHaveBeenCalled();
+    await userEvent.setup().click(show);
+    expect(api.reportMedia).toHaveBeenCalledWith('report-3');
+    expect(await screen.findByRole('img', { name: 'Reported photo' })).toHaveAttribute(
+      'src',
+      'https://files.example.com/photo?sig=1',
+    );
+    const clip = screen.getByLabelText('Reported voice clip');
+    expect(clip.tagName).toBe('AUDIO');
+    expect(clip).toHaveAttribute('src', 'https://files.example.com/voice?sig=2');
+    expect(clip).toHaveAttribute('controls');
+    expect(screen.getByText(/can’t be shown here/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load again (links last 5 minutes)' })).toBeInTheDocument();
   });
 
   it('flags child safety reports', async () => {

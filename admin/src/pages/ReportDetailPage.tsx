@@ -9,8 +9,10 @@ import {
   type AdminReport,
   type ModerationActionRequest,
   type ModerationActionType,
+  type ReportMedia,
   type ReportTargetType,
   type RestrictionKind,
+  type Uuid,
 } from '../api/types';
 import { useSession } from '../auth/session';
 import {
@@ -51,6 +53,14 @@ function reportedProvider(report: AdminReport): string | null {
   if (report.target_type === 'provider') return report.target_id;
   if (report.target_type !== 'provider_offering' && report.target_type !== 'provider_review') return null;
   return typeof report.evidence.provider_id === 'string' ? report.evidence.provider_id : null;
+}
+
+/** Reported content that can carry photos or voice clips (messages list theirs in the evidence). */
+function mayHaveMedia(report: AdminReport): boolean {
+  if (report.target_type === 'post') return true;
+  if (report.target_type !== 'message') return false;
+  const ids = report.evidence.attachment_ids;
+  return Array.isArray(ids) && ids.length > 0;
 }
 
 export function ReportDetailPage() {
@@ -124,6 +134,7 @@ export function ReportDetailPage() {
             {typeof r.evidence.body === 'string' && <p style={{ whiteSpace: 'pre-wrap' }}>{r.evidence.body}</p>}
             <pre className="evidence">{JSON.stringify(r.evidence, null, 2)}</pre>
           </Card>
+          {mayHaveMedia(r) && <ReportMediaCard reportId={r.id} />}
           {r.details && (
             <Card title={t('report.note')}>
               <p style={{ whiteSpace: 'pre-wrap' }}>{r.details}</p>
@@ -193,6 +204,56 @@ export function ReportDetailPage() {
       />
     </>
   );
+}
+
+/**
+ * Photos and voice clips of the reported content, loaded only when staff ask (each load is
+ * audited). The 5-minute links stay in this card's state, never in the query cache.
+ */
+function ReportMediaCard({ reportId }: { reportId: Uuid }) {
+  const { t } = useI18n();
+  const { api } = useSession();
+  const [items, setItems] = useState<ReportMedia[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setFailure(null);
+    try {
+      setItems((await api.reportMedia(reportId)).items);
+    } catch (error) {
+      setFailure(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card title={t('report.media')}>
+      <p className="muted">{t('report.mediaHelp')}</p>
+      {failure !== null && <ErrorNotice error={failure} />}
+      {items !== null && items.length === 0 && <Empty>{t('report.noMedia')}</Empty>}
+      {items?.map((item) => <MediaItem key={item.id} item={item} />)}
+      <div className="row">
+        <Button small={items !== null} onClick={() => void load()} disabled={loading}>
+          {t(items === null ? 'report.showMedia' : 'report.reloadMedia')}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function MediaItem({ item }: { item: ReportMedia }) {
+  const { t } = useI18n();
+  if (item.status !== 'ready' || item.url === null) return <p className="muted">{t('report.mediaUnavailable')}</p>;
+  if (item.kind === 'audio') {
+    return <audio className="evidence-media" controls preload="none" src={item.url} aria-label={t('report.voiceClip')} />;
+  }
+  if (item.kind === 'video') {
+    return <video className="evidence-media" controls preload="none" src={item.url} aria-label={t('report.video')} />;
+  }
+  return <img className="evidence-media" src={item.url} alt={item.alt_text || t('report.photo')} />;
 }
 
 function ResolveDialog({

@@ -175,6 +175,16 @@ export const en = {
   'report.noHistory': 'No earlier actions.',
   'report.resolution': 'Resolution',
   'report.openProvider': 'Open the guide or company',
+  'report.media': 'Photos and voice clips',
+  'report.mediaHelp':
+    'Each opening is recorded. Kept for this review even if the sender deleted the message; erased once the report is closed.',
+  'report.showMedia': 'Show the media',
+  'report.reloadMedia': 'Load again (links last 5 minutes)',
+  'report.noMedia': 'No photos or voice clips.',
+  'report.mediaUnavailable': 'This file can’t be shown here (still processing, or no longer kept).',
+  'report.photo': 'Reported photo',
+  'report.voiceClip': 'Reported voice clip',
+  'report.video': 'Reported video',
   'report.childSafety':
     'Child safety report: handle it first. If it shows child sexual abuse material, follow the CSAE procedure (docs/14) and report it to the authorities.',
 

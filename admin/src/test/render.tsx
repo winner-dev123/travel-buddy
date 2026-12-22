@@ -62,6 +62,7 @@ export function fakeApi(overrides: Partial<Record<keyof AdminApi, unknown>> = {}
     'ops',
     'reports',
     'report',
+    'reportMedia',
     'assignReport',
     'resolveReport',
     'actions',

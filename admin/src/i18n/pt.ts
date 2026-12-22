@@ -181,6 +181,16 @@ export const pt: Record<MessageKey, string> = {
   'report.noHistory': 'Nenhuma ação anterior.',
   'report.resolution': 'Resolução',
   'report.openProvider': 'Abrir o guia ou empresa',
+  'report.media': 'Fotos e mensagens de voz',
+  'report.mediaHelp':
+    'Cada abertura é registrada. Mantidas para esta análise mesmo que o remetente tenha apagado a mensagem; apagadas quando a denúncia é encerrada.',
+  'report.showMedia': 'Mostrar a mídia',
+  'report.reloadMedia': 'Carregar de novo (os links valem 5 minutos)',
+  'report.noMedia': 'Nenhuma foto ou mensagem de voz.',
+  'report.mediaUnavailable': 'Este arquivo não pode ser mostrado aqui (ainda em processamento ou não está mais guardado).',
+  'report.photo': 'Foto denunciada',
+  'report.voiceClip': 'Mensagem de voz denunciada',
+  'report.video': 'Vídeo denunciado',
   'report.childSafety':
     'Denúncia de segurança infantil: trate primeiro. Se houver material de abuso sexual infantil, siga o procedimento CSAE (docs/14) e comunique às autoridades.',
 

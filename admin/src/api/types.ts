@@ -170,6 +170,23 @@ export interface AdminReport {
   resolved_at: Timestamp | null;
 }
 
+/** A photo or voice clip of reported content; private media carry a 5-minute signed link. */
+export interface ReportMedia {
+  id: Uuid;
+  kind: 'image' | 'video' | 'audio';
+  status: 'ready' | 'processing' | 'unavailable';
+  url: string | null;
+  url_expires_at: Timestamp | null;
+  width?: number | null;
+  height?: number | null;
+  duration_ms?: number | null;
+  alt_text?: string | null;
+}
+
+export interface AdminReportMediaList {
+  items: ReportMedia[];
+}
+
 export type ModerationActionType =
   | 'remove_content'
   | 'restore_content'

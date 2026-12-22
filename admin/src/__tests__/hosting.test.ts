@@ -15,6 +15,16 @@ describe('hosting headers', () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
+  it('loads reported photos and voice clips only from the media storage', () => {
+    expect(all['Content-Security-Policy']).toContain("img-src 'self' data:;");
+    expect(all['Content-Security-Policy']).toContain("media-src 'self';");
+    const withMedia = hostingConfig('https://api.example.com', ['https://files.example.com'])
+      .headers.find((h) => h.glob === '**')!.headers['Content-Security-Policy']!;
+    expect(withMedia).toContain("img-src 'self' data: https://files.example.com;");
+    expect(withMedia).toContain("media-src 'self' https://files.example.com;");
+    expect(withMedia).toContain("connect-src 'self' https://api.example.com https://identitytoolkit.googleapis.com;");
+  });
+
   it('is never framed, sniffed or indexed, and leaks no referrer', () => {
     expect(all).toMatchObject({
       'X-Frame-Options': 'DENY',

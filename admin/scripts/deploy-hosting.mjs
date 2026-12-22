@@ -4,10 +4,13 @@
  *
  *   FIREBASE_ACCESS_TOKEN=$(gcloud auth print-access-token) \
  *     node scripts/deploy-hosting.mjs --project travel-buddy-tb --site travel-buddy-admin \
- *       --api https://travel-buddy-api-jet.vercel.app [--create-site] [--dry-run]
+ *       --api https://travel-buddy-api-jet.vercel.app [--media https://<ref>.supabase.co,...] \
+ *       [--create-site] [--dry-run]
  *
  * The token needs Firebase Hosting Admin on the project. The site gets a strict Content Security
  * Policy whose connect-src allows only the API and Firebase Authentication, and is never indexed.
+ * --media lists the origins of the media storage (signed links and public photos, comma separated):
+ * the report page shows reported photos and plays voice clips from there (img-src, media-src).
  */
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
@@ -30,15 +33,21 @@ function args() {
     if (!out[required]) throw new Error(`--${required} is required`);
   }
   if (!/^https:\/\/[^/]+$/.test(out.api)) throw new Error('--api must be an https origin without a path');
+  out.media = (out.media ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+  for (const origin of out.media) {
+    if (!/^https:\/\/[^/]+$/.test(origin)) throw new Error('--media must list https origins without a path');
+  }
   return out;
 }
 
-export function hostingConfig(apiOrigin) {
+export function hostingConfig(apiOrigin, mediaOrigins = []) {
+  const media = mediaOrigins.map((origin) => ` ${origin}`).join('');
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${media}`,
+    `media-src 'self'${media}`,
     "font-src 'self'",
     `connect-src 'self' ${apiOrigin} https://identitytoolkit.googleapis.com`,
     "frame-ancestors 'none'",
@@ -111,7 +120,7 @@ async function main() {
   const dist = fileURLToPath(new URL('../dist', import.meta.url));
   const bundle = await files(dist);
   if (!bundle.some((f) => f.url === '/index.html')) throw new Error('dist/index.html is missing: run npm run build');
-  const config = hostingConfig(opts.api);
+  const config = hostingConfig(opts.api, opts.media);
   console.log(`${bundle.length} files for https://${opts.site}.web.app (API ${opts.api})`);
   if (opts.dryRun) {
     console.log(JSON.stringify(config, null, 2));
