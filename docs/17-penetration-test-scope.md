@@ -101,7 +101,8 @@ findings.
   Data API roles hold no grants (verified on 2026-11-10 at migration 0041: 88 tables, 0 exposed).
   That project has since been deleted; re-run the check on the new staging project (docs/11 §1.17,
   Data API off) at its current migration. ⬜
-* Tell the testers which gaps are already known (docs/08 §8: no malware or CSAM scanning, reported
-  attachments not kept as evidence, debug-signed APKs, no LiveKit credential check, no voice-room
-  retention, no backups), so they report impact rather than rediscover them.
+* Tell the testers which gaps are already known (docs/08 §8: no malware or CSAM scanning,
+  debug-signed APKs, no LiveKit credential check, no backups), so they report impact rather than
+  rediscover them. Reported attachments are now held as evidence and shown to staff (4f7d79b, 8ed6d42),
+  and voice-room rows go 90 days after the room ended (483c190): in scope for retest.
 * Security headers, TLS configuration and CORS on staging (web session for the web app).

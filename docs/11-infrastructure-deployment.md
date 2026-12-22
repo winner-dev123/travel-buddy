@@ -324,10 +324,11 @@ The console (`admin/`) is a static app on Firebase Hosting: **https://travel-bud
 ```
 VITE_API_BASE_URL=https://<api> VITE_FIREBASE_API_KEY=<public web key> VITE_ENVIRONMENT_LABEL=staging npm run build
 FIREBASE_ACCESS_TOKEN=$(gcloud auth print-access-token) \
-  node scripts/deploy-hosting.mjs --project travel-buddy-tb --site travel-buddy-staff --api https://<api>
+  node scripts/deploy-hosting.mjs --project travel-buddy-tb --site travel-buddy-staff --api https://<api> \
+    --media https://<storage-origin>[,https://<public-media-origin>]
 ```
 
-The script sets the security headers. The CSP's `connect-src` is the API origin plus Firebase Authentication only, so a new API URL means a new deploy.
+The script sets the security headers. The CSP's `connect-src` is the API origin plus Firebase Authentication only, so a new API URL means a new deploy. `--media` lists the media storage origins (the S3 endpoint that signs private links, and the public media base URL) for `img-src` and `media-src`: without it the report page can't show reported photos or play voice clips.
 
 **Once per Firebase project (two-step sign-in):**
 

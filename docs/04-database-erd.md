@@ -872,7 +872,8 @@ erDiagram
 | ai_generations (metadata) | 13 months; `result` (validated proposal) 30 days; `params` until the generation finishes; `pending` rows fail after a day. Payload debug capture 30 days | Scheduler job |
 | billing_events, purchases, subscriptions, billing_transactions | 7 years (accounting/tax; legal review). Pseudonymized on account deletion | Pseudonymization job |
 | Messages | Life of the conversation. On account deletion: bodies and attachments of the deleted user are erased, and the sender is shown as "Deleted user" | Hidden at read time as soon as the account is gone; the daily `retention.messaging` job turns them into tombstones and drops direct chats with no members left |
-| Posts, comments, media | Until deleted by the user, then hard-deleted after 30 days (undo window and moderation evidence). Removed-by-moderation content is kept as evidence per `content_reports` | Deletion job |
+| Posts, comments, media | Until deleted by the user, then hard-deleted after 30 days (undo window and moderation evidence). Removed-by-moderation content is kept as evidence per `content_reports`. A deleted post under an open report, and the attachments of a message unsent under an open report, are held (hidden from users) until the report is closed | Deletion job; `retention.social`, `retention.messaging` |
+| voice_rooms, voice_room_participants | 90 days after the room ended | Scheduler job (`retention.voice_rooms`) |
 | Account deletion | 30-day grace (`pending_deletion`, reversible by login), then irreversible deletion or anonymization across all modules through a `UserDeletionRequested` saga | Saga in `identity` + per-module handlers |
 
 ## 15. Migration plan by phase
