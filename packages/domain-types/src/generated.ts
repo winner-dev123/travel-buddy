@@ -1478,10 +1478,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Report a user, post, comment, message, group, challenge or media
+         * Report a user, post, comment, message, group, challenge, provider, offering or provider review
          * @description A content snapshot is captured server-side as evidence. Reporting a message grants moderators access to
          *     that message and limited surrounding context only. A duplicate open report by the same reporter
          *     returns the existing report with `200`.
+         *
+         *     Photos and voice clips are not reported on their own (SAFE-002): `target_type: media` is refused with
+         *     `422 validation_failed` (`/target_type`, code `unsupported`). Report the post or message that carries
+         *     them instead; its evidence snapshot keeps the attachment ids, and staff open them through
+         *     `GET /v1/admin/reports/{id}/media`.
          */
         post: operations["createReport"];
         delete?: never;
@@ -6499,6 +6504,7 @@ export interface components {
             status: "following" | "requested";
         };
         CreateReportRequest: {
+            /** @description `media` is reserved and refused here (`422`, out of scope of SAFE-002): report the post or message the photo or voice clip belongs to. */
             target_type: components["schemas"]["ReportTargetType"];
             target_id: components["schemas"]["Uuid"];
             reason: components["schemas"]["ReportReason"];
