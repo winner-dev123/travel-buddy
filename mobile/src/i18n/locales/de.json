@@ -1553,8 +1553,9 @@
     "quota": {
       "ai_itinerary_generations": "KI-Reisepläne",
       "ai_trip_replans": "KI-Umplanung",
-      "offline_packages": "Offline-Guides",
-      "groups_owned": "Deine Gruppen"
+      "offline_packages": "Offline-Downloads",
+      "groups_owned": "Deine Gruppen",
+      "ai_assistant_messages": "KI-Reisechat (heute)"
     },
     "error": "Dein Abo konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
   },

@@ -1553,8 +1553,9 @@
     "quota": {
       "ai_itinerary_generations": "AI trip plans",
       "ai_trip_replans": "AI replanning",
-      "offline_packages": "Offline guides",
-      "groups_owned": "Groups you own"
+      "offline_packages": "Offline downloads",
+      "groups_owned": "Groups you own",
+      "ai_assistant_messages": "AI travel chat (today)"
     },
     "error": "We couldn't load your subscription. Check your connection and try again."
   },

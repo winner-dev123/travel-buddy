@@ -1588,8 +1588,9 @@
     "quota": {
       "ai_itinerary_generations": "Roteiros com IA",
       "ai_trip_replans": "Replanejamento com IA",
-      "offline_packages": "Guias offline",
-      "groups_owned": "Grupos que você administra"
+      "offline_packages": "Downloads offline",
+      "groups_owned": "Grupos que você administra",
+      "ai_assistant_messages": "Chat de viagem com IA (hoje)"
     },
     "error": "Não conseguimos carregar sua assinatura. Verifique sua conexão e tente de novo."
   },

@@ -117,6 +117,7 @@ function entitlements(overrides: Partial<Entitlements> = {}): Entitlements {
     quotas: {
       'ai.itinerary_generations': quota(2, 60),
       'ai.trip_replans': quota(0, 60),
+      'ai.assistant_messages': quota(3, 100),
       'offline.packages': quota(1, 15),
       'groups.owned': quota(0, 10),
     },
@@ -138,6 +139,12 @@ describe('subscription', () => {
     expect(screen.getByTestId('subscription-summary')).toHaveTextContent(/^Renews on /);
     expect(screen.getByTestId('quota-ai.itinerary_generations')).toHaveTextContent(
       'AI trip plans2 of 60',
+    );
+    expect(screen.getByTestId('quota-ai.assistant_messages')).toHaveTextContent(
+      'AI travel chat (today)3 of 100',
+    );
+    expect(screen.getByTestId('quota-offline.packages')).toHaveTextContent(
+      'Offline downloads1 of 15',
     );
     await fireEvent.press(screen.getByTestId('subscription-manage'));
     expect(openURL).toHaveBeenCalledWith(

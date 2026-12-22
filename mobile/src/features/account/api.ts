@@ -347,7 +347,11 @@ export async function revokeSession(client: ApiClient, sessionId: string): Promi
 }
 
 export type QuotaKey =
-  'ai.itinerary_generations' | 'ai.trip_replans' | 'offline.packages' | 'groups.owned';
+  | 'ai.itinerary_generations'
+  | 'ai.trip_replans'
+  | 'ai.assistant_messages'
+  | 'offline.packages'
+  | 'groups.owned';
 
 export interface QuotaStatus {
   limit: number;
@@ -363,7 +367,8 @@ export interface Entitlements {
   premium_until: string | null;
   store_grace_until: string | null;
   features: Record<string, boolean>;
-  quotas: Record<QuotaKey, QuotaStatus>;
+  /** Older servers may not report every quota (the assistant's arrived in 2026-12). */
+  quotas: Partial<Record<QuotaKey, QuotaStatus>>;
   active_subscription?: {
     provider: 'apple' | 'google' | 'stripe' | 'dev';
     product_id: string;

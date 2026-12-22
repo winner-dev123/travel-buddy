@@ -1588,8 +1588,9 @@
     "quota": {
       "ai_itinerary_generations": "Planes de viaje con IA",
       "ai_trip_replans": "Replanificación con IA",
-      "offline_packages": "Guías sin conexión",
-      "groups_owned": "Grupos que administras"
+      "offline_packages": "Descargas sin conexión",
+      "groups_owned": "Grupos que administras",
+      "ai_assistant_messages": "Chat de viaje con IA (hoy)"
     },
     "error": "No pudimos cargar tu suscripción. Revisa tu conexión e inténtalo de nuevo."
   },

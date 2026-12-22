@@ -1588,8 +1588,9 @@
     "quota": {
       "ai_itinerary_generations": "Plans de voyage par IA",
       "ai_trip_replans": "Replanification par IA",
-      "offline_packages": "Guides hors ligne",
-      "groups_owned": "Groupes dont vous êtes propriétaire"
+      "offline_packages": "Téléchargements hors ligne",
+      "groups_owned": "Groupes dont vous êtes propriétaire",
+      "ai_assistant_messages": "Chat de voyage par IA (aujourd'hui)"
     },
     "error": "Impossible de charger votre abonnement. Vérifiez votre connexion et réessayez."
   },

@@ -18,6 +18,7 @@ import { useAppTheme } from '@/theme/useAppTheme';
 const QUOTAS = {
   'ai.itinerary_generations': 'subscription.quota.ai_itinerary_generations',
   'ai.trip_replans': 'subscription.quota.ai_trip_replans',
+  'ai.assistant_messages': 'subscription.quota.ai_assistant_messages',
   'offline.packages': 'subscription.quota.offline_packages',
   'groups.owned': 'subscription.quota.groups_owned',
 } as const satisfies Record<QuotaKey, string>;
@@ -138,6 +139,7 @@ export default function SubscriptionScreen() {
             </Text>
             {(Object.keys(QUOTAS) as QuotaKey[]).map((key) => {
               const quota = data.quotas[key];
+              if (!quota) return null;
               return (
                 <View
                   key={key}
