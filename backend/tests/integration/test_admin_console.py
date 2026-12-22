@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.main import create_app
+from app.modules.admin.grant_premium import grant as grant_premium
 from app.modules.admin.grant_role import grant
 from tests.conftest import make_identity_settings, make_settings
 from tests.contract_schemas import assert_matches_contract
@@ -362,3 +363,44 @@ def test_reports_name_the_author_so_staff_can_act_on_the_account(app: LiveApp) -
     assert report.status_code == 200, report.text
     assert_matches_contract(report.json(), "AdminReport")
     assert report.json()["target_author"]["id"] == author_id
+
+
+@pytest.mark.req("BILL-009")
+def test_grant_premium_command_unlocks_premium_features(live_app: LiveApp) -> None:
+    email = f"qa.{uuid.uuid4().hex[:8]}@example.com"
+    token, user_id = _member(live_app, email)
+
+    async def run(apply: bool, address: str = email) -> str:
+        engine = create_async_engine(live_app.db_url)
+        try:
+            sessions = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+            async with sessions() as session, session.begin():
+                return await grant_premium(
+                    session,
+                    email=address,
+                    days=30,
+                    reason="QA account on staging",
+                    apply=apply,
+                    now=live_app.clock.now(),
+                )
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(run(False, "missing@example.com")).startswith("No account")
+    dry = asyncio.run(run(False))
+    assert dry.startswith("Would give")
+    assert email not in dry
+    me = live_app.client.get("/v1/users/me", headers=_auth(token)).json()
+    assert me["entitlements"]["plan"] == "free"
+    assert asyncio.run(run(True)).startswith("Gave")
+    me = live_app.client.get("/v1/users/me", headers=_auth(token)).json()
+    assert me["entitlements"]["plan"] == "premium"
+    assert (
+        db_scalar(
+            live_app.db_url,
+            "SELECT actor_type FROM audit_logs WHERE action = 'entitlement.granted' "
+            "AND resource_id = :u",
+            u=user_id,
+        )
+        == "system"
+    )

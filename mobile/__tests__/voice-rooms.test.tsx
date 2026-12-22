@@ -12,9 +12,10 @@ import type { Message } from '@/features/messages/api';
 import { useOutboxStore } from '@/features/messages/outbox';
 import { notificationRoute } from '@/features/push/push';
 import { applyFrame } from '@/features/realtime/apply';
+import { useRealtimeStore } from '@/features/realtime/store';
 import type { VoiceRoom, VoiceRoomJoin } from '@/features/voice/api';
 import { resetVoiceEngine } from '@/features/voice/connection';
-import { VoiceRoomsSection } from '@/features/voice/VoiceRoomsSection';
+import { ROOMS_POLL_MS, VoiceRoomsSection } from '@/features/voice/VoiceRoomsSection';
 import { i18n } from '@/i18n';
 
 import VoiceRoomScreen from '../app/voice/[id]';
@@ -240,6 +241,25 @@ describe('voice rooms on the group screen', () => {
       pathname: '/voice/[id]',
       params: { id: 'r1', join: '1' },
     });
+  });
+
+  it('shows a room another member started without realtime', async () => {
+    jest.useFakeTimers();
+    try {
+      useRealtimeStore.getState().setStatus('waiting');
+      let items: VoiceRoom[] = [];
+      mockApi.get.mockImplementation(async () => ({ items }));
+      await renderUi(<VoiceRoomsSection groupId="g1" canStart />);
+      expect(await screen.findByTestId('voice-rooms-empty')).toBeTruthy();
+      items = [room()]; // started on another phone
+      await act(async () => {
+        jest.advanceTimersByTime(ROOMS_POLL_MS);
+      });
+      expect(await screen.findByText('Dinner plans')).toBeTruthy();
+    } finally {
+      useRealtimeStore.getState().setStatus('idle');
+      jest.useRealTimers();
+    }
   });
 
   it('starts a room with a title and goes straight in', async () => {

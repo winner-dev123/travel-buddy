@@ -8,9 +8,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiProblem, getApiClient } from '@/api';
 import { Button, Notice, TextField } from '@/components/Form';
 import { Avatar } from '@/features/feed/PostCard';
+import { useRealtimeStore } from '@/features/realtime/store';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import { listVoiceRooms, startVoiceRoom, TITLE_MAX, voiceKeys, type VoiceRoom } from './api';
+
+/** How often the room list is re-read while realtime is down (new rooms, who is in them). */
+export const ROOMS_POLL_MS = 15_000;
 
 /** The group screen's live voice rooms (ADR-0039): a card per room with who is in it, to join
  * one, or start one. */
@@ -27,9 +31,11 @@ export function VoiceRoomsSection({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState<string | null>(null);
+  const realtimeOnline = useRealtimeStore((state) => state.status === 'online');
   const rooms = useQuery({
     queryKey: voiceKeys.group(groupId),
     queryFn: () => listVoiceRooms(getApiClient(), groupId),
+    refetchInterval: realtimeOnline ? false : ROOMS_POLL_MS,
   });
   const open = (room: VoiceRoom) =>
     router.push({ pathname: '/voice/[id]', params: { id: room.id, join: '1' } });
