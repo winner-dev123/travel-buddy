@@ -215,6 +215,22 @@ function Explore() {
                 testID="explore-plan"
               />
             ) : null}
+            {isOn('ai_assistant') ? (
+              <Button
+                label={t('assistant.ask')}
+                variant="secondary"
+                icon="chatbubble-ellipses-outline"
+                onPress={() =>
+                  router.push({
+                    pathname: '/assistant',
+                    params: destination
+                      ? { destination: destination.id, destinationName: destination.name }
+                      : {},
+                  })
+                }
+                testID="explore-assistant"
+              />
+            ) : null}
             {isOn('trips') || isOn('offline_packages') ? (
               <View style={[styles.tiles, { gap: theme.spacing[2] }]}>
                 {isOn('trips') ? (

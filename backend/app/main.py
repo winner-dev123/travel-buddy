@@ -837,6 +837,12 @@ def build_ai_service(
                 effort=settings.ai_judge_effort,
                 timeout_seconds=min(settings.ai_timeout_seconds, 60.0),
             ),
+            AITask.ASSISTANT_CHAT: TaskConfig(
+                model=settings.ai_assistant_model,
+                max_tokens=8000,
+                effort=settings.ai_assistant_effort,
+                timeout_seconds=min(settings.ai_timeout_seconds, 60.0),
+            ),
         },
         policy=ai_service.SpendPolicy(
             daily_budget_micros=round(settings.ai_daily_budget_usd * 1_000_000),

@@ -1,5 +1,8 @@
 """``ai_generations`` (docs/04 §10): one row per AI request, private to this module.
 
+Also the assistant's conversations (AI-006: kept 90 days after their last message) and the
+traveller's preference-learning state (AI-010).
+
 Telemetry columns (tokens, cost, latency, model, prompt version, validation result) are kept for
 13 months; quotas count this month's ``pending`` and ``succeeded`` rows. The raw prompt and the raw
 model response are never stored. ``params`` (the typed request) lives only until the generation
@@ -14,6 +17,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -99,3 +103,74 @@ class PostTranslation(Base):
     text: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+MESSAGE_ROLES = ("user", "assistant")
+MESSAGE_STATUSES = ("pending", "succeeded", "failed")
+
+
+class AIConversation(Base):
+    """A traveller's conversation with the assistant (AI-006), optionally about one destination.
+    Deleted with the account, by the traveller, or 90 days after ``updated_at``."""
+
+    __tablename__ = "ai_conversations"
+    __table_args__ = (
+        CheckConstraint("char_length(title) <= 80", name="title_length"),
+        Index("ix_ai_conversations__user_updated", "user_id", text("updated_at DESC")),
+        Index("ix_ai_conversations__updated_at", "updated_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    destination_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("destinations.id", ondelete="SET NULL")
+    )
+    title: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AIConversationMessage(Base):
+    """One message: the traveller's (``user``) or the assistant's reply, ``pending`` until the
+    job answers it. Replies store catalog place ids only; the places are joined when read."""
+
+    __tablename__ = "ai_conversation_messages"
+    __table_args__ = (
+        enum_check("role", MESSAGE_ROLES, "role_enum"),
+        enum_check("status", MESSAGE_STATUSES, "status_enum"),
+        CheckConstraint("char_length(body) <= 4000", name="body_length"),
+        Index("ix_ai_conversation_messages__conversation_created", "conversation_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("ai_conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'succeeded'"))
+    body: Mapped[str | None] = mapped_column(Text)
+    place_ids: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    suggestions: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    error_code: Mapped[str | None] = mapped_column(Text)
+    locale: Mapped[str] = mapped_column(Text, server_default=text("'en'"))
+    # The call's telemetry row (tokens, cost); it outlives the message without any text.
+    generation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("ai_generations.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AIPersonalization(Base):
+    """Preference-learning state (AI-010). Whether learning is on is the ``ai_personalization``
+    consent (identity); this row only remembers the last reset."""
+
+    __tablename__ = "ai_personalization"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

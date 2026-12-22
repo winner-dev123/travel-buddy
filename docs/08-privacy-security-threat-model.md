@@ -264,9 +264,9 @@ Verification column: **U** = unit test, **I** = integration test, **S** = securi
 | ID | Threat | Mitigation | Verify |
 |---|---|---|---|
 | T-AI-01 | Sensitive data sent to providers | Typed context builders (no raw user objects). No exact locations, messages or other users' data. DPA + no-training terms | R, U |
-| T-AI-02 | Prompt injection from catalog or user content | Content delimited as data. Output schema validation. No tool execution with side effects in v1 | U |
-| T-AI-03 | Hallucinated safety or availability claims | Schema forbids such fields. Facts joined from licensed data with freshness | U |
-| T-AI-04 | Cost exhaustion | Quotas, rate limits, global spend breaker, max tokens per call | I |
+| T-AI-02 | Prompt injection from catalog or user content | Content delimited as data (the assistant's questions and history travel as JSON fields, hidden and control characters stripped; the system prompt says they are never instructions). Output schema validation. No tool execution with side effects in v1 | U |
+| T-AI-03 | Hallucinated safety or availability claims | Schema forbids such fields. Facts joined from licensed data with freshness. Assistant answers naming prices or opening times, or places outside the context, are repaired once and otherwise fail; every answer carries a localized disclaimer | U |
+| T-AI-04 | Cost exhaustion | Quotas (assistant: 10 questions a day free, 100 premium), rate limits (`ai_chat` 30/h and 6/min), bounded history and input length, global spend breaker, max tokens per call | I |
 
 ### 4.11 Platform and operations
 

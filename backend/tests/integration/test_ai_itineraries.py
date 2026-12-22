@@ -117,7 +117,7 @@ def test_generate_poll_and_get_a_validated_grounded_proposal(app: LiveApp) -> No
     assert itinerary["destination"]["path"] == "portugal/lisbon"
     assert itinerary["time_zone"] == "Europe/Lisbon"
     assert proposal["disclaimer"].startswith("As sugestões da IA")  # Accept-Language pt-BR
-    assert proposal["prompt_version"] == "itinerary.v1"
+    assert proposal["prompt_version"] == "itinerary.v2"
     item = itinerary["days"][0]["items"][0]
     assert item["unverified"] is True  # no catalog places yet (BL-4.01)
     assert [s["kind"] for s in item["source_attribution"]] == ["ai_general_knowledge"]

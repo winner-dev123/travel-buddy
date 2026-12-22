@@ -38,6 +38,7 @@ class Flag(StrEnum):
     GUIDES = "guides"
     OFFLINE_PACKAGES = "offline_packages"
     POST_TRANSLATION = "post_translation"
+    AI_ASSISTANT = "ai_assistant"  # conversational travel assistant (AI-006)
     # Phase 5
     GROUP_CHALLENGES = "group_challenges"
     # Phase 8: guides and travel companies (ADR-0036)

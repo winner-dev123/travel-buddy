@@ -72,6 +72,7 @@ Purchased content (`content:*`) grants access to that specific item regardless o
 |---|---|---|---|---|
 | `ai.itinerary_generations` | 5 | 60 | Calendar month (UTC) | Only `succeeded` generations count. Premium value is a fair-use ceiling |
 | `ai.trip_replans` | 0 | 60 | Calendar month (UTC) | |
+| `ai.assistant_messages` | 10 | 100 | Day (UTC) | Questions to the travel assistant (AI-006). Only answered (`succeeded`) and pending questions count |
 | `offline.packages` | 1 | 15 | None (concurrent) | Active `offline_package_licenses` across devices |
 | `groups.owned` | 0 | 10 | None (concurrent) | Active groups where the user is owner |
 
@@ -204,6 +205,7 @@ Development adapter: `DevBillingProvider` (provider `dev`) lets tests and local 
   "quotas": {
     "ai.itinerary_generations": { "limit": 60, "used": 4, "resets_at": "2026-12-01T00:00:00Z" },
     "ai.trip_replans": { "limit": 60, "used": 0, "resets_at": "2026-12-01T00:00:00Z" },
+    "ai.assistant_messages": { "limit": 100, "used": 3, "resets_at": "2026-11-10T00:00:00Z" },
     "offline.packages": { "limit": 15, "used": 2, "resets_at": null },
     "groups.owned": { "limit": 10, "used": 1, "resets_at": null }
   },

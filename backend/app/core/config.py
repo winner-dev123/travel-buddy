@@ -196,6 +196,9 @@ class Settings(BaseSettings):
     ai_translation_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     ai_judge_model: str = "claude-opus-5-5"
     ai_judge_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    # Assistant chat (AI-006): short conversational turns; low effort keeps replies quick.
+    ai_assistant_model: str = "claude-opus-5-5"
+    ai_assistant_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     # Server-side refusal fallback (`fallbacks: "default"`, Claude API only; off for proxies).
     ai_refusal_fallback: bool = True
     # Global spend circuit breaker (AI-009): new generations stop once today's spend (UTC) reaches

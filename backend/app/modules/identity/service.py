@@ -1312,16 +1312,17 @@ async def record_consent(
     version: str,
     granted: bool,
     at: datetime,
+    source: str = ConsentSource.PROMPT,
 ) -> None:
     """Append to the consent ledger from another module's flow (e.g. Provider Terms accepted
-    when applying as a guide or company, ADR-0036)."""
+    when applying as a guide or company, ADR-0036; the AI personalization switch, AI-010)."""
     session.add(
         ConsentRecord(
             user_id=user_id,
             consent_type=ConsentType(consent_type),
             version=version,
             granted=granted,
-            source=ConsentSource.PROMPT,
+            source=ConsentSource(source),
             recorded_at=at,
         )
     )
