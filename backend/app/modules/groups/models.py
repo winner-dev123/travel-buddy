@@ -32,17 +32,20 @@ from app.modules.groups.domain import (
     GroupStatus,
     InvitationKind,
     InvitationStatus,
+    JoinPolicy,
+    JoinRequestStatus,
     MembershipStatus,
     Role,
     TransferStatus,
+    Visibility,
 )
 
 
 class TravelGroup(Base):
     __tablename__ = "travel_groups"
     __table_args__ = (
-        enum_check("visibility", ("private", "unlisted", "public"), "visibility_enum"),
-        enum_check("join_policy", ("invite_only", "request_to_join"), "join_policy_enum"),
+        enum_check("visibility", Visibility, "visibility_enum"),
+        enum_check("join_policy", JoinPolicy, "join_policy_enum"),
         enum_check("status", GroupStatus, "status_enum"),
         CheckConstraint("char_length(name) BETWEEN 3 AND 60", name="name_length"),
         CheckConstraint("member_capacity BETWEEN 2 AND 50", name="capacity_range"),
@@ -51,6 +54,12 @@ class TravelGroup(Base):
         ),
         Index(
             "ix_travel_groups__owner_active", "owner_id", postgresql_where=text("status = 'active'")
+        ),
+        # Public groups listed on their destination (GRP-004).
+        Index(
+            "ix_travel_groups__public_destination",
+            "primary_destination_id",
+            postgresql_where=text("visibility = 'public' AND status = 'active'"),
         ),
     )
 
@@ -215,3 +224,37 @@ class GroupOwnershipTransfer(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class GroupJoinRequest(Base):
+    """Someone outside a ``request_to_join`` group asking to join (GRP-006). One pending request
+    per person and group; the rows stay as the group's history."""
+
+    __tablename__ = "group_join_requests"
+    __table_args__ = (
+        enum_check("status", JoinRequestStatus, "status_enum"),
+        CheckConstraint("message IS NULL OR char_length(message) <= 300", name="message_length"),
+        Index(
+            "uq_group_join_requests__pending",
+            "group_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_group_join_requests__user_id", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
+    group_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("travel_groups.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    message: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

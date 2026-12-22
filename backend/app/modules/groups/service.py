@@ -2,7 +2,9 @@
 
 - Creating a group needs the ``groups.create`` entitlement and room under the owned-group quota,
   both checked server-side through billing. The creator becomes the owner; the group chat is
-  created in the same transaction (GCHAT-001). v1 groups are private and invite-only.
+  created in the same transaction (GCHAT-001). Groups are private and invite-only unless the
+  ``group_public_visibility`` and ``group_join_requests`` flags let owners open them (GRP-004,
+  GRP-006).
 - Joining never needs a subscription (GRP-008). Capacity is enforced under a row lock on the
   group, so concurrent joins never exceed it (GRP-012). Link invitations store only the token's
   hash; redemption locks the invitation and checks status, expiry, uses and capacity together.
@@ -21,12 +23,13 @@ import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, NoReturn, Protocol
+from typing import Any, Protocol
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, ErrorCode, FieldError
+from app.core.feature_flags import FeatureFlags, Flag, feature_disabled
 from app.core.pagination import CursorCodec, PageInfo
 from app.core.security.principal import Principal
 from app.core.time import Clock
@@ -41,16 +44,21 @@ from app.modules.groups.domain import (
     GroupStatus,
     InvitationKind,
     InvitationStatus,
+    JoinPolicy,
+    JoinRequestStatus,
     MembershipStatus,
     Permission,
     Role,
     TransferStatus,
+    Visibility,
     assignable,
+    join_policy_problem,
     outranks,
     permissions,
 )
 from app.modules.groups.models import (
     GroupInvitation,
+    GroupJoinRequest,
     GroupMembership,
     GroupOwnershipTransfer,
     GroupSettings,
@@ -60,9 +68,12 @@ from app.modules.groups.schemas import (
     CreatedGroupInvitation,
     CreateGroupRequest,
     DirectInvitationRequest,
+    GroupCard,
+    GroupCardPage,
     GroupInvitationOut,
     GroupInvitationPage,
     GroupInvitationPreview,
+    GroupJoinRequestOut,
     GroupJoinRequestPage,
     GroupMemberOut,
     GroupMemberPage,
@@ -74,6 +85,7 @@ from app.modules.groups.schemas import (
     GroupSummary,
     LinkInvitationRequest,
     MyGroupMembership,
+    MyJoinRequest,
     OwnershipTransferOut,
     UpdateGroupRequest,
     UpdateGroupSettingsRequest,
@@ -198,7 +210,9 @@ class GroupService:
         announce: Announce | None = None,
         public_site_url: str = "http://localhost:3000",
         publish: Publish | None = None,
+        flags: FeatureFlags | None = None,
     ) -> None:
+        self._flags = flags or FeatureFlags()
         self._sessionmaker = sessionmaker
         self._clock = clock
         self._cursors = cursors
@@ -392,33 +406,403 @@ class GroupService:
             if r.user_id in users
         ]
 
-    # ─────────────────────────────── join requests ───────────────────────────────
-    # GRP-006 needs public or unlisted ``request_to_join`` groups, which cannot be created yet
-    # (visibility is private and invite-only, GRP-002). Until then the routes sit behind the
-    # ``group_join_requests`` flag, and the answers follow from that rule.
+    # ─────────────────────── public cards and join requests ───────────────────────
+    # GRP-004: ``unlisted`` and ``public`` groups (behind ``group_public_visibility``) show a
+    # limited card to people outside them; public ones are also listed on their destination.
+    # GRP-006: ``request_to_join`` groups (behind ``group_join_requests``) take requests that
+    # admins with ``members.approve`` review; approving needs the group's premium (docs/07 §5).
 
-    async def join_requests(self, user_id: uuid.UUID, group_id: uuid.UUID) -> GroupJoinRequestPage:
-        async with self._sessionmaker() as session:
-            context = await self._context(session, group_id, user_id)
-            if Permission.MEMBERS_APPROVE not in context.permissions():
-                raise _forbidden()
-        return GroupJoinRequestPage(data=[], page=PageInfo(next_cursor=None))
+    def _check_access_settings(
+        self, visibility: str, join_policy: str, *, changed: set[str]
+    ) -> None:
+        if (
+            "visibility" in changed
+            and visibility != Visibility.PRIVATE
+            and not self._flags.is_enabled(Flag.GROUP_PUBLIC_VISIBILITY)
+        ):
+            raise feature_disabled(Flag.GROUP_PUBLIC_VISIBILITY)
+        if (
+            "join_policy" in changed
+            and join_policy == JoinPolicy.REQUEST_TO_JOIN
+            and not self._flags.is_enabled(Flag.GROUP_JOIN_REQUESTS)
+        ):
+            raise feature_disabled(Flag.GROUP_JOIN_REQUESTS)
+        problem = join_policy_problem(visibility, join_policy)
+        if problem is not None:
+            raise _invalid("/join_policy", problem)
 
-    async def request_to_join(self, user_id: uuid.UUID, group_id: uuid.UUID) -> NoReturn:
+    async def _shown_to_outsiders(
+        self, session: AsyncSession, group: TravelGroup, viewer: uuid.UUID | None
+    ) -> bool:
+        """Public and unlisted groups show their card to non-members, unless the group is
+        suspended or a block stands between the viewer and the owner (either way)."""
+        if not self._flags.is_enabled(Flag.GROUP_PUBLIC_VISIBILITY):
+            return False
+        if group.visibility == Visibility.PRIVATE or group.status == GroupStatus.SUSPENDED:
+            return False
+        return not (
+            viewer is not None
+            and group.owner_id is not None
+            and await trust_safety.is_blocked(session, viewer, group.owner_id)
+        )
+
+    async def _cards(
+        self, session: AsyncSession, groups: Sequence[TravelGroup], viewer: uuid.UUID | None
+    ) -> list[GroupCard]:
+        summaries = await self._summaries(session, groups)
+        ids = [g.id for g in groups]
+        member_of: set[uuid.UUID] = set()
+        pending: dict[uuid.UUID, GroupJoinRequest] = {}
+        if viewer is not None and ids:
+            member_of = set(
+                await session.scalars(
+                    select(GroupMembership.group_id).where(
+                        GroupMembership.user_id == viewer,
+                        GroupMembership.group_id.in_(ids),
+                        GroupMembership.status.in_(_MEMBER),
+                    )
+                )
+            )
+            pending = {
+                r.group_id: r
+                for r in await session.scalars(
+                    select(GroupJoinRequest).where(
+                        GroupJoinRequest.user_id == viewer,
+                        GroupJoinRequest.group_id.in_(ids),
+                        GroupJoinRequest.status == JoinRequestStatus.PENDING,
+                    )
+                )
+            }
+        cards = []
+        for g in groups:
+            summary = summaries.get(g.id)
+            if summary is None:
+                continue
+            mine = pending.get(g.id)
+            cards.append(
+                GroupCard(
+                    id=g.id,
+                    name=g.name,
+                    description=g.description,
+                    cover=summary.cover,
+                    primary_destination=summary.primary_destination,
+                    start_date=g.start_date,
+                    end_date=g.end_date,
+                    visibility=g.visibility,  # type: ignore[arg-type]
+                    join_policy=g.join_policy,  # type: ignore[arg-type]
+                    member_count=summary.member_count,
+                    member_capacity=g.member_capacity,
+                    interests=list(g.interests),
+                    status=g.status,  # type: ignore[arg-type]
+                    is_member=g.id in member_of,
+                    my_join_request=(
+                        MyJoinRequest(id=mine.id, status=mine.status, created_at=mine.created_at)  # type: ignore[arg-type]
+                        if mine is not None
+                        else None
+                    ),
+                )
+            )
+        return cards
+
+    async def card(self, viewer: uuid.UUID | None, group_id: uuid.UUID) -> GroupCard:
+        """A group's public card: members always see it; others only for public and unlisted
+        groups (private groups stay invisible: 404)."""
         async with self._sessionmaker() as session:
             group = await session.get(TravelGroup, group_id)
-            if group is None or group.visibility == "private":
-                raise _not_found()  # private groups are invisible to non-members
-            raise AppError(ErrorCode.FORBIDDEN, "This group takes members by invitation only.")
+            if group is None:
+                raise _not_found()
+            member = viewer is not None and await is_group_member(session, group_id, viewer)
+            if not member and not await self._shown_to_outsiders(session, group, viewer):
+                raise _not_found()
+            [out] = await self._cards(session, [group], viewer)
+            return out
 
-    async def review_join_request(
-        self, user_id: uuid.UUID, group_id: uuid.UUID, join_request_id: uuid.UUID
-    ) -> NoReturn:
+    async def discover(
+        self,
+        viewer: uuid.UUID | None,
+        destination_id: uuid.UUID,
+        *,
+        cursor: str | None,
+        limit: int,
+    ) -> GroupCardPage:
+        """Active public groups for one destination whose trip hasn't ended, newest first;
+        groups owned by someone in a block with the viewer are left out."""
+        scope = f"destination-groups.{destination_id}"
+        today = self._clock.now().date()
+        conditions = [
+            TravelGroup.primary_destination_id == destination_id,
+            TravelGroup.visibility == Visibility.PUBLIC,
+            TravelGroup.status == GroupStatus.ACTIVE,
+            or_(TravelGroup.end_date.is_(None), TravelGroup.end_date >= today),
+        ]
+        if cursor:
+            position = self._cursors.decode(cursor, scope=scope)
+            conditions.append(TravelGroup.id < uuid.UUID(str(position["id"])))
+        async with self._sessionmaker() as session:
+            if not await destinations.is_active(session, destination_id):
+                raise AppError(ErrorCode.NOT_FOUND, "Destination not found.")
+            if viewer is not None:
+                hidden = await trust_safety.blocked_ids(session, viewer)
+                if hidden:
+                    conditions.append(
+                        or_(TravelGroup.owner_id.is_(None), TravelGroup.owner_id.not_in(hidden))
+                    )
+            rows = list(
+                await session.scalars(
+                    select(TravelGroup)
+                    .where(*conditions)
+                    .order_by(TravelGroup.id.desc())
+                    .limit(limit + 1)
+                )
+            )
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            data = await self._cards(session, rows, viewer)
+        next_cursor = (
+            self._cursors.encode({"id": str(rows[-1].id)}, scope=scope)
+            if has_more and rows
+            else None
+        )
+        return GroupCardPage(data=data, page=PageInfo(next_cursor=next_cursor, has_more=has_more))
+
+    async def _join_requests_out(
+        self, session: AsyncSession, rows: Sequence[GroupJoinRequest]
+    ) -> list[GroupJoinRequestOut]:
+        users = await profiles.authors(session, list({r.user_id for r in rows}))
+        return [
+            GroupJoinRequestOut(
+                id=r.id,
+                group_id=r.group_id,
+                user=profiles.user_summary(users[r.user_id]),
+                message=r.message,
+                status=r.status,  # type: ignore[arg-type]
+                created_at=r.created_at,
+                reviewed_at=r.reviewed_at,
+            )
+            for r in rows
+            if r.user_id in users
+        ]
+
+    @staticmethod
+    def _may_review(context: _Context) -> bool:
+        """``members.approve`` by role; approving itself also needs the group's premium."""
+        role = context.role
+        return role is not None and Permission.MEMBERS_APPROVE in permissions(
+            role, members_can_invite=False, premium_active=True
+        )
+
+    async def join_requests(
+        self, user_id: uuid.UUID, group_id: uuid.UUID, *, cursor: str | None, limit: int
+    ) -> GroupJoinRequestPage:
+        """Pending requests, oldest first, with each requester's public profile. People in a
+        block with the reviewer are left out."""
+        scope = f"group-join-requests.{group_id}"
         async with self._sessionmaker() as session:
             context = await self._context(session, group_id, user_id)
-            if Permission.MEMBERS_APPROVE not in context.permissions():
+            if not self._may_review(context):
                 raise _forbidden()
-        raise AppError(ErrorCode.NOT_FOUND, "Join request not found.")
+            conditions = [
+                GroupJoinRequest.group_id == group_id,
+                GroupJoinRequest.status == JoinRequestStatus.PENDING,
+            ]
+            hidden = await trust_safety.blocked_ids(session, user_id)
+            if hidden:
+                conditions.append(GroupJoinRequest.user_id.not_in(hidden))
+            if cursor:
+                position = self._cursors.decode(cursor, scope=scope)
+                conditions.append(GroupJoinRequest.id > uuid.UUID(str(position["id"])))
+            rows = list(
+                await session.scalars(
+                    select(GroupJoinRequest)
+                    .where(*conditions)
+                    .order_by(GroupJoinRequest.id)
+                    .limit(limit + 1)
+                )
+            )
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            data = await self._join_requests_out(session, rows)
+        next_cursor = (
+            self._cursors.encode({"id": str(rows[-1].id)}, scope=scope)
+            if has_more and rows
+            else None
+        )
+        return GroupJoinRequestPage(
+            data=data, page=PageInfo(next_cursor=next_cursor, has_more=has_more)
+        )
+
+    async def request_to_join(
+        self,
+        user_id: uuid.UUID,
+        group_id: uuid.UUID,
+        message: str | None,
+        *,
+        idempotency_key: uuid.UUID,
+    ) -> GroupJoinRequestOut:
+        """Ask to join a public or unlisted ``request_to_join`` group (joining stays free,
+        GRP-008). The note reaches strangers, so it goes through the message filter and the
+        new-account link limit, like a connection note (SAFE-005, SAFE-006)."""
+        note = (message or "").strip() or None
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            replay = await platform.idempotency.claim(
+                session,
+                user_id=user_id,
+                key=idempotency_key,
+                route=f"POST /v1/groups/{group_id}/join-requests",
+                payload={"message": note},
+            )
+            if replay is not None:
+                return GroupJoinRequestOut.model_validate(replay.body)
+            group = await session.get(TravelGroup, group_id, with_for_update=True)
+            if group is None or not await self._shown_to_outsiders(session, group, user_id):
+                raise _not_found()
+            if await is_group_member(session, group_id, user_id):
+                raise AppError(ErrorCode.CONFLICT, "You're already in this group.")
+            if group.join_policy != JoinPolicy.REQUEST_TO_JOIN:
+                raise _forbidden("This group takes members by invitation only.")
+            if group.status != GroupStatus.ACTIVE:
+                raise AppError(ErrorCode.CONFLICT, "This group isn't taking new members.")
+            await trust_safety.ensure_not_restricted(
+                session,
+                user_id,
+                "connection_requests_limited",
+                message="Requests are limited on your account right now.",
+            )
+            if note is not None:
+                if await trust_safety.note_filtered_term(session, note) is not None:
+                    text = "This message can't be sent. Keep it friendly."
+                    raise AppError(
+                        ErrorCode.VALIDATION_FAILED,
+                        text,
+                        errors=[
+                            FieldError(field="/message", code="message_filtered", message=text)
+                        ],
+                    )
+                trust_safety.ensure_link_allowance(
+                    note,
+                    account_created_at=await identity.account_created_at(session, user_id),
+                    now=now,
+                    field="/message",
+                )
+            waiting = await session.scalar(
+                select(GroupJoinRequest.id).where(
+                    GroupJoinRequest.group_id == group_id,
+                    GroupJoinRequest.user_id == user_id,
+                    GroupJoinRequest.status == JoinRequestStatus.PENDING,
+                )
+            )
+            if waiting is not None:
+                raise AppError(ErrorCode.CONFLICT, "You already asked to join this group.")
+            if await self._member_count(session, group_id) >= group.member_capacity:
+                raise AppError(ErrorCode.GROUP_CAPACITY_REACHED, "This group is full.")
+            row = GroupJoinRequest(group_id=group_id, user_id=user_id, message=note)
+            session.add(row)
+            await session.flush()
+            await session.refresh(row)
+            reviewers = list(
+                await session.scalars(
+                    select(GroupMembership.user_id).where(
+                        GroupMembership.group_id == group_id,
+                        GroupMembership.status.in_(_MEMBER),
+                        GroupMembership.role.in_([Role.OWNER, Role.ADMIN]),
+                    )
+                )
+            )
+            platform.record_event(
+                session,
+                aggregate_type="group",
+                aggregate_id=group_id,
+                event_type="group.join_requested",
+                payload={
+                    "group_id": str(group_id),
+                    "group_name": group.name,
+                    "request_id": str(row.id),
+                    "requester_id": str(user_id),
+                    "recipient_ids": [str(u) for u in reviewers],
+                },
+            )
+            [out] = await self._join_requests_out(session, [row])
+            await platform.idempotency.complete(
+                session,
+                user_id=user_id,
+                key=idempotency_key,
+                status=201,
+                body=out.model_dump(mode="json"),
+            )
+        return out
+
+    async def cancel_join_request(
+        self, user_id: uuid.UUID, group_id: uuid.UUID, join_request_id: uuid.UUID
+    ) -> None:
+        """The requester withdraws a pending request (idempotent)."""
+        async with self._sessionmaker() as session, session.begin():
+            row = await session.get(GroupJoinRequest, join_request_id, with_for_update=True)
+            if row is None or row.group_id != group_id or row.user_id != user_id:
+                raise AppError(ErrorCode.NOT_FOUND, "Join request not found.")
+            if row.status == JoinRequestStatus.CANCELLED:
+                return
+            if row.status != JoinRequestStatus.PENDING:
+                raise AppError(ErrorCode.CONFLICT, "This request was already answered.")
+            row.status = JoinRequestStatus.CANCELLED
+            row.reviewed_at = self._clock.now()
+
+    async def review_join_request(
+        self,
+        user_id: uuid.UUID,
+        group_id: uuid.UUID,
+        join_request_id: uuid.UUID,
+        *,
+        approve: bool,
+    ) -> GroupMemberOut | None:
+        """Approve (membership under the group row lock, so capacity holds, GRP-012) or decline.
+        The requester is told either way, without naming who reviewed it."""
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            context = await self._context(session, group_id, user_id, lock=True)
+            if not self._may_review(context):
+                raise _forbidden()
+            row = await session.get(GroupJoinRequest, join_request_id, with_for_update=True)
+            if (
+                row is None
+                or row.group_id != group_id
+                or await trust_safety.is_blocked(session, user_id, row.user_id)
+            ):
+                raise AppError(ErrorCode.NOT_FOUND, "Join request not found.")
+            if row.status != JoinRequestStatus.PENDING:
+                raise AppError(ErrorCode.CONFLICT, "This request was already answered.")
+            group = context.group
+            membership: GroupMembership | None = None
+            if approve:
+                if Permission.MEMBERS_APPROVE not in context.permissions():
+                    raise _entitlement_required(Permission.MEMBERS_APPROVE.value)
+                if not await identity.is_active(session, row.user_id):
+                    raise AppError(ErrorCode.NOT_FOUND, "Join request not found.")
+                membership, _ = await self._join(
+                    session, group, context.settings, row.user_id, invited_by=user_id
+                )
+            row.status = JoinRequestStatus.APPROVED if approve else JoinRequestStatus.REJECTED
+            row.reviewed_by = user_id
+            row.reviewed_at = now
+            platform.record_event(
+                session,
+                aggregate_type="group",
+                aggregate_id=group_id,
+                event_type="group.join_request_reviewed",
+                payload={
+                    "group_id": str(group_id),
+                    "group_name": group.name,
+                    "request_id": str(row.id),
+                    "requester_id": str(row.user_id),
+                    "reviewer_id": str(user_id),
+                    "outcome": "approved" if approve else "declined",
+                },
+            )
+            out = (await self._members_out(session, [membership]))[0] if membership else None
+            requester = row.user_id
+        if approve:
+            await self._membership_changed(group, requester, "joined", role=Role.MEMBER.value)
+        return out
 
     # ─────────────────────────────── groups ───────────────────────────────
 
@@ -426,10 +810,9 @@ class GroupService:
         self, principal: Principal, request: CreateGroupRequest, *, idempotency_key: uuid.UUID
     ) -> GroupOut:
         me, now = principal.user_id, self._clock.now()
-        if request.visibility != "private" or request.join_policy != "invite_only":
-            raise AppError(
-                ErrorCode.FEATURE_DISABLED, "Groups are private and invite-only for now."
-            )
+        self._check_access_settings(
+            request.visibility, request.join_policy, changed={"visibility", "join_policy"}
+        )
         async with self._sessionmaker() as session, session.begin():
             replay = await platform.idempotency.claim(
                 session,
@@ -468,6 +851,8 @@ class GroupService:
                 trip_id=request.trip_id,
                 start_date=request.start_date,
                 end_date=request.end_date,
+                visibility=request.visibility,
+                join_policy=request.join_policy,
                 member_capacity=request.member_capacity,
                 interests=[i.strip().lower() for i in request.interests if i.strip()],
                 owner_id=me,
@@ -556,13 +941,11 @@ class GroupService:
             group = context.group
             _check_version(group.version, if_match)
             changes = request.model_dump(exclude_unset=True)
-            if (
-                changes.get("visibility", "private") != "private"
-                or changes.get("join_policy", "invite_only") != "invite_only"
-            ):
-                raise AppError(
-                    ErrorCode.FEATURE_DISABLED, "Groups are private and invite-only for now."
-                )
+            self._check_access_settings(
+                changes.get("visibility", group.visibility),
+                changes.get("join_policy", group.join_policy),
+                changed=set(changes),
+            )
             capacity = changes.get("member_capacity")
             if (
                 capacity is not None
@@ -589,9 +972,31 @@ class GroupService:
                     value = [i.strip().lower() for i in value if i.strip()]
                 setattr(group, field, value)
             group.version += 1
+            if (
+                group.visibility == Visibility.PRIVATE
+                or group.join_policy != JoinPolicy.REQUEST_TO_JOIN
+            ):
+                await self._close_join_requests(session, group.id)
             await session.flush()
             await session.refresh(group)
             return await self._out(session, context)
+
+    async def _close_join_requests(
+        self, session: AsyncSession, group_id: uuid.UUID, user_id: uuid.UUID | None = None
+    ) -> None:
+        """Pending requests lapse when the group stops taking them (or the person got in by an
+        invitation)."""
+        conditions = [
+            GroupJoinRequest.group_id == group_id,
+            GroupJoinRequest.status == JoinRequestStatus.PENDING,
+        ]
+        if user_id is not None:
+            conditions.append(GroupJoinRequest.user_id == user_id)
+        await session.execute(
+            update(GroupJoinRequest)
+            .where(*conditions)
+            .values(status=JoinRequestStatus.CANCELLED, reviewed_at=func.now())
+        )
 
     async def archive(self, user_id: uuid.UUID, group_id: uuid.UUID) -> GroupOut:
         """Owner only; data stays and chat turns read-only (GRP-011)."""
@@ -614,6 +1019,7 @@ class GroupService:
                         status=InvitationStatus.REVOKED, revoked_at=func.now(), revoked_by=user_id
                     )
                 )
+                await self._close_join_requests(session, group.id)
                 await session.flush()
                 await session.refresh(group)
             return await self._out(session, context)
@@ -1166,6 +1572,7 @@ class GroupService:
             membership, _ = await self._join(
                 session, group, settings, user_id, invited_by=row.created_by
             )
+            await self._close_join_requests(session, group.id, user_id)
             row.status = InvitationStatus.ACCEPTED
             row.use_count = 1
             [out] = await self._members_out(session, [membership])
@@ -1231,6 +1638,7 @@ class GroupService:
                 session, group, settings, user_id, invited_by=row.created_by
             )
             if joined:  # already a member: no use consumed
+                await self._close_join_requests(session, group.id, user_id)
                 row.use_count += 1
                 if row.use_count >= row.max_uses:
                     row.status = InvitationStatus.EXHAUSTED
@@ -1684,7 +2092,12 @@ async def export_user_data(
     session: AsyncSession, user_id: uuid.UUID
 ) -> dict[str, list[dict[str, object]]]:
     """Personal-data export (BL-6.03; AUTH-011): what this module holds about the user."""
-    from app.modules.groups.models import GroupInvitation, GroupMembership, TravelGroup
+    from app.modules.groups.models import (
+        GroupInvitation,
+        GroupJoinRequest,
+        GroupMembership,
+        TravelGroup,
+    )
 
     return {
         "group_memberships": await platform.export_rows(
@@ -1695,5 +2108,8 @@ async def export_user_data(
         ),
         "group_invitations_received": await platform.export_rows(
             session, GroupInvitation, GroupInvitation.invitee_user_id == user_id
+        ),
+        "group_join_requests": await platform.export_rows(
+            session, GroupJoinRequest, GroupJoinRequest.user_id == user_id, exclude=("reviewed_by",)
         ),
     }

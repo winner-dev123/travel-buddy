@@ -3356,8 +3356,9 @@ paths:
       description: |
         Entitlement is checked server-side via the billing module (`groups.create` and quota `groups.owned`);
         client-asserted status is ignored. The creator becomes the owner. A group chat conversation is created
-        atomically. In v1 only `visibility = private` with `join_policy = invite_only` is enabled. Other values
-        return `feature_disabled` until their feature flags are on.
+        atomically. `visibility` other than `private` needs the `group_public_visibility` flag and
+        `join_policy = request_to_join` the `group_join_requests` flag (otherwise `403 feature_disabled`).
+        `request_to_join` needs a `public` or `unlisted` group (`422` on `/join_policy`).
       x-phase: 3
       x-requirements: [GRP-001, GRP-002, GRP-003, GRP-013]
       x-rate-limit-class: write
@@ -3414,6 +3415,10 @@ paths:
       tags: [groups]
       operationId: updateGroup
       summary: Update group details (`group.edit`)
+      description: |
+        Same visibility and join-policy rules as creating a group (flags, `request_to_join` only for
+        `public`/`unlisted`). When a group stops taking join requests (made private or invite-only, or
+        archived), pending requests are cancelled.
       x-phase: 3
       x-requirements: [GRP-004]
       x-rate-limit-class: write
@@ -3874,11 +3879,70 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/groups/{groupId}/card:
+    get:
+      tags: [groups]
+      operationId: getGroupCard
+      summary: A group's public card (anyone, for public and unlisted groups; members always)
+      description: |
+        Name, description, cover, destination, dates, member count and capacity, interests, visibility and
+        join policy, plus the viewer's own pending join request. Never members, chat, owner or settings.
+        Private groups (and every group while `group_public_visibility` is off) return `404` to non-members,
+        as do groups whose owner is in a block with the viewer and suspended groups.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 3
+      x-requirements: [GRP-004]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Public card.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupCard' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/destinations/{destinationId}/groups:
+    get:
+      tags: [groups]
+      operationId: listDestinationGroups
+      summary: Public groups for a destination (behind `group_public_visibility`)
+      description: |
+        Active `public` groups whose primary destination is this one and whose end date hasn't passed, newest
+        first. Groups owned by someone in a block with the viewer are left out.
+      security: [{}, { bearerAuth: [] }]
+      x-phase: 3
+      x-requirements: [GRP-004]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/DestinationId'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Public group cards.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupCardPage' }
+        '403':
+          description: '`feature_disabled` (`group_public_visibility` is off).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/groups/{groupId}/join-requests:
     get:
       tags: [groups]
       operationId: listGroupJoinRequests
-      summary: List join requests (`members.approve`; only for `request_to_join` groups)
+      summary: Pending join requests, oldest first (`members.approve` by role; behind `group_join_requests`)
+      description: Requesters in a block with the viewer are left out. Listing works after the owner's premium lapses; approving doesn't.
       x-phase: 3
       x-requirements: [GRP-006]
       x-rate-limit-class: read
@@ -3899,7 +3963,13 @@ paths:
     post:
       tags: [groups]
       operationId: createGroupJoinRequest
-      summary: Request to join a public/unlisted group (behind feature flag `groups.public_discovery`)
+      summary: Ask to join a public or unlisted `request_to_join` group (behind `group_join_requests`)
+      description: |
+        One pending request per person and group (`409 conflict` for a second one, or when already a member).
+        Groups the caller can't see return `404`; invite-only groups `403 forbidden`; a full group
+        `409 group_capacity_reached`. The optional message goes through the message filter
+        (`422`, code `message_filtered` on `/message`) and the new-account link limit (`422 link_limit_exceeded`).
+        The group's owner and admins are notified (`group_join_request`).
       x-phase: 3
       x-requirements: [GRP-006]
       x-rate-limit-class: contact
@@ -3915,7 +3985,7 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                message: { type: string, maxLength: 300 }
+                message: { type: [string, 'null'], maxLength: 300 }
       responses:
         '201':
           description: Requested.
@@ -3930,13 +4000,44 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/groups/{groupId}/join-requests/{joinRequestId}/cancel:
+    post:
+      tags: [groups]
+      operationId: cancelGroupJoinRequest
+      summary: Withdraw my pending join request (idempotent)
+      x-phase: 3
+      x-requirements: [GRP-006]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+        - $ref: '#/components/parameters/JoinRequestId'
+      responses:
+        '204': { description: Withdrawn. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`conflict`: already approved or rejected.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/groups/{groupId}/join-requests/{joinRequestId}/approve:
     post:
       tags: [groups]
       operationId: approveGroupJoinRequest
       summary: Approve a join request
+      description: |
+        Needs `members.approve` and the group's premium (`403 entitlement_required` after the owner's lapse,
+        docs/07 §5). Capacity is checked under the group lock (`409 group_capacity_reached`); an answered
+        request is `409 conflict`. The requester is notified without naming the reviewer.
       x-phase: 3
       x-requirements: [GRP-006]
       x-rate-limit-class: write
@@ -3950,7 +4051,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GroupMember' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403':
+          description: '`forbidden`, `entitlement_required` or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         default: { $ref: '#/components/responses/Problem' }
@@ -3958,7 +4063,7 @@ paths:
     post:
       tags: [groups]
       operationId: rejectGroupJoinRequest
-      summary: Reject a join request
+      summary: Decline a join request (`members.approve` by role; works after a premium lapse)
       x-phase: 3
       x-requirements: [GRP-006]
       x-rate-limit-class: write
@@ -3970,6 +4075,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/groups/{groupId}/ownership-transfers:
     post:
@@ -8526,6 +8632,43 @@ paths:
           $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
+  /v1/providers/{providerId}/blocked-travelers:
+    get:
+      tags:
+      - providers
+      operationId: listBlockedTravelersForProvider
+      summary: Travelers this provider blocked, newest first (owner, manager)
+      description: Only blocks made on the provider's side, which the provider can lift. Each item carries the traveler's public profile.
+      x-phase: 8
+      x-requirements:
+      - PROV-012
+      x-rate-limit-class: read
+      parameters:
+      - $ref: '#/components/parameters/ProviderId'
+      - $ref: '#/components/parameters/Cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedTravelerPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /v1/providers/{providerId}/blocked-travelers/{userId}:
     put:
       tags:
@@ -9481,7 +9624,7 @@ components:
     MediaStatus: { type: string, enum: [pending_upload, scanning, ready, rejected, deleted] }
     NotificationType:
       type: string
-      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review, voice_room_started]
+      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review, voice_room_started, group_join_request]
 
     # ───────── Health & config ─────────
     LivenessStatus:
@@ -11258,6 +11401,46 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/GroupJoinRequest' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+    MyGroupJoinRequest:
+      type: object
+      description: The viewer's own pending request to a group.
+      required: [id, status, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    GroupCard:
+      type: object
+      description: What anyone may see of a public or unlisted group (GRP-004).
+      required: [id, name, description, cover, primary_destination, start_date, end_date, visibility, join_policy, member_count, member_capacity, interests, status, is_member, my_join_request]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        cover:
+          anyOf:
+            - { $ref: '#/components/schemas/MediaRef' }
+            - { type: 'null' }
+        primary_destination: { $ref: '#/components/schemas/DestinationSummary' }
+        start_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        end_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        visibility: { $ref: '#/components/schemas/GroupVisibility' }
+        join_policy: { $ref: '#/components/schemas/GroupJoinPolicy' }
+        member_count: { type: integer, minimum: 0 }
+        member_capacity: { type: integer, minimum: 2 }
+        interests: { type: array, items: { type: string } }
+        status: { type: string, enum: [active, archived, suspended] }
+        is_member: { type: boolean }
+        my_join_request:
+          anyOf:
+            - { $ref: '#/components/schemas/MyGroupJoinRequest' }
+            - { type: 'null' }
+    GroupCardPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/GroupCard' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
     OwnershipTransfer:
       type: object
       required: [id, group_id, from_user, to_user, status, created_at, expires_at, responded_at]
@@ -11494,6 +11677,25 @@ components:
         max_winners: { type: integer, minimum: 1, maximum: 50 }
         prize_description: { type: [string, 'null'], maxLength: 500 }
         participation_rules: { type: [string, 'null'], maxLength: 2000 }
+        validation_method:
+          description: Drafts only. Switching to `exact` or `ai_assisted` needs accepted answers (sent now or kept from before).
+          allOf: [{ $ref: '#/components/schemas/ValidationMethod' }]
+        hints:
+          type: array
+          description: Drafts only. Replaces every hint.
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required: [body]
+            properties:
+              body: { type: string, minLength: 1, maxLength: 500 }
+              release_at: { $ref: '#/components/schemas/Timestamp' }
+        rewards:
+          type: array
+          description: Drafts only. Replaces every reward, with the same rules as creating; a reward sent unchanged keeps its platform review.
+          maxItems: 5
+          items: { $ref: '#/components/schemas/CreateRewardRequest' }
     ChallengeTeam:
       type: object
       required: [id, challenge_id, name, captain, members, conversation_id, created_at]
@@ -13493,6 +13695,7 @@ components:
       - decided_at
       - completed_at
       - viewer_side
+      - blocked_by
       - can_review
       - review_id
       - created_at
@@ -13549,6 +13752,14 @@ components:
           enum:
           - traveler
           - provider
+        blocked_by:
+          description: Which side blocked the pair (PROV-012); when both did, the viewer's own side. Only the side that blocked can unblock. Null when there's no block.
+          anyOf:
+          - type: string
+            enum:
+            - traveler
+            - provider
+          - type: 'null'
         can_review:
           type: boolean
         review_id:
@@ -13574,6 +13785,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Inquiry'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    BlockedTraveler:
+      type: object
+      required:
+      - user
+      - blocked_at
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        blocked_at:
+          $ref: '#/components/schemas/Timestamp'
+    BlockedTravelerPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockedTraveler'
         page:
           $ref: '#/components/schemas/PageInfo'
     ProviderReviewReply:

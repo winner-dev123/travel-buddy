@@ -2077,8 +2077,9 @@ export interface paths {
          * Create a travel companion group (premium entitlement `groups.create`)
          * @description Entitlement is checked server-side via the billing module (`groups.create` and quota `groups.owned`);
          *     client-asserted status is ignored. The creator becomes the owner. A group chat conversation is created
-         *     atomically. In v1 only `visibility = private` with `join_policy = invite_only` is enabled. Other values
-         *     return `feature_disabled` until their feature flags are on.
+         *     atomically. `visibility` other than `private` needs the `group_public_visibility` flag and
+         *     `join_policy = request_to_join` the `group_join_requests` flag (otherwise `403 feature_disabled`).
+         *     `request_to_join` needs a `public` or `unlisted` group (`422` on `/join_policy`).
          */
         post: operations["createGroup"];
         delete?: never;
@@ -2101,7 +2102,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update group details (`group.edit`) */
+        /**
+         * Update group details (`group.edit`)
+         * @description Same visibility and join-policy rules as creating a group (flags, `request_to_join` only for
+         *     `public`/`unlisted`). When a group stops taking join requests (made private or invite-only, or
+         *     archived), pending requests are cancelled.
+         */
         patch: operations["updateGroup"];
         trace?: never;
     };
@@ -2355,6 +2361,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/{groupId}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A group's public card (anyone, for public and unlisted groups; members always)
+         * @description Name, description, cover, destination, dates, member count and capacity, interests, visibility and
+         *     join policy, plus the viewer's own pending join request. Never members, chat, owner or settings.
+         *     Private groups (and every group while `group_public_visibility` is off) return `404` to non-members,
+         *     as do groups whose owner is in a block with the viewer and suspended groups.
+         */
+        get: operations["getGroupCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/destinations/{destinationId}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public groups for a destination (behind `group_public_visibility`)
+         * @description Active `public` groups whose primary destination is this one and whose end date hasn't passed, newest
+         *     first. Groups owned by someone in a block with the viewer are left out.
+         */
+        get: operations["listDestinationGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}/join-requests": {
         parameters: {
             query?: never;
@@ -2362,11 +2412,38 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List join requests (`members.approve`; only for `request_to_join` groups) */
+        /**
+         * Pending join requests, oldest first (`members.approve` by role; behind `group_join_requests`)
+         * @description Requesters in a block with the viewer are left out. Listing works after the owner's premium lapses; approving doesn't.
+         */
         get: operations["listGroupJoinRequests"];
         put?: never;
-        /** Request to join a public/unlisted group (behind feature flag `groups.public_discovery`) */
+        /**
+         * Ask to join a public or unlisted `request_to_join` group (behind `group_join_requests`)
+         * @description One pending request per person and group (`409 conflict` for a second one, or when already a member).
+         *     Groups the caller can't see return `404`; invite-only groups `403 forbidden`; a full group
+         *     `409 group_capacity_reached`. The optional message goes through the message filter
+         *     (`422`, code `message_filtered` on `/message`) and the new-account link limit (`422 link_limit_exceeded`).
+         *     The group's owner and admins are notified (`group_join_request`).
+         */
         post: operations["createGroupJoinRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/join-requests/{joinRequestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw my pending join request (idempotent) */
+        post: operations["cancelGroupJoinRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2382,7 +2459,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve a join request */
+        /**
+         * Approve a join request
+         * @description Needs `members.approve` and the group's premium (`403 entitlement_required` after the owner's lapse,
+         *     docs/07 §5). Capacity is checked under the group lock (`409 group_capacity_reached`); an answered
+         *     request is `409 conflict`. The requester is notified without naming the reviewer.
+         */
         post: operations["approveGroupJoinRequest"];
         delete?: never;
         options?: never;
@@ -2399,7 +2481,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject a join request */
+        /** Decline a join request (`members.approve` by role; works after a premium lapse) */
         post: operations["rejectGroupJoinRequest"];
         delete?: never;
         options?: never;
@@ -4704,6 +4786,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers/{providerId}/blocked-travelers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Travelers this provider blocked, newest first (owner, manager)
+         * @description Only blocks made on the provider's side, which the provider can lift. Each item carries the traveler's public profile.
+         */
+        get: operations["listBlockedTravelersForProvider"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/providers/{providerId}/blocked-travelers/{userId}": {
         parameters: {
             query?: never;
@@ -5072,7 +5174,7 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "pending_upload" | "scanning" | "ready" | "rejected" | "deleted";
         /** @enum {string} */
-        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review" | "voice_room_started";
+        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review" | "voice_room_started" | "group_join_request";
         LivenessStatus: {
             /** @constant */
             status: "ok";
@@ -6515,6 +6617,36 @@ export interface components {
             data: components["schemas"]["GroupJoinRequest"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description The viewer's own pending request to a group. */
+        MyGroupJoinRequest: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            created_at: components["schemas"]["Timestamp"];
+        };
+        /** @description What anyone may see of a public or unlisted group (GRP-004). */
+        GroupCard: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            description: string | null;
+            cover: components["schemas"]["MediaRef"] | null;
+            primary_destination: components["schemas"]["DestinationSummary"];
+            start_date: components["schemas"]["NullableLocalDate"];
+            end_date: components["schemas"]["NullableLocalDate"];
+            visibility: components["schemas"]["GroupVisibility"];
+            join_policy: components["schemas"]["GroupJoinPolicy"];
+            member_count: number;
+            member_capacity: number;
+            interests: string[];
+            /** @enum {string} */
+            status: "active" | "archived" | "suspended";
+            is_member: boolean;
+            my_join_request: components["schemas"]["MyGroupJoinRequest"] | null;
+        };
+        GroupCardPage: {
+            data: components["schemas"]["GroupCard"][];
+            page: components["schemas"]["PageInfo"];
+        };
         OwnershipTransfer: {
             id: components["schemas"]["Uuid"];
             group_id: components["schemas"]["Uuid"];
@@ -6705,6 +6837,15 @@ export interface components {
             max_winners?: number;
             prize_description?: string | null;
             participation_rules?: string | null;
+            /** @description Drafts only. Switching to `exact` or `ai_assisted` needs accepted answers (sent now or kept from before). */
+            validation_method?: components["schemas"]["ValidationMethod"];
+            /** @description Drafts only. Replaces every hint. */
+            hints?: {
+                body: string;
+                release_at?: components["schemas"]["Timestamp"];
+            }[];
+            /** @description Drafts only. Replaces every reward, with the same rules as creating; a reward sent unchanged keeps its platform review. */
+            rewards?: components["schemas"]["CreateRewardRequest"][];
         };
         ChallengeTeam: {
             id: components["schemas"]["Uuid"];
@@ -8069,6 +8210,8 @@ export interface components {
             completed_at: components["schemas"]["NullableTimestamp"];
             /** @enum {string} */
             viewer_side: "traveler" | "provider";
+            /** @description Which side blocked the pair (PROV-012); when both did, the viewer's own side. Only the side that blocked can unblock. Null when there's no block. */
+            blocked_by: ("traveler" | "provider") | null;
             can_review: boolean;
             /** Format: uuid */
             review_id: string | null;
@@ -8078,6 +8221,14 @@ export interface components {
         };
         InquiryPage: {
             data: components["schemas"]["Inquiry"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        BlockedTraveler: {
+            user: components["schemas"]["UserSummary"];
+            blocked_at: components["schemas"]["Timestamp"];
+        };
+        BlockedTravelerPage: {
+            data: components["schemas"]["BlockedTraveler"][];
             page: components["schemas"]["PageInfo"];
         };
         ProviderReviewReply: {
@@ -12957,6 +13108,73 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getGroupCard: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public card. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCard"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDestinationGroups: {
+        parameters: {
+            query?: {
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                destinationId: components["parameters"]["DestinationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public group cards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCardPage"];
+                };
+            };
+            /** @description `feature_disabled` (`group_public_visibility` is off). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listGroupJoinRequests: {
         parameters: {
             query?: {
@@ -13002,7 +13220,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    message?: string;
+                    message?: string | null;
                 };
             };
         };
@@ -13028,7 +13246,50 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelGroupJoinRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+                joinRequestId: components["parameters"]["JoinRequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `conflict`: already approved or rejected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };
@@ -13054,7 +13315,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
+            /** @description `forbidden`, `entitlement_required` or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             default: components["responses"]["Problem"];
@@ -13082,6 +13351,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Problem"];
         };
     };
@@ -18062,6 +18332,36 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBlockedTravelersForProvider: {
+        parameters: {
+            query?: {
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                providerId: components["parameters"]["ProviderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedTravelerPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Problem"];
         };
     };

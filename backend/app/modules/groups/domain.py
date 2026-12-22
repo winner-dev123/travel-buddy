@@ -41,6 +41,27 @@ class InvitationStatus(StrEnum):
     DECLINED = "declined"
 
 
+class Visibility(StrEnum):
+    """``private`` groups are invisible to non-members; ``unlisted`` show a public card to anyone
+    holding the link; ``public`` ones are also listed on their destination (GRP-004)."""
+
+    PRIVATE = "private"
+    UNLISTED = "unlisted"
+    PUBLIC = "public"
+
+
+class JoinPolicy(StrEnum):
+    INVITE_ONLY = "invite_only"
+    REQUEST_TO_JOIN = "request_to_join"
+
+
+class JoinRequestStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+
+
 class TransferStatus(StrEnum):
     PENDING = "pending"
     ACCEPTED = "accepted"
@@ -108,6 +129,15 @@ LINK_MAX_TTL: Final = timedelta(hours=720)
 DIRECT_INVITE_TTL: Final = timedelta(days=14)
 TRANSFER_TTL: Final = timedelta(days=7)
 MAX_RESTRICTION: Final = timedelta(days=30)
+JOIN_REQUEST_MESSAGE_MAX: Final = 300
+
+
+def join_policy_problem(visibility: str, join_policy: str) -> str | None:
+    """Join requests come from people outside the group, so only groups they can see (public or
+    unlisted) take them (GRP-006)."""
+    if join_policy == JoinPolicy.REQUEST_TO_JOIN and visibility == Visibility.PRIVATE:
+        return "Private groups take members by invitation only."
+    return None
 
 
 def permissions(

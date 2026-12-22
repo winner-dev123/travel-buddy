@@ -87,6 +87,8 @@ from app.modules.providers.schemas import (
     AdminProvider,
     AdminProviderPage,
     AdminProviderSummary,
+    BlockedTravelerOut,
+    BlockedTravelerPage,
     ChangeMemberRoleRequest,
     CreateInquiryRequest,
     CreateOfferingRequest,
@@ -454,9 +456,23 @@ async def _inquiries_out(
             )
         ).all()
     }
+    pairs = {(r.provider_id, r.traveler_id) for r in rows if r.traveler_id is not None}
+    blocks: dict[tuple[uuid.UUID, uuid.UUID], set[str]] = {}
+    if pairs:
+        found = await session.execute(
+            select(ProviderBlock.provider_id, ProviderBlock.traveler_id, ProviderBlock.side).where(
+                ProviderBlock.provider_id.in_({p for p, _ in pairs}),
+                ProviderBlock.traveler_id.in_({t for _, t in pairs}),
+            )
+        )
+        for provider_id, traveler_id, side in found.all():
+            blocks.setdefault((provider_id, traveler_id), set()).add(side)
     out: list[InquiryOut] = []
     for r in rows:
         traveler_side = r.traveler_id == viewer
+        sides = blocks.get((r.provider_id, r.traveler_id), set()) if r.traveler_id else set()
+        mine = Side.TRAVELER if traveler_side else Side.PROVIDER
+        blocked_by = mine.value if mine in sides else next(iter(sides), None)
         offering = offerings.get(r.offering_id) if r.offering_id else None
         review_id = reviews.get(r.id)
         out.append(
@@ -485,6 +501,7 @@ async def _inquiries_out(
                 decided_at=r.decided_at,
                 completed_at=r.completed_at,
                 viewer_side="traveler" if traveler_side else "provider",
+                blocked_by=blocked_by,  # type: ignore[arg-type]
                 can_review=(
                     traveler_side
                     and review_id is None
@@ -1891,6 +1908,56 @@ class ProviderService:
         async with self._sessionmaker() as session, session.begin():
             await self._acting(session, provider_id, user_id, manage=True)
             await _remove_block(session, provider_id, traveler_id, Side.PROVIDER)
+
+    async def blocked_travelers(
+        self, user_id: uuid.UUID, provider_id: uuid.UUID, *, cursor: str | None, limit: int
+    ) -> BlockedTravelerPage:
+        """Travelers the provider blocked (owner and managers), newest first. Blocks a traveler
+        made on their side aren't listed: only they can lift those."""
+        scope = f"provider-blocks.{provider_id}"
+        async with self._sessionmaker() as session:
+            await self._acting(session, provider_id, user_id, manage=True)
+            query = select(ProviderBlock).where(
+                ProviderBlock.provider_id == provider_id, ProviderBlock.side == Side.PROVIDER
+            )
+            position = self._cursors.decode(cursor, scope=scope) if cursor else None
+            if position is not None:
+                at = datetime.fromisoformat(str(position["at"]))
+                after = uuid.UUID(str(position["id"]))
+                query = query.where(
+                    or_(
+                        ProviderBlock.created_at < at,
+                        and_(ProviderBlock.created_at == at, ProviderBlock.traveler_id < after),
+                    )
+                )
+            rows = (
+                await session.scalars(
+                    query.order_by(
+                        ProviderBlock.created_at.desc(), ProviderBlock.traveler_id.desc()
+                    ).limit(limit + 1)
+                )
+            ).all()
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            people = await profiles.authors(session, [r.traveler_id for r in rows])
+            data = [
+                BlockedTravelerOut(
+                    user=profiles.user_summary(people[r.traveler_id]), blocked_at=r.created_at
+                )
+                for r in rows
+                if r.traveler_id in people
+            ]
+        next_cursor = (
+            self._cursors.encode(
+                {"at": rows[-1].created_at.isoformat(), "id": str(rows[-1].traveler_id)},
+                scope=scope,
+            )
+            if has_more and rows
+            else None
+        )
+        return BlockedTravelerPage(
+            data=data, page=PageInfo(next_cursor=next_cursor, has_more=has_more)
+        )
 
 
 async def trust_safety_restricted(session: AsyncSession, user_id: uuid.UUID) -> None:

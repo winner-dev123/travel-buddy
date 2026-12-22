@@ -286,6 +286,99 @@ def test_drafts_edit_freely_and_members_list_published(store: LiveApp) -> None: 
     assert managers["data"] == []
 
 
+@pytest.mark.req("CHAL-002", "CHAL-006", "CHAL-012")
+def test_drafts_edit_hints_judging_and_rewards(store: LiveApp) -> None:  # noqa: F811
+    admin, _, group = _setup(store)
+    promo = {
+        "reward_type": "promotional",
+        "title": "Free pastel de nata",
+        "sponsor_name": "Pastelaria Tejo",
+        "quantity": 1,
+        "eligibility_rules": "Winners collect it in person this month.",
+        "fulfillment_owner": "sponsor",
+    }
+    view = _create(store, admin, group, rewards=[promo]).json()
+    url = f"/v1/challenges/{view['id']}"
+    reward_id = view["reward_details"][0]["id"]
+    # The platform already approved the promotion.
+    db_scalar(
+        store.db_url,
+        "UPDATE challenge_rewards SET review_status = 'approved' WHERE id = :r RETURNING 1",
+        r=uuid.UUID(reward_id),
+    )
+
+    def patch(version: int, body: dict[str, Any]) -> Any:
+        return store.client.patch(
+            url, headers={**_auth(admin), "If-Match": f'"{version}"'}, json=body
+        )
+
+    edited = patch(
+        1,
+        {
+            "validation_method": "admin_review",
+            "hints": [{"body": "Look for the river."}],
+            "rewards": [
+                promo,
+                {
+                    "reward_type": "badge",
+                    "title": "Explorer",
+                    "badge_key": "explorer",
+                    "quantity": 1,
+                    "fulfillment_owner": "platform",
+                },
+            ],
+        },
+    )
+    assert edited.status_code == 200, edited.text
+    assert_matches_contract(edited.json(), "ChallengeManagerView")
+    body = edited.json()
+    assert body["validation_method"] == "admin_review"
+    assert [h["body"] for h in body["all_hints"]] == ["Look for the river."]
+    rewards = {r["title"]: r for r in body["reward_details"]}
+    assert set(rewards) == {"Free pastel de nata", "Explorer"}
+    # Sent unchanged, the promotion keeps its row and its review.
+    assert rewards["Free pastel de nata"]["id"] == reward_id
+    assert rewards["Free pastel de nata"]["review_status"] == "approved"
+
+    # Same rules as creating: rewards, prizes, null lists.
+    missing_rules = {**promo, "title": "Another treat", "eligibility_rules": None}
+    problem = _problem(patch(2, {"rewards": [missing_rules]}), 422, "validation_failed")
+    assert problem["errors"][0]["field"] == "/rewards/0"
+    cash = {**promo, "title": "Cash prize of 100 euros"}
+    _problem(patch(2, {"rewards": [cash]}), 422, "reward_not_permitted")
+    assert patch(2, {"hints": None}).status_code == 422
+    # Clearing hints and rewards; switching to exact judging keeps the stored answers.
+    cleared = patch(2, {"hints": [], "rewards": [], "validation_method": "exact"})
+    assert cleared.status_code == 200, cleared.text
+    assert (cleared.json()["all_hints"], cleared.json()["reward_details"]) == ([], [])
+    assert cleared.json()["validation_method"] == "exact"
+
+    # A draft with no answers can't switch to exact judging without sending some.
+    bare = _create(
+        store, admin, group, validation_method="admin_review", accepted_answers=None, rewards=[]
+    ).json()
+    bare_url = f"/v1/challenges/{bare['id']}"
+    no_answers = store.client.patch(
+        bare_url,
+        headers={**_auth(admin), "If-Match": '"1"'},
+        json={"validation_method": "ai_assisted"},
+    )
+    assert _problem(no_answers, 422, "validation_failed")["errors"][0]["field"] == (
+        "/accepted_answers"
+    )
+    with_answers = store.client.patch(
+        bare_url,
+        headers={**_auth(admin), "If-Match": '"1"'},
+        json={"validation_method": "ai_assisted", "accepted_answers": ["Belém"]},
+    )
+    assert with_answers.status_code == 200, with_answers.text
+
+    # Once published, these stay as they are.
+    published = store.client.post(f"{url}/publish", headers={**_auth(admin), "If-Match": '"3"'})
+    assert published.status_code == 200, published.text
+    _problem(patch(4, {"hints": [{"body": "Too late"}]}), 409, "challenge_locked")
+
+
 @pytest.mark.req("CHAL-005", "CHAL-006", "CHAL-009", "T-CHAL-02")
 def test_submissions_enforce_window_attempts_cooldown_and_idempotency(
     store: LiveApp,  # noqa: F811
