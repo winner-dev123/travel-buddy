@@ -13,6 +13,7 @@ import { browserApi } from '@/lib/api-browser';
 import { localizedPath } from '@/lib/paths';
 import { qk } from '@/lib/query-keys';
 import { ReportDialog } from './report-dialog';
+import { TranslatableBody } from './translatable-body';
 
 /**
  * Feed post card. Reactions and bookmarks are optimistic (idempotent endpoints) with rollback on
@@ -173,9 +174,7 @@ export function PostCard({ post, onHidden }: { post: Post; onHidden?: (postId: s
       ) : null}
 
       <div className="flex flex-col gap-3 px-4 py-3">
-        <p className="whitespace-pre-line text-[0.95rem] leading-relaxed" lang={post.language}>
-          {post.body}
-        </p>
+        <TranslatableBody post={post} />
         {post.tags.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5" aria-label={t('tags')}>
             {post.tags.map((tag) => (

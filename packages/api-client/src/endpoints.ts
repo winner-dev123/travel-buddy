@@ -25,6 +25,9 @@ import type {
   PostKind,
   Preferences,
   PushDevice,
+  PostTranslation,
+  ConsentRecord,
+  ConsentRequest,
   PrivacySettings,
   PublicPost,
   ReactionResult,
@@ -103,6 +106,9 @@ export function createApi(c: ApiClient) {
       /** Push registry (NOTIF-002/005): a browser registers its Web Push subscription for this session. */
       registerDevice: (body: RegisterPushDeviceRequest) =>
         c.request<PushDevice>({ method: 'POST', path: '/v1/users/me/devices', body, cache: 'no-store' }),
+      /** Latest record per consent type (AUTH-009). */
+      consents: () => c.request<{ data: ConsentRecord[] }>({ method: 'GET', path: '/v1/users/me/consents', cache: 'no-store' }),
+      recordConsent: (body: ConsentRequest) => c.request<ConsentRecord>({ method: 'POST', path: '/v1/users/me/consents', body, cache: 'no-store' }),
       unregisterDevice: (deviceTokenId: UUID) =>
         c.request<void>({ method: 'DELETE', path: `/v1/users/me/devices/${encodeURIComponent(deviceTokenId)}`, cache: 'no-store' }),
       updatePreferences: (body: UpdatePreferencesRequest) =>
@@ -192,6 +198,9 @@ export function createApi(c: ApiClient) {
       update: (id: UUID, body: UpdatePostRequest) =>
         c.request<Post>({ method: 'PATCH', path: `/v1/posts/${enc(id)}`, body }),
       remove: (id: UUID) => c.request<void>({ method: 'DELETE', path: `/v1/posts/${enc(id)}` }),
+      /** Labelled machine translation (POST-010); needs the viewer's `post_translation` consent. */
+      translation: (id: UUID, target: string) =>
+        c.request<PostTranslation>({ method: 'GET', path: `/v1/posts/${enc(id)}/translation`, query: { target }, cache: 'no-store' }),
       /** Idempotent upsert: one reaction per user per post. */
       react: (id: UUID, reaction: ReactionType) =>
         c.request<ReactionResult>({ method: 'POST', path: `/v1/posts/${enc(id)}/reactions`, body: { reaction } }),

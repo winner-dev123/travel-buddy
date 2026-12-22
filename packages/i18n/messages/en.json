@@ -743,7 +743,16 @@
     "share": "Share",
     "copied": "Link copied",
     "save": "Save post",
-    "unsave": "Remove from saved"
+    "unsave": "Remove from saved",
+    "translation": {
+      "translate": "Translate",
+      "loading": "Translating…",
+      "from": "Machine-translated from {language}",
+      "showOriginal": "Show original",
+      "consent": "Translations are made by AI and need your OK.",
+      "allow": "Allow translations",
+      "failed": "Translation didn’t work."
+    }
   },
   "report": {
     "title": "Report this content",
@@ -870,6 +879,12 @@
       "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.",
       "denied": "Your browser didn’t allow notifications.",
       "error": "We couldn’t change browser notifications. Try again."
+    },
+    "translation": {
+      "heading": "Translation",
+      "toggle": "Translate posts with AI",
+      "hint": "Offer a machine translation of posts in other languages. Translations are always labelled, and the original stays one click away.",
+      "error": "We couldn’t update this setting. Try again."
     }
   },
   "admin": {

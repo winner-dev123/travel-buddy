@@ -986,6 +986,8 @@ export function buildRouter(): Router<Handler> {
     ['/v1/notifications/*', 'Notifications'],
     ['/v1/admin/*', 'Admin analytics and moderation'],
     ['/v1/users/me/sessions/*', 'Session management'],
+    ['/v1/users/me/consents', 'Consent records'],
+    ['/v1/posts/:postId/translation', 'Post translation (AI)'],
     ['/v1/users/me/saved-places/*', 'Saved places'],
   ];
   for (const [pattern, feature] of unavailable) {

@@ -10,4 +10,5 @@ export const qk = {
   post: (id: string) => ['post', id] as const,
   comments: (postId: string) => ['post', postId, 'comments'] as const,
   blocks: () => ['me', 'blocks'] as const,
+  consents: () => ['me', 'consents'] as const,
 };

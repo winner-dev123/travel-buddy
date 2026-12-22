@@ -743,7 +743,16 @@
     "share": "Compartir",
     "copied": "Enlace copiado",
     "save": "Guardar publicación",
-    "unsave": "Quitar de guardados"
+    "unsave": "Quitar de guardados",
+    "translation": {
+      "translate": "Traducir",
+      "loading": "Traduciendo…",
+      "from": "Traducción automática del {language}",
+      "showOriginal": "Ver original",
+      "consent": "Las traducciones las hace una IA y necesitan tu permiso.",
+      "allow": "Permitir traducciones",
+      "failed": "La traducción no funcionó."
+    }
   },
   "report": {
     "title": "Denunciar este contenido",
@@ -870,6 +879,12 @@
       "blocked": "Las notificaciones están bloqueadas para este sitio. Permítelas en la configuración del sitio de tu navegador y vuelve.",
       "denied": "Tu navegador no permitió las notificaciones.",
       "error": "No pudimos cambiar las notificaciones del navegador. Inténtalo de nuevo."
+    },
+    "translation": {
+      "heading": "Traducción",
+      "toggle": "Traducir publicaciones con IA",
+      "hint": "Ofrece una traducción automática de las publicaciones en otros idiomas. Siempre se indica que es una traducción y el original está a un clic.",
+      "error": "No pudimos actualizar este ajuste. Inténtalo de nuevo."
     }
   },
   "admin": {

@@ -743,7 +743,16 @@
     "share": "Partager",
     "copied": "Lien copié",
     "save": "Enregistrer la publication",
-    "unsave": "Retirer des enregistrements"
+    "unsave": "Retirer des enregistrements",
+    "translation": {
+      "translate": "Traduire",
+      "loading": "Traduction…",
+      "from": "Traduit automatiquement depuis : {language}",
+      "showOriginal": "Voir l’original",
+      "consent": "Les traductions sont faites par une IA et nécessitent votre accord.",
+      "allow": "Autoriser les traductions",
+      "failed": "La traduction n’a pas fonctionné."
+    }
   },
   "report": {
     "title": "Signaler ce contenu",
@@ -870,6 +879,12 @@
       "blocked": "Les notifications sont bloquées pour ce site. Autorisez-les dans les paramètres du site de votre navigateur, puis revenez.",
       "denied": "Votre navigateur n’a pas autorisé les notifications.",
       "error": "Impossible de modifier les notifications du navigateur. Réessayez."
+    },
+    "translation": {
+      "heading": "Traduction",
+      "toggle": "Traduire les publications avec l’IA",
+      "hint": "Propose une traduction automatique des publications dans d’autres langues. Elle est toujours signalée, et l’original reste à un clic.",
+      "error": "Impossible de mettre à jour ce paramètre. Réessayez."
     }
   },
   "admin": {

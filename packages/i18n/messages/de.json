@@ -743,7 +743,16 @@
     "share": "Teilen",
     "copied": "Link kopiert",
     "save": "Beitrag speichern",
-    "unsave": "Aus Gespeichertem entfernen"
+    "unsave": "Aus Gespeichertem entfernen",
+    "translation": {
+      "translate": "Übersetzen",
+      "loading": "Wird übersetzt …",
+      "from": "Maschinell übersetzt aus: {language}",
+      "showOriginal": "Original anzeigen",
+      "consent": "Übersetzungen werden von einer KI erstellt und brauchen deine Zustimmung.",
+      "allow": "Übersetzungen erlauben",
+      "failed": "Die Übersetzung hat nicht geklappt."
+    }
   },
   "report": {
     "title": "Diesen Inhalt melden",
@@ -870,6 +879,12 @@
       "blocked": "Benachrichtigungen sind für diese Website blockiert. Erlaube sie in den Website-Einstellungen deines Browsers und komm dann zurück.",
       "denied": "Dein Browser hat Benachrichtigungen nicht erlaubt.",
       "error": "Browser-Benachrichtigungen konnten nicht geändert werden. Versuche es erneut."
+    },
+    "translation": {
+      "heading": "Übersetzung",
+      "toggle": "Beiträge mit KI übersetzen",
+      "hint": "Bietet eine maschinelle Übersetzung von Beiträgen in anderen Sprachen an. Übersetzungen sind immer gekennzeichnet, das Original ist nur einen Klick entfernt.",
+      "error": "Diese Einstellung konnte nicht gespeichert werden. Versuche es erneut."
     }
   },
   "admin": {
