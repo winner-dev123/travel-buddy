@@ -171,6 +171,24 @@ export async function removeDownload(client: ApiClient, entry: DownloadedPackage
   }
 }
 
+/** The guides in a download, from its index: the Downloads screen opens them, offline too. */
+export async function downloadedGuides(
+  packageId: string,
+): Promise<{ id: string; title: string }[]> {
+  const index = new File(packageDir(packageId), 'index.json');
+  if (!index.exists) {
+    return [];
+  }
+  try {
+    const contents = JSON.parse(await index.text()) as {
+      guides?: { id: string; title?: string }[];
+    };
+    return (contents.guides ?? []).map((guide) => ({ id: guide.id, title: guide.title ?? '' }));
+  } catch {
+    return [];
+  }
+}
+
 /** A downloaded guide, read from the device (OFF-002: works in airplane mode). */
 export async function offlineGuide<T>(guideId: string): Promise<T | null> {
   for (const entry of await listDownloads()) {

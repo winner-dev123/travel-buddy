@@ -1,21 +1,42 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
 import { Button } from '@/components/Form';
+import { MenuRow } from '@/components/MenuRow';
 import { formatBytes, offlineKeys } from '@/features/offline/OfflinePackages';
-import { listDownloads, removeDownload, type DownloadedPackage } from '@/features/offline/store';
+import {
+  downloadedGuides,
+  listDownloads,
+  removeDownload,
+  type DownloadedPackage,
+} from '@/features/offline/store';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** Downloads manager: what is stored for offline use, and room to free (OFF-001). */
+/** Each download with the guides it holds (read from the device, so this works offline). */
+async function downloadsWithGuides() {
+  return Promise.all(
+    (await listDownloads()).map(async (entry) => ({
+      ...entry,
+      guides: await downloadedGuides(entry.package_id),
+    })),
+  );
+}
+
+/** Downloads manager: what is stored for offline use, room to free, and the guides to open
+ * without a connection (OFF-001, OFF-002). */
 export default function DownloadsScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
+  const router = useRouter();
   const queryClient = useQueryClient();
-  const downloads = useQuery({ queryKey: offlineKeys.downloads, queryFn: listDownloads });
+  const downloads = useQuery({
+    queryKey: [...offlineKeys.downloads, 'guides'],
+    queryFn: downloadsWithGuides,
+  });
   const remove = useMutation({
     mutationFn: (entry: DownloadedPackage) => removeDownload(getApiClient(), entry),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: offlineKeys.downloads }),
@@ -43,24 +64,37 @@ export default function DownloadsScreen() {
         {entries.map((entry) => (
           <View
             key={entry.package_id}
-            style={[styles.row, { borderColor: theme.colors.divider }]}
-            testID={`download-${entry.package_id}`}
+            style={[styles.entry, { borderColor: theme.colors.divider }]}
           >
-            <View style={styles.fill}>
-              <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
-                {entry.destination_name}
-              </Text>
-              <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                {t('offline.pack', { locale: entry.locale, size: formatBytes(entry.total_bytes) })}
-              </Text>
+            <View style={styles.row} testID={`download-${entry.package_id}`}>
+              <View style={styles.fill}>
+                <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+                  {entry.destination_name}
+                </Text>
+                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                  {t('offline.pack', {
+                    locale: entry.locale,
+                    size: formatBytes(entry.total_bytes),
+                  })}
+                </Text>
+              </View>
+              <Button
+                label={t('offline.remove')}
+                variant="secondary"
+                onPress={() => remove.mutate(entry)}
+                busy={remove.isPending && remove.variables?.package_id === entry.package_id}
+                testID={`download-remove-${entry.package_id}`}
+              />
             </View>
-            <Button
-              label={t('offline.remove')}
-              variant="secondary"
-              onPress={() => remove.mutate(entry)}
-              busy={remove.isPending && remove.variables?.package_id === entry.package_id}
-              testID={`download-remove-${entry.package_id}`}
-            />
+            {entry.guides.map((guide) => (
+              <MenuRow
+                key={guide.id}
+                icon="book-outline"
+                label={guide.title}
+                onPress={() => router.push({ pathname: '/guides/[id]', params: { id: guide.id } })}
+                testID={`download-guide-${guide.id}`}
+              />
+            ))}
           </View>
         ))}
       </ScrollView>
@@ -70,11 +104,6 @@ export default function DownloadsScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 10,
-  },
+  entry: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
 });

@@ -31,8 +31,9 @@ const mockApi = {
 let mockParams: Record<string, string> = {};
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: () => null },
 }));
@@ -270,6 +271,15 @@ it('lists downloads with their size and removes them', async () => {
       "Nothing downloaded yet. Download a destination's guides from Explore.",
     ),
   ).toBeTruthy();
+});
+
+it('opens a downloaded guide from the Downloads screen, without a connection', async () => {
+  serve(signed());
+  await downloadPackage(mockApi as never, pkg, 'Lisbon');
+  mockApi.get.mockRejectedValue(new ApiNetworkError('offline', 'req-1'));
+  await renderUi(<Downloads />);
+  await fireEvent.press(await screen.findByText('Lisbon essentials'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/guides/[id]', params: { id: 'g1' } });
 });
 
 it('reads the downloaded copy of a guide when offline', async () => {
