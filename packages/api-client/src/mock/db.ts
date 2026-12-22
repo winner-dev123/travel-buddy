@@ -98,6 +98,8 @@ export interface PostRecord {
   destinationPath: string | null;
   placeId: string | null;
   tags: string[];
+  /** Reviews only (1–5). */
+  rating?: number | null;
   visibility: PostVisibility;
   createdAt: number;
   editedAt: number | null;
@@ -564,7 +566,7 @@ export class MockDb {
       primary_destination: dest ? this.destinationSummary(dest, locale) : null,
       place: place ? this.placeSummary(place) : null,
       travel_date: null,
-      rating: null,
+      rating: post.kind === 'review' ? (post.rating ?? null) : null,
       tags: [...post.tags],
       media: [],
       published_at: iso(post.createdAt),

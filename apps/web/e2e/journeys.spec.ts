@@ -60,6 +60,24 @@ test('publishing a travel post', async ({ page }) => {
   await expect(page.getByText(text)).toBeVisible();
 });
 
+test('a review needs a star rating, and shows its stars once published', async ({ page }) => {
+  await signInAs(page, /Yuki Tanaka/);
+  await page.getByRole('button', { name: /Share a moment|Continue your draft/ }).click();
+  const text = `Sunset from Shibuya Sky ${Date.now()}`;
+  await page.getByLabel('What’s happening?').fill(text);
+  await page.getByLabel('Type', { exact: true }).selectOption('review');
+  const publish = page.getByRole('button', { name: 'Publish' });
+  await expect(page.getByText('Reviews need a rating from 1 to 5 stars.')).toBeVisible();
+  await expect(publish).toBeDisabled();
+  // Click the star (the label), as a person would; the radio itself is visually hidden.
+  await page.locator('label').filter({ has: page.getByRole('radio', { name: '4 stars' }) }).click();
+  await expect(page.getByRole('radio', { name: '4 stars' })).toBeChecked();
+  await publish.click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const article = page.getByRole('article').filter({ hasText: text });
+  await expect(article.getByRole('img', { name: 'Rated 4 out of 5' })).toBeVisible();
+});
+
 test('a place recommendation needs a destination, and the default destination can be removed', async ({ page }) => {
   await signInAs(page, /Yuki Tanaka/);
   await page.getByRole('button', { name: /Share a moment|Continue your draft/ }).click();
@@ -142,6 +160,36 @@ test('sorting and filtering the feed is kept in the URL and can be cleared', asy
   await page.getByRole('button', { name: 'Clear filters' }).first().click();
   await expect(page).not.toHaveURL(/sort=|type=|lang=/);
   await expect(page.getByRole('article').first()).toBeVisible();
+});
+
+test('a tag on a post filters the feed, and the filter can be removed', async ({ page }) => {
+  await signInAs(page, /Amelia Clarke/);
+  const tagLink = page.getByRole('article').first().getByRole('link', { name: /Show posts tagged #/ }).first();
+  const tag = ((await tagLink.getAttribute('aria-label')) ?? '').replace('Show posts tagged #', '');
+  await tagLink.click();
+  await expect(page).toHaveURL(new RegExp(`[?&]tag=${encodeURIComponent(tag)}`));
+  const chip = page.getByRole('button', { name: `Remove the #${tag} filter` });
+  await expect(chip).toBeVisible();
+  // textContent, not innerText: post cards use content-visibility: auto.
+  for (const article of await page.getByRole('article').all()) {
+    expect(await article.getByRole('list', { name: 'Tags' }).textContent()).toContain(`#${tag}`);
+  }
+  await chip.click();
+  await expect(page).not.toHaveURL(/[?&]tag=/);
+});
+
+test('choosing a different reaction from the picker', async ({ page }) => {
+  await signInAs(page, /Amelia Clarke/);
+  const first = page.getByRole('article').first();
+  await first.getByLabel('Choose a reaction').click(); // a <summary>, like “More actions”
+  await first.getByRole('button', { name: /^Helpful \(\d+\)$/ }).click();
+  await expect(first.getByRole('button', { name: 'Remove your Helpful reaction' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await hydrated(page);
+  const again = page.getByRole('article').first();
+  await expect(again.getByRole('button', { name: 'Remove your Helpful reaction' })).toBeVisible();
+  await again.getByRole('button', { name: 'Remove your Helpful reaction' }).click();
+  await expect(again.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('reacting to a post is optimistic and persisted', async ({ page }) => {

@@ -11,14 +11,17 @@ interface ComposerDraft {
   visibility: PostVisibility;
   /** `undefined` = not chosen yet (the composer falls back to the browse destination); `null` = removed on purpose. */
   destination?: Pick<DestinationSummary, 'id' | 'name' | 'path'> | null;
+  /** 1–5 stars, sent only for reviews (required there). */
+  rating: number | null;
   setBody: (body: string) => void;
   setKind: (kind: PostKind) => void;
   setVisibility: (v: PostVisibility) => void;
   setDestination: (d: ComposerDraft['destination']) => void;
+  setRating: (rating: number | null) => void;
   reset: () => void;
 }
 
-const EMPTY = { body: '', kind: 'experience' as PostKind, visibility: 'followers' as PostVisibility, destination: undefined };
+const EMPTY = { body: '', kind: 'experience' as PostKind, visibility: 'followers' as PostVisibility, destination: undefined, rating: null };
 
 export const useComposerStore = create<ComposerDraft>()(
   persist(
@@ -28,6 +31,7 @@ export const useComposerStore = create<ComposerDraft>()(
       setKind: (kind) => set({ kind }),
       setVisibility: (visibility) => set({ visibility }),
       setDestination: (destination) => set({ destination }),
+      setRating: (rating) => set({ rating }),
       reset: () => set(EMPTY),
     }),
     {
@@ -39,7 +43,7 @@ export const useComposerStore = create<ComposerDraft>()(
           return sessionStorage;
         }
       }),
-      partialize: ({ body, kind, visibility, destination }) => ({ body, kind, visibility, destination }),
+      partialize: ({ body, kind, visibility, destination, rating }) => ({ body, kind, visibility, destination, rating }),
     },
   ),
 );

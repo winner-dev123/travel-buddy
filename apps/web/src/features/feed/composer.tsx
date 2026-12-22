@@ -14,8 +14,10 @@ import { browserApi } from '@/lib/api-browser';
 import { qk } from '@/lib/query-keys';
 import { useIdempotencyKey } from '@/lib/use-idempotency-key';
 import { useComposerStore } from './composer-store';
+import { StarRatingInput } from './star-rating';
 
-const KINDS = ['experience', 'tip', 'attraction_recommendation', 'restaurant_recommendation'] as const satisfies readonly PostKind[];
+// Photo, video and story need media uploads; itinerary summaries need a trip. Neither exists on the web yet.
+const KINDS = ['experience', 'tip', 'attraction_recommendation', 'restaurant_recommendation', 'review'] as const satisfies readonly PostKind[];
 
 /**
  * Post composer (brief §11). Drafts persist per browser. Visibility defaults to followers; Public is
@@ -33,6 +35,8 @@ export function Composer({ defaultDestination }: { defaultDestination?: { id: st
   const [error, setError] = useState<string | null>(null);
   const destination = draft.destination === undefined ? (defaultDestination ?? null) : draft.destination;
   const needsLocation = !destination && (LOCATED_POST_KINDS as readonly string[]).includes(draft.kind);
+  const isReview = draft.kind === 'review';
+  const needsRating = isReview && !draft.rating;
   const idempotency = useIdempotencyKey();
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
@@ -45,6 +49,7 @@ export function Composer({ defaultDestination }: { defaultDestination?: { id: st
         visibility: draft.visibility,
         location_precision: destination ? ('destination' as const) : ('none' as const),
         ...(destination ? { destination_id: destination.id } : {}),
+        ...(isReview && draft.rating ? { rating: draft.rating } : {}),
       };
       const parsed = createPostSchema.safeParse(body);
       if (!parsed.success) throw new Error('invalid');
@@ -135,6 +140,8 @@ export function Composer({ defaultDestination }: { defaultDestination?: { id: st
               </FormField>
             </div>
 
+            {isReview ? <StarRatingInput value={draft.rating} onChange={draft.setRating} /> : null}
+
             <Button type="button" variant="secondary" disabled title={t('mediaUnavailable')}>
               <ImagePlus aria-hidden="true" />
               {t('addMedia')}
@@ -150,8 +157,8 @@ export function Composer({ defaultDestination }: { defaultDestination?: { id: st
                 type="button"
                 onClick={() => publish.mutate()}
                 loading={publish.isPending}
-                disabled={!draft.body.trim() || needsLocation}
-                aria-describedby={needsLocation ? 'composer-destination-required' : undefined}
+                disabled={!draft.body.trim() || needsLocation || needsRating}
+                aria-describedby={needsLocation ? 'composer-destination-required' : needsRating ? 'composer-rating-required' : undefined}
               >
                 {t('publish')}
               </Button>

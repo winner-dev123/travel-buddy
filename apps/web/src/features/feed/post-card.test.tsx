@@ -55,3 +55,22 @@ describe('PostCard moderation notice (SAFE-013)', () => {
     expect(screen.getByRole('button', { name: 'post.share' })).toBeTruthy();
   });
 });
+
+describe('PostCard reactions, review stars and tags', () => {
+  it('shows a review rating as stars with a spoken label', () => {
+    renderCard({ ...basePost, kind: 'review', rating: 4 } as Post);
+    expect(screen.getByRole('img', { name: 'post.rating' })).toBeTruthy();
+  });
+
+  it('offers all four reaction types with their counts', () => {
+    renderCard({ ...basePost, counts: { ...basePost.counts, reactions: 5, reactions_by_type: { like: 2, love: 1, helpful: 2, wow: 0 } } } as Post);
+    const options = screen.getAllByRole('button', { name: 'post.reactWith' });
+    expect(options.map((b) => b.getAttribute('title'))).toEqual(['post.reactions.like', 'post.reactions.love', 'post.reactions.helpful', 'post.reactions.wow']);
+    expect(options.map((b) => b.textContent)).toEqual(['2', '1', '2', '0']);
+  });
+
+  it('links each tag to the feed filtered by it', () => {
+    renderCard({ ...basePost, tags: ['street food'] } as Post);
+    expect(screen.getByRole('link', { name: 'post.tagFilter' }).getAttribute('href')).toBe('/feed?tag=street%20food');
+  });
+});

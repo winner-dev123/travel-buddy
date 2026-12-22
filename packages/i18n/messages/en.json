@@ -713,7 +713,8 @@
         "tip": "Tip",
         "itinerary_summary": "Itinerary",
         "experience": "Moment"
-      }
+      },
+      "removeTag": "Remove the #{tag} filter"
     }
   },
   "post": {
@@ -752,6 +753,17 @@
       "consent": "Translations are made by AI and need your OK.",
       "allow": "Allow translations",
       "failed": "Translation didn’t work."
+    },
+    "tagFilter": "Show posts tagged #{tag}",
+    "chooseReaction": "Choose a reaction",
+    "reactWith": "{reaction} ({count})",
+    "removeReaction": "Remove your {reaction} reaction",
+    "rating": "Rated {rating} out of 5",
+    "reactions": {
+      "like": "Like",
+      "love": "Love",
+      "helpful": "Helpful",
+      "wow": "Wow"
     }
   },
   "report": {
@@ -798,7 +810,8 @@
       "experience": "Moment",
       "tip": "Tip",
       "attraction_recommendation": "Place to visit",
-      "restaurant_recommendation": "Place to eat"
+      "restaurant_recommendation": "Place to eat",
+      "review": "Review"
     },
     "visibilityLabel": "Who can see this?",
     "publicHint": "Public posts can appear on the public website and in search engines.",
@@ -807,7 +820,10 @@
     "error": "We couldn’t publish your post. Your draft is saved.",
     "errorRef": "We couldn’t publish your post. Your draft is saved. Reference: {id}",
     "discard": "Discard draft",
-    "publish": "Publish"
+    "publish": "Publish",
+    "ratingLabel": "Your rating",
+    "ratingRequired": "Reviews need a rating from 1 to 5 stars.",
+    "stars": "{count, plural, one {# star} other {# stars}}"
   },
   "postDetail": {
     "back": "Back to feed",

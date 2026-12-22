@@ -284,6 +284,20 @@ describe('mock platform — social and privacy', () => {
     const portuguese = (await api.feed.get({ tab: 'for_you', limit: 50, language: ['pt-BR'] })).data;
     expect(portuguese.every((p) => p.language.startsWith('pt'))).toBe(true);
     await expectApiError(api.feed.get({ tab: 'for_you', category: ['nope' as never] }), 422, 'validation_failed');
+    const someTag = recent.flatMap((p) => p.tags)[0]!;
+    const tagged = (await api.feed.get({ tab: 'for_you', limit: 50, tag: [someTag.toUpperCase()] })).data;
+    expect(tagged.length).toBeGreaterThan(0);
+    expect(tagged.length).toBeLessThan(recent.length);
+    expect(tagged.every((p) => p.tags.some((t) => t.toLowerCase() === someTag.toLowerCase()))).toBe(true);
+  });
+
+  it('stores a review rating and shows it on the post', async () => {
+    const { api } = await signIn(platform, 'noah');
+    const destination = (await api.destinations.list({ limit: 1 })).data[0]!;
+    const base = { kind: 'review' as const, body: 'Worth the climb.', visibility: 'followers' as const, location_precision: 'destination' as const, destination_id: destination.id };
+    await expectApiError(api.posts.create(base), 422, 'validation_failed');
+    const post = await api.posts.create({ ...base, rating: 4 });
+    expect(post.rating).toBe(4);
   });
 
   it('paginates with opaque cursors bound to the query', async () => {

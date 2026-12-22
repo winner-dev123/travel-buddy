@@ -713,7 +713,8 @@
         "tip": "Dica",
         "itinerary_summary": "Roteiro",
         "experience": "Momento"
-      }
+      },
+      "removeTag": "Remover o filtro #{tag}"
     }
   },
   "post": {
@@ -752,6 +753,17 @@
       "consent": "As traduções são feitas por IA e precisam da sua permissão.",
       "allow": "Permitir traduções",
       "failed": "A tradução não funcionou."
+    },
+    "tagFilter": "Ver publicações com #{tag}",
+    "chooseReaction": "Escolher uma reação",
+    "reactWith": "{reaction} ({count})",
+    "removeReaction": "Remover sua reação “{reaction}”",
+    "rating": "Nota {rating} de 5",
+    "reactions": {
+      "like": "Curtir",
+      "love": "Amei",
+      "helpful": "Útil",
+      "wow": "Uau"
     }
   },
   "report": {
@@ -798,7 +810,8 @@
       "experience": "Momento",
       "tip": "Dica",
       "attraction_recommendation": "Lugar para visitar",
-      "restaurant_recommendation": "Lugar para comer"
+      "restaurant_recommendation": "Lugar para comer",
+      "review": "Avaliação"
     },
     "visibilityLabel": "Quem pode ver isto?",
     "publicHint": "Publicações públicas podem aparecer no site público e em mecanismos de busca.",
@@ -807,7 +820,10 @@
     "error": "Não foi possível publicar. Seu rascunho está salvo.",
     "errorRef": "Não foi possível publicar. Seu rascunho está salvo. Referência: {id}",
     "discard": "Descartar rascunho",
-    "publish": "Publicar"
+    "publish": "Publicar",
+    "ratingLabel": "Sua nota",
+    "ratingRequired": "Avaliações precisam de uma nota de 1 a 5 estrelas.",
+    "stars": "{count, plural, one {# estrela} other {# estrelas}}"
   },
   "postDetail": {
     "back": "Voltar ao feed",

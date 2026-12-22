@@ -133,6 +133,8 @@ export const createPostSchema = z
     place_id: uuidSchema.optional(),
     tags: z.array(tagSchema).max(LIMITS.tags.max, { message: V.tooMany }).optional(),
     media_ids: z.array(uuidSchema).max(LIMITS.mediaPerPost.max, { message: V.tooMany }).optional(),
+    /** 1–5 stars; required for reviews and not allowed on other kinds (contract CreatePostRequest). */
+    rating: z.number().int().min(1).max(5).optional(),
   })
   .refine((p) => p.location_precision === 'none' || Boolean(p.destination_id), {
     message: V.required,
@@ -142,7 +144,9 @@ export const createPostSchema = z
   .refine((p) => p.location_precision !== 'none' || !(LOCATED_POST_KINDS as readonly string[]).includes(p.kind), {
     message: V.required,
     path: ['location_precision'],
-  });
+  })
+  .refine((p) => p.kind !== 'review' || p.rating !== undefined, { message: V.required, path: ['rating'] })
+  .refine((p) => p.kind === 'review' || p.rating === undefined, { message: V.invalid, path: ['rating'] });
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 
 export const commentSchema = z.object({

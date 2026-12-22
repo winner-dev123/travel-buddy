@@ -713,7 +713,8 @@
         "tip": "Conseil",
         "itinerary_summary": "Itinéraire",
         "experience": "Moment"
-      }
+      },
+      "removeTag": "Retirer le filtre #{tag}"
     }
   },
   "post": {
@@ -752,6 +753,17 @@
       "consent": "Les traductions sont faites par une IA et nécessitent votre accord.",
       "allow": "Autoriser les traductions",
       "failed": "La traduction n’a pas fonctionné."
+    },
+    "tagFilter": "Voir les publications avec #{tag}",
+    "chooseReaction": "Choisir une réaction",
+    "reactWith": "{reaction} ({count})",
+    "removeReaction": "Retirer votre réaction « {reaction} »",
+    "rating": "Noté {rating} sur 5",
+    "reactions": {
+      "like": "J’aime",
+      "love": "J’adore",
+      "helpful": "Utile",
+      "wow": "Waouh"
     }
   },
   "report": {
@@ -798,7 +810,8 @@
       "experience": "Moment",
       "tip": "Conseil",
       "attraction_recommendation": "Lieu à visiter",
-      "restaurant_recommendation": "Lieu où manger"
+      "restaurant_recommendation": "Lieu où manger",
+      "review": "Avis"
     },
     "visibilityLabel": "Qui peut voir ceci ?",
     "publicHint": "Les publications publiques peuvent apparaître sur le site public et dans les moteurs de recherche.",
@@ -807,7 +820,10 @@
     "error": "Nous n’avons pas pu publier votre publication. Votre brouillon est enregistré.",
     "errorRef": "Nous n’avons pas pu publier votre publication. Votre brouillon est enregistré. Référence : {id}",
     "discard": "Supprimer le brouillon",
-    "publish": "Publier"
+    "publish": "Publier",
+    "ratingLabel": "Votre note",
+    "ratingRequired": "Les avis nécessitent une note de 1 à 5 étoiles.",
+    "stars": "{count, plural, one {# étoile} other {# étoiles}}"
   },
   "postDetail": {
     "back": "Retour au fil",

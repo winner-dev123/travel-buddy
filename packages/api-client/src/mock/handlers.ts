@@ -727,9 +727,12 @@ export function buildRouter(): Router<Handler> {
     const badKind = categories.find((k) => !(POST_KINDS as readonly string[]).includes(k));
     if (badKind) throw validation('category', 'invalid', `Unknown post kind: ${badKind}.`);
     const languages = listParam(ctx.query('language')).map((l) => l.split('-')[0]!.toLowerCase());
+    const tags = listParam(ctx.query('tag')).map((t) => t.toLowerCase());
+    if (tags.length > 5 || tags.some((t) => t.length > 40)) throw validation('tag', 'invalid', 'At most 5 tags of up to 40 characters.');
     const filtered = candidates
       .filter((p) => categories.length === 0 || categories.includes(p.kind))
-      .filter((p) => languages.length === 0 || languages.includes(p.language.split('-')[0]!.toLowerCase()));
+      .filter((p) => languages.length === 0 || languages.includes(p.language.split('-')[0]!.toLowerCase()))
+      .filter((p) => tags.length === 0 || p.tags.some((t) => tags.includes(t.toLowerCase())));
     const popularity = (p: PostRecord) => {
       const c = db.counts(p, user);
       return c.reactions + 2 * c.comments;
@@ -738,7 +741,7 @@ export function buildRouter(): Router<Handler> {
       .map((p) => ({ p, s: sort === 'recent' ? p.createdAt : sort === 'popular' ? popularity(p) : score(p) }))
       .sort((a, b) => b.s - a.s || b.p.createdAt - a.p.createdAt)
       .map(({ p }) => db.post(p, user, ctx.locale));
-    const fp = `feed:${user.id}:${tab}:${destId ?? ''}:${near ? `${roundCoordinate(near.lat)},${roundCoordinate(near.lng)}` : ''}:${radius}:${sort}:${categories.join(',')}:${languages.join(',')}`;
+    const fp = `feed:${user.id}:${tab}:${destId ?? ''}:${near ? `${roundCoordinate(near.lat)},${roundCoordinate(near.lng)}` : ''}:${radius}:${sort}:${categories.join(',')}:${languages.join(',')}:${tags.join(',')}`;
     const page = paginate(ranked, ctx, fp, 10);
     return ok({
       data: page.data,
@@ -770,6 +773,7 @@ export function buildRouter(): Router<Handler> {
       destinationPath: input.location_precision === 'none' ? null : (dest?.path ?? null),
       placeId: input.location_precision === 'place' ? (place?.id ?? null) : null,
       tags: input.tags ?? [],
+      rating: input.rating ?? null,
       visibility: input.visibility,
       createdAt: ctx.now,
       editedAt: null,

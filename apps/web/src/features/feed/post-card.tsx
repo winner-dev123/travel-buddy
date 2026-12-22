@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
-import { Bookmark, EyeOff, Flag, Heart, MapPin, MessageCircle, MoreHorizontal, Share2, ShieldAlert, ShieldBan, ThumbsDown, UserMinus } from 'lucide-react';
+import { Bookmark, ChevronDown, EyeOff, Flag, Heart, Lightbulb, MapPin, MessageCircle, MoreHorizontal, Share2, ShieldAlert, ShieldBan, Sparkles, ThumbsDown, ThumbsUp, UserMinus, type LucideIcon } from 'lucide-react';
 import type { FeedFeedbackKind } from '@travelbuddy/api-client';
 import type { Post, PostCounts, ReactionType } from '@travelbuddy/domain-types';
 import { Avatar, Badge, cn } from '@travelbuddy/ui';
@@ -13,7 +13,22 @@ import { browserApi } from '@/lib/api-browser';
 import { localizedPath } from '@/lib/paths';
 import { qk } from '@/lib/query-keys';
 import { ReportDialog } from './report-dialog';
+import { StarRating } from './star-rating';
 import { TranslatableBody } from './translatable-body';
+
+/** The four reaction types (contract ReactionType), in picker order. */
+const REACTIONS: [ReactionType, LucideIcon][] = [
+  ['like', ThumbsUp],
+  ['love', Heart],
+  ['helpful', Lightbulb],
+  ['wow', Sparkles],
+];
+const REACTION_ICON = Object.fromEntries(REACTIONS) as Record<ReactionType, LucideIcon>;
+
+function ReactionIcon({ type, className }: { type: ReactionType | null; className?: string }) {
+  const Icon = type ? REACTION_ICON[type] : ThumbsUp;
+  return <Icon className={className} aria-hidden="true" />;
+}
 
 /**
  * Feed post card. Reactions and bookmarks are optimistic (idempotent endpoints) with rollback on
@@ -31,6 +46,7 @@ export function PostCard({ post, onHidden }: { post: Post; onHidden?: (postId: s
   const [bookmarked, setBookmarked] = useState(post.viewer.bookmarked);
   const [reportOpen, setReportOpen] = useState(false);
   const [shared, setShared] = useState(false);
+  const reactionMenu = useRef<HTMLDetailsElement>(null);
 
   const react = useMutation({
     mutationFn: async (next: ReactionType | null) => (next ? browserApi().posts.react(post.id, next) : browserApi().posts.unreact(post.id)),
@@ -38,7 +54,12 @@ export function PostCard({ post, onHidden }: { post: Post; onHidden?: (postId: s
       const previous = { reaction, counts };
       const delta = (next ? 1 : 0) - (reaction ? 1 : 0);
       setReaction(next);
-      setCounts((c) => ({ ...c, reactions: Math.max(0, c.reactions + delta) }));
+      setCounts((c) => {
+        const byType = { ...c.reactions_by_type };
+        if (reaction) byType[reaction] = Math.max(0, (byType[reaction] ?? 0) - 1);
+        if (next) byType[next] = (byType[next] ?? 0) + 1;
+        return { ...c, reactions: Math.max(0, c.reactions + delta), reactions_by_type: byType };
+      });
       return previous;
     },
     onError: (_e, _v, previous) => {
@@ -174,12 +195,15 @@ export function PostCard({ post, onHidden }: { post: Post; onHidden?: (postId: s
       ) : null}
 
       <div className="flex flex-col gap-3 px-4 py-3">
+        {post.kind === 'review' && post.rating ? <StarRating rating={post.rating} /> : null}
         <TranslatableBody post={post} />
         {post.tags.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5" aria-label={t('tags')}>
             {post.tags.map((tag) => (
               <li key={tag}>
-                <Badge tone="secondary">#{tag}</Badge>
+                <Link href={`/feed?tag=${encodeURIComponent(tag)}`} aria-label={t('tagFilter', { tag })} className="rounded-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Badge tone="secondary" className="hover:brightness-95">#{tag}</Badge>
+                </Link>
               </li>
             ))}
           </ul>
@@ -193,16 +217,42 @@ export function PostCard({ post, onHidden }: { post: Post; onHidden?: (postId: s
       ) : null}
 
       <footer className="flex items-center gap-1 border-t border-border px-2 py-1.5">
-        <button
-          type="button"
-          aria-pressed={reaction !== null}
-          aria-label={reaction ? t('unlike') : t('like')}
-          onClick={() => react.mutate(reaction ? null : 'like')}
-          className={cn('flex items-center gap-1.5 rounded-pill px-3 py-2 text-sm font-semibold transition-colors hover:bg-surface-muted', reaction ? 'text-accent' : 'text-muted-foreground')}
-        >
-          <Heart className={cn('size-5', reaction && 'fill-current')} aria-hidden="true" />
-          {format.number(counts.reactions, { notation: 'compact' })}
-        </button>
+        <div className="flex items-center">
+          <button
+            type="button"
+            aria-pressed={reaction !== null}
+            aria-label={reaction === null ? t('like') : reaction === 'like' ? t('unlike') : t('removeReaction', { reaction: t(`reactions.${reaction}`) })}
+            onClick={() => react.mutate(reaction ? null : 'like')}
+            className={cn('flex items-center gap-1.5 rounded-s-pill py-2 ps-3 pe-2 text-sm font-semibold transition-colors hover:bg-surface-muted', reaction ? 'text-accent' : 'text-muted-foreground')}
+          >
+            <ReactionIcon type={reaction} className={cn('size-5', reaction && 'fill-current')} />
+            {format.number(counts.reactions, { notation: 'compact' })}
+          </button>
+          <details ref={reactionMenu} className="relative">
+            <summary className="flex h-9 cursor-pointer list-none items-center rounded-e-pill pe-2 ps-0.5 text-muted-foreground hover:bg-surface-muted [&::-webkit-details-marker]:hidden" aria-label={t('chooseReaction')}>
+              <ChevronDown className="size-4" aria-hidden="true" />
+            </summary>
+            <div className="absolute bottom-11 start-0 z-20 flex gap-1 rounded-pill border border-border bg-surface p-1 shadow-lift">
+              {REACTIONS.map(([type, Icon]) => (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={reaction === type}
+                  aria-label={t('reactWith', { reaction: t(`reactions.${type}`), count: counts.reactions_by_type[type] ?? 0 })}
+                  title={t(`reactions.${type}`)}
+                  onClick={() => {
+                    react.mutate(reaction === type ? null : type);
+                    if (reactionMenu.current) reactionMenu.current.open = false;
+                  }}
+                  className={cn('flex flex-col items-center rounded-full px-2.5 py-1.5 text-xs hover:bg-surface-muted', reaction === type ? 'bg-primary-soft text-primary-strong' : 'text-muted-foreground')}
+                >
+                  <Icon className={cn('size-5', reaction === type && 'fill-current')} aria-hidden="true" />
+                  <span className="tabular-nums">{format.number(counts.reactions_by_type[type] ?? 0, { notation: 'compact' })}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+        </div>
         <Link href={`/posts/${post.id}`} className="flex items-center gap-1.5 rounded-pill px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-surface-muted" aria-label={t('comments', { count: counts.comments })}>
           <MessageCircle className="size-5" aria-hidden="true" />
           {counts.comments}

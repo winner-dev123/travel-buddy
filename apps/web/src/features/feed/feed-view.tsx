@@ -45,14 +45,17 @@ export function FeedView() {
   const search = useSearchParams();
   const tab = feedTabFromSlug(search.get('tab'));
   const destinationId = search.get('d');
-  // Sort and filters live in the URL so a filtered feed can be shared or reloaded (?sort=&type=&lang=).
+  // Sort and filters live in the URL so a filtered feed can be shared or reloaded (?sort=&type=&lang=&tag=).
   const sortParam = search.get('sort');
   const sort: FeedSort = (FEED_SORTS as readonly string[]).includes(sortParam ?? '') ? (sortParam as FeedSort) : 'ranked';
   const typeParam = search.get('type');
   const kind = (POST_KINDS as readonly string[]).includes(typeParam ?? '') ? (typeParam as PostKind) : null;
   const langParam = search.get('lang');
   const language = (FILTER_LANGUAGES as readonly string[]).includes(langParam ?? '') ? langParam : null;
-  const filtered = sort !== 'ranked' || kind !== null || language !== null;
+  // A tag from a post card (`#tag` links); commas would split it in the comma-joined `tag` parameter.
+  const tagParam = search.get('tag')?.trim() ?? '';
+  const tag = tagParam.length > 0 && tagParam.length <= 40 && !tagParam.includes(',') ? tagParam : null;
+  const filtered = sort !== 'ranked' || kind !== null || language !== null || tag !== null;
   const locale = useLocale();
   const [radius, setRadius] = useState<number>(10);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -75,7 +78,7 @@ export function FeedView() {
   };
   const clearFilters = () => {
     const params = new URLSearchParams(search.toString());
-    for (const key of ['sort', 'type', 'lang']) params.delete(key);
+    for (const key of ['sort', 'type', 'lang', 'tag']) params.delete(key);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
@@ -90,8 +93,9 @@ export function FeedView() {
       ...(sort !== 'ranked' ? { sort } : {}),
       ...(kind ? { category: [kind] } : {}),
       ...(language ? { language: [language] } : {}),
+      ...(tag ? { tag: [tag] } : {}),
     }),
-    [tab, destinationId, useNear, location.near, radius, sort, kind, language],
+    [tab, destinationId, useNear, location.near, radius, sort, kind, language, tag],
   );
 
   const feed = useInfiniteQuery({
@@ -260,6 +264,12 @@ export function FeedView() {
             ))}
           </NativeSelect>
         </label>
+        {tag ? (
+          <Button size="sm" variant="soft" className="self-end" onClick={() => setParam('tag', null)} aria-label={t('filters.removeTag', { tag })}>
+            #{tag}
+            <X aria-hidden="true" />
+          </Button>
+        ) : null}
         {filtered ? (
           <Button size="sm" variant="ghost" onClick={clearFilters}>
             <X aria-hidden="true" />

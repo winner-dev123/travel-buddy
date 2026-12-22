@@ -65,6 +65,8 @@ export interface FeedQuery extends CursorQuery {
   category?: PostKind[];
   /** BCP 47 content languages; omitted = the user's `content_languages` preference. */
   language?: string[];
+  /** Post tags (any of, up to 5; contract `tag`, comma-separated). */
+  tag?: string[];
 }
 
 /**
@@ -182,7 +184,7 @@ export function createApi(c: ApiClient) {
           method: 'GET',
           path: '/v1/feed',
           // The contract uses form style without explode for arrays: `category=tip,review`.
-          query: { ...query, category: query.category?.length ? query.category.join(',') : undefined, language: query.language?.length ? query.language.join(',') : undefined },
+          query: { ...query, category: query.category?.length ? query.category.join(',') : undefined, language: query.language?.length ? query.language.join(',') : undefined, tag: query.tag?.length ? query.tag.join(',') : undefined },
           signal,
           cache: 'no-store',
         }),

@@ -713,7 +713,8 @@
         "tip": "Tipp",
         "itinerary_summary": "Reiseroute",
         "experience": "Moment"
-      }
+      },
+      "removeTag": "Filter #{tag} entfernen"
     }
   },
   "post": {
@@ -752,6 +753,17 @@
       "consent": "Übersetzungen werden von einer KI erstellt und brauchen deine Zustimmung.",
       "allow": "Übersetzungen erlauben",
       "failed": "Die Übersetzung hat nicht geklappt."
+    },
+    "tagFilter": "Beiträge mit #{tag} anzeigen",
+    "chooseReaction": "Reaktion wählen",
+    "reactWith": "{reaction} ({count})",
+    "removeReaction": "Deine Reaktion „{reaction}“ entfernen",
+    "rating": "Bewertet mit {rating} von 5",
+    "reactions": {
+      "like": "Gefällt mir",
+      "love": "Liebe ich",
+      "helpful": "Hilfreich",
+      "wow": "Wow"
     }
   },
   "report": {
@@ -798,7 +810,8 @@
       "experience": "Moment",
       "tip": "Tipp",
       "attraction_recommendation": "Sehenswertes",
-      "restaurant_recommendation": "Zum Essen"
+      "restaurant_recommendation": "Zum Essen",
+      "review": "Bewertung"
     },
     "visibilityLabel": "Wer darf das sehen?",
     "publicHint": "Öffentliche Beiträge können auf der öffentlichen Website und in Suchmaschinen erscheinen.",
@@ -807,7 +820,10 @@
     "error": "Wir konnten deinen Beitrag nicht veröffentlichen. Dein Entwurf ist gespeichert.",
     "errorRef": "Wir konnten deinen Beitrag nicht veröffentlichen. Dein Entwurf ist gespeichert. Referenz: {id}",
     "discard": "Entwurf verwerfen",
-    "publish": "Veröffentlichen"
+    "publish": "Veröffentlichen",
+    "ratingLabel": "Deine Bewertung",
+    "ratingRequired": "Bewertungen brauchen 1 bis 5 Sterne.",
+    "stars": "{count, plural, one {# Stern} other {# Sterne}}"
   },
   "postDetail": {
     "back": "Zurück zum Feed",

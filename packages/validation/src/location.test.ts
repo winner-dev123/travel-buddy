@@ -66,6 +66,15 @@ describe('schemas', () => {
     expect(result.success).toBe(true);
   });
 
+  it('requires a 1–5 rating on reviews and refuses one on other kinds (backend social/domain.py)', () => {
+    const review = { kind: 'review', body: 'Great view', visibility: 'public', location_precision: 'destination', destination_id: '0193f1c2-0000-7000-8000-000000000001' } as const;
+    expect(createPostSchema.safeParse(review).success).toBe(false);
+    expect(createPostSchema.safeParse({ ...review, rating: 6 }).success).toBe(false);
+    expect(createPostSchema.safeParse({ ...review, rating: 4 }).success).toBe(true);
+    const tip = { kind: 'tip', body: 'Go early', visibility: 'public', location_precision: 'none' } as const;
+    expect(createPostSchema.safeParse({ ...tip, rating: 4 }).success).toBe(false);
+  });
+
   it('rejects empty bodies, too many tags and a location precision without a destination', () => {
     const result = createPostSchema.safeParse({
       kind: 'text',

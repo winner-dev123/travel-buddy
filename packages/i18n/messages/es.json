@@ -713,7 +713,8 @@
         "tip": "Consejo",
         "itinerary_summary": "Itinerario",
         "experience": "Momento"
-      }
+      },
+      "removeTag": "Quitar el filtro #{tag}"
     }
   },
   "post": {
@@ -752,6 +753,17 @@
       "consent": "Las traducciones las hace una IA y necesitan tu permiso.",
       "allow": "Permitir traducciones",
       "failed": "La traducción no funcionó."
+    },
+    "tagFilter": "Ver publicaciones con #{tag}",
+    "chooseReaction": "Elegir una reacción",
+    "reactWith": "{reaction} ({count})",
+    "removeReaction": "Quitar tu reacción «{reaction}»",
+    "rating": "Valoración: {rating} de 5",
+    "reactions": {
+      "like": "Me gusta",
+      "love": "Me encanta",
+      "helpful": "Útil",
+      "wow": "Asombroso"
     }
   },
   "report": {
@@ -798,7 +810,8 @@
       "experience": "Momento",
       "tip": "Consejo",
       "attraction_recommendation": "Lugar para visitar",
-      "restaurant_recommendation": "Lugar para comer"
+      "restaurant_recommendation": "Lugar para comer",
+      "review": "Reseña"
     },
     "visibilityLabel": "¿Quién puede verlo?",
     "publicHint": "Las publicaciones públicas pueden aparecer en el sitio web público y en los buscadores.",
@@ -807,7 +820,10 @@
     "error": "No pudimos publicar tu publicación. Tu borrador está guardado.",
     "errorRef": "No pudimos publicar tu publicación. Tu borrador está guardado. Referencia: {id}",
     "discard": "Descartar borrador",
-    "publish": "Publicar"
+    "publish": "Publicar",
+    "ratingLabel": "Tu valoración",
+    "ratingRequired": "Las reseñas necesitan una valoración de 1 a 5 estrellas.",
+    "stars": "{count, plural, one {# estrella} other {# estrellas}}"
   },
   "postDetail": {
     "back": "Volver al feed",
