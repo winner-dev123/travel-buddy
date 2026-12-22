@@ -105,6 +105,29 @@ jobs:
       - name: Generate the native Android project
         run: npx expo prebuild --platform android --no-install
 
+      # Release APKs are signed with the private keystore in the repository secrets (Android's
+      # injected-signing properties override the debug signing that `expo prebuild` sets up).
+      # Without the secrets (forks), the public template debug key is used, with a warning.
+      - name: Release signing key
+        if: inputs.variant == 'release'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::No release keystore secrets: signing with the public template debug key."
+            exit 0
+          fi
+          store="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$store"
+          mkdir -p ~/.gradle
+          {
+            echo "android.injected.signing.store.file=$store"
+            echo "android.injected.signing.store.password=$KEYSTORE_PASSWORD"
+            echo "android.injected.signing.key.alias=travelbuddy"
+            echo "android.injected.signing.key.password=$KEYSTORE_PASSWORD"
+          } >> ~/.gradle/gradle.properties
+
       - name: Gradle ${{ inputs.variant }} build
         working-directory: mobile/android
         env:
@@ -113,6 +136,14 @@ jobs:
         run: |
           task="assemble$(printf '%s' "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
           ./gradlew "$task" --no-daemon "-PreactNativeArchitectures=$ABIS"
+
+      - name: Signing certificate
+        env:
+          VARIANT: ${{ inputs.variant }}
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs \
+            "android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" | grep -E "SHA-256|DN"
 
       - uses: actions/upload-artifact@v4
         with:
