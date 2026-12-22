@@ -3,9 +3,12 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The Travel Buddy logo, the same artwork as the launcher icon (square). Its blue and orange read
-// on both themes, so it needs no backing disc.
-const EMBLEM = require('../../assets/brand/logo.png') as number;
+// The Travel Buddy logo, the same artwork as the launcher icon (square): gold and ivory on the
+// dark theme, gold and bronze on the light theme (ivory would vanish on its pale background).
+const EMBLEM = {
+  dark: require('../../assets/brand/logo.png') as number,
+  light: require('../../assets/brand/logo-light.png') as number,
+};
 
 /**
  * The brand lockup: the logo, then the app name in the serif with
@@ -30,7 +33,7 @@ export function Wordmark({ size = 26, label }: { size?: number; label?: string }
     >
       <View style={[styles.badge, { width: badge, height: badge }]}>
         <Image
-          source={EMBLEM}
+          source={EMBLEM[theme.scheme]}
           style={{ width: badge, height: badge }}
           resizeMode="contain"
           accessible={false}

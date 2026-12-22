@@ -3,8 +3,12 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
-// The Travel Buddy logo: two travellers arm in arm over mountains and a path.
-const EMBLEM = require('../../assets/brand/logo.png') as number;
+// The Travel Buddy logo: two travellers arm in arm over mountains and a path, in gold and ivory
+// (dark theme) or gold and bronze (light theme).
+const EMBLEM = {
+  dark: require('../../assets/brand/logo.png') as number,
+  light: require('../../assets/brand/logo-light.png') as number,
+};
 
 /**
  * The full brand lockup : the logo, the app name in gold serif and
@@ -16,7 +20,7 @@ export function BrandLockup({ size = 112 }: { size?: number }) {
   return (
     <View style={[styles.wrap, { gap: theme.spacing[3] }]} testID="brand-lockup">
       <Image
-        source={EMBLEM}
+        source={EMBLEM[theme.scheme]}
         style={{ width: size, height: size }}
         resizeMode="contain"
         accessible={false}
