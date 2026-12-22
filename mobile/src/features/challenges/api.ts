@@ -121,26 +121,43 @@ export interface MyReward {
   delivered_at: string | null;
 }
 
+export type FulfillmentOwner = 'platform' | 'group_admin' | 'sponsor';
+
+/** Contract `CreateReward`. Discount and promotional rewards need eligibility rules and are
+ * reviewed by the platform before the challenge can be published (CHAL-012, CHAL-013). */
+export interface NewReward {
+  reward_type: RewardType;
+  title: string;
+  description?: string;
+  badge_key?: string;
+  sponsor_name?: string;
+  quantity: number;
+  eligibility_rules?: string;
+  terms_url?: string;
+  fulfillment_owner: FulfillmentOwner;
+}
+
+/** Rewards that the platform reviews and someone delivers by hand (codes stay secret). */
+export const REVIEWED_REWARDS: readonly RewardType[] = ['discount_code', 'promotional'];
+
 export interface NewChallenge {
   kind: 'riddle';
   title: string;
   description: string;
+  media_id?: string;
   solving_mode: SolvingMode;
   validation_method: ValidationMethod;
-  accepted_answers: string[];
+  /** Required unless admins review every answer (`admin_review`). */
+  accepted_answers?: string[];
   hints: { body: string }[];
   starts_at: string;
   ends_at: string;
   max_attempts: number;
   winner_policy: WinnerPolicy;
   max_winners?: number;
-  rewards: {
-    reward_type: 'badge';
-    title: string;
-    badge_key: string;
-    quantity: number;
-    fulfillment_owner: 'platform';
-  }[];
+  prize_description?: string;
+  participation_rules?: string;
+  rewards: NewReward[];
 }
 
 /** Contract `ChallengeSubmission` (AI fields only for judges). */
@@ -170,6 +187,7 @@ export const challengeKeys = {
   rewards: ['challenges', 'rewards'] as const,
   fulfillments: (id: string) => ['challenges', 'fulfillments', id] as const,
   review: (id: string) => ['challenges', 'review', id] as const,
+  disputes: (id: string) => ['challenges', 'disputes', id] as const,
 };
 
 /** Statuses in which a challenge is still open for teams and answers. */
@@ -351,6 +369,9 @@ export function moveFulfillment(
 export interface ChallengeChanges {
   title?: string;
   description?: string;
+  media_id?: string | null;
+  prize_description?: string | null;
+  participation_rules?: string | null;
   accepted_answers?: string[];
   starts_at?: string;
   ends_at?: string;
@@ -378,4 +399,38 @@ export async function cancelChallenge(
   reason: string,
 ): Promise<void> {
   await client.post(`/v1/challenges/${id}/cancel`, { body: { reason } });
+}
+
+/** Contract `ChallengeDispute` (CHAL-016). */
+export interface ChallengeDispute {
+  id: string;
+  challenge_id: string;
+  raised_by: UserSummary | null;
+  submission_id: string | null;
+  reason: string;
+  status: 'open' | 'upheld' | 'rejected';
+  resolution_note: string | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+/** Judges see every dispute on a challenge (members only their own), oldest first. */
+export function listDisputes(client: ApiClient, id: string): Promise<Page<ChallengeDispute>> {
+  return client.get<Page<ChallengeDispute>>(`/v1/challenges/${id}/disputes`, {
+    query: { limit: 100 },
+  });
+}
+
+/** A judge upholds or rejects a dispute with a note (never one they raised themselves). */
+export function resolveDispute(
+  client: ApiClient,
+  challengeId: string,
+  disputeId: string,
+  status: 'upheld' | 'rejected',
+  note: string,
+): Promise<ChallengeDispute> {
+  return client.post<ChallengeDispute>(
+    `/v1/challenges/${challengeId}/disputes/${disputeId}/resolve`,
+    { body: { status, resolution_note: note } },
+  );
 }

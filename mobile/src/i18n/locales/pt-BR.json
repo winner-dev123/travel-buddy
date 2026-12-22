@@ -632,7 +632,9 @@
       "message": "Qual é o problema com esta mensagem?",
       "provider": "O que há de errado com este guia ou agência?",
       "provider_offering": "O que há de errado com este serviço?",
-      "provider_review": "O que há de errado com esta avaliação?"
+      "provider_review": "O que há de errado com esta avaliação?",
+      "group": "Qual é o problema com este grupo?",
+      "challenge": "Qual é o problema com este desafio?"
     },
     "urgent": "Se alguém estiver em perigo imediato, entre em contato primeiro com os serviços de emergência locais.",
     "details": "Mais alguma coisa que devemos saber? (opcional)",
@@ -871,7 +873,32 @@
       "classic": "Clássicos",
       "roses": "Rosas de ouro",
       "keepsakes": "Lembranças de ouro"
-    }
+    },
+    "edit": "Editar",
+    "editing": "Editando a mensagem",
+    "cancelEdit": "Cancelar a edição",
+    "editExpired": "As mensagens podem ser editadas por 15 minutos depois do envio.",
+    "editFailed": "Sua edição não foi salva. Tente de novo.",
+    "remove": "Remover a mensagem",
+    "removeTitle": "Por que você vai removê-la?",
+    "removeBody": "A mensagem some para todos. O motivo fica no registro de moderação do grupo.",
+    "chatOptions": "Opções da conversa",
+    "notifications": "Notificações",
+    "levelTitle": "Notificações desta conversa",
+    "levelBody": "Escolha quais mensagens enviam uma notificação para você.",
+    "level": {
+      "all": "Todas as mensagens",
+      "mentions": "Só quando me @mencionarem",
+      "none": "Nenhuma"
+    },
+    "blockName": "Bloquear {{name}}",
+    "blockTraveler": "Bloquear o viajante",
+    "blockTravelerTitle": "Bloquear {{name}}?",
+    "blockTravelerBody": "A pessoa não poderá enviar novos pedidos nem mensagens à sua equipe. Você pode desbloqueá-la depois nesta conversa ou no pedido dela.",
+    "unblockTraveler": "Desbloquear o viajante",
+    "mentionList": "Pessoas para mencionar",
+    "mentionA11y": "Mencionar {{name}}",
+    "mentionedYou": "{{handle}}, menciona você"
   },
   "gifts": {
     "coffee": "Café",
@@ -963,7 +990,59 @@
     "announcementSent": "Aviso publicado no chat do grupo.",
     "inviteTitle": "Convite para grupo",
     "notNow": "Agora não",
-    "inviteSignIn": "Entre para ver este grupo e participar."
+    "inviteSignIn": "Entre para ver este grupo e participar.",
+    "more": "Opções do grupo",
+    "report": "Denunciar o grupo",
+    "dates": "{{start}} – {{end}}",
+    "from": "A partir de {{date}}",
+    "until": "Até {{date}}",
+    "form": {
+      "cover": "Foto de capa (opcional)",
+      "coverPreview": "Prévia da foto de capa",
+      "addCover": "Adicionar uma capa",
+      "changeCover": "Trocar a capa",
+      "removeCover": "Remover a capa",
+      "start": "Início (opcional)",
+      "end": "Fim (opcional)",
+      "datesHint": "Escreva as datas assim: 2027-05-01. O fim não pode ser antes do início.",
+      "interests": "Interesses (opcional)",
+      "trip": "Viagem vinculada (opcional)",
+      "noTrip": "Nenhuma viagem",
+      "invalid": "Confira o nome, as datas e o limite de membros.",
+      "editTitle": "Editar o grupo",
+      "save": "Salvar as alterações",
+      "stale": "Outra pessoa alterou este grupo. Ele já está atualizado: confira e salve de novo.",
+      "capacityPremium": "Aumentar o limite de membros exige o Premium do dono.",
+      "notAllowed": "Só os administradores do grupo podem editá-lo."
+    },
+    "invite": {
+      "open": "Convidar uma conexão",
+      "title": "Convidar para o grupo",
+      "intro": "Convide pessoas com quem você está conectado. Elas vão ver o convite em Grupos.",
+      "search": "Busque nas suas conexões",
+      "send": "Convidar",
+      "invited": "Convidado",
+      "member": "Membro",
+      "empty": "Você ainda não tem conexões. Conecte-se com viajantes para convidá-los pelo nome ou compartilhe um link de convite.",
+      "loadFailed": "Não foi possível carregar suas conexões.",
+      "conflict": "A pessoa já está no grupo."
+    },
+    "requests": {
+      "title": "Pedidos para entrar",
+      "empty": "Ninguém está esperando para entrar.",
+      "loadFailed": "Não foi possível carregar os pedidos.",
+      "asked": "Pediu em {{date}}",
+      "approve": "Aprovar",
+      "decline": "Recusar",
+      "lapsed": "As aprovações estão pausadas enquanto o Premium do dono estiver inativo.",
+      "gone": "Este pedido já foi respondido ou retirado."
+    },
+    "joinRequest": {
+      "ask": "Pedir para entrar",
+      "sent": "Pedido enviado. Os administradores do grupo vão analisá-lo.",
+      "inviteOnly": "Este grupo só aceita membros por convite.",
+      "already": "Você já pediu para entrar neste grupo."
+    }
   },
   "explore": {
     "plan": "Planeje uma viagem com IA",
@@ -1255,7 +1334,29 @@
       "answersKeep_one": "Deixe vazio para manter a {{count}} resposta atual.",
       "answersKeep_many": "Deixe vazio para manter as {{count}} respostas atuais.",
       "answersKeep_other": "Deixe vazio para manter as {{count}} respostas atuais.",
-      "stale": "Outra pessoa mudou este rascunho. Abra de novo e tente outra vez."
+      "stale": "Outra pessoa mudou este rascunho. Abra de novo e tente outra vez.",
+      "picture": "Imagem (opcional)",
+      "picturePreview": "Prévia da imagem",
+      "addPicture": "Adicionar uma imagem",
+      "changePicture": "Trocar a imagem",
+      "removePicture": "Remover a imagem",
+      "method": "Como as respostas são julgadas",
+      "answersOptional": "Respostas aceitas (opcional)",
+      "hintNumber": "Dica {{number}} (opcional)",
+      "addHint": "Adicionar outra dica",
+      "prize": "Prêmio (opcional)",
+      "prizeHint": "O que quem vencer ganha, em poucas palavras. Sem dinheiro, vale-presente ou sorteios.",
+      "rules": "Regras de participação (opcional)",
+      "rewardType": "Recompensa",
+      "rewardTitle": "Nome da recompensa (opcional)",
+      "reviewedHint": "A equipe do Travel Buddy confere recompensas de desconto e promocionais antes que você possa publicar.",
+      "rewardDescription": "O que é a recompensa (opcional)",
+      "quantity": "Quantas dar (1–100)",
+      "sponsor": "Patrocinador (opcional)",
+      "eligibility": "Quem pode recebê-la",
+      "eligibilityHint": "Obrigatório. Diga quem pode receber, por exemplo idade mínima ou onde dá para usar.",
+      "terms": "Link dos termos (opcional)",
+      "deliveredBy": "Quem entrega"
     },
     "policies": {
       "first_correct": "A primeira resposta certa",
@@ -1346,6 +1447,41 @@
       "empty": "Nenhuma insígnia ainda.",
       "emptyMine": "Você ainda não conquistou nenhuma insígnia. Participe de desafios para ganhá-las.",
       "loadFailed": "Não foi possível carregar as insígnias."
+    },
+    "report": "Denunciar o desafio",
+    "more": "Opções do desafio",
+    "methods": {
+      "exact": "Correspondência exata",
+      "ai_assisted": "Com ajuda de IA",
+      "admin_review": "Os juízes decidem"
+    },
+    "methodHelp": {
+      "exact": "Respostas que batem com a sua lista contam na hora. Maiúsculas, acentos e pontuação não importam.",
+      "ai_assisted": "Respostas que batem com a sua lista contam na hora. Um juiz de IA verifica o resto; se ele não tiver certeza, ou houver um prêmio real em jogo, um juiz decide.",
+      "admin_review": "Os juízes decidem cada resposta. As respostas aceitas são opcionais."
+    },
+    "deliverers": {
+      "group_admin": "Os organizadores do grupo",
+      "sponsor": "O patrocinador"
+    },
+    "disputes": {
+      "open": "Contestações",
+      "title": "Contestações",
+      "intro": "Os participantes contestam respostas e resultados. Aceite ou rejeite cada contestação com uma nota que eles vão ler.",
+      "empty": "Nenhuma contestação neste desafio.",
+      "loadFailed": "Não foi possível carregar as contestações.",
+      "status": {
+        "open": "Aberta",
+        "upheld": "Aceita",
+        "rejected": "Rejeitada"
+      },
+      "note": "Decisão: {{note}}",
+      "noteLabel": "Sua decisão, para o participante",
+      "uphold": "Aceitar",
+      "reject": "Rejeitar",
+      "already": "Outro juiz já decidiu esta contestação.",
+      "notYours": "Você abriu esta contestação, então outro juiz decide.",
+      "resolved": "Decididas"
     }
   },
   "help": {
@@ -2092,7 +2228,16 @@
         "agent": "Atendentes respondem pedidos e conversam com os viajantes.",
         "manager": "Gestores também editam o perfil, os serviços e a equipe."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Responder publicamente",
+      "label": "Sua resposta pública",
+      "hint": "Todos que lerem a avaliação vão ver. Você só pode responder uma vez.",
+      "send": "Publicar a resposta",
+      "failed": "Sua resposta não foi publicada. Tente de novo.",
+      "already": "Sua equipe já respondeu a esta avaliação."
+    },
+    "blockedTraveler": "{{name}} não pode enviar pedidos nem mensagens à sua equipe."
   },
   "privacyCentre": {
     "profile": "Visibilidade do perfil",

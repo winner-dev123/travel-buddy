@@ -222,7 +222,15 @@ export async function setFollowing(
 }
 
 export type ReportTarget =
-  'post' | 'comment' | 'user' | 'message' | 'provider' | 'provider_offering' | 'provider_review';
+  | 'post'
+  | 'comment'
+  | 'user'
+  | 'message'
+  | 'group'
+  | 'challenge'
+  | 'provider'
+  | 'provider_offering'
+  | 'provider_review';
 export const REPORT_REASONS = [
   'spam',
   'harassment',

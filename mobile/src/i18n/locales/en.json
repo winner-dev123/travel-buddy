@@ -614,7 +614,9 @@
       "message": "What's wrong with this message?",
       "provider": "What's wrong with this guide or company?",
       "provider_offering": "What's wrong with this offering?",
-      "provider_review": "What's wrong with this review?"
+      "provider_review": "What's wrong with this review?",
+      "group": "What's wrong with this group?",
+      "challenge": "What's wrong with this challenge?"
     },
     "urgent": "If someone is in immediate danger, contact local emergency services first.",
     "details": "Anything else we should know? (optional)",
@@ -846,7 +848,32 @@
       "classic": "Classics",
       "roses": "Gold roses",
       "keepsakes": "Gold keepsakes"
-    }
+    },
+    "edit": "Edit",
+    "editing": "Editing message",
+    "cancelEdit": "Cancel editing",
+    "editExpired": "Messages can be edited for 15 minutes after sending.",
+    "editFailed": "Your edit wasn't saved. Try again.",
+    "remove": "Remove message",
+    "removeTitle": "Why are you removing it?",
+    "removeBody": "The message disappears for everyone. The reason is kept in the group's moderation record.",
+    "chatOptions": "Chat options",
+    "notifications": "Notifications",
+    "levelTitle": "Notifications from this chat",
+    "levelBody": "Choose which messages send you a push notification.",
+    "level": {
+      "all": "All messages",
+      "mentions": "Only when I'm @mentioned",
+      "none": "None"
+    },
+    "blockName": "Block {{name}}",
+    "blockTraveler": "Block traveler",
+    "blockTravelerTitle": "Block {{name}}?",
+    "blockTravelerBody": "They can't send your team new requests or messages. You can unblock them later from this chat or their request.",
+    "unblockTraveler": "Unblock traveler",
+    "mentionList": "People to mention",
+    "mentionA11y": "Mention {{name}}",
+    "mentionedYou": "{{handle}}, mentions you"
   },
   "gifts": {
     "coffee": "Coffee",
@@ -937,7 +964,59 @@
     "announcementSent": "Announcement posted in the group chat.",
     "inviteTitle": "Group invitation",
     "notNow": "Not now",
-    "inviteSignIn": "Sign in to see this group and join it."
+    "inviteSignIn": "Sign in to see this group and join it.",
+    "more": "Group options",
+    "report": "Report group",
+    "dates": "{{start}} – {{end}}",
+    "from": "From {{date}}",
+    "until": "Until {{date}}",
+    "form": {
+      "cover": "Cover photo (optional)",
+      "coverPreview": "Cover photo preview",
+      "addCover": "Add a cover photo",
+      "changeCover": "Change cover photo",
+      "removeCover": "Remove cover",
+      "start": "Starts (optional)",
+      "end": "Ends (optional)",
+      "datesHint": "Write dates like 2027-05-01. The end can't be before the start.",
+      "interests": "Interests (optional)",
+      "trip": "Linked trip (optional)",
+      "noTrip": "No trip",
+      "invalid": "Check the name, dates and member limit.",
+      "editTitle": "Edit group",
+      "save": "Save changes",
+      "stale": "Someone else changed this group. It's up to date now; check it and save again.",
+      "capacityPremium": "Raising the member limit needs the owner's Premium.",
+      "notAllowed": "Only the group's admins can edit it."
+    },
+    "invite": {
+      "open": "Invite a connection",
+      "title": "Invite to the group",
+      "intro": "Invite people you're connected with. They'll find the invitation in Groups.",
+      "search": "Search your connections",
+      "send": "Invite",
+      "invited": "Invited",
+      "member": "Member",
+      "empty": "You have no connections yet. Connect with travelers to invite them by name, or share an invitation link.",
+      "loadFailed": "Couldn't load your connections.",
+      "conflict": "They're already in the group."
+    },
+    "requests": {
+      "title": "Join requests",
+      "empty": "Nobody is waiting to join.",
+      "loadFailed": "Couldn't load join requests.",
+      "asked": "Asked on {{date}}",
+      "approve": "Approve",
+      "decline": "Decline",
+      "lapsed": "Approving requests is paused while the owner's Premium is inactive.",
+      "gone": "This request was already answered or withdrawn."
+    },
+    "joinRequest": {
+      "ask": "Request to join",
+      "sent": "Request sent. The group's admins will review it.",
+      "inviteOnly": "This group takes members by invitation only.",
+      "already": "You've already asked to join this group."
+    }
   },
   "explore": {
     "plan": "Plan a trip with AI",
@@ -1222,7 +1301,29 @@
       "edit": "Edit draft",
       "answersKeep_one": "Leave empty to keep the {{count}} current answer.",
       "answersKeep_other": "Leave empty to keep the {{count}} current answers.",
-      "stale": "Someone else changed this draft. Reopen it and try again."
+      "stale": "Someone else changed this draft. Reopen it and try again.",
+      "picture": "Picture (optional)",
+      "picturePreview": "Picture preview",
+      "addPicture": "Add a picture",
+      "changePicture": "Change picture",
+      "removePicture": "Remove picture",
+      "method": "How answers are judged",
+      "answersOptional": "Accepted answers (optional)",
+      "hintNumber": "Hint {{number}} (optional)",
+      "addHint": "Add another hint",
+      "prize": "Prize (optional)",
+      "prizeHint": "What the winner gets, in a few words. No cash, gift cards or raffles.",
+      "rules": "Participation rules (optional)",
+      "rewardType": "Reward",
+      "rewardTitle": "Reward name (optional)",
+      "reviewedHint": "The Travel Buddy team checks discount and promotional rewards before you can publish.",
+      "rewardDescription": "What the reward is (optional)",
+      "quantity": "How many to give (1–100)",
+      "sponsor": "Sponsor (optional)",
+      "eligibility": "Who can receive it",
+      "eligibilityHint": "Required. Say who qualifies, for example a minimum age or where it can be used.",
+      "terms": "Terms link (optional)",
+      "deliveredBy": "Who delivers it"
     },
     "policies": {
       "first_correct": "First correct answer",
@@ -1312,6 +1413,41 @@
       "empty": "No badges yet.",
       "emptyMine": "You haven't earned a badge yet. Take part in challenges to earn them.",
       "loadFailed": "Badges couldn't load."
+    },
+    "report": "Report challenge",
+    "more": "Challenge options",
+    "methods": {
+      "exact": "Exact match",
+      "ai_assisted": "AI-assisted",
+      "admin_review": "Judges decide"
+    },
+    "methodHelp": {
+      "exact": "Answers that match your list count at once. Capitals, accents and punctuation don't matter.",
+      "ai_assisted": "Answers that match your list count at once. An AI judge checks the rest; when it isn't sure, or a real-world reward is at stake, a judge decides.",
+      "admin_review": "Judges decide every answer. Accepted answers are optional."
+    },
+    "deliverers": {
+      "group_admin": "Group organizers",
+      "sponsor": "The sponsor"
+    },
+    "disputes": {
+      "open": "Disputes",
+      "title": "Disputes",
+      "intro": "Participants raise disputes about answers and results. Uphold or reject each one with a note they will read.",
+      "empty": "No disputes on this challenge.",
+      "loadFailed": "Couldn't load the disputes.",
+      "status": {
+        "open": "Open",
+        "upheld": "Upheld",
+        "rejected": "Rejected"
+      },
+      "note": "Decision: {{note}}",
+      "noteLabel": "Your decision, for the participant",
+      "uphold": "Uphold",
+      "reject": "Reject",
+      "already": "Another judge already decided this dispute.",
+      "notYours": "You raised this dispute, so another judge decides it.",
+      "resolved": "Decided"
     }
   },
   "help": {
@@ -2048,7 +2184,16 @@
         "agent": "Agents answer requests and chat with travelers.",
         "manager": "Managers also edit the profile, offerings and team."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Reply publicly",
+      "label": "Your public reply",
+      "hint": "Everyone who reads the review sees it. You can reply once.",
+      "send": "Post reply",
+      "failed": "Your reply wasn't posted. Try again.",
+      "already": "Your team already replied to this review."
+    },
+    "blockedTraveler": "{{name}} can't send your team requests or messages."
   },
   "privacyCentre": {
     "profile": "Profile visibility",

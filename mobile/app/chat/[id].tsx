@@ -18,13 +18,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiNetworkError, getApiClient } from '@/api';
+import { ApiNetworkError, ApiProblem, getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { showActions } from '@/components/ActionSheet';
 import { Notice } from '@/components/Form';
+import { accountKeys, block } from '@/features/account/api';
 import { MediaPreview } from '@/features/feed/PhotoGallery';
 import { Avatar } from '@/features/feed/PostCard';
-import { getGroup, groupKeys } from '@/features/groups/api';
+import { getGroup, groupKeys, listMembers } from '@/features/groups/api';
 import {
   pickPhotos,
   SilentClipError,
@@ -35,32 +36,50 @@ import {
   type DraftPhoto,
 } from '@/features/media/upload';
 import {
+  applyMention,
+  canEditMessage,
   clearConversation,
   deleteMessage,
+  editMessage,
   getConversation,
   isHidden,
   listMessages,
   listPins,
   markRead,
+  mentionQuery,
+  mentionSegments,
+  mentionsIn,
   messageKeys,
   muteConversation,
   openGift,
   pinMessage,
   POLL_CHAT_MS,
   QUICK_REACTIONS,
+  REMOVAL_REASONS,
+  removeMessage,
   sendMessage,
   sendVoiceMessage,
   setMessageReaction,
+  setNotificationLevel,
   unpinMessage,
   type Conversation,
   type Message,
   type MessageList,
+  type NotificationLevel,
+  type RemovalReason,
 } from '@/features/messages/api';
 import { ChatBackdrop } from '@/features/messages/ChatBackdrop';
 import { Composer } from '@/features/messages/Composer';
 import { ExpressionTray } from '@/features/messages/ExpressionTray';
 import { GiftBubble } from '@/features/messages/GiftBubble';
 import { GiftEffectOverlay } from '@/features/messages/GiftEffectOverlay';
+import {
+  blockTraveler,
+  getProvider,
+  managesProvider,
+  providerKeys,
+  unblockTraveler,
+} from '@/features/providers/api';
 import { ChatRequests } from '@/features/providers/ChatRequests';
 import {
   giftEffectOf,
@@ -103,6 +122,10 @@ const MUTE_FOR = [
 const LIVE_POLL_MS = 30_000;
 /** "Typing" stops this long after the last keystroke. */
 const TYPING_IDLE_MS = 5_000;
+/** Push levels a member can choose per group chat (GCHAT-002). */
+const LEVELS: readonly NotificationLevel[] = ['all', 'mentions', 'none'];
+/** At most this many people are suggested while typing an @mention. */
+const MENTION_SUGGESTIONS = 5;
 
 type Row = { kind: 'message'; message: Message } | { kind: 'queued'; item: OutboxItem };
 
@@ -115,6 +138,10 @@ export default function ChatScreen() {
   const me = useSessionStore((state) => state.me?.account.id);
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  // DM-010: the message being edited (the field holds its new text while editing).
+  const [editing, setEditing] = useState<Message | null>(null);
+  // GCHAT-002: people picked from the @mention list, by lower-case handle.
+  const chosenMentions = useRef(new Map<string, string>());
   const [showPins, setShowPins] = useState(false);
   // One client_message_id per message the user writes; a retry of that message reuses it, so a
   // send that reached the server before the connection dropped is never duplicated (DM-005).
@@ -180,6 +207,28 @@ export default function ChatScreen() {
     conversation.data?.kind === 'direct' ||
     conversation.data?.kind === 'provider' ||
     (groupAccess.data?.my_membership?.permissions.includes('messages.pin') ?? false);
+  // GCHAT-004: moderators remove other people's messages, with a reason.
+  const canModerate =
+    conversation.data?.kind === 'group' &&
+    (groupAccess.data?.my_membership?.permissions.includes('messages.remove') ?? false);
+  // GCHAT-002: group members, for the @mention list and to find mentions in messages.
+  const members = useQuery({
+    queryKey: groupKeys.members(groupId ?? ''),
+    queryFn: () => listMembers(getApiClient(), groupId as string),
+    enabled: groupId !== null && conversation.data?.kind === 'group',
+  });
+  const idByHandle = new Map(
+    (members.data?.data ?? []).map((member) => [member.user.handle.toLowerCase(), member.user.id]),
+  );
+  // PROV-012: in a provider chat the team sees the traveler; owners and managers may block them.
+  const providerId = conversation.data?.kind === 'provider' ? conversation.data.provider_id : null;
+  const travelerId = providerId ? (conversation.data?.counterpart?.id ?? null) : null;
+  const providerProfile = useQuery({
+    queryKey: providerKeys.profile(providerId ?? ''),
+    queryFn: () => getProvider(getApiClient(), providerId as string),
+    enabled: Boolean(providerId) && travelerId !== null,
+  });
+  const canBlockTraveler = managesProvider(providerProfile.data?.membership);
   const pins = useQuery({
     queryKey: messageKeys.pins(id),
     queryFn: () => listPins(getApiClient(), id),
@@ -211,6 +260,41 @@ export default function ChatScreen() {
   const mutedUntil = conversation.data?.muted_until ?? null;
   // Compared with the last fetch, not the render time (renders must stay pure).
   const muted = mutedUntil !== null && Date.parse(mutedUntil) > conversation.dataUpdatedAt;
+  const level = useMutation({
+    mutationFn: (value: NotificationLevel) =>
+      setNotificationLevel(getApiClient(), id, value, conversation.data?.muted_until ?? null),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(messageKeys.conversation(id), updated);
+      void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
+    },
+  });
+  const chooseLevel = () =>
+    showActions(t('messages.levelTitle'), t('messages.levelBody'), [
+      ...LEVELS.map((value) => ({
+        text: `${conversation.data?.notification_level === value ? '✓ ' : ''}${t(`messages.level.${value}`)}`,
+        onPress: () => level.mutate(value),
+      })),
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+  // DM-012: block the other person from the chat; the chat turns read-only for both.
+  const blockPeer = useMutation({
+    mutationFn: (userId: string) => block(getApiClient(), userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: messageKeys.conversation(id) });
+      void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
+      void queryClient.invalidateQueries({ queryKey: accountKeys.blocks });
+    },
+  });
+  const travelerBlock = useMutation({
+    mutationFn: ({ userId, on }: { userId: string; on: boolean }) =>
+      on
+        ? blockTraveler(getApiClient(), providerId as string, userId)
+        : unblockTraveler(getApiClient(), providerId as string, userId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: messageKeys.conversation(id) });
+      void queryClient.invalidateQueries({ queryKey: messageKeys.inbox });
+    },
+  });
   const chooseMute = () =>
     showActions(t('messages.muteTitle'), t('messages.muteBody'), [
       ...MUTE_FOR.map(({ hours, label }) => ({
@@ -338,12 +422,18 @@ export default function ChatScreen() {
       }
     })();
   };
-  const choosePhoto = () =>
+  const choosePhoto = () => {
+    // A photo is a new message: leave an edit first, so its text isn't sent as the caption.
+    if (editing) {
+      setEditing(null);
+      setDraft('');
+    }
     Alert.alert(t('messages.photoTitle'), undefined, [
       { text: t('compose.addPhotos'), onPress: () => addPhoto('library') },
       { text: t('compose.takePhoto'), onPress: () => addPhoto('camera') },
       { text: t('common.cancel'), style: 'cancel' },
     ]);
+  };
 
   // Typing: started while the draft has text, stopped when it's cleared, sent, idle or left.
   const typingIdle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -369,12 +459,22 @@ export default function ChatScreen() {
   const submit = () => {
     const body = draft.trim();
     if (!body) return;
+    if (editing) {
+      if (body !== editing.body) edit.mutate({ message: editing, body });
+      setEditing(null);
+      setDraft('');
+      reportTyping(id, false);
+      return;
+    }
+    const mentions = mentionsIn(body, chosenMentions.current);
     enqueueMessage({
       clientMessageId: pending.current,
       conversationId: id,
       body,
       replyTo: replyTo ? { id: replyTo.id, snippet: textOf(replyTo) } : null,
+      ...(mentions.length ? { mentions } : {}),
     });
+    chosenMentions.current.clear();
     setDraft('');
     setReplyTo(null);
     pending.current = getApiClient().newIdempotencyKey();
@@ -482,6 +582,52 @@ export default function ChatScreen() {
     mutationFn: (message: Message) => deleteMessage(getApiClient(), id, message.id),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: messageKeys.history(id) }),
   });
+  // GCHAT-004: a moderator's removal, recorded with its reason.
+  const moderate = useMutation({
+    mutationFn: ({ message, reason }: { message: Message; reason: RemovalReason }) =>
+      removeMessage(getApiClient(), id, message.id, reason),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: messageKeys.history(id) }),
+  });
+  const chooseRemovalReason = (message: Message) =>
+    showActions(t('messages.removeTitle'), t('messages.removeBody'), [
+      ...REMOVAL_REASONS.map((reason) => ({
+        text: t(`report.reasons.${reason}`),
+        onPress: () => moderate.mutate({ message, reason }),
+      })),
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+
+  // DM-010: an edit shows at once ("edited"); the server's copy replaces it, a failure undoes it.
+  const patchMessage = (messageId: string, change: Pick<Message, 'body' | 'edited_at'>) =>
+    queryClient.setQueryData<MessageList>(messageKeys.history(id), (old) =>
+      old
+        ? { ...old, data: old.data.map((m) => (m.id === messageId ? { ...m, ...change } : m)) }
+        : old,
+    );
+  const edit = useMutation({
+    mutationFn: ({ message, body }: { message: Message; body: string }) =>
+      editMessage(getApiClient(), id, message.id, body),
+    onMutate: async ({ message, body }) => {
+      await queryClient.cancelQueries({ queryKey: messageKeys.history(id) });
+      patchMessage(message.id, { body, edited_at: new Date().toISOString() });
+      return { body: message.body, edited_at: message.edited_at };
+    },
+    onSuccess: (updated) =>
+      patchMessage(updated.id, { body: updated.body, edited_at: updated.edited_at }),
+    onError: (_error, { message }, previous) => {
+      if (previous) patchMessage(message.id, previous);
+    },
+  });
+  const startEdit = (message: Message) => {
+    setReplyTo(null);
+    setTrayOpen(false);
+    setEditing(message);
+    setDraft(message.body ?? '');
+  };
+  const cancelEdit = () => {
+    setEditing(null);
+    setDraft('');
+  };
 
   // SCR-083: group chats have reply threads (a reply can't start another thread).
   const threaded = conversation.data !== undefined && conversation.data.kind !== 'direct';
@@ -493,7 +639,15 @@ export default function ChatScreen() {
     const common = [
       { text: t('messages.react'), onPress: () => chooseReaction(message) },
       ...(conversation.data?.can_send
-        ? [{ text: t('messages.reply'), onPress: () => setReplyTo(message) }]
+        ? [
+            {
+              text: t('messages.reply'),
+              onPress: () => {
+                if (editing) cancelEdit();
+                setReplyTo(message);
+              },
+            },
+          ]
         : []),
       ...(threaded && !message.thread_root_id
         ? [{ text: t('messages.replyInThread'), onPress: () => openThread(message) }]
@@ -508,14 +662,28 @@ export default function ChatScreen() {
         : []),
     ];
     if (message.sender?.id === me) {
+      // The edit window is checked against the last refresh (polled every few seconds; renders
+      // stay pure); the server has the final word.
       showActions(t('messages.actions'), undefined, [
         ...common,
+        ...(conversation.data?.can_send && canEditMessage(message, me, history.dataUpdatedAt)
+          ? [{ text: t('messages.edit'), onPress: () => startEdit(message) }]
+          : []),
         { text: t('messages.delete'), style: 'destructive', onPress: () => remove.mutate(message) },
         { text: t('common.cancel'), style: 'cancel' },
       ]);
     } else {
       showActions(t('messages.actions'), undefined, [
         ...common,
+        ...(canModerate
+          ? [
+              {
+                text: t('messages.remove'),
+                style: 'destructive' as const,
+                onPress: () => chooseRemovalReason(message),
+              },
+            ]
+          : []),
         {
           text: t('messages.report'),
           onPress: () =>
@@ -572,6 +740,82 @@ export default function ChatScreen() {
         }[data.send_restriction ?? 'connection_required']
       : null;
   const pinned = pins.data?.data ?? [];
+
+  // The header's "more" menu: push level (group chats), blocking (DM-012, PROV-012).
+  const peerName = data?.counterpart?.display_name ?? '';
+  const confirmBlock = (userId: string) =>
+    Alert.alert(t('user.blockTitle', { name: peerName }), t('user.blockBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('user.block'), style: 'destructive', onPress: () => blockPeer.mutate(userId) },
+    ]);
+  const confirmTravelerBlock = (userId: string) =>
+    Alert.alert(
+      t('messages.blockTravelerTitle', { name: peerName }),
+      t('messages.blockTravelerBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('messages.blockTraveler'),
+          style: 'destructive',
+          onPress: () => travelerBlock.mutate({ userId, on: true }),
+        },
+      ],
+    );
+  const blockedChat = data?.send_restriction === 'blocked';
+  const moreActions = [
+    ...(data && (data.kind === 'group' || data.kind === 'challenge_team')
+      ? [{ text: t('messages.notifications'), onPress: chooseLevel }]
+      : []),
+    ...(direct && peerId && !blockedChat
+      ? [
+          {
+            text: t('messages.blockName', { name: peerName }),
+            style: 'destructive' as const,
+            onPress: () => confirmBlock(peerId),
+          },
+        ]
+      : []),
+    ...(canBlockTraveler && travelerId
+      ? [
+          blockedChat
+            ? {
+                text: t('messages.unblockTraveler'),
+                onPress: () => travelerBlock.mutate({ userId: travelerId, on: false }),
+              }
+            : {
+                text: t('messages.blockTraveler'),
+                style: 'destructive' as const,
+                onPress: () => confirmTravelerBlock(travelerId),
+              },
+        ]
+      : []),
+  ];
+  const openMore = () =>
+    showActions(t('messages.chatOptions'), undefined, [
+      ...moreActions,
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+  const moreFailed = level.isError || blockPeer.isError || travelerBlock.isError;
+
+  // GCHAT-002: while an @handle is being typed, members whose name or handle matches it.
+  const typedMention = data?.kind === 'group' && !editing ? mentionQuery(draft) : null;
+  const suggestions =
+    typedMention === null
+      ? []
+      : (members.data?.data ?? [])
+          .filter(
+            (member) =>
+              member.user.id !== me &&
+              member.status !== 'removed' &&
+              member.status !== 'left' &&
+              (member.user.handle.toLowerCase().startsWith(typedMention.toLowerCase()) ||
+                member.user.display_name.toLowerCase().startsWith(typedMention.toLowerCase())),
+          )
+          .slice(0, MENTION_SUGGESTIONS);
+  const pickMention = (handle: string, userId: string) => {
+    chosenMentions.current.set(handle.toLowerCase(), userId);
+    changeDraft(applyMention(draft, handle));
+  };
 
   return (
     <SafeAreaView
@@ -650,6 +894,21 @@ export default function ChatScreen() {
                   <Ionicons name="trash-outline" size={21} color={theme.colors.textSecondary} />
                 </Pressable>
               ) : null}
+              {moreActions.length > 0 ? (
+                <Pressable
+                  onPress={openMore}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('messages.chatOptions')}
+                  hitSlop={8}
+                  testID="chat-more"
+                >
+                  <Ionicons
+                    name="ellipsis-horizontal"
+                    size={22}
+                    color={theme.colors.textSecondary}
+                  />
+                </Pressable>
+              ) : null}
               <Pressable
                 onPress={() => router.push('/settings/chat')}
                 accessibilityRole="button"
@@ -687,7 +946,11 @@ export default function ChatScreen() {
             </Text>
           </View>
         ) : null}
-        {mute.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
+        {mute.isError || moreFailed || moderate.isError ? (
+          <Notice tone="error" testID="chat-action-failed">
+            {t('user.actionFailed')}
+          </Notice>
+        ) : null}
         {data?.kind === 'provider' ? <ChatRequests conversation={data} /> : null}
         {pinned.length > 0 ? (
           <View
@@ -964,7 +1227,46 @@ export default function ChatScreen() {
                         },
                       ]}
                     >
-                      {hidden ? t('messages.deleted') : item.body}
+                      {hidden
+                        ? t('messages.deleted')
+                        : mentionSegments(item.body ?? '', item.mentions ?? [], idByHandle).map(
+                            (segment, index) =>
+                              segment.userId ? (
+                                <Text
+                                  key={index}
+                                  style={
+                                    segment.userId === me
+                                      ? [
+                                          styles.mention,
+                                          styles.mentionMe,
+                                          {
+                                            backgroundColor: theme.colors.primary,
+                                            color: theme.colors.onPrimary,
+                                          },
+                                        ]
+                                      : [
+                                          styles.mention,
+                                          {
+                                            color: mine
+                                              ? theme.colors.onPrimary
+                                              : theme.colors.primary,
+                                          },
+                                          mine ? styles.mentionOnGold : null,
+                                        ]
+                                  }
+                                  accessibilityLabel={
+                                    segment.userId === me
+                                      ? t('messages.mentionedYou', { handle: segment.text })
+                                      : undefined
+                                  }
+                                  testID={`mention-${item.id}-${segment.userId}`}
+                                >
+                                  {segment.text}
+                                </Text>
+                              ) : (
+                                segment.text
+                              ),
+                          )}
                     </Text>
                   ) : null}
                   {item.edited_at && !hidden ? (
@@ -1124,6 +1426,81 @@ export default function ChatScreen() {
                     : t('messages.notSentHint')}
                 </Notice>
               ) : null}
+              {edit.isError ? (
+                <Notice tone="error" testID="chat-edit-failed">
+                  {edit.error instanceof ApiProblem &&
+                  edit.error.code === 'message_edit_window_expired'
+                    ? t('messages.editExpired')
+                    : t('messages.editFailed')}
+                </Notice>
+              ) : null}
+              {editing ? (
+                <View style={styles.pinRow} testID="chat-editing">
+                  <Ionicons name="pencil" size={14} color={theme.colors.primary} />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.fill,
+                      theme.typography.caption,
+                      { color: theme.colors.textSecondary },
+                    ]}
+                  >
+                    {t('messages.editing')}
+                  </Text>
+                  <Pressable
+                    onPress={cancelEdit}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('messages.cancelEdit')}
+                    hitSlop={8}
+                    testID="chat-cancel-edit"
+                  >
+                    <Text style={[theme.typography.label, { color: theme.colors.primary }]}>✕</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {suggestions.length > 0 ? (
+                <View
+                  style={[
+                    styles.mentions,
+                    {
+                      backgroundColor: theme.colors.surfaceRaised,
+                      borderColor: theme.colors.borderAccent,
+                    },
+                  ]}
+                  accessibilityLabel={t('messages.mentionList')}
+                  testID="chat-mention-list"
+                >
+                  {suggestions.map((member) => (
+                    <Pressable
+                      key={member.user.id}
+                      onPress={() => pickMention(member.user.handle, member.user.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('messages.mentionA11y', {
+                        name: member.user.display_name,
+                      })}
+                      style={({ pressed }) => [styles.mentionRow, { opacity: pressed ? 0.7 : 1 }]}
+                      testID={`mention-option-${member.user.id}`}
+                    >
+                      <Avatar user={member.user} size={24} />
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.fill,
+                          theme.typography.body,
+                          { color: theme.colors.textPrimary },
+                        ]}
+                      >
+                        {member.user.display_name}
+                      </Text>
+                      <Text
+                        style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+                      >
+                        {`@${member.user.handle}`}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               {replyTo ? (
                 <View style={styles.pinRow} testID="chat-replying">
                   <Text
@@ -1188,7 +1565,7 @@ export default function ChatScreen() {
                   onToggleTray={toggleTray}
                   trayOpen={trayOpen}
                   onFocusField={() => setTrayOpen(false)}
-                  onVoice={audio ? startVoice : undefined}
+                  onVoice={audio && !editing ? startVoice : undefined}
                 />
               )}
             </>
@@ -1247,4 +1624,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   quote: { borderLeftWidth: 2, paddingLeft: 6, opacity: 0.9 },
+  mentions: { borderWidth: 1, borderRadius: 14, paddingVertical: 4 },
+  mentionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: 44,
+  },
+  mention: { fontFamily: fontFamilies.semibold },
+  mentionMe: { borderRadius: 4 },
+  mentionOnGold: { textDecorationLine: 'underline' },
 });

@@ -295,6 +295,44 @@ export function blockProvider(client: ApiClient, providerId: string): Promise<vo
   return client.put(`/v1/providers/${providerId}/block`);
 }
 
+/** PROV-011: the provider's owner or a manager answers a review publicly (once). */
+export function replyToReview(
+  client: ApiClient,
+  reviewId: string,
+  body: string,
+): Promise<ProviderReview> {
+  return client.post<ProviderReview>(`/v1/provider-reviews/${reviewId}/reply`, {
+    body: { body },
+  });
+}
+
+/** PROV-012: owners and managers stop a traveler from sending requests and messages. */
+export function blockTraveler(
+  client: ApiClient,
+  providerId: string,
+  userId: string,
+): Promise<void> {
+  return client.put(`/v1/providers/${providerId}/blocked-travelers/${userId}`);
+}
+
+export function unblockTraveler(
+  client: ApiClient,
+  providerId: string,
+  userId: string,
+): Promise<void> {
+  return client.delete(`/v1/providers/${providerId}/blocked-travelers/${userId}`);
+}
+
+/** Owners and managers act for the provider (replies, blocks); agents only answer requests. */
+export function managesProvider(
+  membership: { role: ProviderRole; status: MemberStatus } | null | undefined,
+): boolean {
+  return (
+    membership?.status === 'active' &&
+    (membership.role === 'owner' || membership.role === 'manager')
+  );
+}
+
 // ───────────────────────────── applying ─────────────────────────────
 
 export function listMyProviders(client: ApiClient): Promise<{ data: ProviderMembership[] }> {

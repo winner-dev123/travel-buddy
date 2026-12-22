@@ -32,6 +32,8 @@ export interface OutboxItem {
   /** What plays when the gift is opened; petals when missing. */
   giftEffect?: GiftEffect;
   replyTo: { id: string; snippet: string | null } | null;
+  /** GCHAT-002: members @mentioned in a group chat message. */
+  mentions?: string[];
   createdAt: string;
   status: 'sending' | 'failed';
   reason?: FailureReason;
@@ -89,7 +91,7 @@ export function hydrateOutbox(): void {
 export function enqueueMessage(
   item: Pick<
     OutboxItem,
-    'clientMessageId' | 'conversationId' | 'body' | 'replyTo' | 'gift' | 'giftEffect'
+    'clientMessageId' | 'conversationId' | 'body' | 'replyTo' | 'gift' | 'giftEffect' | 'mentions'
   >,
   now: number = Date.now(),
 ): void {
@@ -196,6 +198,7 @@ function fromAck(item: OutboxItem, frame: ServerFrame, me: UserSummary | null): 
       ? { code: item.gift, effect: giftEffectOf(item.giftEffect), opened_at: null }
       : null,
     attachments: [],
+    mentions: item.mentions ?? [],
     reply_to: item.replyTo
       ? {
           id: item.replyTo.id,
@@ -258,6 +261,7 @@ async function sendOne(item: OutboxItem, deps: FlushDeps): Promise<'sent' | 'lat
           ? { kind: 'gift', gift: item.gift, gift_effect: giftEffectOf(item.giftEffect) }
           : { body: item.body }),
         ...(item.replyTo ? { reply_to_message_id: item.replyTo.id } : {}),
+        ...(item.mentions?.length ? { mentions: item.mentions } : {}),
       });
       if (frame.type === 'message.ack') {
         discardMessage(item.clientMessageId);
@@ -301,6 +305,8 @@ async function sendOne(item: OutboxItem, deps: FlushDeps): Promise<'sent' | 'lat
           item.clientMessageId,
           item.body,
           item.replyTo?.id,
+          [],
+          item.mentions,
         );
     discardMessage(item.clientMessageId);
     await showPersisted(deps.queryClient, message);

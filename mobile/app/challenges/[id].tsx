@@ -1,11 +1,21 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { showActions } from '@/components/ActionSheet';
 import { Button, Notice, TextField } from '@/components/Form';
 import {
   type Challenge,
@@ -171,14 +181,52 @@ export default function ChallengeScreen() {
   const textStyle = [theme.typography.body, { color: theme.colors.textPrimary }];
   const mutedStyle = [theme.typography.caption, { color: theme.colors.textSecondary }];
   const headerStyle = [theme.typography.title3, { color: theme.colors.textPrimary }];
+  // SAFE-002: members report a challenge (its organizers manage it instead).
+  const openMenu = () =>
+    showActions(data.title, undefined, [
+      {
+        text: t('challenges.report'),
+        onPress: () =>
+          router.push({
+            pathname: '/report',
+            params: { type: 'challenge', target: data.id, name: data.title },
+          }),
+      },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
 
   return (
     <SafeAreaView
       edges={['bottom']}
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
-      <Stack.Screen options={{ headerShown: true, title: t('challenges.title') }} />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: t('challenges.title'),
+          headerRight: () =>
+            canManage ? null : (
+              <Pressable
+                onPress={openMenu}
+                accessibilityRole="button"
+                accessibilityLabel={t('challenges.more')}
+                hitSlop={10}
+                testID="challenge-more"
+              >
+                <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.textPrimary} />
+              </Pressable>
+            ),
+        }}
+      />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
+        {data.media?.status === 'ready' && data.media.url ? (
+          <Image
+            source={{ uri: data.media.url }}
+            style={[styles.picture, { borderRadius: theme.radii.md }]}
+            accessibilityIgnoresInvertColors
+            testID="challenge-picture"
+          />
+        ) : null}
         <Text style={[theme.typography.title2, { color: theme.colors.textPrimary }]}>
           {data.title}
         </Text>
@@ -197,6 +245,7 @@ export default function ChallengeScreen() {
           <Text key={reward.id} style={mutedStyle} testID={`challenge-reward-${reward.id}`}>
             {t(`challenges.rewardTypes.${reward.reward_type}`)}: {reward.title}
             {reward.sponsor_name ? ` (${reward.sponsor_name})` : ''}
+            {reward.description ? `. ${reward.description}` : ''}
           </Text>
         ))}
         {data.participation_rules ? (
@@ -456,6 +505,17 @@ export default function ChallengeScreen() {
           />
         ) : null}
 
+        {canJudge && data.status !== 'draft' ? (
+          <Button
+            label={t('challenges.disputes.open')}
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/challenges/disputes', params: { id: data.id } })
+            }
+            testID="challenge-disputes"
+          />
+        ) : null}
+
         {canManage && published ? (
           <Button
             label={t('challenges.fulfill.open')}
@@ -515,4 +575,5 @@ const styles = StyleSheet.create({
   loading: { marginTop: 32 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  picture: { width: '100%', aspectRatio: 16 / 9 },
 });

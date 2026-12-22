@@ -614,7 +614,9 @@
       "message": "Was stimmt mit dieser Nachricht nicht?",
       "provider": "Was stimmt mit diesem Guide oder Anbieter nicht?",
       "provider_offering": "Was stimmt mit diesem Angebot nicht?",
-      "provider_review": "Was stimmt mit dieser Bewertung nicht?"
+      "provider_review": "Was stimmt mit dieser Bewertung nicht?",
+      "group": "Was stimmt mit dieser Gruppe nicht?",
+      "challenge": "Was stimmt mit dieser Challenge nicht?"
     },
     "urgent": "Wenn jemand in akuter Gefahr ist, wende dich zuerst an den örtlichen Notruf.",
     "details": "Sollten wir noch etwas wissen? (optional)",
@@ -846,7 +848,32 @@
       "classic": "Klassiker",
       "roses": "Goldene Rosen",
       "keepsakes": "Goldene Andenken"
-    }
+    },
+    "edit": "Bearbeiten",
+    "editing": "Nachricht bearbeiten",
+    "cancelEdit": "Bearbeiten abbrechen",
+    "editExpired": "Nachrichten lassen sich bis 15 Minuten nach dem Senden bearbeiten.",
+    "editFailed": "Deine Änderung wurde nicht gespeichert. Versuch es noch einmal.",
+    "remove": "Nachricht entfernen",
+    "removeTitle": "Warum entfernst du sie?",
+    "removeBody": "Die Nachricht verschwindet für alle. Der Grund wird im Moderationsprotokoll der Gruppe festgehalten.",
+    "chatOptions": "Chat-Optionen",
+    "notifications": "Benachrichtigungen",
+    "levelTitle": "Benachrichtigungen aus diesem Chat",
+    "levelBody": "Wähle, bei welchen Nachrichten du eine Push-Benachrichtigung bekommst.",
+    "level": {
+      "all": "Alle Nachrichten",
+      "mentions": "Nur wenn ich @erwähnt werde",
+      "none": "Keine"
+    },
+    "blockName": "{{name}} blockieren",
+    "blockTraveler": "Reisende blockieren",
+    "blockTravelerTitle": "{{name}} blockieren?",
+    "blockTravelerBody": "Diese Person kann deinem Team keine neuen Anfragen oder Nachrichten mehr senden. Du kannst sie später in diesem Chat oder in ihrer Anfrage wieder freigeben.",
+    "unblockTraveler": "Reisende freigeben",
+    "mentionList": "Personen zum Erwähnen",
+    "mentionA11y": "{{name}} erwähnen",
+    "mentionedYou": "{{handle}}, erwähnt dich"
   },
   "gifts": {
     "coffee": "Kaffee",
@@ -937,7 +964,59 @@
     "announcementSent": "Ankündigung im Gruppenchat gepostet.",
     "inviteTitle": "Gruppeneinladung",
     "notNow": "Nicht jetzt",
-    "inviteSignIn": "Melde dich an, um diese Gruppe zu sehen und beizutreten."
+    "inviteSignIn": "Melde dich an, um diese Gruppe zu sehen und beizutreten.",
+    "more": "Gruppenoptionen",
+    "report": "Gruppe melden",
+    "dates": "{{start}} – {{end}}",
+    "from": "Ab {{date}}",
+    "until": "Bis {{date}}",
+    "form": {
+      "cover": "Titelbild (optional)",
+      "coverPreview": "Vorschau des Titelbilds",
+      "addCover": "Titelbild hinzufügen",
+      "changeCover": "Titelbild ändern",
+      "removeCover": "Titelbild entfernen",
+      "start": "Beginn (optional)",
+      "end": "Ende (optional)",
+      "datesHint": "Schreib Daten so: 2027-05-01. Das Ende darf nicht vor dem Beginn liegen.",
+      "interests": "Interessen (optional)",
+      "trip": "Verknüpfte Reise (optional)",
+      "noTrip": "Keine Reise",
+      "invalid": "Prüf Name, Daten und Mitgliederzahl.",
+      "editTitle": "Gruppe bearbeiten",
+      "save": "Änderungen speichern",
+      "stale": "Jemand anderes hat diese Gruppe geändert. Sie ist jetzt aktuell; prüf sie und speichere erneut.",
+      "capacityPremium": "Für mehr Mitglieder braucht der Inhaber Premium.",
+      "notAllowed": "Nur die Admins der Gruppe können sie bearbeiten."
+    },
+    "invite": {
+      "open": "Kontakt einladen",
+      "title": "In die Gruppe einladen",
+      "intro": "Lade Menschen ein, mit denen du vernetzt bist. Sie finden die Einladung unter Gruppen.",
+      "search": "Kontakte durchsuchen",
+      "send": "Einladen",
+      "invited": "Eingeladen",
+      "member": "Mitglied",
+      "empty": "Du hast noch keine Kontakte. Vernetze dich mit Reisenden, um sie namentlich einzuladen, oder teile einen Einladungslink.",
+      "loadFailed": "Deine Kontakte konnten nicht geladen werden.",
+      "conflict": "Diese Person ist schon in der Gruppe."
+    },
+    "requests": {
+      "title": "Beitrittsanfragen",
+      "empty": "Niemand wartet auf den Beitritt.",
+      "loadFailed": "Die Anfragen konnten nicht geladen werden.",
+      "asked": "Angefragt am {{date}}",
+      "approve": "Annehmen",
+      "decline": "Ablehnen",
+      "lapsed": "Annahmen sind pausiert, solange das Premium des Inhabers nicht aktiv ist.",
+      "gone": "Diese Anfrage wurde schon beantwortet oder zurückgezogen."
+    },
+    "joinRequest": {
+      "ask": "Beitritt anfragen",
+      "sent": "Anfrage gesendet. Die Admins der Gruppe prüfen sie.",
+      "inviteOnly": "Diese Gruppe nimmt Mitglieder nur auf Einladung auf.",
+      "already": "Du hast den Beitritt zu dieser Gruppe schon angefragt."
+    }
   },
   "explore": {
     "plan": "Reise mit KI planen",
@@ -1222,7 +1301,29 @@
       "edit": "Entwurf bearbeiten",
       "answersKeep_one": "Leer lassen, um die {{count}} aktuelle Antwort zu behalten.",
       "answersKeep_other": "Leer lassen, um die {{count}} aktuellen Antworten zu behalten.",
-      "stale": "Jemand anderes hat diesen Entwurf geändert. Öffne ihn neu und versuch es noch einmal."
+      "stale": "Jemand anderes hat diesen Entwurf geändert. Öffne ihn neu und versuch es noch einmal.",
+      "picture": "Bild (optional)",
+      "picturePreview": "Bildvorschau",
+      "addPicture": "Bild hinzufügen",
+      "changePicture": "Bild ändern",
+      "removePicture": "Bild entfernen",
+      "method": "Wie Antworten bewertet werden",
+      "answersOptional": "Akzeptierte Antworten (optional)",
+      "hintNumber": "Hinweis {{number}} (optional)",
+      "addHint": "Weiteren Hinweis hinzufügen",
+      "prize": "Preis (optional)",
+      "prizeHint": "Was die Gewinnerin oder der Gewinner bekommt, in wenigen Worten. Kein Bargeld, keine Gutscheinkarten, keine Verlosungen.",
+      "rules": "Teilnahmeregeln (optional)",
+      "rewardType": "Belohnung",
+      "rewardTitle": "Name der Belohnung (optional)",
+      "reviewedHint": "Das Travel-Buddy-Team prüft Rabatt- und Werbebelohnungen, bevor du veröffentlichen kannst.",
+      "rewardDescription": "Was die Belohnung ist (optional)",
+      "quantity": "Wie viele vergeben (1–100)",
+      "sponsor": "Sponsor (optional)",
+      "eligibility": "Wer sie bekommen kann",
+      "eligibilityHint": "Pflichtfeld. Gib an, wer sie bekommen kann, zum Beispiel ein Mindestalter oder wo sie gilt.",
+      "terms": "Link zu den Bedingungen (optional)",
+      "deliveredBy": "Wer sie übergibt"
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",
@@ -1312,6 +1413,41 @@
       "empty": "Noch keine Abzeichen.",
       "emptyMine": "Du hast noch kein Abzeichen. Nimm an Challenges teil, um welche zu verdienen.",
       "loadFailed": "Die Abzeichen konnten nicht geladen werden."
+    },
+    "report": "Challenge melden",
+    "more": "Challenge-Optionen",
+    "methods": {
+      "exact": "Exakte Übereinstimmung",
+      "ai_assisted": "Mit KI-Unterstützung",
+      "admin_review": "Die Jury entscheidet"
+    },
+    "methodHelp": {
+      "exact": "Antworten, die zu deiner Liste passen, zählen sofort. Groß- und Kleinschreibung, Akzente und Satzzeichen spielen keine Rolle.",
+      "ai_assisted": "Antworten, die zu deiner Liste passen, zählen sofort. Eine KI prüft den Rest; ist sie unsicher oder geht es um eine echte Belohnung, entscheidet die Jury.",
+      "admin_review": "Die Jury entscheidet über jede Antwort. Akzeptierte Antworten sind optional."
+    },
+    "deliverers": {
+      "group_admin": "Die Organisatoren der Gruppe",
+      "sponsor": "Der Sponsor"
+    },
+    "disputes": {
+      "open": "Einsprüche",
+      "title": "Einsprüche",
+      "intro": "Teilnehmende erheben Einspruch gegen Antworten und Ergebnisse. Gib jedem statt oder lehne ihn ab, mit einer Notiz, die sie lesen.",
+      "empty": "Keine Einsprüche zu dieser Challenge.",
+      "loadFailed": "Die Einsprüche konnten nicht geladen werden.",
+      "status": {
+        "open": "Offen",
+        "upheld": "Stattgegeben",
+        "rejected": "Abgelehnt"
+      },
+      "note": "Entscheidung: {{note}}",
+      "noteLabel": "Deine Entscheidung, für die teilnehmende Person",
+      "uphold": "Stattgeben",
+      "reject": "Ablehnen",
+      "already": "Jemand aus der Jury hat über diesen Einspruch schon entschieden.",
+      "notYours": "Du hast diesen Einspruch erhoben, deshalb entscheidet jemand anderes aus der Jury.",
+      "resolved": "Entschieden"
     }
   },
   "help": {
@@ -2048,7 +2184,16 @@
         "agent": "Mitarbeiter beantworten Anfragen und chatten mit Reisenden.",
         "manager": "Manager bearbeiten zusätzlich Profil, Angebote und Team."
       }
-    }
+    },
+    "replyForm": {
+      "open": "Öffentlich antworten",
+      "label": "Deine öffentliche Antwort",
+      "hint": "Alle, die die Bewertung lesen, sehen sie. Du kannst einmal antworten.",
+      "send": "Antwort veröffentlichen",
+      "failed": "Deine Antwort wurde nicht veröffentlicht. Versuch es noch einmal.",
+      "already": "Dein Team hat auf diese Bewertung schon geantwortet."
+    },
+    "blockedTraveler": "{{name}} kann deinem Team keine Anfragen oder Nachrichten senden."
   },
   "privacyCentre": {
     "profile": "Sichtbarkeit des Profils",
