@@ -1,4 +1,4 @@
-// req: POST-005, POST-007, POST-001, SCR-024
+// req: POST-005, POST-007, POST-001
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';

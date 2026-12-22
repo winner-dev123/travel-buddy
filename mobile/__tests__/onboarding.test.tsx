@@ -1,4 +1,4 @@
-// req: PROF-001, PROF-002, I18N-001, SCR-015, DISC-001
+// req: PROF-001, PROF-002, I18N-001, DISC-001
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

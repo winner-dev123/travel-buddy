@@ -40,6 +40,8 @@ const LANGUAGE_NAMES: Record<SupportedLocale, string> = {
 /** SCR-108 Language and region: app language (saved to the account, I18N-002), the languages of
  * the stories shown and the currency (PROF-006), the time zone used for quiet hours and dates,
  * and distance units. */
+const SAVE_KEY = ['preferences', 'save'] as const;
+
 export default function LanguageScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -52,6 +54,7 @@ export default function LanguageScreen() {
     enabled: signedIn,
   });
   const save = useMutation({
+    mutationKey: SAVE_KEY,
     mutationFn: (change: PreferencesChange) => updatePreferences(getApiClient(), change),
     // Shown at once, so quick taps on several chips build on each other.
     onMutate: (change) => {
@@ -61,7 +64,10 @@ export default function LanguageScreen() {
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: preferencesKey }),
     onSuccess: (saved) => {
-      queryClient.setQueryData(preferencesKey, saved);
+      // An older save finishing must not undo a newer tap that is still on its way.
+      if (queryClient.isMutating({ mutationKey: SAVE_KEY }) <= 1) {
+        queryClient.setQueryData(preferencesKey, saved);
+      }
       void refreshMe(getApiClient()).catch(() => undefined);
     },
   });
@@ -130,7 +136,21 @@ export default function LanguageScreen() {
               label={t('languageSettings.contentLanguages')}
               hint={t('languageSettings.contentLanguagesHint')}
               value={data.content_languages}
-              onChange={(next) => save.mutate({ content_languages: next })}
+              onChange={(next) => {
+                // Apply this tap to the latest choice, not to what was on screen when it rendered:
+                // a second quick tap may arrive before the first one re-rendered the chips.
+                const shown = data.content_languages;
+                const latest =
+                  queryClient.getQueryData<Preferences>(preferencesKey)?.content_languages ?? shown;
+                const added = next.filter((code) => !shown.includes(code));
+                const removed = shown.filter((code) => !next.includes(code));
+                save.mutate({
+                  content_languages: [
+                    ...latest.filter((code) => !removed.includes(code)),
+                    ...added.filter((code) => !latest.includes(code)),
+                  ],
+                });
+              }}
               testID="content-languages"
             />
             {data.content_languages.length ? (

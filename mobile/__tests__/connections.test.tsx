@@ -1,4 +1,4 @@
-// req: SCR-135, CONN-008, SCR-115, CHAL-012
+// req: CONN-008, CHAL-012
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';

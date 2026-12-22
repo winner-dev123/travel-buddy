@@ -1,4 +1,4 @@
-// req: SCR-024, SCR-044, FEED-002, GRP-004
+// req: FEED-002, GRP-004
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';

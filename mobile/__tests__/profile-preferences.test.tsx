@@ -1,6 +1,6 @@
 // req: PROF-003, PROF-006, PROF-007
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -266,6 +266,37 @@ describe('language and region (PROF-006)', () => {
         selected: true,
       }),
     );
+  });
+
+  it('keeps both of two quick taps when the server answers slowly', async () => {
+    useSessionStore.getState().setSignedIn(makeMe());
+    const saved = preferences({ content_languages: ['en'] });
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/users/me/preferences' ? saved : makeMe(),
+    );
+    const replies: (() => void)[] = [];
+    mockApi.patch.mockImplementation(
+      (_path: string, { body }: { body: Partial<Preferences> }) =>
+        new Promise((resolve) => replies.push(() => resolve({ ...saved, ...body }))),
+    );
+    await renderScreen(<LanguageScreen />);
+    await screen.findByTestId('content-languages-en');
+
+    await fireEvent.press(screen.getByTestId('content-languages-es'));
+    await fireEvent.press(screen.getByTestId('content-languages-fr'));
+    expect(mockApi.patch).toHaveBeenLastCalledWith('/v1/users/me/preferences', {
+      body: { content_languages: ['en', 'es', 'fr'] },
+    });
+
+    // The first answer (en, es) arrives while the second save is still on its way.
+    await act(async () => replies.shift()?.());
+    expect(screen.getByTestId('content-languages-fr')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
+    await act(async () => replies.shift()?.());
+    expect(screen.getByTestId('content-languages-fr')).toHaveProp('accessibilityState', {
+      selected: true,
+    });
   });
 
   it('keeps a currency chosen elsewhere visible', async () => {

@@ -1,4 +1,4 @@
-// req: SCR-015, LOC-001
+// req: LOC-001
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
