@@ -16,6 +16,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_CURSOR_KEY = "dev-only-cursor-signing-key-change-me"
 _MIN_SECRET_LENGTH = 32
+# The `livekit-server --dev` credentials (ADR-0039): refused outside development/test.
+_DEV_LIVEKIT_KEY = "devkey"
+_DEV_LIVEKIT_SECRET = "secret"  # noqa: S105 - the public dev value we refuse
 
 
 class AppEnv(StrEnum):
@@ -292,6 +295,19 @@ class Settings(BaseSettings):
         if self.platform_jwt_private_key is None:
             problems.append(
                 "PLATFORM_JWT_PRIVATE_KEY (Ed25519 PEM) is required outside development/test"
+            )
+        # The LiveKit secret signs voice-room join tokens and verifies LiveKit's webhooks: the
+        # local `livekit-server --dev` pair (devkey/secret) would let anyone mint them.
+        if self.livekit_api_secret is not None:
+            lk_secret = self.livekit_api_secret.get_secret_value()
+            if lk_secret == _DEV_LIVEKIT_SECRET or len(lk_secret) < _MIN_SECRET_LENGTH:
+                problems.append(
+                    f"LIVEKIT_API_SECRET must be a non-default secret of >= {_MIN_SECRET_LENGTH}"
+                    " chars outside development/test"
+                )
+        if self.livekit_api_key == _DEV_LIVEKIT_KEY:
+            problems.append(
+                "LIVEKIT_API_KEY must not be the development key outside development/test"
             )
         if problems:
             raise ValueError("; ".join(problems))

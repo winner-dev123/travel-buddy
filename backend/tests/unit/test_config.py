@@ -48,6 +48,29 @@ def test_platform_signing_key_required_in_production() -> None:
         _production(platform_jwt_private_key=None)
 
 
+@pytest.mark.parametrize(
+    ("key", "secret"),
+    [("devkey", "s" * 48), ("APIabc123def456", "secret"), ("APIabc123def456", "short-secret")],
+)
+def test_livekit_development_credentials_refused_in_production(key: str, secret: str) -> None:
+    with pytest.raises(ValidationError, match="LIVEKIT_API_"):
+        _production(livekit_api_key=key, livekit_api_secret=SecretStr(secret))
+
+
+def test_livekit_real_credentials_accepted_in_production() -> None:
+    settings = _production(
+        livekit_api_key="APIabc123def456", livekit_api_secret=SecretStr("k" * 43)
+    )
+    assert settings.livekit_api_key == "APIabc123def456"  # type: ignore[attr-defined]
+
+
+def test_livekit_development_credentials_allowed_in_development() -> None:
+    settings = make_settings(
+        app_env=AppEnv.DEVELOPMENT, livekit_api_key="devkey", livekit_api_secret=SecretStr("secret")
+    )
+    assert settings.livekit_api_key == "devkey"
+
+
 @pytest.mark.parametrize("env", [AppEnv.STAGING, AppEnv.PRODUCTION])
 def test_identity_production_guard(env: AppEnv) -> None:
     issuer = {
