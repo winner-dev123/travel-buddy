@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, 
 
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations.schemas import DestinationSummary, PlaceSummary
+from app.modules.guides.schemas import GuideSummary
 
 TravelStyle = Literal[
     "adventure",
@@ -258,6 +259,7 @@ class AssistantMessageOut(BaseModel):
     status: Literal["pending", "succeeded", "failed"]
     text: str | None
     places: list[PlaceSummary]
+    guides: list[GuideSummary]
     suggestions: list[str]
     error: dict[str, Any] | None
     created_at: datetime

@@ -107,6 +107,8 @@ from app.modules.billing import service as billing
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations import service as destinations
 from app.modules.destinations.schemas import DestinationSummary, PlaceSummary
+from app.modules.guides import service as guides
+from app.modules.guides.schemas import GuideSummary
 from app.modules.identity import service as identity
 from app.modules.platform import service as platform
 from app.modules.profiles import service as profiles
@@ -122,6 +124,8 @@ JOB_KIND = "ai.generate"
 STALE_AFTER = timedelta(minutes=30)
 CHAT_STALE_AFTER = timedelta(minutes=5)  # a reply still pending then has failed for good
 CHAT_CANDIDATES = 40  # catalog places in an assistant prompt
+# Replies keep the guides they refer to in ``place_ids`` too, as ``guide:<id>`` (no extra column).
+GUIDE_REF = "guide:"
 MAX_CONVERSATIONS_LISTED = 50
 CONVERSATION_RETENTION_DAYS = 90  # after the last message (docs/15)
 AI_PERSONALIZATION = "ai_personalization"
@@ -794,7 +798,10 @@ class AIService:
         return await destinations.summaries_by_id(session, ids, [locale])
 
     def _message_out(
-        self, message: AIConversationMessage, places: Mapping[uuid.UUID, PlaceSummary]
+        self,
+        message: AIConversationMessage,
+        places: Mapping[uuid.UUID, PlaceSummary],
+        guide_refs: Mapping[uuid.UUID, GuideSummary],
     ) -> AssistantMessageOut:
         error = None
         if message.status == "failed":
@@ -808,6 +815,13 @@ class AIService:
                 detail=_CHAT_FAILURES.get(code, _CHAT_FAILURES[ErrorCode.AI_UNAVAILABLE]),
             )
         refs = [places[p] for p in _place_uuids(message.place_ids) if p in places]
+        cited = list(
+            {
+                guide_refs[g].id: guide_refs[g]
+                for g in _guide_uuids(message.place_ids)
+                if g in guide_refs
+            }.values()
+        )
         return AssistantMessageOut(
             id=message.id,
             role="assistant" if message.role == "assistant" else "user",
@@ -818,6 +832,7 @@ class AIService:
             else "succeeded",
             text=message.body if message.status == "succeeded" else None,
             places=refs,
+            guides=cited,
             suggestions=list(message.suggestions or []) if message.status == "succeeded" else [],
             error=error,
             created_at=message.created_at,
@@ -829,6 +844,17 @@ class AIService:
     ) -> dict[uuid.UUID, PlaceSummary]:
         ids = list({p for m in messages for p in _place_uuids(m.place_ids)})
         return await destinations.place_summaries(session, ids, [locale])
+
+    async def _guides(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID,
+        messages: Sequence[AIConversationMessage],
+        locale: str,
+        now: datetime,
+    ) -> dict[uuid.UUID, GuideSummary]:
+        ids = list({g for m in messages for g in _guide_uuids(m.place_ids)})
+        return await guides.guide_summaries(session, ids, user_id, [locale], at=now)
 
     def _summary_out(
         self, conversation: AIConversation, found: Mapping[uuid.UUID, DestinationSummary]
@@ -879,10 +905,11 @@ class AIService:
             conversation, await self._destinations(session, [conversation], locale)
         )
         places = await self._places(session, messages, locale)
+        cited = await self._guides(session, conversation.user_id, messages, locale, now)
         quota = await quota_status(session, conversation.user_id, AITask.ASSISTANT_CHAT, now)
         return AssistantConversationOut(
             **summary.model_dump(),
-            messages=[self._message_out(m, places) for m in messages],
+            messages=[self._message_out(m, places, cited) for m in messages],
             disclaimer=DISCLAIMER.get(locale) or DISCLAIMER[DEFAULT_LOCALE],
             quota=quota,
         )
@@ -1043,8 +1070,8 @@ class AIService:
                 )
                 out = AssistantTurnOut(
                     conversation_id=conversation.id,
-                    message=self._message_out(message, {}),
-                    reply=self._message_out(reply, {}),
+                    message=self._message_out(message, {}, {}),
+                    reply=self._message_out(reply, {}, {}),
                     quota=quota.model_copy(update={"used": quota.used + 1}),
                 )
                 await platform.idempotency.complete(
@@ -1124,7 +1151,7 @@ class AIService:
         locale: str,
     ) -> chat.ChatContext | None:
         """The typed prompt context of a reply (AI-008): earlier messages of this conversation,
-        the destination's catalog places and, with consent, learned preferences."""
+        the destination's catalog places and guides and, with consent, learned preferences."""
         conversation = await session.get(AIConversation, params.conversation_id)
         message = await session.get(AIConversationMessage, params.message_id)
         if conversation is None or message is None or user_id is None:
@@ -1149,6 +1176,7 @@ class AIService:
         profile = await learned_profile(session, user_id)
         destination: chat.DestinationRef | None = None
         places: list[chat.CatalogPlace] = []
+        guide_context: list[chat.CatalogGuide] = []
         if conversation.destination_id is not None:
             found = await destinations.planning_destination(
                 session, conversation.destination_id, [locale]
@@ -1165,12 +1193,30 @@ class AIService:
                 ]
                 if profile is not None:
                     places = rank_by_preference(places, profile, lambda p: p.category)
+                guide_context = [
+                    chat.CatalogGuide(
+                        id=str(digest.id),
+                        title=digest.title,
+                        summary=digest.summary,
+                        sections=tuple(chat.GuideExcerpt(h, t) for h, t in digest.sections),
+                        locked=not digest.entitled,
+                    )
+                    for digest in await guides.assistant_digests(
+                        session,
+                        conversation.destination_id,
+                        user_id,
+                        [locale],
+                        at=self._clock.now(),
+                        limit=chat.CONTEXT_GUIDES,
+                    )
+                ]
         return chat.ChatContext(
             locale=locale,
             message=message.body or "",
             history=history,
             destination=destination,
             places=tuple(places),
+            guides=tuple(guide_context),
             preferences=profile.prompt_summary() if profile is not None else None,
         )
 
@@ -1484,6 +1530,7 @@ class AIService:
 
 
 def _place_uuids(values: Sequence[str] | None) -> list[uuid.UUID]:
+    """Catalog place ids of a reply's stored references (guide references are skipped)."""
     found = []
     for value in values or ():
         try:
@@ -1491,6 +1538,13 @@ def _place_uuids(values: Sequence[str] | None) -> list[uuid.UUID]:
         except ValueError:
             continue
     return found
+
+
+def _guide_uuids(values: Sequence[str] | None) -> list[uuid.UUID]:
+    """Guide ids of a reply's stored references (``guide:<id>``)."""
+    return _place_uuids(
+        [str(v).removeprefix(GUIDE_REF) for v in values or () if str(v).startswith(GUIDE_REF)]
+    )
 
 
 async def _messages(
@@ -1524,7 +1578,9 @@ def _finish_reply(
     if status == "succeeded" and draft is not None:
         reply.status = "succeeded"
         reply.body = draft.reply.strip()
-        reply.place_ids = list(dict.fromkeys(draft.place_ids))
+        reply.place_ids = list(
+            dict.fromkeys([*draft.place_ids, *(GUIDE_REF + g for g in draft.guide_ids)])
+        )
         reply.suggestions = [s.strip() for s in draft.suggestions if s.strip()]
     else:
         reply.status = "failed"

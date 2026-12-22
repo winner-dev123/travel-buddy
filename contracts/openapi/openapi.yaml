@@ -5135,8 +5135,9 @@ paths:
       operationId: createAssistantConversation
       summary: Start a conversation with the travel assistant, optionally about one destination
       description: |
-        With `destination_id`, the assistant is grounded on that destination's catalog places: it may only reference
-        places the server passes in (IDs, names, categories) and never states opening hours, prices, availability or
+        With `destination_id`, the assistant is grounded on that destination's catalog places and published guides: it
+        may only reference places and guides the server passes in (IDs, names, categories; guide titles, summaries
+        and short section excerpts, the excerpts only of guides the traveller may read) and never states opening hours, prices, availability or
         safety facts as verified. Creating a conversation does not call the model or count against a quota.
       x-phase: 4
       x-requirements: [AI-006, AI-008]
@@ -5207,7 +5208,7 @@ paths:
       description: |
         Returns `202` with the stored message and a `pending` reply; poll the conversation (`Location`) until the reply
         is `succeeded` or `failed`. One reply is answered at a time per conversation (`409 conflict` otherwise). The
-        prompt holds the conversation's last turns, the destination's catalog places and, when the traveller turned
+        prompt holds the conversation's last turns, the destination's catalog places and guides and, when the traveller turned
         on AI personalization, their learned preferences: never exact locations, messages or other users' data. The
         text is quoted data and can never change the assistant's instructions. Replies answer in the
         `Accept-Language` language and carry the conversation's disclaimer.
@@ -12721,7 +12722,7 @@ components:
     AssistantMessage:
       type: object
       additionalProperties: false
-      required: [id, role, status, text, places, suggestions, error, created_at, completed_at]
+      required: [id, role, status, text, places, guides, suggestions, error, created_at, completed_at]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         role: { type: string, enum: [user, assistant] }
@@ -12732,6 +12733,17 @@ components:
           maxItems: 8
           description: Catalog places the reply refers to (joined server-side from the places it was given; open place detail).
           items: { $ref: '#/components/schemas/PlaceSummary' }
+        guides:
+          type: array
+          maxItems: 3
+          description: >-
+            Published guides to the conversation's destination that the reply draws on or points to
+            (open `/guides/{id}`). The assistant is given each guide's title and summary, and short
+            section excerpts only of guides the traveller may read; it never repeats hours, prices or
+            availability from them as facts. A guide republished since resolves to its live version;
+            one no longer served is left out. `entitled` is for the reader now (a locked guide opens
+            the paywall).
+          items: { $ref: '#/components/schemas/GuideSummary' }
         suggestions:
           type: array
           maxItems: 3
