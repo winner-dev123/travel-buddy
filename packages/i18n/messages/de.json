@@ -827,7 +827,7 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "more": "Einstellungen für Konto, Benachrichtigungen, Sitzungen und Datenexport kommen in späteren Phasen.",
+    "more": "Konto-, Sitzungs- und Datenexport-Einstellungen folgen in späteren Phasen.",
     "blocked": {
       "heading": "Blockierte Konten",
       "hint": "Personen, die du blockierst, sehen deine Beiträge und dein Profil nicht, und du siehst ihre nicht. Entblocken stellt Folgen nicht wieder her.",
@@ -860,6 +860,16 @@
       "feedLocation": "Standort in meinem Feed nutzen",
       "feedLocationHint": "Nur in diesem Browser. Deine ungefähre Position wird pro Anfrage genutzt und nie gespeichert.",
       "error": "Wir konnten diese Änderung nicht speichern. Sie wurde rückgängig gemacht."
+    },
+    "push": {
+      "heading": "Browser-Benachrichtigungen",
+      "toggle": "In diesem Browser benachrichtigen",
+      "hint": "Erhalte Antworten, neue Follower und Nachrichten als Benachrichtigungen in diesem Browser – auch wenn Travel Buddy geschlossen ist.",
+      "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+      "unavailable": "Browser-Benachrichtigungen sind hier noch nicht verfügbar.",
+      "blocked": "Benachrichtigungen sind für diese Website blockiert. Erlaube sie in den Website-Einstellungen deines Browsers und komm dann zurück.",
+      "denied": "Dein Browser hat Benachrichtigungen nicht erlaubt.",
+      "error": "Browser-Benachrichtigungen konnten nicht geändert werden. Versuche es erneut."
     }
   },
   "admin": {

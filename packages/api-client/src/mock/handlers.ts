@@ -913,6 +913,34 @@ export function buildRouter(): Router<Handler> {
     return noContent();
   });
 
+  // ---- push registry (NOTIF-002/005) ---------------------------------------------------------
+  // Registrations are stored so the web flow can be exercised, but the mock never sends a push:
+  // its client-config has no VAPID key, so browsers cannot subscribe against it anyway.
+  r.add('POST', '/v1/users/me/devices', (ctx) => {
+    const { user } = ctx.auth();
+    if (str(ctx.body, 'provider') !== 'webpush') throw validation('provider', 'invalid', 'Only webpush registrations are supported by the web mock.');
+    const deviceId = str(ctx.body, 'device_id') ?? '';
+    if (deviceId.length < 8 || deviceId.length > 128) throw validation('device_id', 'invalid', 'device_id must be 8–128 characters.');
+    const sub = ctx.body.subscription as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | undefined;
+    const endpoint = typeof sub?.endpoint === 'string' ? sub.endpoint : '';
+    if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048) throw validation('subscription.endpoint', 'invalid', 'The endpoint must be an https URL.');
+    if (typeof sub?.keys?.p256dh !== 'string' || typeof sub.keys.auth !== 'string') throw validation('subscription.keys', 'required', 'p256dh and auth are required.');
+    const existing = [...ctx.db.pushDevices.values()].find((d) => d.userId === user.id && d.deviceId === deviceId);
+    const rec = existing ?? { id: uuidv7(ctx.now), userId: user.id, provider: 'webpush' as const, deviceId, endpoint, createdAt: ctx.now, lastSeenAt: ctx.now };
+    rec.endpoint = endpoint;
+    rec.lastSeenAt = ctx.now;
+    ctx.db.pushDevices.set(rec.id, rec);
+    return created({ id: rec.id, provider: rec.provider, device_id: rec.deviceId, created_at: ctx.db.iso(rec.createdAt), last_seen_at: ctx.db.iso(rec.lastSeenAt) });
+  });
+
+  r.add('DELETE', '/v1/users/me/devices/:deviceTokenId', (ctx) => {
+    const { user } = ctx.auth();
+    const rec = ctx.db.pushDevices.get(ctx.params.deviceTokenId ?? '');
+    if (!rec || rec.userId !== user.id) throw notFound();
+    ctx.db.pushDevices.delete(rec.id);
+    return noContent();
+  });
+
   // ---- trust & safety ------------------------------------------------------------------------
   r.add('POST', '/v1/reports', (ctx) => {
     const { user } = ctx.auth();
@@ -959,7 +987,6 @@ export function buildRouter(): Router<Handler> {
     ['/v1/admin/*', 'Admin analytics and moderation'],
     ['/v1/users/me/sessions/*', 'Session management'],
     ['/v1/users/me/saved-places/*', 'Saved places'],
-    ['/v1/users/me/push-subscriptions/*', 'Web push'],
   ];
   for (const [pattern, feature] of unavailable) {
     r.add('*', pattern, () => {

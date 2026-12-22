@@ -827,7 +827,7 @@
   },
   "settings": {
     "title": "Settings",
-    "more": "Account, notification, session and data-export settings arrive in later phases.",
+    "more": "Account, session and data-export settings arrive in later phases.",
     "blocked": {
       "heading": "Blocked accounts",
       "hint": "People you block can’t see your posts or profile, and you won’t see theirs. Unblocking doesn’t restore follows.",
@@ -860,6 +860,16 @@
       "feedLocation": "Use location in my feed",
       "feedLocationHint": "On this browser only. Your approximate position is used per request and never stored.",
       "error": "We couldn’t save that change. It has been undone."
+    },
+    "push": {
+      "heading": "Browser notifications",
+      "toggle": "Notify me in this browser",
+      "hint": "Get replies, follows and messages as notifications in this browser, even when Travel Buddy isn’t open.",
+      "unsupported": "This browser doesn’t support notifications.",
+      "unavailable": "Browser notifications aren’t available here yet.",
+      "blocked": "Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.",
+      "denied": "Your browser didn’t allow notifications.",
+      "error": "We couldn’t change browser notifications. Try again."
     }
   },
   "admin": {

@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import type { LocaleCode } from '@travelbuddy/i18n';
+import { PushSync } from '@/features/notifications/push-sync';
 import { TravelerShell } from '@/features/shell/traveler-shell';
 import { ViewerProvider } from '@/features/shell/viewer-context';
 import { localizedPath } from '@/lib/paths';
 import { PRIVATE_METADATA } from '@/lib/seo';
 import { getMe, isStaff, toViewerSummary } from '@/server/viewer';
+import { getWebPushPublicKey } from '@/server/web-push';
 
 export const metadata: Metadata = PRIVATE_METADATA;
 export const dynamic = 'force-dynamic';
@@ -19,10 +21,11 @@ export const dynamic = 'force-dynamic';
 export default async function TravelerLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const locale = (await params).locale as LocaleCode; // validated by the root [locale] layout
   setRequestLocale(locale);
-  const me = await getMe(locale);
+  const [me, vapidKey] = await Promise.all([getMe(locale), getWebPushPublicKey(locale)]);
   if (!me.onboarding_completed) redirect(localizedPath(locale, '/onboarding'));
   return (
     <ViewerProvider viewer={toViewerSummary(me)}>
+      <PushSync vapidKey={vapidKey} />
       <TravelerShell isStaff={isStaff(me.roles)}>{children}</TravelerShell>
     </ViewerProvider>
   );

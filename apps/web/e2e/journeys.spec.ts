@@ -100,6 +100,18 @@ test('blocking from a post, then unblocking in privacy settings', async ({ page 
   await expect(page.getByText('You haven’t blocked anyone.')).toBeVisible();
 });
 
+test('browser notifications say plainly when the platform has no push key', async ({ page }) => {
+  // The mock platform serves no VAPID key, so the switch must be off and disabled, never a fake "on".
+  await signInAs(page, /Noah Fischer/);
+  await page.goto('/settings');
+  await hydrated(page);
+  await expect(page.getByRole('heading', { name: 'Browser notifications' })).toBeVisible();
+  const toggle = page.getByRole('switch', { name: /Notify me in this browser/ });
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Browser notifications aren’t available here yet.')).toBeVisible();
+});
+
 test('hiding a post from the feed keeps it hidden after a reload', async ({ page }) => {
   await signInAs(page, /Sofia Rossi/); // used by no other test (feedback changes this persona's feed)
   const article = page.getByRole('article').filter({ hasNotText: 'Sofia Rossi' }).first();

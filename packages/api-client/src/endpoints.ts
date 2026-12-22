@@ -24,6 +24,7 @@ import type {
   Post,
   PostKind,
   Preferences,
+  PushDevice,
   PrivacySettings,
   PublicPost,
   ReactionResult,
@@ -38,6 +39,7 @@ import type {
   UpdateMyProfileRequest,
   UpdatePostRequest,
   UpdatePreferencesRequest,
+  RegisterPushDeviceRequest,
   UpdatePrivacySettingsRequest,
   UserSummary,
   UUID,
@@ -98,6 +100,11 @@ export function createApi(c: ApiClient) {
     me: {
       get: () => c.request<Me>({ method: 'GET', path: '/v1/users/me', cache: 'no-store' }),
       update: (body: UpdateMyProfileRequest) => c.request<Me>({ method: 'PATCH', path: '/v1/users/me', body }),
+      /** Push registry (NOTIF-002/005): a browser registers its Web Push subscription for this session. */
+      registerDevice: (body: RegisterPushDeviceRequest) =>
+        c.request<PushDevice>({ method: 'POST', path: '/v1/users/me/devices', body, cache: 'no-store' }),
+      unregisterDevice: (deviceTokenId: UUID) =>
+        c.request<void>({ method: 'DELETE', path: `/v1/users/me/devices/${encodeURIComponent(deviceTokenId)}`, cache: 'no-store' }),
       updatePreferences: (body: UpdatePreferencesRequest) =>
         c.request<Preferences>({ method: 'PATCH', path: '/v1/users/me/preferences', body }),
       updatePrivacy: (body: UpdatePrivacySettingsRequest) =>

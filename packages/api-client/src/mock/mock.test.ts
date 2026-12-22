@@ -211,6 +211,24 @@ describe('mock platform — social and privacy', () => {
     expect('moderation_state' in seenByOther).toBe(false);
   });
 
+  it('keeps one Web Push registration per browser and only lets its owner remove it', async () => {
+    const { api: amelia } = await signIn(platform, 'amelia');
+    const { api: noah } = await signIn(platform, 'noah');
+    const body = {
+      provider: 'webpush' as const,
+      device_id: 'browser-install-1',
+      subscription: { endpoint: 'https://push.example/abc', expiration_time: null, keys: { p256dh: 'p'.repeat(20), auth: 'a'.repeat(10) } },
+    };
+    const first = await amelia.me.registerDevice(body);
+    const again = await amelia.me.registerDevice(body);
+    expect(again.id).toBe(first.id);
+    expect(first).toMatchObject({ provider: 'webpush', device_id: 'browser-install-1' });
+    await expectApiError(amelia.me.registerDevice({ ...body, subscription: { ...body.subscription, endpoint: 'http://push.example/abc' } }), 422, 'validation_failed');
+    await expectApiError(noah.me.unregisterDevice(first.id), 404, 'not_found');
+    await amelia.me.unregisterDevice(first.id);
+    await expectApiError(amelia.me.unregisterDevice(first.id), 404, 'not_found');
+  });
+
   it('hides non-visible posts with 404 rather than 403', async () => {
     const { api: amelia } = await signIn(platform, 'amelia');
     const { api: yuki } = await signIn(platform, 'yuki');

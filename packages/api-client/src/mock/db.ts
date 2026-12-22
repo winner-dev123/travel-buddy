@@ -219,6 +219,8 @@ export class MockDb {
   readonly feedSeeLess = new Set<string>();
   readonly follows = new Set<string>();
   readonly blocks = new Set<string>();
+  /** Push registry (NOTIF-002/005), keyed by registration id. The mock never delivers pushes. */
+  readonly pushDevices = new Map<string, { id: string; userId: string; provider: 'webpush'; deviceId: string; endpoint: string; createdAt: number; lastSeenAt: number }>();
   readonly reports: { id: string; reporterId: string; targetType: string; targetId: string; reason: string; createdAt: number }[] = [];
   readonly idempotency = new Map<string, { fingerprint: string; status: number; body: unknown }>();
   readonly devIdentities = new Map<string, DevIdentity>();

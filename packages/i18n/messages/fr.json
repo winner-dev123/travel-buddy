@@ -827,7 +827,7 @@
   },
   "settings": {
     "title": "Paramètres",
-    "more": "Les paramètres du compte, des notifications, des sessions et de l’export de données arriveront dans des phases ultérieures.",
+    "more": "Les paramètres de compte, de sessions et d’export des données arriveront dans des phases ultérieures.",
     "blocked": {
       "heading": "Comptes bloqués",
       "hint": "Les personnes que vous bloquez ne voient ni vos publications ni votre profil, et vous ne voyez plus les leurs. Débloquer ne rétablit pas les abonnements.",
@@ -860,6 +860,16 @@
       "feedLocation": "Utiliser la position dans mon fil",
       "feedLocationHint": "Sur ce navigateur uniquement. Votre position approximative est utilisée à chaque requête et jamais conservée.",
       "error": "Nous n’avons pas pu enregistrer cette modification. Elle a été annulée."
+    },
+    "push": {
+      "heading": "Notifications du navigateur",
+      "toggle": "M’avertir dans ce navigateur",
+      "hint": "Recevez les réponses, les nouveaux abonnés et les messages en notifications dans ce navigateur, même quand Travel Buddy est fermé.",
+      "unsupported": "Ce navigateur ne prend pas en charge les notifications.",
+      "unavailable": "Les notifications du navigateur ne sont pas encore disponibles ici.",
+      "blocked": "Les notifications sont bloquées pour ce site. Autorisez-les dans les paramètres du site de votre navigateur, puis revenez.",
+      "denied": "Votre navigateur n’a pas autorisé les notifications.",
+      "error": "Impossible de modifier les notifications du navigateur. Réessayez."
     }
   },
   "admin": {

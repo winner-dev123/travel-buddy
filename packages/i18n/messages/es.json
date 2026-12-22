@@ -827,7 +827,7 @@
   },
   "settings": {
     "title": "Ajustes",
-    "more": "Los ajustes de cuenta, notificaciones, sesiones y exportación de datos llegarán en fases posteriores.",
+    "more": "Los ajustes de cuenta, sesiones y exportación de datos llegarán en fases posteriores.",
     "blocked": {
       "heading": "Cuentas bloqueadas",
       "hint": "Las personas que bloqueas no pueden ver tus publicaciones ni tu perfil, y tú no verás los suyos. Desbloquear no restablece los seguimientos.",
@@ -860,6 +860,16 @@
       "feedLocation": "Usar la ubicación en mi feed",
       "feedLocationHint": "Solo en este navegador. Tu posición aproximada se usa en cada solicitud y nunca se almacena.",
       "error": "No pudimos guardar ese cambio. Se ha deshecho."
+    },
+    "push": {
+      "heading": "Notificaciones del navegador",
+      "toggle": "Avisarme en este navegador",
+      "hint": "Recibe respuestas, nuevos seguidores y mensajes como notificaciones en este navegador, incluso con Travel Buddy cerrado.",
+      "unsupported": "Este navegador no admite notificaciones.",
+      "unavailable": "Las notificaciones del navegador aún no están disponibles aquí.",
+      "blocked": "Las notificaciones están bloqueadas para este sitio. Permítelas en la configuración del sitio de tu navegador y vuelve.",
+      "denied": "Tu navegador no permitió las notificaciones.",
+      "error": "No pudimos cambiar las notificaciones del navegador. Inténtalo de nuevo."
     }
   },
   "admin": {
