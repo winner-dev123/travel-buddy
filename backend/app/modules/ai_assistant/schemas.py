@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations.schemas import DestinationSummary, PlaceSummary
@@ -222,3 +222,117 @@ class ReplanParams(BaseModel):
     avoid_categories: list[str]
     keep_item_ids: list[uuid.UUID]
     current: list[ReplanDay]
+
+
+# ─────────────────────────────── assistant chat (AI-006) ───────────────────────────────
+
+
+class CreateAssistantConversationRequest(BaseModel):
+    """Contract ``CreateAssistantConversationRequest``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    destination_id: uuid.UUID | None = None
+
+
+class SendAssistantMessageRequest(BaseModel):
+    """Contract ``SendAssistantMessageRequest``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("text")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("write a message")
+        return value
+
+
+class AssistantMessageOut(BaseModel):
+    """Contract ``AssistantMessage``."""
+
+    id: uuid.UUID
+    role: Literal["user", "assistant"]
+    status: Literal["pending", "succeeded", "failed"]
+    text: str | None
+    places: list[PlaceSummary]
+    suggestions: list[str]
+    error: dict[str, Any] | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class AssistantConversationSummaryOut(BaseModel):
+    """Contract ``AssistantConversationSummary``."""
+
+    id: uuid.UUID
+    title: str | None
+    destination: DestinationSummary | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AssistantConversationOut(AssistantConversationSummaryOut):
+    """Contract ``AssistantConversation``."""
+
+    messages: list[AssistantMessageOut]
+    disclaimer: str
+    quota: QuotaStatusOut
+
+
+class AssistantConversationListOut(BaseModel):
+    data: list[AssistantConversationSummaryOut]
+
+
+class AssistantTurnOut(BaseModel):
+    """Contract ``AssistantTurn``: the stored message and its pending reply."""
+
+    conversation_id: uuid.UUID
+    message: AssistantMessageOut
+    reply: AssistantMessageOut
+    quota: QuotaStatusOut
+
+
+class ChatParams(BaseModel):
+    """What an assistant generation stores until it is answered."""
+
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    reply_id: uuid.UUID
+
+
+# ─────────────────────────────── preference learning (AI-010) ───────────────────────────────
+
+
+class PreferenceSignalsOut(BaseModel):
+    saved_places: int
+    kept_items: int
+    removed_items: int
+    reviews: int
+
+
+class LearnedPreferenceOut(BaseModel):
+    """Contract ``LearnedPreference``."""
+
+    kind: Literal["likes_category", "avoids_category", "interest", "travel_style"]
+    value: str
+    source: Literal["learned", "profile"]
+    signals: PreferenceSignalsOut
+
+
+class AIPreferencesOut(BaseModel):
+    """Contract ``AIPreferences``."""
+
+    learning_enabled: StrictBool
+    reset_at: datetime | None
+    items: list[LearnedPreferenceOut]
+
+
+class UpdateAIPreferencesRequest(BaseModel):
+    """Contract ``UpdateAIPreferencesRequest``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    learning_enabled: StrictBool

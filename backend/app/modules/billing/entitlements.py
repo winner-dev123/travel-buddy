@@ -30,12 +30,14 @@ class Feature(StrEnum):
 class Quota(StrEnum):
     AI_ITINERARY_GENERATIONS = "ai.itinerary_generations"
     AI_TRIP_REPLANS = "ai.trip_replans"
+    AI_ASSISTANT_MESSAGES = "ai.assistant_messages"
     OFFLINE_PACKAGES = "offline.packages"
     GROUPS_OWNED = "groups.owned"
 
 
 class QuotaPeriod(StrEnum):
     MONTHLY = "monthly"  # calendar month, UTC
+    DAILY = "daily"  # calendar day, UTC
     NONE = "none"  # concurrent limit (e.g. active offline licenses)
 
 
@@ -108,6 +110,8 @@ class QuotaRule:
 DEFAULT_QUOTAS: Mapping[Quota, QuotaRule] = {
     Quota.AI_ITINERARY_GENERATIONS: QuotaRule(free=5, premium=60, period=QuotaPeriod.MONTHLY),
     Quota.AI_TRIP_REPLANS: QuotaRule(free=0, premium=60, period=QuotaPeriod.MONTHLY),
+    # Assistant replies (AI-006): a small daily taste on free, a fair-use ceiling on premium.
+    Quota.AI_ASSISTANT_MESSAGES: QuotaRule(free=10, premium=100, period=QuotaPeriod.DAILY),
     Quota.OFFLINE_PACKAGES: QuotaRule(free=1, premium=15, period=QuotaPeriod.NONE),
     Quota.GROUPS_OWNED: QuotaRule(free=0, premium=10, period=QuotaPeriod.NONE),
 }
@@ -140,6 +144,25 @@ def start_of_next_month(at: datetime) -> datetime:
     if at.month == 12:
         return datetime(at.year + 1, 1, 1, tzinfo=UTC)
     return datetime(at.year, at.month + 1, 1, tzinfo=UTC)
+
+
+def start_of_next_day(at: datetime) -> datetime:
+    at = require_aware(at, "at").astimezone(UTC)
+    return datetime(at.year, at.month, at.day, tzinfo=UTC) + timedelta(days=1)
+
+
+def start_of_day(at: datetime) -> datetime:
+    at = require_aware(at, "at").astimezone(UTC)
+    return datetime(at.year, at.month, at.day, tzinfo=UTC)
+
+
+def period_start(period: QuotaPeriod, at: datetime) -> datetime | None:
+    """Where the current counting window of a quota starts (``None``: a concurrent limit)."""
+    if period is QuotaPeriod.MONTHLY:
+        return start_of_month(at)
+    if period is QuotaPeriod.DAILY:
+        return start_of_day(at)
+    return None
 
 
 def start_of_month(at: datetime) -> datetime:
@@ -184,7 +207,11 @@ class EntitlementSnapshot:
             raise ValueError("used must be non-negative")
         rule = self.policy.quotas[quota]
         resets_at = (
-            start_of_next_month(self.evaluated_at) if rule.period is QuotaPeriod.MONTHLY else None
+            start_of_next_month(self.evaluated_at)
+            if rule.period is QuotaPeriod.MONTHLY
+            else start_of_next_day(self.evaluated_at)
+            if rule.period is QuotaPeriod.DAILY
+            else None
         )
         return QuotaStatus(
             quota=quota, limit=rule.limit_for(self.plan), used=used, resets_at=resets_at

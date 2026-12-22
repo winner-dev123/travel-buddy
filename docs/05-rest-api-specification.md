@@ -336,6 +336,14 @@ Legend. **Auth:** `bearer` = platform access token. `optional` = anonymous allow
 | `POST /v1/ai/itineraries/generate` | 4 | bearer | required | ai |  | AI-001, AI-002, AI-003, AI-004, AI-005, AI-006, AI-010 |
 | `GET /v1/ai/generations/{generationId}` | 4 | bearer | — | read |  | AI-001, AI-009 |
 | `POST /v1/ai/trips/{tripId}/replan` | 4 | bearer | required | ai | `ai.trip_replan` | AI-007, AI-008, AI-005 |
+| `GET /v1/ai/assistant/conversations` | 4 | bearer | — | read |  | AI-006 |
+| `POST /v1/ai/assistant/conversations` | 4 | bearer | — | write |  | AI-006, AI-008 |
+| `GET /v1/ai/assistant/conversations/{conversationId}` | 4 | bearer | — | read |  | AI-006, AI-007 |
+| `DELETE /v1/ai/assistant/conversations/{conversationId}` | 4 | bearer | natural | write |  | AI-006, AI-008 |
+| `POST /v1/ai/assistant/conversations/{conversationId}/messages` | 4 | bearer | required | ai |  | AI-004, AI-006, AI-007, AI-008, AI-009 |
+| `GET /v1/ai/preferences` | 4 | bearer | — | read |  | AI-010 |
+| `PUT /v1/ai/preferences` | 4 | bearer | natural | write |  | AI-010 |
+| `POST /v1/ai/preferences/reset` | 4 | bearer | — | write |  | AI-010 |
 
 #### trips
 
@@ -486,7 +494,7 @@ Safety and moderation permissions are **never** paywalled. Rank rule: an actor c
 * **`POST /v1/users/me/onboarding/complete`**: idempotent. Validates the mandatory fields and returns `Me`.
 * **Messages**: REST `POST .../messages` and realtime `message.send` share one service path, so retries are safe under either. `200 + Idempotent-Replayed` signals a replay.
 * **Group invitations**: link tokens are returned once and stored hashed. URLs carry the token in the fragment (`#t=`), and redemption and preview take it in a POST body, so tokens never appear in server logs. `invitation_invalid` deliberately does not distinguish unknown, expired, revoked and exhausted tokens.
-* **AI**: generation is asynchronous (`202` + poll `GET /v1/ai/generations/{id}`, or wait for the `ai_generation_ready` notification). Output schemas have **no fields** for opening hours, prices, availability, live transit or safety claims.
+* **AI**: generation is asynchronous (`202` + poll `GET /v1/ai/generations/{id}`, or wait for the `ai_generation_ready` notification). Output schemas have **no fields** for opening hours, prices, availability, live transit or safety claims. The travel assistant (`/v1/ai/assistant/conversations`, AI-006) works the same way: `POST …/messages` returns `202 AssistantTurn` with a pending reply; poll the conversation. Questions are at most 2000 characters, count against the daily quota `ai.assistant_messages` and use the `ai_chat` bucket (30 per hour, 6 per minute) inside the `ai` class. Learned preferences (AI-010) are read, switched and reset at `/v1/ai/preferences`; learning is the `ai_personalization` consent and is off by default.
 * **Billing**: store purchases go through `purchases/verify` and `restore`. Web purchases go through Stripe `checkout-sessions` (relative `success_path` and `cancel_path` only, which prevents open redirects) and `portal-sessions`. The checkout success page **polls entitlements**. It never grants anything itself.
 
 ---

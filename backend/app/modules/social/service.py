@@ -851,6 +851,25 @@ async def purge_expired(session: AsyncSession) -> int:
     )
 
 
+async def review_ratings(
+    session: AsyncSession, author_id: uuid.UUID, *, since: datetime | None, limit: int = 200
+) -> list[tuple[uuid.UUID, int, datetime]]:
+    """``(place_id, rating, published_at)`` of the author's published reviews of catalog places,
+    newest first (preference learning from explicit ratings, AI-010)."""
+    query = select(PostRow.place_id, PostRow.rating, PostRow.published_at).where(
+        PostRow.author_id == author_id,
+        PostRow.kind == "review",
+        PostRow.status == "published",
+        PostRow.place_id.is_not(None),
+        PostRow.rating.is_not(None),
+        PostRow.published_at.is_not(None),
+    )
+    if since is not None:
+        query = query.where(PostRow.published_at > since)
+    rows = await session.execute(query.order_by(PostRow.published_at.desc()).limit(limit))
+    return [(row.place_id, row.rating, row.published_at) for row in rows]
+
+
 async def export_user_data(
     session: AsyncSession, user_id: uuid.UUID
 ) -> dict[str, list[dict[str, object]]]:

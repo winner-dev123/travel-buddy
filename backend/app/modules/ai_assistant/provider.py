@@ -33,6 +33,7 @@ class AITask(StrEnum):
     TRIP_REPLAN = "trip_replan"
     POST_TRANSLATE = "post_translate"
     CHALLENGE_JUDGE = "challenge_judge"
+    ASSISTANT_CHAT = "assistant_chat"
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,6 +328,21 @@ def fake_judgement(prompt: Prompt) -> str:
     )
 
 
+def fake_chat(prompt: Prompt) -> str:
+    """Development/test reply: echoes the question's start in the conversation's locale and
+    refers to the first two catalog places it was given."""
+    payload = json.loads(prompt.user)
+    places = [place["id"] for place in payload.get("catalog_places", [])[:2]]
+    where = (payload.get("destination") or {}).get("name") or "your trip"
+    return json.dumps(
+        {
+            "reply": f"[{payload['locale']}] Ideas for {where}: {payload['message'][:80]}",
+            "place_ids": places,
+            "suggestions": ["What else is nearby?"],
+        }
+    )
+
+
 @dataclass
 class FakeAIProvider:
     responders: dict[AITask, Responder] = field(
@@ -335,6 +351,7 @@ class FakeAIProvider:
             AITask.TRIP_REPLAN: fake_itinerary,
             AITask.POST_TRANSLATE: fake_translation,
             AITask.CHALLENGE_JUDGE: fake_judgement,
+            AITask.ASSISTANT_CHAT: fake_chat,
         }
     )
     calls: list[Prompt] = field(default_factory=list)

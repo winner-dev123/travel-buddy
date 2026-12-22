@@ -10,6 +10,11 @@ Lifecycle:
    ``ai.generation_completed``, which becomes an ``ai_generation_ready`` notification.
 3. The owner polls ``GET /v1/ai/generations/{id}`` (or waits for the notification).
 
+Assistant chat (AI-006) uses the same lifecycle: a traveller message stores a ``pending`` reply
+and a generation, the job answers it, and the client polls the conversation. Replies are not
+notified. Preference learning (AI-010) needs the ``ai_personalization`` consent and biases both
+itinerary candidates and the assistant's context.
+
 Cost controls (AI-009): quotas count this month's ``pending`` and ``succeeded`` generations (failed
 ones are free), a global daily spend budget and a provider breaker (N failures in a row within the
 cooldown) refuse new work with ``503 ai_unavailable``. Both breakers read ``ai_generations``, so
@@ -27,16 +32,19 @@ from http import HTTPStatus
 from typing import Any, Literal
 
 from pydantic import ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, ErrorCode, FieldError, build_problem
+from app.core.i18n import DEFAULT_LOCALE
+from app.core.ids import uuid7
 from app.core.request_context import current_request_id
 from app.core.security.principal import Principal
 from app.core.time import Clock
-from app.modules.ai_assistant import judging, translation
+from app.modules.ai_assistant import chat, judging, translation
 from app.modules.ai_assistant.domain import (
+    DISCLAIMER,
     DRAFT_SCHEMA,
     MAX_DAYS,
     PROMPT_VERSION,
@@ -53,7 +61,19 @@ from app.modules.ai_assistant.domain import (
     semantic_errors,
 )
 from app.modules.ai_assistant.judging import AnswerVerdict
-from app.modules.ai_assistant.models import AIGeneration, PostTranslation
+from app.modules.ai_assistant.models import (
+    AIConversation,
+    AIConversationMessage,
+    AIGeneration,
+    AIPersonalization,
+    PostTranslation,
+)
+from app.modules.ai_assistant.personalization import (
+    PreferenceProfile,
+    Signal,
+    derive,
+    rank_by_preference,
+)
 from app.modules.ai_assistant.provider import (
     AIProvider,
     AITask,
@@ -64,33 +84,64 @@ from app.modules.ai_assistant.provider import (
 )
 from app.modules.ai_assistant.schemas import (
     AIGenerationOut,
+    AIPreferencesOut,
+    AssistantConversationListOut,
+    AssistantConversationOut,
+    AssistantConversationSummaryOut,
+    AssistantMessageOut,
+    AssistantTurnOut,
+    ChatParams,
+    CreateAssistantConversationRequest,
     GenerateItineraryRequest,
     ItineraryProposal,
+    LearnedPreferenceOut,
+    PreferenceSignalsOut,
     ReplanDay,
     ReplanItem,
     ReplanParams,
     ReplanTripRequest,
+    SendAssistantMessageRequest,
     TranslationOut,
 )
 from app.modules.billing import service as billing
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations import service as destinations
-from app.modules.destinations.schemas import DestinationSummary
+from app.modules.destinations.schemas import DestinationSummary, PlaceSummary
 from app.modules.identity import service as identity
 from app.modules.platform import service as platform
+from app.modules.profiles import service as profiles
 from app.modules.social import service as social
 from app.modules.trips import service as trips
 
 GENERATE_ROUTE = "POST /v1/ai/itineraries/generate"
 REPLAN_ROUTE = "POST /v1/ai/trips/{id}/replan"
+CHAT_ROUTE = "POST /v1/ai/assistant/conversations/{id}/messages"
 REQUESTED_EVENT = "ai.generation_requested"
 COMPLETED_EVENT = "ai.generation_completed"
 JOB_KIND = "ai.generate"
 STALE_AFTER = timedelta(minutes=30)
+CHAT_STALE_AFTER = timedelta(minutes=5)  # a reply still pending then has failed for good
+CHAT_CANDIDATES = 40  # catalog places in an assistant prompt
+MAX_CONVERSATIONS_LISTED = 50
+CONVERSATION_RETENTION_DAYS = 90  # after the last message (docs/15)
+AI_PERSONALIZATION = "ai_personalization"
+AI_PERSONALIZATION_CONSENT_VERSION = "2026-12-22"
 COUNTED = ("pending", "succeeded")
 QUOTAS: Mapping[AITask, billing.Quota] = {
     AITask.ITINERARY_GENERATE: billing.Quota.AI_ITINERARY_GENERATIONS,
     AITask.TRIP_REPLAN: billing.Quota.AI_TRIP_REPLANS,
+    AITask.ASSISTANT_CHAT: billing.Quota.AI_ASSISTANT_MESSAGES,
+}
+# Counting windows (docs/07 §3.2; periods are fixed, only limits are configurable).
+_DAILY: frozenset[AITask] = frozenset({AITask.ASSISTANT_CHAT})
+_QUOTA_DETAIL: Mapping[AITask, str] = {
+    AITask.ITINERARY_GENERATE: "You've used this month's AI plans.",
+    AITask.TRIP_REPLAN: "You've used this month's AI plans.",
+    AITask.ASSISTANT_CHAT: "You've used today's questions to the assistant.",
+}
+_CHAT_FAILURES: Mapping[ErrorCode, str] = {
+    ErrorCode.AI_OUTPUT_INVALID: "The assistant couldn't answer that. Try asking another way.",
+    ErrorCode.AI_UNAVAILABLE: "The travel assistant isn't available right now. Try again later.",
 }
 _LOCK_NAMESPACE = 4202  # pg_advisory_xact_lock(namespace, key): per-user quota serialization
 _FAILURES: Mapping[str, tuple[ErrorCode, str]] = {
@@ -167,7 +218,7 @@ async def _used(session: AsyncSession, user_id: uuid.UUID, task: AITask, at: dat
             AIGeneration.user_id == user_id,
             AIGeneration.feature == task.value,
             AIGeneration.status.in_(COUNTED),
-            AIGeneration.created_at >= _month_start(at),
+            AIGeneration.created_at >= (_day_start(at) if task in _DAILY else _month_start(at)),
         )
     )
     return int(count or 0)
@@ -453,17 +504,7 @@ class AIService:
         """Breakers, the user's monthly quota (serialized per user), then a ``pending``
         generation with its request event; completes the idempotency key."""
         provider = await self._guard(session, now)
-        await session.execute(
-            select(func.pg_advisory_xact_lock(_LOCK_NAMESPACE, _lock_key(user_id)))
-        )
-        quota = await quota_status(session, user_id, task, now)
-        if quota.used >= quota.limit:
-            raise AppError(
-                ErrorCode.QUOTA_EXCEEDED,
-                "You've used this month's AI plans.",
-                status=HTTPStatus.CONFLICT,
-                extensions={"feature_key": QUOTAS[task].value},
-            )
+        quota = await self._take_quota(session, user_id, task, now)
         row = AIGeneration(
             user_id=user_id,
             feature=task.value,
@@ -496,8 +537,31 @@ class AIService:
         )
         return out
 
+    async def _take_quota(
+        self, session: AsyncSession, user_id: uuid.UUID, task: AITask, now: datetime
+    ) -> QuotaStatusOut:
+        """The user's quota for ``task`` (serialized per user), or ``quota_exceeded``."""
+        await session.execute(
+            select(func.pg_advisory_xact_lock(_LOCK_NAMESPACE, _lock_key(user_id)))
+        )
+        quota = await quota_status(session, user_id, task, now)
+        if quota.used >= quota.limit:
+            raise AppError(
+                ErrorCode.QUOTA_EXCEEDED,
+                _QUOTA_DETAIL[task],
+                status=HTTPStatus.CONFLICT,
+                extensions={"feature_key": QUOTAS[task].value},
+            )
+        return quota
+
     async def _record_denied(
-        self, user_id: uuid.UUID, task: AITask, locale: str, now: datetime
+        self,
+        user_id: uuid.UUID,
+        task: AITask,
+        locale: str,
+        now: datetime,
+        *,
+        prompt_version: str = PROMPT_VERSION,
     ) -> None:
         """Telemetry for a request the quota refused (its own transaction: the request's rolled
         back)."""
@@ -509,7 +573,7 @@ class AIService:
                     feature=task.value,
                     provider=self._provider.name if self._provider else "none",
                     model=config.model,
-                    prompt_version=PROMPT_VERSION,
+                    prompt_version=prompt_version,
                     status="quota_exceeded",
                     locale=locale,
                     validation_errors=[],
@@ -713,6 +777,477 @@ class AIService:
             )
         return verdict
 
+    # ─────────────────────────────── assistant chat (AI-006) ───────────────────────────────
+
+    async def _conversation(
+        self, session: AsyncSession, user_id: uuid.UUID, conversation_id: uuid.UUID, *, lock: bool
+    ) -> AIConversation:
+        conversation = await session.get(AIConversation, conversation_id, with_for_update=lock)
+        if conversation is None or conversation.user_id != user_id:
+            raise AppError(ErrorCode.NOT_FOUND, "Conversation not found.")
+        return conversation
+
+    async def _destinations(
+        self, session: AsyncSession, conversations: Sequence[AIConversation], locale: str
+    ) -> dict[uuid.UUID, DestinationSummary]:
+        ids = list({c.destination_id for c in conversations if c.destination_id is not None})
+        return await destinations.summaries_by_id(session, ids, [locale])
+
+    def _message_out(
+        self, message: AIConversationMessage, places: Mapping[uuid.UUID, PlaceSummary]
+    ) -> AssistantMessageOut:
+        error = None
+        if message.status == "failed":
+            code = ErrorCode(message.error_code or ErrorCode.AI_UNAVAILABLE.value)
+            http_status = _FAILURE_STATUS.get(code, HTTPStatus.SERVICE_UNAVAILABLE)
+            error = build_problem(
+                type_base_url=self._problem_base_url,
+                code=code,
+                status=http_status,
+                title=HTTPStatus(http_status).phrase,
+                detail=_CHAT_FAILURES.get(code, _CHAT_FAILURES[ErrorCode.AI_UNAVAILABLE]),
+            )
+        refs = [places[p] for p in _place_uuids(message.place_ids) if p in places]
+        return AssistantMessageOut(
+            id=message.id,
+            role="assistant" if message.role == "assistant" else "user",
+            status="pending"
+            if message.status == "pending"
+            else "failed"
+            if message.status == "failed"
+            else "succeeded",
+            text=message.body if message.status == "succeeded" else None,
+            places=refs,
+            suggestions=list(message.suggestions or []) if message.status == "succeeded" else [],
+            error=error,
+            created_at=message.created_at,
+            completed_at=message.completed_at,
+        )
+
+    async def _places(
+        self, session: AsyncSession, messages: Sequence[AIConversationMessage], locale: str
+    ) -> dict[uuid.UUID, PlaceSummary]:
+        ids = list({p for m in messages for p in _place_uuids(m.place_ids)})
+        return await destinations.place_summaries(session, ids, [locale])
+
+    def _summary_out(
+        self, conversation: AIConversation, found: Mapping[uuid.UUID, DestinationSummary]
+    ) -> AssistantConversationSummaryOut:
+        return AssistantConversationSummaryOut(
+            id=conversation.id,
+            title=conversation.title,
+            destination=found.get(conversation.destination_id)
+            if conversation.destination_id
+            else None,
+            created_at=conversation.created_at,
+            updated_at=conversation.updated_at,
+        )
+
+    async def create_conversation(
+        self,
+        principal: Principal,
+        request: CreateAssistantConversationRequest,
+        *,
+        locale: str,
+    ) -> AssistantConversationOut:
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            if request.destination_id is not None and not await destinations.is_active(
+                session, request.destination_id
+            ):
+                raise _invalid("/destination_id", "Pick a destination from the list.")
+            conversation = AIConversation(
+                id=uuid7(),
+                user_id=principal.user_id,
+                destination_id=request.destination_id,
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(conversation)
+            await session.flush()
+            return await self._conversation_out(session, conversation, [], locale, now)
+
+    async def _conversation_out(
+        self,
+        session: AsyncSession,
+        conversation: AIConversation,
+        messages: Sequence[AIConversationMessage],
+        locale: str,
+        now: datetime,
+    ) -> AssistantConversationOut:
+        summary = self._summary_out(
+            conversation, await self._destinations(session, [conversation], locale)
+        )
+        places = await self._places(session, messages, locale)
+        quota = await quota_status(session, conversation.user_id, AITask.ASSISTANT_CHAT, now)
+        return AssistantConversationOut(
+            **summary.model_dump(),
+            messages=[self._message_out(m, places) for m in messages],
+            disclaimer=DISCLAIMER.get(locale) or DISCLAIMER[DEFAULT_LOCALE],
+            quota=quota,
+        )
+
+    async def list_conversations(
+        self, user_id: uuid.UUID, *, locale: str
+    ) -> AssistantConversationListOut:
+        async with self._sessionmaker() as session:
+            rows = (
+                await session.scalars(
+                    select(AIConversation)
+                    .where(AIConversation.user_id == user_id)
+                    .order_by(AIConversation.updated_at.desc(), AIConversation.id.desc())
+                    .limit(MAX_CONVERSATIONS_LISTED)
+                )
+            ).all()
+            found = await self._destinations(session, rows, locale)
+            return AssistantConversationListOut(data=[self._summary_out(r, found) for r in rows])
+
+    async def get_conversation(
+        self, user_id: uuid.UUID, conversation_id: uuid.UUID, *, locale: str
+    ) -> AssistantConversationOut:
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            conversation = await self._conversation(session, user_id, conversation_id, lock=False)
+            messages = await _messages(session, conversation.id)
+            for message in messages:
+                if message.status == "pending" and message.created_at < now - CHAT_STALE_AFTER:
+                    # The job died for good: fail the reply and its generation.
+                    await self._fail_stale(session, message, now)
+            return await self._conversation_out(session, conversation, messages, locale, now)
+
+    async def _fail_stale(
+        self, session: AsyncSession, message: AIConversationMessage, now: datetime
+    ) -> None:
+        message.status = "failed"
+        message.error_code = ErrorCode.AI_UNAVAILABLE.value
+        message.completed_at = now
+        if message.generation_id is not None:
+            row = await session.get(AIGeneration, message.generation_id, with_for_update=True)
+            if row is not None and row.status == "pending":
+                self._close(row, "provider_error", now)
+
+    async def delete_conversation(self, user_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
+        """Removes the conversation and its messages; telemetry rows keep no text (AI-008)."""
+        async with self._sessionmaker() as session, session.begin():
+            await session.execute(
+                delete(AIConversation).where(
+                    AIConversation.id == conversation_id, AIConversation.user_id == user_id
+                )
+            )
+
+    async def send_message(
+        self,
+        principal: Principal,
+        conversation_id: uuid.UUID,
+        request: SendAssistantMessageRequest,
+        *,
+        idempotency_key: uuid.UUID,
+        locale: str,
+    ) -> AssistantTurnOut:
+        """Store the traveller's message and a pending reply, then answer it in a job."""
+        task = AITask.ASSISTANT_CHAT
+        user_id = principal.user_id
+        now = self._clock.now()
+        text = chat.clean_text(request.text)
+        if not text:
+            raise _invalid("/text", "Write a message.")
+        try:
+            async with self._sessionmaker() as session, session.begin():
+                replay = await platform.idempotency.claim(
+                    session,
+                    user_id=user_id,
+                    key=idempotency_key,
+                    route=CHAT_ROUTE,
+                    payload={
+                        "conversation_id": str(conversation_id),
+                        **request.model_dump(mode="json"),
+                        "locale": locale,
+                    },
+                )
+                if replay is not None:
+                    return AssistantTurnOut.model_validate(replay.body)
+                conversation = await self._conversation(
+                    session, user_id, conversation_id, lock=True
+                )
+                counts = (
+                    await session.execute(
+                        select(
+                            func.count(),
+                            func.count().filter(AIConversationMessage.status == "pending"),
+                        ).where(AIConversationMessage.conversation_id == conversation.id)
+                    )
+                ).one()
+                if counts[1]:
+                    raise AppError(
+                        ErrorCode.CONFLICT, "The assistant is still answering your last message."
+                    )
+                if counts[0] + 2 > chat.MAX_CONVERSATION_MESSAGES:
+                    raise AppError(
+                        ErrorCode.CONFLICT, "This conversation is full. Start a new one."
+                    )
+                provider = await self._guard(session, now)
+                quota = await self._take_quota(session, user_id, task, now)
+                message = AIConversationMessage(
+                    id=uuid7(),
+                    conversation_id=conversation.id,
+                    role="user",
+                    status="succeeded",
+                    body=text,
+                    place_ids=[],
+                    suggestions=[],
+                    locale=locale,
+                    created_at=now,
+                    completed_at=now,
+                )
+                reply_id = uuid7()
+                row = AIGeneration(
+                    id=uuid7(),
+                    user_id=user_id,
+                    feature=task.value,
+                    provider=provider.name,
+                    model=self._tasks[task].model,
+                    prompt_version=chat.PROMPT_VERSION,
+                    status="pending",
+                    locale=locale,
+                    params=ChatParams(
+                        conversation_id=conversation.id, message_id=message.id, reply_id=reply_id
+                    ).model_dump(mode="json"),
+                    validation_errors=[],
+                    request_id=current_request_id(),
+                    created_at=now,
+                )
+                session.add_all([message, row])
+                await session.flush()
+                reply = AIConversationMessage(
+                    id=reply_id,
+                    conversation_id=conversation.id,
+                    role="assistant",
+                    status="pending",
+                    place_ids=[],
+                    suggestions=[],
+                    locale=locale,
+                    generation_id=row.id,
+                    created_at=now,
+                )
+                session.add(reply)
+                if conversation.title is None:
+                    conversation.title = chat.title_for(text)
+                conversation.updated_at = now
+                await session.flush()
+                platform.record_event(
+                    session,
+                    aggregate_type="ai_generation",
+                    aggregate_id=row.id,
+                    event_type=REQUESTED_EVENT,
+                    payload={"generation_id": str(row.id)},
+                )
+                out = AssistantTurnOut(
+                    conversation_id=conversation.id,
+                    message=self._message_out(message, {}),
+                    reply=self._message_out(reply, {}),
+                    quota=quota.model_copy(update={"used": quota.used + 1}),
+                )
+                await platform.idempotency.complete(
+                    session,
+                    user_id=user_id,
+                    key=idempotency_key,
+                    status=HTTPStatus.ACCEPTED,
+                    body=out.model_dump(mode="json"),
+                )
+                return out
+        except AppError as exc:
+            if exc.code is ErrorCode.QUOTA_EXCEEDED:
+                await self._record_denied(
+                    user_id, task, locale, now, prompt_version=chat.PROMPT_VERSION
+                )
+            raise
+
+    async def _run_chat(self, generation_id: uuid.UUID) -> None:
+        """Answer one pending assistant reply (the job). Idempotent like :meth:`run`."""
+        task = AITask.ASSISTANT_CHAT
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            row = await session.get(AIGeneration, generation_id, with_for_update=True)
+            if row is None or row.status != "pending" or row.params is None:
+                return
+            params = ChatParams.model_validate(row.params)
+            reply = await session.get(AIConversationMessage, params.reply_id, with_for_update=True)
+            if reply is None or reply.status != "pending":  # deleted meanwhile
+                self._close(row, "unavailable", now)
+                return
+            provider = self._provider
+            if provider is None or await breaker_open(session, self._policy, now) is not None:
+                self._close(row, "unavailable", now)
+                _finish_reply(reply, "unavailable", None, now)
+                return
+            context = await self._chat_context(session, row.user_id, params, row.locale)
+            if context is None:
+                self._close(row, "unavailable", now)
+                _finish_reply(reply, "unavailable", None, now)
+                return
+
+        config = self._tasks[task]
+        run = _Run(model=config.model)
+        failure: ProviderError | None = None
+        draft: chat.ChatDraft | None = None
+        status = "provider_error"
+        started = time.monotonic()
+        try:
+            status, draft = await self._answer(provider, config, context, run)
+        except ProviderError as exc:
+            failure = exc
+        latency_ms = int((time.monotonic() - started) * 1000)
+
+        finished = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            row = await session.get(AIGeneration, generation_id, with_for_update=True)
+            if row is None or row.status != "pending":
+                return
+            _record_usage(row, run, latency_ms)
+            if failure is not None:
+                status = "provider_error"
+            elif status == "validation_failed":
+                row.validation_errors = run.errors
+            reply = await session.get(AIConversationMessage, params.reply_id, with_for_update=True)
+            if reply is not None and reply.status == "pending":
+                _finish_reply(reply, status, draft, finished)
+                conversation = await session.get(AIConversation, params.conversation_id)
+                if conversation is not None:
+                    conversation.updated_at = finished
+            self._close(row, status, finished)
+
+    async def _chat_context(
+        self,
+        session: AsyncSession,
+        user_id: uuid.UUID | None,
+        params: ChatParams,
+        locale: str,
+    ) -> chat.ChatContext | None:
+        """The typed prompt context of a reply (AI-008): earlier messages of this conversation,
+        the destination's catalog places and, with consent, learned preferences."""
+        conversation = await session.get(AIConversation, params.conversation_id)
+        message = await session.get(AIConversationMessage, params.message_id)
+        if conversation is None or message is None or user_id is None:
+            return None
+        earlier = (
+            await session.scalars(
+                select(AIConversationMessage)
+                .where(
+                    AIConversationMessage.conversation_id == conversation.id,
+                    AIConversationMessage.status == "succeeded",
+                    AIConversationMessage.id < message.id,
+                )
+                .order_by(AIConversationMessage.id.desc())
+                .limit(chat.HISTORY_MESSAGES)
+            )
+        ).all()
+        history = tuple(
+            chat.Turn("assistant" if m.role == "assistant" else "user", m.body or "")
+            for m in reversed(earlier)
+            if m.body
+        )
+        profile = await learned_profile(session, user_id)
+        destination: chat.DestinationRef | None = None
+        places: list[chat.CatalogPlace] = []
+        if conversation.destination_id is not None:
+            found = await destinations.planning_destination(
+                session, conversation.destination_id, [locale]
+            )
+            if found is not None:
+                summary, _ = found
+                destination = chat.DestinationRef(summary.name, summary.path, summary.country_name)
+                catalog = await destinations.place_candidates(
+                    session, conversation.destination_id, [locale], limit=CHAT_CANDIDATES
+                )
+                places = [
+                    chat.CatalogPlace(str(c.summary.id), c.summary.name, c.summary.category)
+                    for c in catalog
+                ]
+                if profile is not None:
+                    places = rank_by_preference(places, profile, lambda p: p.category)
+        return chat.ChatContext(
+            locale=locale,
+            message=message.body or "",
+            history=history,
+            destination=destination,
+            places=tuple(places),
+            preferences=profile.prompt_summary() if profile is not None else None,
+        )
+
+    async def _answer(
+        self,
+        provider: AIProvider,
+        config: TaskConfig,
+        context: chat.ChatContext,
+        run: _Run,
+    ) -> tuple[str, chat.ChatDraft | None]:
+        """Call, validate, and retry once with the failed checks as feedback."""
+        prompt = chat.build_prompt(context)
+        feedback: str | None = None
+        for _ in range(2):
+            completion = await provider.complete(
+                task=AITask.ASSISTANT_CHAT,
+                config=config,
+                prompt=replace(prompt, feedback=feedback),
+                schema=chat.SCHEMA,
+            )
+            run.attempts += 1
+            run.usage += completion.usage
+            run.model = completion.model
+            run.provider_request_id = completion.provider_request_id
+            if completion.refused:
+                return "refused", None
+            if completion.stop_reason == "max_tokens":
+                run.errors = ["the answer was cut off; answer more briefly"]
+            else:
+                try:
+                    draft = chat.ChatDraft.model_validate_json(completion.text or "")
+                except ValidationError as exc:
+                    run.errors = schema_errors(exc)
+                else:
+                    run.errors = chat.semantic_errors(draft, context)
+                    if not run.errors:
+                        return "succeeded", draft
+            feedback = chat.repair_feedback(run.errors)
+        return "validation_failed", None
+
+    # ─────────────────────────────── preference learning (AI-010) ───────────────────────────────
+
+    async def preferences(self, user_id: uuid.UUID) -> AIPreferencesOut:
+        async with self._sessionmaker() as session:
+            return await _preferences_out(session, user_id)
+
+    async def set_learning(self, user_id: uuid.UUID, enabled: bool) -> AIPreferencesOut:
+        """Turn learning on or off: the ``ai_personalization`` consent (docs/08 §5)."""
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            if await identity.consent_granted(session, user_id, AI_PERSONALIZATION) != enabled:
+                await identity.record_consent(
+                    session,
+                    user_id,
+                    consent_type=AI_PERSONALIZATION,
+                    version=AI_PERSONALIZATION_CONSENT_VERSION,
+                    granted=enabled,
+                    at=now,
+                    source="settings",
+                )
+                await session.flush()
+            return await _preferences_out(session, user_id)
+
+    async def reset_preferences(self, user_id: uuid.UUID) -> AIPreferencesOut:
+        """Forget what was learned: only signals after now count from here on."""
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            await session.execute(
+                insert(AIPersonalization)
+                .values(user_id=user_id, reset_at=now, updated_at=now)
+                .on_conflict_do_update(
+                    index_elements=[AIPersonalization.user_id],
+                    set_={"reset_at": now, "updated_at": now},
+                )
+            )
+            return await _preferences_out(session, user_id)
+
     # ─────────────────────────────── the job ───────────────────────────────
 
     def _close(self, row: AIGeneration, status: str, now: datetime) -> None:
@@ -740,6 +1275,13 @@ class AIService:
 
     async def run(self, generation_id: uuid.UUID) -> None:
         """Answer one pending generation. Idempotent: anything but ``pending`` is left alone."""
+        async with self._sessionmaker() as session:
+            feature = await session.scalar(
+                select(AIGeneration.feature).where(AIGeneration.id == generation_id)
+            )
+        if feature == AITask.ASSISTANT_CHAT.value:
+            await self._run_chat(generation_id)
+            return
         now = self._clock.now()
         async with self._sessionmaker() as session, session.begin():
             row = await session.get(AIGeneration, generation_id, with_for_update=True)
@@ -775,15 +1317,7 @@ class AIService:
             row = await session.get(AIGeneration, generation_id, with_for_update=True)
             if row is None or row.status != "pending":
                 return  # a parallel run (at-least-once delivery) got there first
-            row.model = run.model
-            row.attempts = run.attempts
-            row.input_tokens = run.usage.input_tokens
-            row.output_tokens = run.usage.output_tokens
-            row.cache_read_tokens = run.usage.cache_read_tokens
-            row.cache_write_tokens = run.usage.cache_write_tokens
-            row.cost_micros = cost_micros(run.model, run.usage)
-            row.latency_ms = latency_ms
-            row.provider_request_id = run.provider_request_id
+            _record_usage(row, run, latency_ms)
             if failure is not None:
                 status = "provider_error"
             elif status == "validation_failed":
@@ -864,6 +1398,9 @@ class AIService:
             return None
         summary, time_zone = found
         catalog = await destinations.place_candidates(session, destination_id, [row.locale])
+        profile = await learned_profile(session, row.user_id) if row.user_id else None
+        if profile is not None:  # liked categories first (AI-010)
+            catalog = rank_by_preference(catalog, profile, lambda place: place.summary.category)
         candidates = [
             Candidate(
                 id=str(place.summary.id),
@@ -899,6 +1436,7 @@ class AIService:
             locale=row.locale,
             candidates=tuple(candidates),
             replan=replan,
+            learned=profile.prompt_summary() if profile is not None else None,
             **fit,
         )
         return context, summary, destination_id
@@ -942,6 +1480,119 @@ class AIService:
         return "validation_failed", None
 
 
+# ─────────────────────────────── assistant chat helpers ───────────────────────────────
+
+
+def _place_uuids(values: Sequence[str] | None) -> list[uuid.UUID]:
+    found = []
+    for value in values or ():
+        try:
+            found.append(uuid.UUID(str(value)))
+        except ValueError:
+            continue
+    return found
+
+
+async def _messages(
+    session: AsyncSession, conversation_id: uuid.UUID
+) -> list[AIConversationMessage]:
+    """The conversation's messages, oldest first (ids are time-ordered)."""
+    rows = await session.scalars(
+        select(AIConversationMessage)
+        .where(AIConversationMessage.conversation_id == conversation_id)
+        .order_by(AIConversationMessage.id)
+    )
+    return list(rows)
+
+
+def _record_usage(row: AIGeneration, run: _Run, latency_ms: int) -> None:
+    row.model = run.model
+    row.attempts = run.attempts
+    row.input_tokens = run.usage.input_tokens
+    row.output_tokens = run.usage.output_tokens
+    row.cache_read_tokens = run.usage.cache_read_tokens
+    row.cache_write_tokens = run.usage.cache_write_tokens
+    row.cost_micros = cost_micros(run.model, run.usage)
+    row.latency_ms = latency_ms
+    row.provider_request_id = run.provider_request_id
+
+
+def _finish_reply(
+    reply: AIConversationMessage, status: str, draft: chat.ChatDraft | None, at: datetime
+) -> None:
+    reply.completed_at = at
+    if status == "succeeded" and draft is not None:
+        reply.status = "succeeded"
+        reply.body = draft.reply.strip()
+        reply.place_ids = list(dict.fromkeys(draft.place_ids))
+        reply.suggestions = [s.strip() for s in draft.suggestions if s.strip()]
+    else:
+        reply.status = "failed"
+        reply.error_code = _FAILURES.get(status, _FAILURES["provider_error"])[0].value
+
+
+# ─────────────────────────────── preference learning ───────────────────────────────
+
+
+async def learned_profile(session: AsyncSession, user_id: uuid.UUID) -> PreferenceProfile | None:
+    """The traveller's preference profile (AI-010), or ``None`` without the
+    ``ai_personalization`` consent: nothing is read or derived then."""
+    if not await identity.consent_granted(session, user_id, AI_PERSONALIZATION):
+        return None
+    since = await session.scalar(
+        select(AIPersonalization.reset_at).where(AIPersonalization.user_id == user_id)
+    )
+    places = await trips.preference_signals(session, user_id, since=since)
+    reviews = await social.review_ratings(session, user_id, since=since)
+    ids = list({s.place_id for s in places} | {place_id for place_id, _, _ in reviews})
+    categories = {
+        place_id: summary.category
+        for place_id, summary in (await destinations.place_summaries(session, ids, [])).items()
+    }
+    signals = [
+        Signal(kind=s.kind, category=categories[s.place_id], at=s.at)
+        for s in places
+        if s.place_id in categories
+    ]
+    signals += [
+        Signal(kind="review", category=categories[place_id], at=at, rating=rating)
+        for place_id, rating, at in reviews
+        if place_id in categories
+    ]
+    bundle = await profiles.get_profile_bundle(session, user_id)
+    return derive(
+        signals,
+        interests=bundle.profile.interests,
+        travel_styles=bundle.profile.travel_styles,
+        since=since,
+    )
+
+
+async def _preferences_out(session: AsyncSession, user_id: uuid.UUID) -> AIPreferencesOut:
+    reset_at = await session.scalar(
+        select(AIPersonalization.reset_at).where(AIPersonalization.user_id == user_id)
+    )
+    profile = await learned_profile(session, user_id)
+    return AIPreferencesOut(
+        learning_enabled=profile is not None,
+        reset_at=reset_at,
+        items=[
+            LearnedPreferenceOut(
+                kind=item.kind,
+                value=item.value,
+                source=item.source,
+                signals=PreferenceSignalsOut(
+                    saved_places=item.evidence.saved_places,
+                    kept_items=item.evidence.kept_items,
+                    removed_items=item.evidence.removed_items,
+                    reviews=item.evidence.reviews,
+                ),
+            )
+            for item in (profile.items if profile is not None else ())
+        ],
+    )
+
+
 def _translation(
     post_id: uuid.UUID, source: str, target: str, text: str, model: str
 ) -> TranslationOut:
@@ -974,7 +1625,8 @@ def subscribe(router: platform.EventRouter) -> None:
 
 async def purge_expired(session: AsyncSession) -> int:
     """Retention (docs/04 §14): stuck ``pending`` rows fail after a day, proposals go after 30
-    days, telemetry after 13 months, cached post translations after 90 days."""
+    days, telemetry after 13 months, cached post translations after 90 days, assistant
+    conversations 90 days after their last message."""
     stuck = await session.execute(
         update(AIGeneration)
         .where(AIGeneration.status == "pending", AIGeneration.created_at < platform.ago(days=1))
@@ -996,11 +1648,17 @@ async def purge_expired(session: AsyncSession) -> int:
     translations = await platform.delete_batch(
         session, PostTranslation, PostTranslation.created_at < platform.ago(days=90)
     )
+    conversations = await platform.delete_batch(
+        session,
+        AIConversation,
+        AIConversation.updated_at < platform.ago(days=CONVERSATION_RETENTION_DAYS),
+    )
     return (
         int(getattr(stuck, "rowcount", 0) or 0)
         + int(getattr(proposals, "rowcount", 0) or 0)
         + removed
         + translations
+        + conversations
     )
 
 
@@ -1011,6 +1669,7 @@ __all__ = [
     "AIService",
     "SpendPolicy",
     "breaker_open",
+    "learned_profile",
     "make_handlers",
     "proposal_for",
     "purge_expired",
@@ -1024,6 +1683,8 @@ async def export_user_data(
     session: AsyncSession, user_id: uuid.UUID
 ) -> dict[str, list[dict[str, object]]]:
     """Personal-data export (BL-6.03; AUTH-011): what this module holds about the user."""
+    conversations = select(AIConversation.id).where(AIConversation.user_id == user_id)
+    profile = await learned_profile(session, user_id)
     return {
         "ai_requests": await platform.export_rows(
             session,
@@ -1031,4 +1692,29 @@ async def export_user_data(
             AIGeneration.user_id == user_id,
             exclude=("provider_request_id", "request_id", "cost_micros"),
         ),
+        "ai_assistant_conversations": await platform.export_rows(
+            session, AIConversation, AIConversation.user_id == user_id
+        ),
+        "ai_assistant_messages": await platform.export_rows(
+            session,
+            AIConversationMessage,
+            AIConversationMessage.conversation_id.in_(conversations),
+            exclude=("generation_id",),
+        ),
+        "ai_personalization": await platform.export_rows(
+            session, AIPersonalization, AIPersonalization.user_id == user_id
+        ),
+        # What was learned from the traveller's own actions (AI-010), as shown in the app.
+        "ai_learned_preferences": [
+            {
+                "kind": item.kind,
+                "value": item.value,
+                "source": item.source,
+                "saved_places": item.evidence.saved_places,
+                "kept_items": item.evidence.kept_items,
+                "removed_items": item.evidence.removed_items,
+                "reviews": item.evidence.reviews,
+            }
+            for item in (profile.items if profile is not None else ())
+        ],
     }

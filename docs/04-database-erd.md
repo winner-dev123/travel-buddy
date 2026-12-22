@@ -702,6 +702,9 @@ erDiagram
   destinations ||--o{ offline_packages : ""
   offline_packages ||--o{ offline_package_licenses : "licensed to"
   users ||--o{ ai_generations : requests
+  users ||--o{ ai_conversations : asks
+  ai_conversations ||--o{ ai_conversation_messages : has
+  users ||--o| ai_personalization : "resets learning"
 ```
 
 ### trips
@@ -741,6 +744,13 @@ As built (migration 0035, ADR-0026): `files jsonb` holds `[{path, bytes, sha256,
 
 ### ai_generations
 `id`, `user_id FK SET NULL`, `feature` (`itinerary_generate`, `trip_replan`, `assistant_chat`, `challenge_judge`, `post_translate`), `provider`, `model` (the model that answered), `prompt_version`, `status` (`pending`, `succeeded`, `validation_failed`, `provider_error`, `refused`, `quota_exceeded`, `unavailable`), `locale`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_micros bigint`, `latency_ms`, `attempts smallint` (1, or 2 after the repair retry), `error_code` (`ai_output_invalid`, `ai_unavailable`), `validation_errors jsonb` (locations and reasons only, never model output), `params jsonb NULL` (the typed request, cleared when the generation finishes), `result jsonb NULL` (the validated `ItineraryProposal` the owner polls, cleared after 30 days), `request_id`, `provider_request_id`, `created_at`, `completed_at` (migration 0030, ADR-0024). **No raw prompt or response** is stored. Optional debug capture would go to a separate `ai_generation_payloads` table with a 30-day TTL, disabled in production by default (not built). Indexes: `ix (user_id, feature, created_at DESC)` for quota counting, `ix (created_at)` for the daily spend breaker. Breakers also read `completed_at`.
+
+### ai_conversations / ai_conversation_messages (AI-006)
+`ai_conversations`: `id`, `user_id FK CASCADE`, `destination_id FK SET NULL` (grounds the answers), `title ≤ 80` (start of the first question), `created_at`, `updated_at`. Indexes `(user_id, updated_at DESC)` and `(updated_at)` for retention.
+`ai_conversation_messages`: `id` (uuid7, orders the conversation), `conversation_id FK CASCADE`, `role` (`user`, `assistant`), `status` (`pending`, `succeeded`, `failed`), `body ≤ 4000 NULL`, `place_ids jsonb` (catalog places the answer names, checked against the context), `suggestions jsonb`, `error_code`, `locale`, `generation_id FK→ai_generations SET NULL`, `created_at`, `completed_at`. Index `(conversation_id, created_at)`. The traveller's own text is kept here for them; `ai_generations` keeps only metadata. Migration 0056.
+
+### ai_personalization (AI-010)
+`user_id PK FK CASCADE`, `reset_at` (signals before it are ignored), `updated_at`. The learned profile itself is not stored: it is derived on read from explicit signals (saved places, kept or removed AI trip items, items added by hand, review ratings), and only while the `ai_personalization` consent is granted. Migration 0056.
 
 ---
 
@@ -870,6 +880,7 @@ erDiagram
 | audit_logs | 24 months (configurable per jurisdiction) | Partition drop |
 | post_translations | 90 days (recomputed on demand) | Scheduler job |
 | ai_generations (metadata) | 13 months; `result` (validated proposal) 30 days; `params` until the generation finishes; `pending` rows fail after a day. Payload debug capture 30 days | Scheduler job |
+| ai_conversations, ai_conversation_messages | 90 days after the last message; deleted at once when the traveller deletes the conversation or the account | Scheduler job (`retention.ai_assistant`) |
 | billing_events, purchases, subscriptions, billing_transactions | 7 years (accounting/tax; legal review). Pseudonymized on account deletion | Pseudonymization job |
 | Messages | Life of the conversation. On account deletion: bodies and attachments of the deleted user are erased, and the sender is shown as "Deleted user" | Hidden at read time as soon as the account is gone; the daily `retention.messaging` job turns them into tombstones and drops direct chats with no members left |
 | Posts, comments, media | Until deleted by the user, then hard-deleted after 30 days (undo window and moderation evidence). Removed-by-moderation content is kept as evidence per `content_reports`. A deleted post under an open report, and the attachments of a message unsent under an open report, are held (hidden from users) until the report is closed | Deletion job; `retention.social`, `retention.messaging` |

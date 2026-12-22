@@ -1222,6 +1222,62 @@ async def replan_snapshot(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PlaceSignal:
+    """An explicit action of a traveller on a catalog place (preference learning, AI-010)."""
+
+    place_id: uuid.UUID
+    kind: Literal["saved", "kept", "removed", "added"]
+    at: datetime
+
+
+async def preference_signals(
+    session: AsyncSession, user_id: uuid.UUID, *, since: datetime | None, limit: int = 300
+) -> list[PlaceSignal]:
+    """The traveller's saved places, and the catalog places in trips they own: AI suggestions
+    they kept or removed, and items they added themselves. Newest first, after ``since``."""
+    from app.modules.trips.models import SavedPlace
+
+    saved_query = (
+        select(SavedPlace.place_id, func.min(SavedPlace.created_at).label("at"))
+        .where(SavedPlace.user_id == user_id)
+        .group_by(SavedPlace.place_id)
+    )
+    if since is not None:
+        saved_query = saved_query.having(func.min(SavedPlace.created_at) > since)
+    saved = (
+        await session.execute(
+            saved_query.order_by(func.min(SavedPlace.created_at).desc()).limit(limit)
+        )
+    ).all()
+
+    owned_days = (
+        select(ItineraryDay.id)
+        .join(Trip, Trip.id == ItineraryDay.trip_id)
+        .where(Trip.owner_id == user_id, Trip.deleted_at.is_(None))
+    )
+    at = func.coalesce(ItineraryItem.deleted_at, ItineraryItem.created_at)
+    items_query = select(
+        ItineraryItem.place_id, ItineraryItem.origin, ItineraryItem.deleted_at, at.label("at")
+    ).where(ItineraryItem.day_id.in_(owned_days), ItineraryItem.place_id.is_not(None))
+    if since is not None:
+        items_query = items_query.where(at > since)
+    items = (await session.execute(items_query.order_by(at.desc()).limit(limit))).all()
+
+    signals = [PlaceSignal(row.place_id, "saved", row.at) for row in saved]
+    for row in items:
+        if row.origin == "ai":
+            kind: Literal["kept", "removed", "added"] = (
+                "removed" if row.deleted_at is not None else "kept"
+            )
+        elif row.deleted_at is not None:
+            continue  # a traveller removing their own item says nothing about the place
+        else:
+            kind = "added"
+        signals.append(PlaceSignal(row.place_id, kind, row.at))
+    return signals
+
+
 async def export_user_data(
     session: AsyncSession, user_id: uuid.UUID
 ) -> dict[str, list[dict[str, object]]]:

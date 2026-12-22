@@ -37,6 +37,7 @@ class EntitlementFeatures(_Model):
 class EntitlementQuotas(_Model):
     ai_itinerary_generations: QuotaStatusOut = Field(alias="ai.itinerary_generations")
     ai_trip_replans: QuotaStatusOut = Field(alias="ai.trip_replans")
+    ai_assistant_messages: QuotaStatusOut = Field(alias="ai.assistant_messages")
     offline_packages: QuotaStatusOut = Field(alias="offline.packages")
     groups_owned: QuotaStatusOut = Field(alias="groups.owned")
 
@@ -338,7 +339,11 @@ class RevenueTotal(_Model):
 
 
 QuotaKey = Literal[
-    "ai.itinerary_generations", "ai.trip_replans", "offline.packages", "groups.owned"
+    "ai.itinerary_generations",
+    "ai.trip_replans",
+    "ai.assistant_messages",
+    "offline.packages",
+    "groups.owned",
 ]
 QuotaValue = Annotated[int, Field(ge=0, le=100_000)]
 
@@ -356,7 +361,7 @@ class PolicyQuotaOut(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     key: QuotaKey
-    period: Literal["monthly", "none"]
+    period: Literal["monthly", "daily", "none"]
     free: int
     premium: int
     default_free: int

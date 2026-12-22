@@ -2957,6 +2957,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ai/assistant/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My conversations with the travel assistant, most recent first (up to 50)
+         * @description Conversations are deleted 90 days after their last message (docs/15).
+         */
+        get: operations["listAssistantConversations"];
+        put?: never;
+        /**
+         * Start a conversation with the travel assistant, optionally about one destination
+         * @description With `destination_id`, the assistant is grounded on that destination's catalog places: it may only reference
+         *     places the server passes in (IDs, names, categories) and never states opening hours, prices, availability or
+         *     safety facts as verified. Creating a conversation does not call the model or count against a quota.
+         */
+        post: operations["createAssistantConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/assistant/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation with its messages (owner only); poll it while a reply is `pending` */
+        get: operations["getAssistantConversation"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a conversation and its messages (owner only)
+         * @description Usage telemetry (tokens, cost, model) stays for cost control without any message text.
+         */
+        delete: operations["deleteAssistantConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/assistant/conversations/{conversationId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the travel assistant (asynchronous; counts against quota `ai.assistant_messages`)
+         * @description Returns `202` with the stored message and a `pending` reply; poll the conversation (`Location`) until the reply
+         *     is `succeeded` or `failed`. One reply is answered at a time per conversation (`409 conflict` otherwise). The
+         *     prompt holds the conversation's last turns, the destination's catalog places and, when the traveller turned
+         *     on AI personalization, their learned preferences: never exact locations, messages or other users' data. The
+         *     text is quoted data and can never change the assistant's instructions. Replies answer in the
+         *     `Accept-Language` language and carry the conversation's disclaimer.
+         */
+        post: operations["sendAssistantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the assistant has learned about my travel preferences (AI personalization)
+         * @description Learned only from explicit signals: saved places, the trip items I kept or removed, the ratings I gave in
+         *     reviews, and the interests and travel styles in my profile. Nothing is learned while `learning_enabled` is
+         *     false (the `ai_personalization` consent), and signals from before `reset_at` are ignored.
+         */
+        get: operations["getAIPreferences"];
+        /** Turn preference learning on or off (records the `ai_personalization` consent) */
+        put: operations["updateAIPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/preferences/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forget what was learned so far; only signals after now count
+         * @description Saved places, trips and reviews themselves are not touched. Interests and travel styles from the profile stay (change them in the profile).
+         */
+        post: operations["resetAIPreferences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/trips": {
         parameters: {
             query?: never;
@@ -6894,6 +7009,86 @@ export interface components {
                 pace?: "relaxed" | "moderate" | "packed";
             };
         };
+        CreateAssistantConversationRequest: {
+            /** @description The destination the conversation is about; its catalog places ground the answers. */
+            destination_id?: components["schemas"]["Uuid"] | null;
+        };
+        SendAssistantMessageRequest: {
+            text: string;
+        };
+        AssistantMessage: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            role: "user" | "assistant";
+            /**
+             * @description Traveller messages are always `succeeded`.
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed";
+            /** @description Null while a reply is pending or when it failed. */
+            text: string | null;
+            /** @description Catalog places the reply refers to (joined server-side from the places it was given; open place detail). */
+            places: components["schemas"]["PlaceSummary"][];
+            /** @description Short follow-up questions the traveller may tap. */
+            suggestions: string[];
+            error: components["schemas"]["Problem"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            completed_at: components["schemas"]["NullableTimestamp"];
+        };
+        AssistantConversationSummary: {
+            id: components["schemas"]["Uuid"];
+            /** @description The start of the first question; null until one is asked. */
+            title: string | null;
+            destination: components["schemas"]["DestinationSummary"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        /** @description An `AssistantConversationSummary` with its messages, the disclaimer and the daily quota. */
+        AssistantConversation: {
+            id: components["schemas"]["Uuid"];
+            title: string | null;
+            destination: components["schemas"]["DestinationSummary"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+            messages: components["schemas"]["AssistantMessage"][];
+            /** @description Localized notice that answers must be verified (hours, prices, bookings, safety). */
+            disclaimer: string;
+            quota: components["schemas"]["QuotaStatus"];
+        };
+        AssistantConversationList: {
+            data: components["schemas"]["AssistantConversationSummary"][];
+        };
+        AssistantTurn: {
+            conversation_id: components["schemas"]["Uuid"];
+            message: components["schemas"]["AssistantMessage"];
+            reply: components["schemas"]["AssistantMessage"];
+            quota: components["schemas"]["QuotaStatus"];
+        };
+        LearnedPreference: {
+            /** @enum {string} */
+            kind: "likes_category" | "avoids_category" | "interest" | "travel_style";
+            /** @description A `PlaceCategory` for the category kinds; the profile's own value otherwise. */
+            value: string;
+            /** @enum {string} */
+            source: "learned" | "profile";
+            /** @description How many explicit signals of each kind support it (all zero for profile entries). */
+            signals: {
+                saved_places: number;
+                kept_items: number;
+                removed_items: number;
+                reviews: number;
+            };
+        };
+        AIPreferences: {
+            /** @description The `ai_personalization` consent. Off by default. */
+            learning_enabled: boolean;
+            reset_at: components["schemas"]["NullableTimestamp"];
+            /** @description Empty while learning is off. */
+            items: components["schemas"]["LearnedPreference"][];
+        };
+        UpdateAIPreferencesRequest: {
+            learning_enabled: boolean;
+        };
         TripDestination: {
             destination: components["schemas"]["DestinationSummary"];
             start_date: components["schemas"]["NullableLocalDate"];
@@ -7266,6 +7461,8 @@ export interface components {
             quotas: {
                 "ai.itinerary_generations": components["schemas"]["QuotaStatus"];
                 "ai.trip_replans": components["schemas"]["QuotaStatus"];
+                /** @description Assistant replies per calendar day (UTC). Always sent by current servers; optional for older ones. */
+                "ai.assistant_messages"?: components["schemas"]["QuotaStatus"];
                 "offline.packages": components["schemas"]["QuotaStatus"];
                 "groups.owned": components["schemas"]["QuotaStatus"];
             };
@@ -7588,7 +7785,7 @@ export interface components {
             resolution: string;
         };
         /** @enum {string} */
-        QuotaKey: "ai.itinerary_generations" | "ai.trip_replans" | "offline.packages" | "groups.owned";
+        QuotaKey: "ai.itinerary_generations" | "ai.trip_replans" | "ai.assistant_messages" | "offline.packages" | "groups.owned";
         /** @description Keyword filter for direct messages from new connections (SAFE-006). */
         MessageFilterPolicy: {
             terms: string[];
@@ -7610,10 +7807,10 @@ export interface components {
             quotas: {
                 key: components["schemas"]["QuotaKey"];
                 /**
-                 * @description `monthly` is the calendar month (UTC); `none` is a concurrent limit.
+                 * @description `monthly` is the calendar month (UTC), `daily` the calendar day (UTC); `none` is a concurrent limit.
                  * @enum {string}
                  */
-                period: "monthly" | "none";
+                period: "monthly" | "daily" | "none";
                 free: number;
                 premium: number;
                 default_free: number;
@@ -8381,6 +8578,7 @@ export interface components {
         FulfillmentId: components["schemas"]["Uuid"];
         RewardId: components["schemas"]["Uuid"];
         GenerationId: components["schemas"]["Uuid"];
+        AssistantConversationId: components["schemas"]["Uuid"];
         TripId: components["schemas"]["Uuid"];
         DayId: components["schemas"]["Uuid"];
         ItemId: components["schemas"]["Uuid"];
@@ -14167,6 +14365,245 @@ export interface operations {
             };
             429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAssistantConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantConversationList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createAssistantConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAssistantConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversation created. */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantConversation"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAssistantConversation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                conversationId: components["parameters"]["AssistantConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantConversation"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteAssistantConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["AssistantConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (or already gone). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendAssistantMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID. Replays with the same key and body return the original response (header `Idempotent-Replayed` = `true`). The same key with a different body returns `409 idempotency_key_reused`. A concurrent duplicate returns `409 idempotency_key_in_progress`. Retained for 24 h (billing 72 h). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                conversationId: components["parameters"]["AssistantConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendAssistantMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Message accepted; the reply is pending. */
+            202: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantTurn"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `quota_exceeded` (with `feature_key: ai.assistant_messages`), `conflict` (a reply is still pending, or the conversation is full) or `idempotency_key_reused`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAIPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Learned preferences. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateAIPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAIPreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated preferences. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetAIPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferences after the reset. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
             default: components["responses"]["Problem"];
         };
     };
