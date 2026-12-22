@@ -18,6 +18,7 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { FeatureGate } from '@/components/FeatureGate';
 import { ServerFeature } from '@/features/flags/serverFlags';
 import { Notice } from '@/components/Form';
+import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { Avatar } from '@/features/feed/PostCard';
 import { timeAgo } from '@/features/feed/time';
@@ -110,6 +111,7 @@ function Inbox() {
         ListHeaderComponent={
           <View style={{ paddingBottom: theme.spacing[3], gap: theme.spacing[4] }}>
             <ScreenTitle eyebrow={t('common.appName')} title={t('messages.title')} />
+            <OfflineBadge testID="messages-offline" />
             {conversations.length > 1 ? (
               // The most recent chats as a row of faces (design package), unread ones badged.
               <ScrollView

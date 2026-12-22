@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { DiscoverySafetyNotice } from '@/components/DiscoverySafetyNotice';
+import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { DiscoverSection } from '@/features/discovery/DiscoverSection';
 import { FeatureGate } from '@/components/FeatureGate';
 import { ServerFeature } from '@/features/flags/serverFlags';
@@ -176,6 +177,7 @@ function Companions() {
         }
       >
         <ScreenTitle eyebrow={t('common.appName')} title={t('companions.title')} />
+        <OfflineBadge testID="companions-offline" />
         {signedIn ? (
           <DiscoverSection />
         ) : (

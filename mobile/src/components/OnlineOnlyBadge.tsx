@@ -45,6 +45,20 @@ export function OnlineOnlyBadge({ online }: OnlineOnlyBadgeProps) {
   );
 }
 
+/**
+ * For screens that need the network (OFF-003): nothing while online, the offline badge while the
+ * device has no connection. Cached content stays on screen under it.
+ */
+export function OfflineBadge({ testID = 'offline-badge' }: { testID?: string }) {
+  const online = useIsOnline();
+  if (online) return null;
+  return (
+    <View testID={testID}>
+      <OnlineOnlyBadge online={false} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
