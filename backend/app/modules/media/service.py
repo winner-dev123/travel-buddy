@@ -784,6 +784,18 @@ async def usable_ids(
     return set(rows)
 
 
+async def content_hashes(
+    session: AsyncSession, media_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Each asset's SHA-256 (the same photo uploaded twice has the same one; SAFE-005)."""
+    if not media_ids:
+        return {}
+    rows = await session.execute(
+        select(MediaAsset.id, MediaAsset.sha256).where(MediaAsset.id.in_(set(media_ids)))
+    )
+    return dict(rows.tuples())
+
+
 async def usable_types(
     session: AsyncSession, owner_id: uuid.UUID, media_ids: Sequence[uuid.UUID], purpose: str
 ) -> dict[uuid.UUID, str]:

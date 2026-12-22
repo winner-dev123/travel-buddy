@@ -53,14 +53,17 @@ def _destination(live: LiveApp, path: str) -> str:
 
 
 def _create(live: LiveApp, token: str, key: str | None = None, **overrides: Any) -> Any:
+    key = key or str(uuid.uuid4())
     body: dict[str, Any] = {
         "kind": "tip",
-        "body": "Go to the beach early, the light is wonderful.",
+        # Unique per request (a replay repeats it): the same author may not publish the same
+        # post twice within 24 hours (SAFE-005).
+        "body": f"Go to the beach early, the light is wonderful. ({key[:8]})",
         "visibility": "public",
         "location_precision": "none",
     }
     body.update(overrides)
-    headers = {**_auth(token), "Idempotency-Key": key or str(uuid.uuid4())}
+    headers = {**_auth(token), "Idempotency-Key": key}
     return live.client.post("/v1/posts", headers=headers, json=body)
 
 
@@ -141,6 +144,49 @@ def test_create_is_idempotent(app: LiveApp) -> None:
         json={"kind": "tip", "body": "x", "visibility": "public", "location_precision": "none"},
     )
     assert missing.status_code == 422
+
+
+@pytest.mark.req("SAFE-005")
+@pytest.mark.security
+def test_new_accounts_share_one_link_and_nobody_repeats_a_post(app: LiveApp) -> None:
+    token, user_id = _user(app)
+    two = "Tours: https://tours.example.com and www.cheap-tours.example.net"
+    problem = _problem(_create(app, token, body=two), 422, "link_limit_exceeded")
+    assert problem["errors"][0]["field"] == "/body"
+    first = _create(app, token, body="Best pastéis in Belém! https://pasteis.example.com")
+    assert first.status_code == 201, first.text
+    post_id = first.json()["id"]
+    _problem(
+        app.client.patch(f"/v1/posts/{post_id}", headers=_auth(token), json={"body": two}),
+        422,
+        "link_limit_exceeded",
+    )
+    comment = app.client.post(
+        f"/v1/posts/{post_id}/comments",
+        headers={**_auth(token), "Idempotency-Key": str(uuid.uuid4())},
+        json={"body": two},
+    )
+    _problem(comment, 422, "link_limit_exceeded")
+
+    # The same text again (case, accents and spacing aside) within 24 hours is refused.
+    again = _create(app, token, body="  best PASTEIS in belem  https://pasteis.example.com ")
+    _problem(again, 409, "duplicate_post")
+    other = _create(app, token, body="Best pastéis in Lisbon! https://pasteis.example.com")
+    assert other.status_code == 201, other.text
+    # Someone else may say the same thing.
+    friend, _ = _user(app)
+    copy = _create(app, friend, body="Best pastéis in Belém! https://pasteis.example.com")
+    assert copy.status_code == 201, copy.text
+    # A deleted post no longer counts; older accounts post links freely.
+    assert app.client.delete(f"/v1/posts/{post_id}", headers=_auth(token)).status_code == 204
+    repost = _create(app, token, body="Best pastéis in Belém! https://pasteis.example.com")
+    assert repost.status_code == 201, repost.text
+    db_scalar(
+        app.db_url,
+        "UPDATE users SET created_at = now() - interval '8 days' WHERE id = :u RETURNING 1",
+        u=uuid.UUID(user_id),
+    )
+    assert _create(app, token, body=two).status_code == 201
 
 
 @pytest.mark.req("AUTH-004")

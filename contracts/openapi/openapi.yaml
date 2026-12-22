@@ -1843,6 +1843,10 @@ paths:
         `scanning` are accepted and show a placeholder until ready. Rejected media fail with `media_rejected`.
         If `place_id` is given, the primary destination is derived from the place. The server writes
         destination ancestor rows for feed fan-out. Image metadata (EXIF/GPS) is stripped by the media pipeline.
+        Spam prevention (SAFE-005): Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+        Publishing the same text (ignoring case, accents, punctuation and spacing) with the same photos (by content)
+        as one of your posts from the last 24 hours is refused with `409 duplicate_post`.
       x-phase: 1
       x-requirements: [POST-001, POST-002, POST-003, POST-004, POST-005, SAFE-005]
       x-rate-limit-class: write
@@ -1863,8 +1867,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Post' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-        '409': { $ref: '#/components/responses/IdempotencyConflict' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '409':
+          description: '`duplicate_post` (the same post within 24 hours), `idempotency_key_reused` or `idempotency_key_in_progress`.'
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: '`validation_failed`, or `link_limit_exceeded` for more than one link from an account younger than 7 days.'
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/posts/{postId}:
@@ -1891,8 +1907,11 @@ paths:
       tags: [posts]
       operationId: updatePost
       summary: Edit my post
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-006]
+      x-requirements: [POST-006, SAFE-005]
       x-rate-limit-class: write
       parameters:
         - $ref: '#/components/parameters/PostId'
@@ -2016,8 +2035,11 @@ paths:
       tags: [posts]
       operationId: createComment
       summary: Comment on a post (or reply to a top-level comment)
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-011]
+      x-requirements: [POST-011, SAFE-005]
       x-rate-limit-class: write
       x-idempotency: required
       parameters:
@@ -2045,8 +2067,11 @@ paths:
       tags: [posts]
       operationId: updateComment
       summary: Edit my comment
+      description: |
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 1
-      x-requirements: [POST-011]
+      x-requirements: [POST-011, SAFE-005]
       x-rate-limit-class: write
       parameters:
         - $ref: '#/components/parameters/CommentId'
@@ -2981,6 +3006,8 @@ paths:
         `duration_ms` is read from the file by the server. In a direct chat with a connection
         made less than `new_connection_days` ago (default 7), a body with a term from the staff-managed filter
         is refused (`422 validation_failed`, `errors[].code = message_filtered`; SAFE-006).
+        Accounts younger than 7 days may include at most one link per post, comment or message
+        (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
       x-phase: 3
       x-requirements: [DM-004, DM-005, DM-012, DM-013, DM-017, GCHAT-002, SAFE-005, SAFE-006]
       x-rate-limit-class: message
@@ -3022,9 +3049,11 @@ paths:
       tags: [messaging]
       operationId: editMessage
       summary: Edit my message (within the edit window, default 15 minutes)
-      description: The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006).
+      description: |
+        The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006), and so
+        does the new-account link limit (`422 link_limit_exceeded`, SAFE-005).
       x-phase: 3
-      x-requirements: [DM-010, SAFE-006]
+      x-requirements: [DM-010, SAFE-005, SAFE-006]
       x-rate-limit-class: message
       parameters:
         - $ref: '#/components/parameters/ConversationId'
@@ -4005,8 +4034,12 @@ paths:
       tags: [groups]
       operationId: postGroupAnnouncement
       summary: Post an administrator announcement into the group chat (`announcements.post`)
+      description: |
+        Every member is told with a `group_announcement` notification (entity: the group conversation; payload
+        `conversation_id`, `group_id`, `group_name`, `seq`), also members who muted the chat or chose mentions
+        only. The member's own preference for `group_announcement` and blocks still apply (GCHAT-003).
       x-phase: 3
-      x-requirements: [GCHAT-007]
+      x-requirements: [GCHAT-003, GCHAT-007]
       x-rate-limit-class: message
       x-idempotency: required
       parameters:
@@ -6058,10 +6091,10 @@ paths:
     get:
       tags: [admin]
       operationId: adminReportMedia
-      summary: Photos and voice clips of the reported message or post, with short-lived links (access audited)
+      summary: Photos and voice clips of the reported message, post or challenge, with short-lived links (access audited)
       description: |
-        For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos.
-        Other targets return an empty list. Attachments stay available here when the sender deletes the message
+        For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos;
+        for a reported challenge, its image as recorded in the evidence. Other targets return an empty list. Attachments stay available here when the sender deletes the message
         while the report is open: they are hidden from users at once and erased once the report is closed
         (legal hold, docs/08 T-MSG-11). Private media get 5-minute signed links; every call is audited.
       x-phase: 3
@@ -9163,6 +9196,8 @@ components:
         - already_connected
         - discovery_disabled
         - location_unresolvable
+        - link_limit_exceeded
+        - duplicate_post
         - provider_field_locked
         - provider_incomplete
         - provider_not_approved

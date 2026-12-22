@@ -34,7 +34,12 @@ from app.modules.social.schemas import (
     ShareLink,
     UserSummary,
 )
-from app.modules.social.service import _assemble, _require_verified_email, visible_post
+from app.modules.social.service import (
+    _assemble,
+    _check_links,
+    _require_verified_email,
+    visible_post,
+)
 from app.modules.trust_safety import service as trust_safety
 
 COMMENT_ROUTE = "POST /v1/posts/{postId}/comments"
@@ -326,6 +331,7 @@ class InteractionService:
                 "commenting_limited",
                 message="Commenting is limited on your account right now.",
             )
+            await _check_links(session, principal.user_id, body)
             post = await visible_post(session, post_id, principal.user_id)
             if post.moderation_state == "removed":
                 raise AppError(ErrorCode.FORBIDDEN, "Comments are closed on this post.")
@@ -462,6 +468,7 @@ class InteractionService:
             if comment is None or comment.author_id != viewer_id or comment.deleted_at is not None:
                 raise _comment_not_found()
             post = await visible_post(session, comment.post_id, viewer_id)
+            await _check_links(session, viewer_id, cleaned)
             comment.body = cleaned
             comment.edited_at = func.now()
             await session.flush()

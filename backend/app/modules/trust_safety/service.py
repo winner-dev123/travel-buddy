@@ -35,9 +35,13 @@ from app.modules.profiles.schemas import UserSummary
 from app.modules.trust_safety.domain import (
     DEFAULT_MESSAGE_FILTER_TERMS,
     DEFAULT_NEW_CONNECTION_DAYS,
+    DUPLICATE_POST_WINDOW,
     MAX_TERM_LENGTH,
+    NEW_ACCOUNT_MAX_LINKS,
     clean_terms,
     matched_term,
+    post_fingerprint,
+    too_many_links,
 )
 from app.modules.trust_safety.models import (
     ContentReport,
@@ -608,6 +612,48 @@ async def ensure_not_restricted(
     """Raise ``403 account_restricted`` when ``kind`` is active on the account."""
     if any(r.kind == kind for r in await active_restrictions(session, user_id)):
         raise AppError(ErrorCode.ACCOUNT_RESTRICTED, message)
+
+
+# ─────────────────────────────── spam (SAFE-005) ───────────────────────────────
+
+
+def ensure_link_allowance(
+    text: str | None, *, account_created_at: datetime | None, now: datetime, field: str = "/body"
+) -> None:
+    """Raise ``422 link_limit_exceeded`` when an account younger than a week puts more than
+    one link into a post, comment or message (SAFE-005)."""
+    if too_many_links(text, account_created_at=account_created_at, now=now):
+        message = "New accounts can share one link per post, comment or message for a week."
+        raise AppError(
+            ErrorCode.LINK_LIMIT_EXCEEDED,
+            message,
+            errors=[FieldError(field=field, code="link_limit_exceeded", message=message)],
+            extensions={"max_links": NEW_ACCOUNT_MAX_LINKS},
+        )
+
+
+def duplicate_post_since(now: datetime) -> datetime:
+    """Posts published after this count when looking for a repeat (24 hours)."""
+    return now - DUPLICATE_POST_WINDOW
+
+
+def fingerprint_post(body: str | None, media_hashes: Sequence[str]) -> str:
+    """Same text (normalized) and the same photos by content: a repeated post."""
+    return post_fingerprint(body, media_hashes)
+
+
+def duplicate_post_error() -> AppError:
+    """``409 duplicate_post``: the author published the same text and photos in the last
+    24 hours (SAFE-005)."""
+    return AppError(
+        ErrorCode.DUPLICATE_POST,
+        "You already posted this in the last 24 hours.",
+        errors=[
+            FieldError(
+                field="/body", code="duplicate_post", message="You already posted this today."
+            )
+        ],
+    )
 
 
 async def purge_expired(session: AsyncSession) -> int:

@@ -755,3 +755,22 @@ def test_turning_direct_messages_off_keeps_history_readable(app: LiveApp) -> Non
             "Before the switch"
         ]
         _problem(_open(live, bo, bo_id), 403, "feature_disabled")
+
+
+@pytest.mark.req("SAFE-005")
+@pytest.mark.security
+def test_new_accounts_send_one_link_per_message(app: LiveApp) -> None:  # noqa: F811
+    ana, ana_id, _, _, conversation = _pair(app)
+    _sent(app, ana, conversation, "Our hostel: https://hostel.example.com")
+    two = "Tickets at https://a.example.com or bit.ly/cheap"
+    problem = _problem(_send(app, ana, conversation, two), 422, "link_limit_exceeded")
+    assert problem["errors"][0]["field"] == "/body"
+    assert problem["max_links"] == 1
+    # A week later the account sends links freely.
+    db_scalar(
+        app.db_url,
+        "UPDATE users SET created_at = now() - interval '8 days' WHERE id = :u RETURNING 1",
+        u=uuid.UUID(ana_id),
+    )
+    _sent(app, ana, conversation, two)
+

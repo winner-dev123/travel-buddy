@@ -76,6 +76,9 @@ class ErrorCode(StrEnum):
     REWARD_NOT_PERMITTED = "reward_not_permitted"
     ATTEMPTS_EXHAUSTED = "attempts_exhausted"
     LOCATION_UNRESOLVABLE = "location_unresolvable"
+    # Spam prevention (SAFE-005).
+    LINK_LIMIT_EXCEEDED = "link_limit_exceeded"
+    DUPLICATE_POST = "duplicate_post"
     # Guides and travel companies (ADR-0036, docs/18 §4).
     PROVIDER_FIELD_LOCKED = "provider_field_locked"
     PROVIDER_INCOMPLETE = "provider_incomplete"
@@ -160,6 +163,8 @@ _DEFAULT_STATUS: Mapping[ErrorCode, HTTPStatus] = {
     ErrorCode.REVIEW_NOT_ALLOWED: HTTPStatus.CONFLICT,
     ErrorCode.OFFERING_LIMIT_REACHED: HTTPStatus.CONFLICT,
     ErrorCode.SERVICE_AREA_LIMIT: HTTPStatus.UNPROCESSABLE_ENTITY,
+    ErrorCode.LINK_LIMIT_EXCEEDED: HTTPStatus.UNPROCESSABLE_ENTITY,
+    ErrorCode.DUPLICATE_POST: HTTPStatus.CONFLICT,
     ErrorCode.UPSTREAM_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
     ErrorCode.VOICE_UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
     ErrorCode.VOICE_ROOM_ENDED: HTTPStatus.CONFLICT,

@@ -1148,6 +1148,10 @@ export interface paths {
          *     `scanning` are accepted and show a placeholder until ready. Rejected media fail with `media_rejected`.
          *     If `place_id` is given, the primary destination is derived from the place. The server writes
          *     destination ancestor rows for feed fan-out. Image metadata (EXIF/GPS) is stripped by the media pipeline.
+         *     Spam prevention (SAFE-005): Accounts younger than 7 days may include at most one link per post, comment or message
+         *     (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+         *     Publishing the same text (ignoring case, accents, punctuation and spacing) with the same photos (by content)
+         *     as one of your posts from the last 24 hours is refused with `409 duplicate_post`.
          */
         post: operations["createPost"];
         delete?: never;
@@ -1171,7 +1175,11 @@ export interface paths {
         delete: operations["deletePost"];
         options?: never;
         head?: never;
-        /** Edit my post */
+        /**
+         * Edit my post
+         * @description Accounts younger than 7 days may include at most one link per post, comment or message
+         *     (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+         */
         patch: operations["updatePost"];
         trace?: never;
     };
@@ -1223,7 +1231,11 @@ export interface paths {
         /** List top-level comments on a post (oldest first) */
         get: operations["listPostComments"];
         put?: never;
-        /** Comment on a post (or reply to a top-level comment) */
+        /**
+         * Comment on a post (or reply to a top-level comment)
+         * @description Accounts younger than 7 days may include at most one link per post, comment or message
+         *     (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+         */
         post: operations["createComment"];
         delete?: never;
         options?: never;
@@ -1245,7 +1257,11 @@ export interface paths {
         delete: operations["deleteComment"];
         options?: never;
         head?: never;
-        /** Edit my comment */
+        /**
+         * Edit my comment
+         * @description Accounts younger than 7 days may include at most one link per post, comment or message
+         *     (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
+         */
         patch: operations["updateComment"];
         trace?: never;
     };
@@ -1868,6 +1884,8 @@ export interface paths {
          *     `duration_ms` is read from the file by the server. In a direct chat with a connection
          *     made less than `new_connection_days` ago (default 7), a body with a term from the staff-managed filter
          *     is refused (`422 validation_failed`, `errors[].code = message_filtered`; SAFE-006).
+         *     Accounts younger than 7 days may include at most one link per post, comment or message
+         *     (`422 link_limit_exceeded`, with `max_links` and `errors[].field = /body`; SAFE-005).
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -1895,7 +1913,8 @@ export interface paths {
         head?: never;
         /**
          * Edit my message (within the edit window, default 15 minutes)
-         * @description The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006).
+         * @description The new-connection keyword filter applies to edits as to sends (`message_filtered`, SAFE-006), and so
+         *     does the new-account link limit (`422 link_limit_exceeded`, SAFE-005).
          */
         patch: operations["editMessage"];
         trace?: never;
@@ -2434,7 +2453,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post an administrator announcement into the group chat (`announcements.post`) */
+        /**
+         * Post an administrator announcement into the group chat (`announcements.post`)
+         * @description Every member is told with a `group_announcement` notification (entity: the group conversation; payload
+         *     `conversation_id`, `group_id`, `group_name`, `seq`), also members who muted the chat or chose mentions
+         *     only. The member's own preference for `group_announcement` and blocks still apply (GCHAT-003).
+         */
         post: operations["postGroupAnnouncement"];
         delete?: never;
         options?: never;
@@ -3597,9 +3621,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Photos and voice clips of the reported message or post, with short-lived links (access audited)
-         * @description For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos.
-         *     Other targets return an empty list. Attachments stay available here when the sender deletes the message
+         * Photos and voice clips of the reported message, post or challenge, with short-lived links (access audited)
+         * @description For a reported message, the attachments listed in the evidence snapshot; for a reported post, its photos;
+         *     for a reported challenge, its image as recorded in the evidence. Other targets return an empty list. Attachments stay available here when the sender deletes the message
          *     while the report is open: they are hidden from users at once and erased once the report is closed
          *     (legal hold, docs/08 T-MSG-11). Private media get 5-minute signed links; every call is audited.
          */
@@ -4838,7 +4862,7 @@ export interface components {
          * @description Stable machine-readable error code. Clients switch on this, never on `title`. See docs/05 §6.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
+        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "link_limit_exceeded" | "duplicate_post" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
         FieldError: {
             /** @description JSON Pointer into the body (e.g. `/name`), or `query.<name>` / `header.<name>`. */
             field: string;
@@ -10377,8 +10401,26 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
-            409: components["responses"]["IdempotencyConflict"];
-            422: components["responses"]["ValidationFailed"];
+            /** @description `duplicate_post` (the same post within 24 hours), `idempotency_key_reused` or `idempotency_key_in_progress`. */
+            409: {
+                headers: {
+                    "X-Request-ID": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`, or `link_limit_exceeded` for more than one link from an account younger than 7 days. */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["XRequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Problem"];
         };

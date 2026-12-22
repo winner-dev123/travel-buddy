@@ -194,6 +194,19 @@ async def _ensure_not_filtered(
         )
 
 
+async def _ensure_link_allowance(
+    session: AsyncSession, user_id: uuid.UUID, body: str | None
+) -> None:
+    """SAFE-005: one link per message while the account is younger than a week."""
+    if not body:
+        return
+    trust_safety.ensure_link_allowance(
+        body,
+        account_created_at=await identity.account_created_at(session, user_id),
+        now=await _db_now(session),
+    )
+
+
 def _floor(member: ConversationMember) -> int:
     return history_floor(
         joined_at_seq=member.joined_at_seq, cleared_through_seq=member.cleared_through_seq
@@ -1074,6 +1087,7 @@ class MessagingService:
                     session, me, conversation, self._group_policy, self._provider_policy
                 )
             await _ensure_not_filtered(session, me, conversation, request.body)
+            await _ensure_link_allowance(session, me, request.body)
             if request.kind == "gift" and conversation.kind != ConversationKind.DIRECT:
                 raise _invalid("/kind", "Gifts can be sent in direct chats.")
             floor = _floor(member)
@@ -1219,6 +1233,7 @@ class MessagingService:
                 session, user_id, conversation, self._group_policy, self._provider_policy
             )
             await _ensure_not_filtered(session, user_id, conversation, body)
+            await _ensure_link_allowance(session, user_id, body)
             message.body = body
             message.edited_at = now
             platform.record_event(
