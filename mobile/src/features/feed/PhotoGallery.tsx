@@ -144,7 +144,7 @@ export function PhotoGallery({
           testID={`post-photo-${index}`}
         >
           <MediaPreview media={photo} bleed={compact} />
-          {compact && coverReady && place ? (
+          {compact && coverReady && place && theme.scheme === 'dark' ? (
             <LinearGradient
               colors={scrims.photo}
               style={styles.scrim}

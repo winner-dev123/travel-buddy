@@ -11,8 +11,9 @@ const EMBLEM = require('../../../assets/brand/logo.png') as number;
 
 /**
  * The top of a destination's page (SCR-024): its editorial cover (DEST-007) or else its Commons
- * photo, credited (ADR-0038), with the name in the serif over it. Without a photo, the dark
- * card with the faint logo, as on Explore; nothing stands in for a photo the place lacks.
+ * photo, credited (ADR-0038). Light theme (the default): the photo at full brightness, the name
+ * in the serif below it. Dark theme: the name over the photo behind a scrim. Without a photo, a
+ * plain card with the faint logo, as on Explore; nothing stands in for a photo the place lacks.
  */
 export function DestinationHeader({
   destination,
@@ -42,16 +43,32 @@ export function DestinationHeader({
         }
       : null);
 
+  const overlay = Boolean(photo?.url) && theme.scheme === 'dark';
+  const bright = Boolean(photo?.url) && !overlay;
+
   return (
     <View
       style={[
         styles.card,
-        photo ? styles.withPhoto : null,
-        { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.lg },
+        overlay ? styles.withPhoto : null,
+        bright ? styles.brightCard : null,
+        {
+          borderColor: theme.colors.borderAccent,
+          borderRadius: theme.radii.lg,
+          backgroundColor: bright ? theme.colors.surfaceRaised : undefined,
+        },
       ]}
       testID={testID}
     >
-      {photo?.url ? (
+      {bright && photo?.url ? (
+        <Image
+          source={{ uri: photo.url }}
+          style={styles.brightPhoto}
+          resizeMode="cover"
+          accessibilityLabel={photo.alt_text ?? destination.name}
+          testID={`${testID}-photo`}
+        />
+      ) : overlay && photo?.url ? (
         <>
           <Image
             source={{ uri: photo.url }}
@@ -82,7 +99,7 @@ export function DestinationHeader({
           accessibilityRole="header"
           style={[
             theme.typography.display,
-            { color: photo ? scrims.onPhoto : theme.colors.textPrimary },
+            { color: overlay ? scrims.onPhoto : theme.colors.textPrimary },
           ]}
           numberOfLines={2}
         >
@@ -92,14 +109,14 @@ export function DestinationHeader({
           <Text
             style={[
               theme.typography.body,
-              { color: photo ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+              { color: overlay ? scrims.onPhotoQuiet : theme.colors.textSecondary },
             ]}
             numberOfLines={1}
           >
             {where}
           </Text>
         ) : null}
-        {photo ? <PhotoCredit media={photo} onPhoto testID={`${testID}-credit`} /> : null}
+        {photo ? <PhotoCredit media={photo} onPhoto={overlay} testID={`${testID}-credit`} /> : null}
       </View>
     </View>
   );
@@ -108,6 +125,8 @@ export function DestinationHeader({
 const styles = StyleSheet.create({
   card: { minHeight: 140, borderWidth: 1, overflow: 'hidden', justifyContent: 'flex-end' },
   withPhoto: { minHeight: 240 },
+  brightCard: { justifyContent: 'flex-start' },
+  brightPhoto: { width: '100%', height: 210 },
   watermark: { position: 'absolute', right: -28, top: -22, width: 170, height: 175, opacity: 0.16 },
   text: { padding: 20, gap: 4 },
 });

@@ -17,7 +17,10 @@ const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] a
  * A featured destination on Explore (design package "Popular destinations"): the name large in
  * the serif and the country under it, over a photo of the place: its editorial cover (DEST-007)
  * or else its Wikidata item's photo from Wikimedia Commons, credited (ADR-0038). Without either,
- * a dark card with a faint logo; nothing stands in for a photo the place doesn't have.
+ * a plain card with a faint logo; nothing stands in for a photo the place doesn't have.
+ *
+ * Light theme (the default): the photo at full brightness on top, the name and country below it
+ * on the card. Dark theme: the name over the photo behind a scrim, as in the design package.
  */
 export function DestinationCard({
   destination,
@@ -49,16 +52,34 @@ export function DestinationCard({
         }
       : null);
 
+  const overlay = Boolean(photo?.url) && theme.scheme === 'dark';
+  const bright = Boolean(photo?.url) && !overlay;
+
   return (
     <View
       style={[
         styles.card,
-        photo ? styles.withPhoto : null,
-        { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.lg },
+        overlay ? styles.withPhoto : null,
+        bright ? styles.brightCard : null,
+        {
+          borderColor: theme.colors.borderAccent,
+          borderRadius: theme.radii.lg,
+          backgroundColor: bright ? theme.colors.surfaceRaised : undefined,
+        },
       ]}
       testID={testID ? `${testID}-card` : undefined}
     >
-      {photo?.url ? (
+      {bright && photo?.url ? (
+        <Pressable onPress={onPress} accessible={false}>
+          <Image
+            source={{ uri: photo.url }}
+            style={styles.brightPhoto}
+            resizeMode="cover"
+            accessible={false}
+            testID={testID ? `${testID}-photo` : undefined}
+          />
+        </Pressable>
+      ) : overlay && photo?.url ? (
         <>
           <Image
             source={{ uri: photo.url }}
@@ -96,7 +117,7 @@ export function DestinationCard({
           <Text
             style={[
               theme.typography.title1,
-              { color: photo ? scrims.onPhoto : theme.colors.textPrimary },
+              { color: overlay ? scrims.onPhoto : theme.colors.textPrimary },
             ]}
             numberOfLines={1}
           >
@@ -106,7 +127,7 @@ export function DestinationCard({
             <Text
               style={[
                 theme.typography.body,
-                { color: photo ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+                { color: overlay ? scrims.onPhotoQuiet : theme.colors.textSecondary },
               ]}
               numberOfLines={1}
             >
@@ -125,7 +146,11 @@ export function DestinationCard({
       </Pressable>
       {photo ? (
         <View style={styles.credit}>
-          <PhotoCredit media={photo} onPhoto testID={testID ? `${testID}-credit` : undefined} />
+          <PhotoCredit
+            media={photo}
+            onPhoto={overlay}
+            testID={testID ? `${testID}-credit` : undefined}
+          />
         </View>
       ) : null}
     </View>
@@ -135,6 +160,8 @@ export function DestinationCard({
 const styles = StyleSheet.create({
   card: { minHeight: 112, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
   withPhoto: { minHeight: 148, justifyContent: 'flex-end' },
+  brightCard: { justifyContent: 'flex-start' },
+  brightPhoto: { width: '100%', height: 150 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PhotoGallery } from '@/features/feed/PhotoGallery';
 import type { MediaRef } from '@/features/feed/types';
 import { i18n } from '@/i18n';
+import { useSettingsStore } from '@/state/settingsStore';
 
 const photo = (id: string, status: MediaRef['status'] = 'ready'): MediaRef => ({
   id,
@@ -31,6 +32,7 @@ async function renderGallery(media: MediaRef[], compact: boolean, place?: string
 }
 
 beforeEach(async () => {
+  useSettingsStore.setState({ themePreference: 'light' });
   await i18n.changeLanguage('en');
 });
 
@@ -46,7 +48,13 @@ it('shows the first photo and how many more in lists', async () => {
 it('names the place on the cover photo of a card', async () => {
   await renderGallery([photo('a'), photo('b')], true, 'Lisbon');
   expect(screen.getByTestId('post-photo-place')).toHaveTextContent('Lisbon');
-  // The caption sits on a scrim so it stays readable on a bright photo.
+  // Light theme: the photo stays bright; the caption has its own solid chip.
+  expect(screen.queryByTestId('post-photo-scrim')).toBeNull();
+});
+
+it('adds a scrim under the caption in the dark theme', async () => {
+  useSettingsStore.setState({ themePreference: 'dark' });
+  await renderGallery([photo('a')], true, 'Lisbon');
   expect(screen.getByTestId('post-photo-scrim')).toBeTruthy();
 });
 

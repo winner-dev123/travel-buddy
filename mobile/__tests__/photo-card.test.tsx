@@ -7,6 +7,7 @@ import { PostCard } from '@/features/feed/PostCard';
 import { timeAgo } from '@/features/feed/time';
 import type { MediaRef, Post } from '@/features/feed/types';
 import { i18n } from '@/i18n';
+import { useSettingsStore } from '@/state/settingsStore';
 
 const mockApi = { get: jest.fn(), put: jest.fn(), delete: jest.fn(), post: jest.fn() };
 
@@ -73,6 +74,8 @@ async function renderCard(value: Post) {
 
 beforeEach(async () => {
   for (const fn of Object.values(mockApi)) fn.mockReset();
+  // The story-over-the-photo card is the dark theme's; the light one is tested at the end.
+  useSettingsStore.setState({ themePreference: 'dark' });
   await i18n.changeLanguage('en');
 });
 
@@ -115,6 +118,23 @@ it('keeps the plain card while the cover photo is still processing', async () =>
   await renderCard(post([photo('a', 'processing')]));
   expect(screen.queryByTestId('post-cover-p1')).toBeNull();
   expect(screen.getByTestId('post-photos')).toBeTruthy();
+});
+
+it('keeps the photo bright on top in the light theme, the story below it', async () => {
+  useSettingsStore.setState({ themePreference: 'light' });
+  const credited: MediaRef = {
+    ...photo('a'),
+    attribution: { text: 'Jane Doe / Wikimedia Commons', license: 'CC BY-SA 4.0', url: null },
+  };
+  await renderCard(post([credited, photo('b')]));
+  expect(screen.queryByTestId('post-cover-p1')).toBeNull();
+  expect(screen.getByTestId('post-photos')).toBeTruthy();
+  expect(screen.getByTestId('post-photo-place')).toHaveTextContent('Vista Chinesa');
+  expect(screen.queryByTestId('post-photo-scrim')).toBeNull();
+  expect(screen.getByTestId('post-photo-credit-0')).toHaveTextContent(
+    'Photo: Jane Doe / Wikimedia Commons · CC BY-SA 4.0',
+  );
+  expect(screen.getByText('Sunset from the viewpoint')).toBeTruthy();
 });
 
 describe('timeAgo', () => {

@@ -211,8 +211,10 @@ export function PostCard({ post, onOpen, onOpenAuthor, interactive = true }: Pos
   const cover = inList && post.media.some((item) => item.kind === 'image');
   const photos = post.media.filter((item) => item.kind === 'image');
   const coverPhoto = photos[0];
-  // A ready cover makes the card a photo card: the story is told over its picture.
-  const immersive = cover && coverPhoto?.status === 'ready' && Boolean(coverPhoto.url);
+  // Dark theme: a ready cover makes the card a photo card, the story told over its picture. The
+  // light theme (the default) keeps the photo bright on top and the story below it.
+  const immersive =
+    theme.scheme === 'dark' && cover && coverPhoto?.status === 'ready' && Boolean(coverPhoto.url);
   const when = timeAgo(post.published_at, t, i18n.language);
   // POST-007: a story changed after it was published says so.
   const edited = post.edited_at ? t('post.edited') : undefined;
