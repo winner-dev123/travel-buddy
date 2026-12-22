@@ -181,6 +181,7 @@ it('publishes a photo story: declare, upload to quarantine, finalize, attach in 
       visibility: 'public',
       location_precision: 'none',
       media_ids: ['m1', 'm2'],
+      language: 'en',
     },
   });
 });
