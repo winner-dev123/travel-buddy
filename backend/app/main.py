@@ -1059,6 +1059,7 @@ def build_job_runner(
             database.sessionmaker, media_storage, media_service.NoopScanner()
         )
     )
+    handlers.update(offline_packages.make_handlers(database.sessionmaker, clock, media_storage))
     # Daily retention purges, one per module that owns data with a retention rule (BL-1.18).
     purges = {
         "platform": purge_platform,
@@ -1080,6 +1081,10 @@ def build_job_runner(
     }
     periodic = [Periodic(f"retention.{name}", f"retention.{name}", DAILY) for name in purges]
     periodic.append(Periodic(abuse_signals.JOB_KIND, abuse_signals.JOB_KIND, timedelta(hours=1)))
+    # Retired offline pack versions leave storage a week after their successor (ADR-0041).
+    periodic.append(
+        Periodic(offline_packages.RETIRED_FILES_JOB, offline_packages.RETIRED_FILES_JOB, DAILY)
+    )
     # Export archives go once their 7-day link has expired (BL-6.03).
     periodic.append(Periodic(data_exports.CLEANUP_JOB, data_exports.CLEANUP_JOB, DAILY))
     # Challenges start and close on time (CHAL-003); reads also apply due moves lazily.

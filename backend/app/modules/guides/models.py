@@ -164,6 +164,8 @@ class OfflinePackage(Base):
     license_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(Text, server_default=text("'building'"))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A retired version's files are deleted a week after its successor was published (0059).
+    files_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

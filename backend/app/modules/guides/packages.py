@@ -31,8 +31,9 @@ from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Any
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
 from app.core.errors import AppError, ErrorCode
 from app.core.time import Clock
@@ -63,6 +64,10 @@ from app.modules.media.service import ObjectStorage
 from app.modules.platform import service as platform
 
 DOWNLOAD_TTL = timedelta(hours=6)
+RETIRED_FILES_JOB = "offline.retired_files_cleanup"
+# Far longer than DOWNLOAD_TTL: a download of the old version started before the new one was
+# published always finishes. Phones keep their own copy; only the stored files go.
+RETIRED_FILES_GRACE = timedelta(days=7)
 _KIND_CONTENT = {
     "guide": "guide",
     "audio_tour": "audio_tour",
@@ -680,6 +685,7 @@ class OfflinePackageService:
                 select(OfflinePackage).where(
                     OfflinePackage.id == package_id,
                     OfflinePackage.status.in_(("published", "retired")),
+                    OfflinePackage.files_purged_at.is_(None),
                     or_(
                         OfflinePackage.license_expires_at.is_(None),
                         OfflinePackage.license_expires_at > now,
@@ -705,3 +711,54 @@ async def purge_expired(session: AsyncSession) -> int:
         OfflinePackageLicense,
         OfflinePackageLicense.revoked_at < platform.ago(days=30),
     )
+
+
+async def purge_retired_files(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    storage: ObjectStorage | None,
+    now: datetime,
+    *,
+    limit: int = 20,
+) -> int:
+    """Delete the stored files of retired versions whose successor has been published for
+    ``RETIRED_FILES_GRACE``. Rows stay (licenses, history); ``files_purged_at`` marks them."""
+    if storage is None:
+        return 0
+    newer = aliased(OfflinePackage)
+    superseded = exists().where(
+        newer.destination_id == OfflinePackage.destination_id,
+        newer.locale == OfflinePackage.locale,
+        newer.kind == OfflinePackage.kind,
+        newer.version > OfflinePackage.version,
+        newer.published_at <= now - RETIRED_FILES_GRACE,
+    )
+    async with sessionmaker() as session, session.begin():
+        rows = list(
+            await session.scalars(
+                select(OfflinePackage)
+                .where(
+                    OfflinePackage.status == "retired",
+                    OfflinePackage.files_purged_at.is_(None),
+                    superseded,
+                )
+                .order_by(OfflinePackage.created_at)
+                .with_for_update(skip_locked=True, of=OfflinePackage)
+                .limit(limit)
+            )
+        )
+        for row in rows:
+            for entry in row.files:
+                await storage.delete_private(f"offline/{row.id}/{entry['path']}")
+            row.files_purged_at = now
+        return len(rows)
+
+
+def make_handlers(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    clock: Clock,
+    storage: ObjectStorage | None,
+) -> dict[str, platform.JobHandler]:
+    async def retired_files(job: platform.Job) -> None:
+        await purge_retired_files(sessionmaker, storage, clock.now())
+
+    return {RETIRED_FILES_JOB: retired_files}

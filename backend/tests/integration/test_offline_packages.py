@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.modules.guides.offline import verify_manifest
-from app.modules.guides.packages import build_guide_package
+from app.modules.guides.packages import build_guide_package, purge_retired_files
 from app.modules.guides.seeding import DEFAULT_FILE, load_content, read_document
 from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, db_scalar
@@ -227,6 +227,62 @@ def test_updates_replace_old_licenses_and_expired_content_disappears(
     _problem(_license(store, token, second["id"]), 404, "not_found")
     expired = _fetch(store, update.json()["download"]["base_url"], "index.json")
     assert expired.status_code == 404
+
+
+def _purge(live: LiveApp) -> int:
+    storage = live.client.app.state.media_storage  # type: ignore[attr-defined]
+
+    async def run() -> int:
+        engine = create_async_engine(live.db_url)
+        try:
+            return await purge_retired_files(async_sessionmaker(engine), storage, live.clock.now())
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+@pytest.mark.req("OFF-001", "OFF-005")
+def test_retired_versions_leave_storage_a_week_after_their_successor(
+    store: LiveApp,  # noqa: F811
+) -> None:
+    document = read_document(DEFAULT_FILE)
+    _build(store, document, ("en",))
+    token, _ = _user(store)
+    first = _packages(store, token)["en"]
+    holder = _license(store, token, first["id"], device="device-0002-old").json()
+
+    changed = copy.deepcopy(document)
+    for guide in changed["guides"]:
+        guide["version"] = 2
+        guide["summary"] += " Updated."
+    assert _build(store, changed, ("en",)) == {"en": 2}
+    second = _packages(store, token)["en"]
+
+    # Within the grace week the old version still downloads for a device holding it.
+    assert _purge(store) == 0
+    assert _fetch(store, holder["download"]["base_url"], "index.json").status_code == 200
+
+    db_scalar(
+        store.db_url,
+        "UPDATE offline_packages SET published_at = published_at - interval '8 days' "
+        "WHERE id = :i RETURNING 1",
+        i=uuid.UUID(second["id"]),
+    )
+    assert _purge(store) == 1
+    assert _purge(store) == 0  # done once
+    assert db_scalar(
+        store.db_url,
+        "SELECT files_purged_at IS NOT NULL FROM offline_packages WHERE id = :i",
+        i=uuid.UUID(first["id"]),
+    )
+    storage = store.client.app.state.media_storage  # type: ignore[attr-defined]
+    assert not [key for key in storage.private if key.startswith(f"offline/{first['id']}/")]
+    assert [key for key in storage.private if key.startswith(f"offline/{second['id']}/")]
+    assert _fetch(store, holder["download"]["base_url"], "index.json").status_code == 404
+
+    current = _license(store, token, second["id"], device="device-0002-old").json()
+    assert _fetch(store, current["download"]["base_url"], "index.json").status_code == 200
 
 
 @pytest.mark.req("OFF-004")
