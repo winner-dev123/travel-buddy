@@ -42,6 +42,7 @@ export const PAYWALL_REASONS = [
   'offline.packages',
   'ai.trip_replan',
   'ai.itinerary_generations',
+  'ai.assistant_messages',
 ] as const;
 export type PaywallReason = (typeof PAYWALL_REASONS)[number];
 

@@ -173,8 +173,18 @@ describe('paywall', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/settings/subscription');
   });
 
+  it('explains the assistant question limit', async () => {
+    mockParams = { reason: 'ai.assistant_messages' };
+    serve('free');
+    await renderScreen(<Paywall />);
+    expect(await screen.findByTestId('paywall-reason')).toHaveTextContent(
+      "You've asked today's free assistant questions. Premium gives you many more every day.",
+    );
+  });
+
   it('only knows the documented reasons', () => {
     expect(paywallReason('guides.premium')).toBe('guides.premium');
+    expect(paywallReason('ai.assistant_messages')).toBe('ai.assistant_messages');
     expect(paywallReason('anything')).toBeNull();
     expect(paywallReason(undefined)).toBeNull();
   });

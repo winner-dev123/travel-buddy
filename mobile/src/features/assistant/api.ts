@@ -1,5 +1,5 @@
 import { ApiProblem, type ApiClient } from '@/api';
-import type { PlaceCategory, PlaceSummary } from '@/features/explore/api';
+import type { GuideSummary, PlaceCategory, PlaceSummary } from '@/features/explore/api';
 import type { DestinationSummary } from '@/features/feed/types';
 
 /** Contract `QuotaStatus`. */
@@ -16,6 +16,8 @@ export interface AssistantMessage {
   status: 'pending' | 'succeeded' | 'failed';
   text: string | null;
   places: PlaceSummary[];
+  /** Guides the reply draws on (chips open `/guides/[id]`); absent from older servers. */
+  guides?: GuideSummary[];
   suggestions: string[];
   error: { code: string; detail?: string } | null;
   created_at: string;

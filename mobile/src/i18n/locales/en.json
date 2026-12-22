@@ -1880,6 +1880,7 @@
       "offline_packages": "You've used your free offline download.",
       "ai_trip_replan": "Replanning a trip with AI is part of Premium.",
       "ai_itinerary_generations": "You've used this month's free AI trip plans.",
+      "ai_assistant_messages": "You've asked today's free assistant questions. Premium gives you many more every day.",
       "audio_tours_premium": "This audio tour is part of Premium."
     },
     "benefit": {
@@ -2431,6 +2432,8 @@
     "typing": "The assistant is writing…",
     "youSaid": "You: {{text}}",
     "assistantSaid": "Assistant: {{text}}",
+    "openGuide": "Open guide: {{title}}",
+    "openPremiumGuide": "Premium guide: {{title}}. Opens the guide and its unlock options",
     "replyFailed": "The assistant couldn't answer that. Try asking another way.",
     "replyUnavailable": "The assistant isn't available right now. Try again later.",
     "unavailable": "The travel assistant isn't available right now. Try again later.",

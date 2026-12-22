@@ -1880,6 +1880,7 @@
       "offline_packages": "Du hast deinen kostenlosen Offline-Download schon genutzt.",
       "ai_trip_replan": "Eine Reise mit KI neu zu planen ist Teil von Premium.",
       "ai_itinerary_generations": "Du hast die kostenlosen KI-Reisepläne dieses Monats schon genutzt.",
+      "ai_assistant_messages": "Du hast die kostenlosen Fragen an den Assistenten für heute schon gestellt. Mit Premium hast du jeden Tag viel mehr.",
       "audio_tours_premium": "Diese Audiotour gehört zu Premium."
     },
     "benefit": {
@@ -2431,6 +2432,8 @@
     "typing": "Der Assistent schreibt …",
     "youSaid": "Du: {{text}}",
     "assistantSaid": "Assistent: {{text}}",
+    "openGuide": "Reiseführer öffnen: {{title}}",
+    "openPremiumGuide": "Premium-Reiseführer: {{title}}. Öffnet den Reiseführer und die Optionen zum Freischalten",
     "replyFailed": "Der Assistent konnte darauf nicht antworten. Versuch, anders zu fragen.",
     "replyUnavailable": "Der Assistent ist gerade nicht verfügbar. Versuch es später noch einmal.",
     "unavailable": "Der Reiseassistent ist gerade nicht verfügbar. Versuch es später noch einmal.",

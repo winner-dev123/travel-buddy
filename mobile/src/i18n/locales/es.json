@@ -1917,6 +1917,7 @@
       "offline_packages": "Ya usaste tu descarga sin conexión gratuita.",
       "ai_trip_replan": "Replanificar un viaje con IA es parte de Premium.",
       "ai_itinerary_generations": "Ya usaste los planes de viaje con IA gratuitos de este mes.",
+      "ai_assistant_messages": "Ya hiciste las preguntas gratuitas de hoy al asistente. Con Premium tienes muchas más cada día.",
       "audio_tours_premium": "Esta audioguía forma parte de Premium."
     },
     "benefit": {
@@ -2486,6 +2487,8 @@
     "typing": "El asistente está escribiendo…",
     "youSaid": "Tú: {{text}}",
     "assistantSaid": "Asistente: {{text}}",
+    "openGuide": "Abrir guía: {{title}}",
+    "openPremiumGuide": "Guía premium: {{title}}. Abre la guía y sus opciones de desbloqueo",
     "replyFailed": "El asistente no pudo responder a eso. Prueba a preguntarlo de otra forma.",
     "replyUnavailable": "El asistente no está disponible ahora. Inténtalo más tarde.",
     "unavailable": "El asistente de viaje no está disponible ahora. Inténtalo más tarde.",

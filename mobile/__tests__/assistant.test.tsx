@@ -254,6 +254,40 @@ describe('assistant chat', () => {
     );
   }, 15_000);
 
+  it('shows guide chips that open the guide, with a premium label when locked', async () => {
+    mockParams = { id: 'c1' };
+    const guide = {
+      id: 'g1',
+      destination_id: 'd1',
+      locale: 'en',
+      title: 'Lisbon essentials',
+      summary: 'Neighbourhoods, trams and food.',
+      tier: 'free' as const,
+      entitled: true,
+      version: 2,
+    };
+    const locked = { ...guide, id: 'g2', title: 'Lisbon insider', tier: 'premium' as const };
+    serveConversation(
+      conversation({
+        messages: [question, { ...reply, guides: [guide, { ...locked, entitled: false }] }],
+      }),
+    );
+    await renderUi(<ChatScreen />);
+
+    const chip = await screen.findByTestId('assistant-guide-g1');
+    expect(chip).toHaveTextContent('Lisbon essentials');
+    expect(chip.props.accessibilityLabel).toBe('Open guide: Lisbon essentials');
+    expect(screen.getByTestId('assistant-guide-g2').props.accessibilityLabel).toBe(
+      'Premium guide: Lisbon insider. Opens the guide and its unlock options',
+    );
+    await fireEvent.press(chip);
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/guides/[id]',
+      params: { id: 'g1' },
+    });
+    expect(screen.queryByTestId('assistant-guides-m1')).toBeNull(); // not on the traveller's own
+  });
+
   it('shows the quota-reached state with a link to Premium', async () => {
     mockParams = { id: 'c1' };
     serveConversation(conversation({ messages: [question, reply] }));

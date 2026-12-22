@@ -1917,6 +1917,7 @@
       "offline_packages": "Você já usou seu download offline gratuito.",
       "ai_trip_replan": "Replanejar uma viagem com IA faz parte do Premium.",
       "ai_itinerary_generations": "Você já usou os roteiros com IA gratuitos deste mês.",
+      "ai_assistant_messages": "Você já fez as perguntas gratuitas de hoje ao assistente. Com o Premium, você tem muito mais todos os dias.",
       "audio_tours_premium": "Este tour em áudio faz parte do Premium."
     },
     "benefit": {
@@ -2486,6 +2487,8 @@
     "typing": "O assistente está escrevendo…",
     "youSaid": "Você: {{text}}",
     "assistantSaid": "Assistente: {{text}}",
+    "openGuide": "Abrir guia: {{title}}",
+    "openPremiumGuide": "Guia premium: {{title}}. Abre o guia e as opções de desbloqueio",
     "replyFailed": "O assistente não conseguiu responder. Tente perguntar de outro jeito.",
     "replyUnavailable": "O assistente não está disponível agora. Tente mais tarde.",
     "unavailable": "O assistente de viagem não está disponível agora. Tente mais tarde.",
