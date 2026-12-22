@@ -16,6 +16,7 @@ Purpose = Literal[
     "group_cover",
     "challenge",
     "editorial",
+    "editorial_audio",
     "provider",
     "provider_document",
 ]
@@ -27,6 +28,7 @@ MimeType = Literal[
     "video/mp4",
     "video/quicktime",
     "audio/mp4",
+    "audio/mpeg",
 ]
 
 
@@ -51,7 +53,7 @@ class CreateMediaUploadRequest(BaseModel):
     height: int | None = Field(default=None, ge=1, le=20_000)
     duration_ms: int | None = Field(default=None, ge=1, le=180_000)
     alt_text: str | None = Field(default=None, max_length=300)
-    # Required for (and only accepted with) ``purpose = editorial``.
+    # Required for (and only accepted with) ``purpose = editorial`` / ``editorial_audio``.
     attribution: MediaAttribution | None = None
 
 
@@ -95,6 +97,18 @@ class EditorialMedia(_Response):
     rights_verified_at: datetime | None
     ref: MediaRef | None
     created_at: datetime
+
+
+class NarrationAsset(_Response):
+    """Staff view of an audio tour narration file (contract ``AdminStopAudio``, GUIDE-005)."""
+
+    media_id: uuid.UUID
+    status: Literal["pending_upload", "scanning", "ready", "rejected", "deleted"]
+    mime_type: str
+    duration_ms: int | None
+    attribution: MediaAttribution | None
+    rights_verified_at: datetime | None
+    ref: MediaRef | None
 
 
 class EditorialRightsRequest(BaseModel):

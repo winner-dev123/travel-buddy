@@ -46,3 +46,26 @@ def voice_clip(
         + metadata,
     )
     return box(b"ftyp", brand + bytes(4) + b"isomM4A ") + moov + box(b"mdat", bytes(256))
+
+
+# MPEG-1 Layer III, 128 kbit/s, 44.1 kHz, no CRC, no padding: 417-byte frames of 1152 samples.
+_MP3_HEADER = bytes([0xFF, 0xFB, 0x90, 0x44])
+MP3_FRAME_BYTES = 144 * 128_000 // 44_100
+
+
+def mp3_frame(fill: int = 0x55) -> bytes:
+    return _MP3_HEADER + bytes([fill]) * (MP3_FRAME_BYTES - 4)
+
+
+def narration_mp3(seconds: float = 3.0, *, id3: bytes = b"", trailer: bytes = b"") -> bytes:
+    """An MP3 of about ``seconds`` (whole frames), optionally wrapped in an ID3v2 tag and
+    followed by a trailing tag (``TAG...`` for ID3v1)."""
+    frames = max(2, round(seconds * 44_100 / 1152))
+    return id3 + mp3_frame() * frames + trailer
+
+
+def id3v2(payload: bytes) -> bytes:
+    """An ID3v2.4 tag holding ``payload`` (its size synchsafe-encoded)."""
+    size = len(payload)
+    synchsafe = bytes([(size >> 21) & 0x7F, (size >> 14) & 0x7F, (size >> 7) & 0x7F, size & 0x7F])
+    return b"ID3\x04\x00\x00" + synchsafe + payload

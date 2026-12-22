@@ -38,6 +38,8 @@ from app.core.security.access_tokens import (
 )
 from app.core.time import Clock, SystemClock
 from app.modules.admin.api import router as admin_router
+from app.modules.admin.guides import ContentStaff
+from app.modules.admin.guides import router as admin_content_router
 from app.modules.admin.providers import ProviderStaff
 from app.modules.admin.providers import router as admin_providers_router
 from app.modules.admin.service import AdminService
@@ -380,7 +382,16 @@ def create_app(
         plans=itinerary_plan,
         audience=TripAudience(clock),
     )
-    app.state.guide_service = GuideService(sessionmaker=database.sessionmaker, clock=clock)
+    app.state.guide_service = GuideService(
+        sessionmaker=database.sessionmaker,
+        clock=clock,
+        sign=media_service.narration_signer(media_storage),
+    )
+    app.state.content_staff = ContentStaff(
+        sessionmaker=database.sessionmaker,
+        clock=clock,
+        sign=media_service.narration_signer(media_storage),
+    )
     app.state.data_export_service = data_exports.DataExportService(
         sessionmaker=database.sessionmaker,
         clock=clock,
@@ -549,6 +560,7 @@ def create_app(
     app.include_router(providers_router)
     app.include_router(admin_router)
     app.include_router(admin_providers_router)
+    app.include_router(admin_content_router)
     app.include_router(internal_router)
     if isinstance(media_storage, LocalStorage):  # emulates the object store (dev/test)
         app.mount(LocalStorage.MOUNT, media_storage.asgi_app())

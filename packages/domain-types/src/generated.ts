@@ -3231,6 +3231,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guides in every state (drafts, published, retired versions) for content staff
+         * @description Newest first. Each row is one version of a guide; a guide is identified by `(destination_id, locale, slug)`.
+         */
+        get: operations["adminListGuides"];
+        put?: never;
+        /**
+         * Start a guide as a draft (version 1)
+         * @description `409 conflict` when the destination already has a guide with this slug in this locale (start a new version of it instead).
+         */
+        post: operations["adminCreateGuide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/guides/{guideId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One guide version, in any state */
+        get: operations["adminGetGuide"];
+        put?: never;
+        post?: never;
+        /**
+         * Discard a draft guide
+         * @description Only drafts can be discarded (`409 conflict` otherwise); published versions are unpublished instead.
+         */
+        delete: operations["adminDeleteGuide"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a draft guide
+         * @description Only drafts can be edited (`409 conflict` otherwise); start a new version to change published content.
+         */
+        patch: operations["adminUpdateGuide"];
+        trace?: never;
+    };
+    "/v1/admin/guides/{guideId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the next version of a guide as a draft copy of this one
+         * @description `409 conflict` when the guide already has a draft (edit that one).
+         */
+        post: operations["adminCreateGuideVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/guides/{guideId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a draft guide (the previous published version is retired)
+         * @description `422 validation_failed` lists what is missing (`errors[].code`): `summary_required`, `sections_required`,
+         *     `product_required` (purchasable content), `rights_expired` (`rights_expire_at` in the past),
+         *     `unknown_place` (a section names a place that is not in the catalog). `409 conflict` when it is not a draft.
+         *     Offline packages are rebuilt by the package build command.
+         */
+        post: operations["adminPublishGuide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/guides/{guideId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a published guide offline (it becomes retired)
+         * @description `409 conflict` when it is not published.
+         */
+        post: operations["adminUnpublishGuide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audio-tours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio tours in every state (drafts, published, retired versions) for content staff
+         * @description Newest first, each with its stops. A tour is identified by `(destination_id, locale, slug)`.
+         */
+        get: operations["adminListAudioTours"];
+        put?: never;
+        /**
+         * Start an audio tour as a draft (version 1, no stops yet)
+         * @description `409 conflict` when the destination already has a tour with this slug in this locale.
+         */
+        post: operations["adminCreateAudioTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audio-tours/{tourId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One audio tour version with its stops, audio status and rights */
+        get: operations["adminGetAudioTour"];
+        put?: never;
+        post?: never;
+        /**
+         * Discard a draft audio tour and its stops
+         * @description Only drafts can be discarded (`409 conflict` otherwise). The uploaded audio stays in the media library.
+         */
+        delete: operations["adminDeleteAudioTour"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a draft audio tour
+         * @description Only drafts can be edited (`409 conflict` otherwise).
+         */
+        patch: operations["adminUpdateAudioTour"];
+        trace?: never;
+    };
+    "/v1/admin/audio-tours/{tourId}/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the stops of a draft audio tour (array order is the tour order)
+         * @description Each stop names a catalog place, a title, an optional script (transcript) and, once uploaded, its
+         *     `editorial_audio` media. A stop's length comes from its audio file. `422 validation_failed` with
+         *     `errors[].code` `unknown_place` or `not_editorial_audio`; `409 conflict` when the tour is not a draft.
+         */
+        put: operations["adminSetAudioTourStops"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audio-tours/{tourId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the next version of an audio tour as a draft copy of this one (stops included)
+         * @description `409 conflict` when the tour already has a draft.
+         */
+        post: operations["adminCreateAudioTourVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audio-tours/{tourId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a draft audio tour (the previous published version is retired)
+         * @description `422 validation_failed` lists what is missing (`errors[].code`, `errors[].field` names the stop as
+         *     `stops/<index>`): `description_required`, `stops_required`, `audio_missing`, `audio_not_ready`,
+         *     `rights_not_verified` (verify each audio file's rights first), `unknown_place`, `product_required`,
+         *     `rights_expired`. `409 conflict` when it is not a draft. Offline packages are rebuilt by the package
+         *     build command.
+         */
+        post: operations["adminPublishAudioTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/audio-tours/{tourId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a published audio tour offline (it becomes retired)
+         * @description `409 conflict` when it is not published.
+         */
+        post: operations["adminUnpublishAudioTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/destinations/{destinationId}/offline-packages": {
         parameters: {
             query?: never;
@@ -3835,8 +4082,8 @@ export interface paths {
         put?: never;
         /**
          * Verify or revoke the rights of editorial media
-         * @description Editorial media (destination covers, guide imagery) can be published only after a staff member checked
-         *     its license. Verification transfers the asset to the platform, so it outlives the uploader's account.
+         * @description Editorial media (destination covers, guide imagery, audio tour narration) can be published only after a staff
+         *     member checked its license. Verification transfers the asset to the platform, so it outlives the uploader's account.
          *     Revoking deletes the stored image (a takedown) and purges cached pages that showed it.
          */
         post: operations["adminSetEditorialRights"];
@@ -4975,10 +5222,10 @@ export interface components {
          */
         ConsentType: "terms" | "privacy_policy" | "location" | "traveler_discovery" | "marketing" | "ai_personalization" | "post_translation" | "search_indexing" | "provider_terms";
         /**
-         * @description `editorial` is uploaded by content staff only (DEST-007). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).
+         * @description `editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).
          * @enum {string}
          */
-        MediaPurpose: "post" | "avatar" | "message" | "group_cover" | "challenge" | "editorial" | "provider" | "provider_document";
+        MediaPurpose: "post" | "avatar" | "message" | "group_cover" | "challenge" | "editorial" | "editorial_audio" | "provider" | "provider_document";
         /** @enum {string} */
         MediaStatus: "pending_upload" | "scanning" | "ready" | "rejected" | "deleted";
         /** @enum {string} */
@@ -5720,17 +5967,17 @@ export interface components {
         CreateMediaUploadRequest: {
             purpose: components["schemas"]["MediaPurpose"];
             /**
-             * @description `audio/mp4` (AAC in an MP4/M4A container) is a voice clip, accepted for `purpose = message` only (DM-017).
+             * @description `audio/mp4` (AAC in an MP4/M4A container) is a voice clip for `purpose = message` (DM-017) or tour narration for `purpose = editorial_audio`; `audio/mpeg` (MP3) is accepted for `editorial_audio` only.
              * @enum {string}
              */
-            mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "video/mp4" | "video/quicktime" | "audio/mp4";
+            mime_type: "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "video/mp4" | "video/quicktime" | "audio/mp4" | "audio/mpeg";
             bytes: number;
             sha256: string;
             width?: number;
             height?: number;
             duration_ms?: number;
             alt_text?: string;
-            /** @description Required for `purpose = editorial`, refused otherwise (DEST-007). */
+            /** @description Required for `purpose = editorial` and `editorial_audio`, refused otherwise (DEST-007). */
             attribution?: components["schemas"]["MediaAttribution"];
         };
         MediaUpload: {
@@ -7141,6 +7388,172 @@ export interface components {
             total_duration_s: number;
             stops: components["schemas"]["AudioTourStop"][];
             content_license: string;
+        };
+        /**
+         * @description `draft` is editable by content staff; `published` is served (one version per guide or tour); `retired` is an earlier or unpublished version.
+         * @enum {string}
+         */
+        ContentStatus: "draft" | "published" | "retired";
+        /** @description One authored guide section (GUIDE-006). `prose` sections need `body_markdown`; `faq` sections need `faq_items`. */
+        GuideSectionInput: {
+            id: string;
+            /**
+             * @default prose
+             * @enum {string}
+             */
+            kind?: "prose" | "faq";
+            heading: string;
+            /** @default  */
+            body_markdown?: string;
+            place_ids?: components["schemas"]["Uuid"][];
+            faq_items?: {
+                question: string;
+                answer_markdown: string;
+            }[];
+        };
+        /** @description One version of a guide as content staff see it (any status). */
+        AdminGuide: {
+            id: components["schemas"]["Uuid"];
+            destination_id: components["schemas"]["Uuid"];
+            slug: string;
+            locale: components["schemas"]["LocaleTag"];
+            version: number;
+            status: components["schemas"]["ContentStatus"];
+            title: string;
+            summary: string;
+            sections: components["schemas"]["GuideSectionInput"][];
+            tier: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id: string | null;
+            content_license: string;
+            attribution: string | null;
+            rights_expire_at: components["schemas"]["NullableTimestamp"];
+            published_at: components["schemas"]["NullableTimestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        AdminGuideList: {
+            data: components["schemas"]["AdminGuide"][];
+        };
+        AdminGuideCreate: {
+            destination_id: components["schemas"]["Uuid"];
+            slug: string;
+            locale: components["schemas"]["LocaleTag"];
+            title: string;
+            /** @default  */
+            summary?: string;
+            sections?: components["schemas"]["GuideSectionInput"][];
+            tier?: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id?: string | null;
+            /** @description The license of the text, e.g. `Travel Buddy original` or `CC BY-SA 4.0`. */
+            content_license: string;
+            attribution?: string | null;
+            rights_expire_at?: components["schemas"]["NullableTimestamp"];
+        };
+        AdminGuideUpdate: {
+            title?: string;
+            summary?: string;
+            sections?: components["schemas"]["GuideSectionInput"][];
+            tier?: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id?: string | null;
+            content_license?: string;
+            attribution?: string | null;
+            rights_expire_at?: components["schemas"]["NullableTimestamp"];
+        };
+        /** @description The audio file of a stop with its processing and rights status; `ref` carries a short-lived link for staff to listen. */
+        AdminStopAudio: {
+            media_id: components["schemas"]["Uuid"];
+            status: components["schemas"]["MediaStatus"];
+            mime_type: string;
+            duration_ms: number | null;
+            attribution: components["schemas"]["MediaAttribution"] | null;
+            rights_verified_at: components["schemas"]["NullableTimestamp"];
+            ref: components["schemas"]["MediaRef"] | null;
+        };
+        AdminAudioTourStop: {
+            id: components["schemas"]["Uuid"];
+            sort_order: number;
+            place_id: components["schemas"]["Uuid"];
+            /** @description `null` when the place left the catalog. */
+            place: components["schemas"]["PlaceSummary"] | null;
+            title: string;
+            transcript: string | null;
+            trigger_radius_m: number;
+            duration_s: number;
+            audio: components["schemas"]["AdminStopAudio"] | null;
+        };
+        /** @description One version of an audio tour as content staff see it (any status), with every stop. */
+        AdminAudioTour: {
+            id: components["schemas"]["Uuid"];
+            destination_id: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            guide_id: string | null;
+            slug: string;
+            locale: components["schemas"]["LocaleTag"];
+            version: number;
+            status: components["schemas"]["ContentStatus"];
+            title: string;
+            description: string;
+            tier: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id: string | null;
+            content_license: string;
+            rights_expire_at: components["schemas"]["NullableTimestamp"];
+            published_at: components["schemas"]["NullableTimestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+            total_duration_s: number;
+            stops: components["schemas"]["AdminAudioTourStop"][];
+        };
+        AdminAudioTourList: {
+            data: components["schemas"]["AdminAudioTour"][];
+        };
+        AdminAudioTourCreate: {
+            destination_id: components["schemas"]["Uuid"];
+            slug: string;
+            locale: components["schemas"]["LocaleTag"];
+            title: string;
+            /** @default  */
+            description?: string;
+            tier?: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id?: string | null;
+            /**
+             * Format: uuid
+             * @description A guide of the same destination this tour belongs to.
+             */
+            guide_id?: string | null;
+            content_license: string;
+            rights_expire_at?: components["schemas"]["NullableTimestamp"];
+        };
+        AdminAudioTourUpdate: {
+            title?: string;
+            description?: string;
+            tier?: components["schemas"]["ContentTier"];
+            /** Format: uuid */
+            product_id?: string | null;
+            /** Format: uuid */
+            guide_id?: string | null;
+            content_license?: string;
+            rights_expire_at?: components["schemas"]["NullableTimestamp"];
+        };
+        AdminAudioTourStopsRequest: {
+            stops: {
+                place_id: components["schemas"]["Uuid"];
+                title: string;
+                /** @description The stop's script */
+                transcript?: string | null;
+                /**
+                 * Format: uuid
+                 * @description `editorial_audio` media; may still be processing while the tour is a draft.
+                 */
+                audio_media_id?: string | null;
+                /**
+                 * @description Geofence radius in metres
+                 * @default 50
+                 */
+                trigger_radius_m?: number;
+            }[];
         };
         OfflinePackageSummary: {
             id: components["schemas"]["Uuid"];
@@ -14869,6 +15282,560 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["EntitlementRequired"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminListGuides: {
+        parameters: {
+            query?: {
+                destination_id?: components["schemas"]["Uuid"];
+                status?: components["schemas"]["ContentStatus"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Guide versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuideList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminCreateGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminGuideCreate"];
+            };
+        };
+        responses: {
+            /** @description Draft created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminGetGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Guide version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminDeleteGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discarded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminUpdateGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminGuideUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminCreateGuideVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New draft version. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminPublishGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminUnpublishGuide: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                guideId: components["parameters"]["GuideId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unpublished. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGuide"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminListAudioTours: {
+        parameters: {
+            query?: {
+                destination_id?: components["schemas"]["Uuid"];
+                status?: components["schemas"]["ContentStatus"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio tour versions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTourList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminCreateAudioTour: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAudioTourCreate"];
+            };
+        };
+        responses: {
+            /** @description Draft created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminGetAudioTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio tour version. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminDeleteAudioTour: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discarded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminUpdateAudioTour: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAudioTourUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminSetAudioTourStops: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAudioTourStopsRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft with its new stops. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminCreateAudioTourVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New draft version. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminPublishAudioTour: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminUnpublishAudioTour: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                tourId: components["parameters"]["TourId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unpublished. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAudioTour"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Problem"];
         };
     };

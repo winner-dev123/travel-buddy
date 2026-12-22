@@ -1,9 +1,12 @@
 """Offline packages (BL-4.08; OFF-001, OFF-004, OFF-005).
 
 * **Build** (operator command or job): a ``guide`` package holds the destination's published guides
-  in one locale as JSON files plus the catalog places they mention. Files go to private storage
-  under ``offline/<package id>/``. An unchanged build is not republished; a changed one becomes
-  the next version and retires the previous one.
+  in one locale as JSON files plus the catalog places they mention. An ``audio_tour`` package holds
+  its published audio tours (GUIDE-005): each tour's document and every stop's narration file, so
+  a downloaded pack plays without a connection. Audio is large, so tours are a package of their own
+  rather than part of the guide pack. Files go to private storage under ``offline/<package id>/``;
+  the manifest lists every file (narration included) with its size and SHA-256. An unchanged build
+  is not republished; a changed one becomes the next version and retires the previous one.
 * **License**: per user, package and device. Re-licensing is idempotent and free; a new version
   of a package the device already holds replaces the old license without using quota; otherwise
   active licenses count against ``offline.packages`` (free 1, premium 15). Premium packages also
@@ -19,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Any
@@ -31,7 +35,12 @@ from app.core.time import Clock
 from app.modules.billing import service as billing
 from app.modules.billing.schemas import QuotaStatusOut
 from app.modules.destinations import service as destinations
-from app.modules.guides.models import DestinationGuide, OfflinePackage, OfflinePackageLicense
+from app.modules.guides.models import (
+    AudioTour,
+    DestinationGuide,
+    OfflinePackage,
+    OfflinePackageLicense,
+)
 from app.modules.guides.offline import FILE_NAME, DownloadTokens, ManifestSigner, files_hash
 from app.modules.guides.schemas import (
     DownloadInfo,
@@ -41,7 +50,8 @@ from app.modules.guides.schemas import (
     OfflinePackageList,
     OfflinePackageSummary,
 )
-from app.modules.guides.service import entitled, guide_document, live
+from app.modules.guides.service import entitled, guide_document, live, tour_document
+from app.modules.media import service as media
 from app.modules.media.service import ObjectStorage
 from app.modules.platform import service as platform
 
@@ -125,13 +135,20 @@ async def quota_usage(
 
 def _file(name: str, payload: Any) -> tuple[dict[str, Any], bytes]:
     data = json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8")
+    return _binary(name, data, "application/json")
+
+
+def _binary(name: str, data: bytes, content_type: str) -> tuple[dict[str, Any], bytes]:
     entry = {
         "path": name,
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
-        "content_type": "application/json",
+        "content_type": content_type,
     }
     return entry, data
+
+
+_AUDIO_EXTENSIONS = {"audio/mpeg": "mp3", "audio/mp4": "m4a"}
 
 
 async def build_guide_package(
@@ -180,12 +197,110 @@ async def build_guide_package(
         ),
         _file("places.json", [p.model_dump(mode="json") for p in places.values()]),
     ]
+    return await _publish(
+        session,
+        storage,
+        built,
+        destination_id=destination_id,
+        locale=locale,
+        kind="guide",
+        rows=rows,
+        now=now,
+        min_app_version=min_app_version,
+    )
+
+
+async def build_tour_package(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    *,
+    destination_id: uuid.UUID,
+    locale: str,
+    now: datetime,
+    min_app_version: str = "1.0.0",
+) -> OfflinePackage | None:
+    """Package the destination's published audio tours in ``locale`` with their narration files
+    (``None`` when there are none, or none has a playable stop). In each tour document a stop's
+    ``audio.url`` is empty and ``audio_file`` names its file in the package."""
+    rows = list(
+        await session.scalars(
+            select(AudioTour)
+            .where(
+                AudioTour.destination_id == destination_id,
+                AudioTour.locale == locale,
+                *live(AudioTour, now),
+            )
+            .order_by(AudioTour.slug)
+        )
+    )
+    summaries = await destinations.summaries_by_id(session, [destination_id], [locale])
+    if not rows or destination_id not in summaries:
+        return None
+    destination = summaries[destination_id]
+    built: list[tuple[dict[str, Any], bytes]] = []
+    tours: list[dict[str, str]] = []
+    packaged: list[AudioTour] = []
+    for row in rows:
+        document, narration = await tour_document(session, row, destination, [locale], sign=None)
+        payload = document.model_dump(mode="json")
+        stops = []
+        for stop in payload["stops"]:
+            found = await media.read_narration(session, storage, narration[uuid.UUID(stop["id"])])
+            if found is None:
+                continue  # its file is gone: the stop is left out, like a revoked one
+            data, content_type = found
+            name = f"audio-{stop['id']}.{_AUDIO_EXTENSIONS.get(content_type, 'bin')}"
+            built.append(_binary(name, data, content_type))
+            stop["audio"] = {**stop["audio"], "url": None, "url_expires_at": None}
+            stops.append({**stop, "audio_file": name})
+        if not stops:
+            continue
+        payload["stops"] = stops
+        payload["total_duration_s"] = sum(int(stop["duration_s"]) for stop in stops)
+        built.append(_file(f"tour-{row.slug}.json", payload))
+        tours.append({"id": str(row.id), "title": row.title, "file": f"tour-{row.slug}.json"})
+        packaged.append(row)
+    if not packaged:
+        return None
+    built.insert(
+        0,
+        _file(
+            "index.json",
+            {"destination": destination.model_dump(mode="json"), "locale": locale, "tours": tours},
+        ),
+    )
+    return await _publish(
+        session,
+        storage,
+        built,
+        destination_id=destination_id,
+        locale=locale,
+        kind="audio_tour",
+        rows=packaged,
+        now=now,
+        min_app_version=min_app_version,
+    )
+
+
+async def _publish(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    built: list[tuple[dict[str, Any], bytes]],
+    *,
+    destination_id: uuid.UUID,
+    locale: str,
+    kind: str,
+    rows: Sequence[DestinationGuide] | Sequence[AudioTour],
+    now: datetime,
+    min_app_version: str,
+) -> OfflinePackage:
+    """Store a built package as the next version of its family, unless nothing changed."""
     files = [entry for entry, _ in built]
     digest = files_hash(files)
     family = (
         OfflinePackage.destination_id == destination_id,
         OfflinePackage.locale == locale,
-        OfflinePackage.kind == "guide",
+        OfflinePackage.kind == kind,
     )
     current = await session.scalar(
         select(OfflinePackage)
@@ -200,7 +315,7 @@ async def build_guide_package(
     package = OfflinePackage(
         destination_id=destination_id,
         locale=locale,
-        kind="guide",
+        kind=kind,
         version=(latest or 0) + 1,
         files=files,
         total_bytes=sum(entry["bytes"] for entry in files),

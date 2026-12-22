@@ -10,6 +10,10 @@ hidden in a "voice message"), its real length comes from the file rather than fr
 the boxes that carry metadata (``udta``, ``meta``, ``uuid``) are turned into zero-filled ``free``
 padding of the same size, so no recorder metadata (a location, a device name) reaches the
 listener while every offset in the file stays valid.
+
+Audio tour narration (GUIDE-005) is checked the same way: MP4/M4A files as above, and MP3 files
+frame by frame (MPEG audio Layer III only). An MP3 keeps exactly its audio frames: ID3/APE tags and
+anything else around or between them is dropped, and the length is counted from the frames.
 """
 
 from __future__ import annotations
@@ -39,6 +43,8 @@ def sniff(data: bytes) -> str | None:
         return "image/png"
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp"
+    if data.startswith(b"ID3") or _frame(data, 0) is not None:
+        return "audio/mpeg"
     if data[4:8] == b"ftyp":
         brand = data[8:12]
         if brand in (b"heic", b"heix", b"mif1", b"msf1"):
@@ -189,8 +195,9 @@ def _handlers(data: bytearray, at: int, end: int, parent: bytes) -> list[bytes]:
     return found
 
 
-def process_audio(raw: bytes) -> ProcessedAudio:
-    """Checks an MP4/M4A voice clip and blanks its metadata (DM-017, ADR-0040)."""
+def process_audio(raw: bytes, *, max_ms: int = MAX_AUDIO_MS) -> ProcessedAudio:
+    """Checks an MP4/M4A voice clip (or tour narration, up to ``max_ms``) and blanks its metadata
+    (DM-017, ADR-0040)."""
     if raw[4:8] != b"ftyp":
         raise RejectedMediaError("type_mismatch")
     data = bytearray(raw)
@@ -214,6 +221,86 @@ def process_audio(raw: bytes) -> ProcessedAudio:
     duration_ms = _duration_ms(data, *headers[0][1:])
     if duration_ms <= 0:
         raise RejectedMediaError("processing_failed")
-    if duration_ms > MAX_AUDIO_MS + _AUDIO_SLACK_MS:
+    if duration_ms > max_ms + _AUDIO_SLACK_MS:
         raise RejectedMediaError("too_large")
-    return ProcessedAudio(data=bytes(data), duration_ms=min(duration_ms, MAX_AUDIO_MS))
+    return ProcessedAudio(data=bytes(data), duration_ms=min(duration_ms, max_ms))
+
+
+# Audio tour narration (GUIDE-005): one stop lasts up to 30 minutes.
+MAX_NARRATION_MS = 30 * 60 * 1000
+# MPEG audio Layer III bitrates (kbit/s) by bitrate index: MPEG-1, then MPEG-2/2.5.
+_MP3_BITRATES = (
+    (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320),
+    (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
+)
+_MP3_SAMPLE_RATES = {
+    3: (44_100, 48_000, 32_000),
+    2: (22_050, 24_000, 16_000),
+    0: (11_025, 12_000, 8_000),
+}
+
+
+def _frame(data: bytes | bytearray, at: int) -> tuple[int, int, int] | None:
+    """The MP3 frame header at ``at``: (frame length, samples, sample rate), or ``None``."""
+    if len(data) - at < 4 or data[at] != 0xFF or data[at + 1] & 0xE0 != 0xE0:
+        return None
+    version = (data[at + 1] >> 3) & 0x03  # 3: MPEG-1, 2: MPEG-2, 0: MPEG-2.5, 1: reserved
+    layer = (data[at + 1] >> 1) & 0x03  # 1: Layer III
+    bitrate_index = data[at + 2] >> 4
+    rate_index = (data[at + 2] >> 2) & 0x03
+    padding = (data[at + 2] >> 1) & 0x01
+    if version == 1 or layer != 1 or bitrate_index in (0, 15) or rate_index == 3:
+        return None
+    bitrate = _MP3_BITRATES[0 if version == 3 else 1][bitrate_index] * 1000
+    sample_rate = _MP3_SAMPLE_RATES[version][rate_index]
+    samples = 1152 if version == 3 else 576
+    length = samples // 8 * bitrate // sample_rate + padding
+    return length, samples, sample_rate
+
+
+def _id3v2_size(data: bytes, at: int) -> int:
+    """Length of an ID3v2 tag at ``at`` (header, synchsafe size, optional footer), else 0."""
+    if data[at : at + 3] != b"ID3" or len(data) - at < 10:
+        return 0
+    size = 0
+    for byte in data[at + 6 : at + 10]:
+        if byte & 0x80:
+            raise RejectedMediaError("processing_failed")
+        size = (size << 7) | byte
+    footer = 10 if data[at + 5] & 0x10 else 0
+    return 10 + size + footer
+
+
+def process_mp3(raw: bytes, *, max_ms: int = MAX_NARRATION_MS) -> ProcessedAudio:
+    """Keeps only the MPEG audio frames of an MP3 (tags and anything else are dropped) and counts
+    its real length. Trailing tags (ID3v1, APE, Lyrics) are what may follow the last frame."""
+    at = 0
+    while (tag := _id3v2_size(raw, at)) > 0:
+        at += tag
+    frames: list[bytes] = []
+    samples_total = 0
+    rate: int | None = None
+    while at < len(raw):
+        header = _frame(raw, at)
+        if header is None:
+            break
+        length, samples, sample_rate = header
+        if at + length > len(raw):
+            break  # a truncated last frame is dropped
+        if rate is None:
+            rate = sample_rate
+        elif sample_rate != rate:
+            raise RejectedMediaError("processing_failed")
+        frames.append(raw[at : at + length])
+        samples_total += samples
+        at += length
+    rest = raw[at:]
+    # Only tags may follow the frames: never a second stream or another file appended.
+    if rest and not rest.startswith((b"TAG", b"APETAGEX", b"LYRICSBEGIN", b"ID3")):
+        raise RejectedMediaError("type_mismatch")
+    if rate is None or len(frames) < 2:
+        raise RejectedMediaError("processing_failed")
+    duration_ms = samples_total * 1000 // rate
+    if duration_ms > max_ms + _AUDIO_SLACK_MS:
+        raise RejectedMediaError("too_large")
+    return ProcessedAudio(data=b"".join(frames), duration_ms=min(duration_ms, max_ms))

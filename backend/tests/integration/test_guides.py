@@ -164,16 +164,18 @@ def test_premium_and_purchasable_guides_need_an_entitlement(store: LiveApp) -> N
 @pytest.mark.req("GUIDE-005")
 def test_audio_tours_list_stops_with_on_device_geofences(store: LiveApp) -> None:  # noqa: F811
     _ingest(store, _places_document())
-    owner, owner_id = _user(store)
+    owner, _ = _user(store)
+    # Narration with verified rights, in private storage (GUIDE-005).
     audio = uuid.uuid4()
     db_scalar(
         store.db_url,
         "INSERT INTO media_assets (id, owner_id, purpose, status, mime_type, bytes, sha256, "
-        "duration_ms, quarantine_key, variants) VALUES (:id, :o, 'post', 'ready', 'audio/mpeg', "
-        "1000, 'x', 180000, 'q', CAST(:v AS jsonb)) RETURNING 1",
+        "duration_ms, quarantine_key, variants, attribution_text, attribution_license, "
+        "rights_verified_at) VALUES (:id, NULL, 'editorial_audio', 'ready', 'audio/mpeg', "
+        "1000, 'x', 180000, 'q', CAST(:v AS jsonb), 'Travel Buddy', 'All rights reserved', "
+        "now()) RETURNING 1",
         id=audio,
-        o=uuid.UUID(owner_id),
-        v='[{"url": "https://cdn.example.org/tower.mp3", "key": "tower.mp3"}]',
+        v=f'[{{"key": "ea/{audio}/narration.mp3", "private": true}}]',
     )
     _load(
         store,
@@ -224,5 +226,15 @@ def test_audio_tours_list_stops_with_on_device_geofences(store: LiveApp) -> None
     assert stop["trigger_radius_m"] == 40
     assert stop["place"]["category"] == "attraction"
     assert stop["audio"]["kind"] == "audio"
-    assert stop["audio"]["url"] == "https://cdn.example.org/tower.mp3"
+    # A signed link, minted after the entitlement check, valid for a whole stop.
+    assert "/_dev/storage/private/" in stop["audio"]["url"]
+    assert stop["audio"]["url_expires_at"] is not None
     assert stop["audio"]["duration_ms"] == 180000
+    # Revoked rights hide the stop at once.
+    db_scalar(
+        store.db_url,
+        "UPDATE media_assets SET rights_verified_at = NULL WHERE id = :id RETURNING 1",
+        id=audio,
+    )
+    hidden = store.client.get(f"/v1/audio-tours/{summary['id']}", headers=_auth(token))
+    assert hidden.json()["stops"] == []

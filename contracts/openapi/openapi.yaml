@@ -5548,6 +5548,434 @@ paths:
         '403': { $ref: '#/components/responses/EntitlementRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/guides:
+    get:
+      tags: [admin]
+      operationId: adminListGuides
+      summary: Guides in every state (drafts, published, retired versions) for content staff
+      description: Newest first. Each row is one version of a guide; a guide is identified by `(destination_id, locale, slug)`.
+      x-phase: 4
+      x-requirements: [GUIDE-004, GUIDE-006, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - { name: destination_id, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ContentStatus' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Guide versions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuideList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      operationId: adminCreateGuide
+      summary: Start a guide as a draft (version 1)
+      description: '`409 conflict` when the destination already has a guide with this slug in this locale (start a new version of it instead).'
+      x-phase: 4
+      x-requirements: [GUIDE-004, GUIDE-006, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminGuideCreate' }
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/guides/{guideId}:
+    get:
+      tags: [admin]
+      operationId: adminGetGuide
+      summary: One guide version, in any state
+      x-phase: 4
+      x-requirements: [GUIDE-004, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/GuideId'
+      responses:
+        '200':
+          description: Guide version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [admin]
+      operationId: adminUpdateGuide
+      summary: Edit a draft guide
+      description: Only drafts can be edited (`409 conflict` otherwise); start a new version to change published content.
+      x-phase: 4
+      x-requirements: [GUIDE-004, GUIDE-006, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/GuideId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminGuideUpdate' }
+      responses:
+        '200':
+          description: Updated draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin]
+      operationId: adminDeleteGuide
+      summary: Discard a draft guide
+      description: Only drafts can be discarded (`409 conflict` otherwise); published versions are unpublished instead.
+      x-phase: 4
+      x-requirements: [GUIDE-004, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/GuideId'
+      responses:
+        '204': { description: Discarded. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/guides/{guideId}/versions:
+    post:
+      tags: [admin]
+      operationId: adminCreateGuideVersion
+      summary: Start the next version of a guide as a draft copy of this one
+      description: '`409 conflict` when the guide already has a draft (edit that one).'
+      x-phase: 4
+      x-requirements: [GUIDE-004, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/GuideId'
+      responses:
+        '201':
+          description: New draft version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/guides/{guideId}/publish:
+    post:
+      tags: [admin]
+      operationId: adminPublishGuide
+      summary: Publish a draft guide (the previous published version is retired)
+      description: |
+        `422 validation_failed` lists what is missing (`errors[].code`): `summary_required`, `sections_required`,
+        `product_required` (purchasable content), `rights_expired` (`rights_expire_at` in the past),
+        `unknown_place` (a section names a place that is not in the catalog). `409 conflict` when it is not a draft.
+        Offline packages are rebuilt by the package build command.
+      x-phase: 4
+      x-requirements: [GUIDE-004, GUIDE-006, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/GuideId'
+      responses:
+        '200':
+          description: Published.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/guides/{guideId}/unpublish:
+    post:
+      tags: [admin]
+      operationId: adminUnpublishGuide
+      summary: Take a published guide offline (it becomes retired)
+      description: '`409 conflict` when it is not published.'
+      x-phase: 4
+      x-requirements: [GUIDE-004, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/GuideId'
+      responses:
+        '200':
+          description: Unpublished.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminGuide' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours:
+    get:
+      tags: [admin]
+      operationId: adminListAudioTours
+      summary: Audio tours in every state (drafts, published, retired versions) for content staff
+      description: Newest first, each with its stops. A tour is identified by `(destination_id, locale, slug)`.
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - { name: destination_id, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ContentStatus' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Audio tour versions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTourList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [admin]
+      operationId: adminCreateAudioTour
+      summary: Start an audio tour as a draft (version 1, no stops yet)
+      description: '`409 conflict` when the destination already has a tour with this slug in this locale.'
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAudioTourCreate' }
+      responses:
+        '201':
+          description: Draft created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours/{tourId}:
+    get:
+      tags: [admin]
+      operationId: adminGetAudioTour
+      summary: One audio tour version with its stops, audio status and rights
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/TourId'
+      responses:
+        '200':
+          description: Audio tour version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [admin]
+      operationId: adminUpdateAudioTour
+      summary: Edit a draft audio tour
+      description: Only drafts can be edited (`409 conflict` otherwise).
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAudioTourUpdate' }
+      responses:
+        '200':
+          description: Updated draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin]
+      operationId: adminDeleteAudioTour
+      summary: Discard a draft audio tour and its stops
+      description: Only drafts can be discarded (`409 conflict` otherwise). The uploaded audio stays in the media library.
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      responses:
+        '204': { description: Discarded. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours/{tourId}/stops:
+    put:
+      tags: [admin]
+      operationId: adminSetAudioTourStops
+      summary: Replace the stops of a draft audio tour (array order is the tour order)
+      description: |
+        Each stop names a catalog place, a title, an optional script (transcript) and, once uploaded, its
+        `editorial_audio` media. A stop's length comes from its audio file. `422 validation_failed` with
+        `errors[].code` `unknown_place` or `not_editorial_audio`; `409 conflict` when the tour is not a draft.
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAudioTourStopsRequest' }
+      responses:
+        '200':
+          description: The draft with its new stops.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours/{tourId}/versions:
+    post:
+      tags: [admin]
+      operationId: adminCreateAudioTourVersion
+      summary: Start the next version of an audio tour as a draft copy of this one (stops included)
+      description: '`409 conflict` when the tour already has a draft.'
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      responses:
+        '201':
+          description: New draft version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours/{tourId}/publish:
+    post:
+      tags: [admin]
+      operationId: adminPublishAudioTour
+      summary: Publish a draft audio tour (the previous published version is retired)
+      description: |
+        `422 validation_failed` lists what is missing (`errors[].code`, `errors[].field` names the stop as
+        `stops/<index>`): `description_required`, `stops_required`, `audio_missing`, `audio_not_ready`,
+        `rights_not_verified` (verify each audio file's rights first), `unknown_place`, `product_required`,
+        `rights_expired`. `409 conflict` when it is not a draft. Offline packages are rebuilt by the package
+        build command.
+      x-phase: 4
+      x-requirements: [GUIDE-005, GUIDE-004, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      responses:
+        '200':
+          description: Published.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/audio-tours/{tourId}/unpublish:
+    post:
+      tags: [admin]
+      operationId: adminUnpublishAudioTour
+      summary: Take a published audio tour offline (it becomes retired)
+      description: '`409 conflict` when it is not published.'
+      x-phase: 4
+      x-requirements: [GUIDE-005, ADM-007, ADM-008, ADM-009]
+      x-rate-limit-class: admin
+      x-platform-permission: content.destinations.write
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+        - $ref: '#/components/parameters/TourId'
+      responses:
+        '200':
+          description: Unpublished.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminAudioTour' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/destinations/{destinationId}/offline-packages:
     get:
       tags: [guides]
@@ -6472,8 +6900,8 @@ paths:
       operationId: adminSetEditorialRights
       summary: Verify or revoke the rights of editorial media
       description: |
-        Editorial media (destination covers, guide imagery) can be published only after a staff member checked
-        its license. Verification transfers the asset to the platform, so it outlives the uploader's account.
+        Editorial media (destination covers, guide imagery, audio tour narration) can be published only after a staff
+        member checked its license. Verification transfers the asset to the platform, so it outlives the uploader's account.
         Revoking deletes the stored image (a takedown) and purges cached pages that showed it.
       x-phase: 1
       x-requirements: [DEST-007, ADM-007, ADM-008, ADM-009]
@@ -9343,8 +9771,8 @@ components:
       enum: [terms, privacy_policy, location, traveler_discovery, marketing, ai_personalization, post_translation, search_indexing, provider_terms]
     MediaPurpose:
       type: string
-      description: '`editorial` is uploaded by content staff only (DEST-007). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).'
-      enum: [post, avatar, message, group_cover, challenge, editorial, provider, provider_document]
+      description: '`editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).'
+      enum: [post, avatar, message, group_cover, challenge, editorial, editorial_audio, provider, provider_document]
     MediaStatus: { type: string, enum: [pending_upload, scanning, ready, rejected, deleted] }
     NotificationType:
       type: string
@@ -10223,8 +10651,8 @@ components:
         purpose: { $ref: '#/components/schemas/MediaPurpose' }
         mime_type:
           type: string
-          description: '`audio/mp4` (AAC in an MP4/M4A container) is a voice clip, accepted for `purpose = message` only (DM-017).'
-          enum: [image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, audio/mp4]
+          description: '`audio/mp4` (AAC in an MP4/M4A container) is a voice clip for `purpose = message` (DM-017) or tour narration for `purpose = editorial_audio`; `audio/mpeg` (MP3) is accepted for `editorial_audio` only.'
+          enum: [image/jpeg, image/png, image/webp, image/heic, video/mp4, video/quicktime, audio/mp4, audio/mpeg]
         bytes: { type: integer, minimum: 1, maximum: 524288000 }
         sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
         width: { type: integer, minimum: 1, maximum: 20000 }
@@ -10232,7 +10660,7 @@ components:
         duration_ms: { type: integer, minimum: 1, maximum: 180000 }
         alt_text: { type: string, maxLength: 300 }
         attribution:
-          description: Required for `purpose = editorial`, refused otherwise (DEST-007).
+          description: Required for `purpose = editorial` and `editorial_audio`, refused otherwise (DEST-007).
           allOf: [{ $ref: '#/components/schemas/MediaAttribution' }]
     MediaUpload:
       type: object
@@ -11997,6 +12425,196 @@ components:
         total_duration_s: { type: integer }
         stops: { type: array, items: { $ref: '#/components/schemas/AudioTourStop' } }
         content_license: { type: string }
+    ContentStatus:
+      type: string
+      description: '`draft` is editable by content staff; `published` is served (one version per guide or tour); `retired` is an earlier or unpublished version.'
+      enum: [draft, published, retired]
+    GuideSectionInput:
+      type: object
+      description: One authored guide section (GUIDE-006). `prose` sections need `body_markdown`; `faq` sections need `faq_items`.
+      additionalProperties: false
+      required: [id, heading]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 60 }
+        kind: { type: string, enum: [prose, faq], default: prose }
+        heading: { type: string, minLength: 1, maxLength: 200 }
+        body_markdown: { type: string, maxLength: 20000, default: '' }
+        place_ids: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Uuid' } }
+        faq_items:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [question, answer_markdown]
+            properties:
+              question: { type: string, minLength: 1, maxLength: 300 }
+              answer_markdown: { type: string, minLength: 1, maxLength: 4000 }
+    AdminGuide:
+      type: object
+      description: One version of a guide as content staff see it (any status).
+      required: [id, destination_id, slug, locale, version, status, title, summary, sections, tier, product_id, content_license, attribution, rights_expire_at, published_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        destination_id: { $ref: '#/components/schemas/Uuid' }
+        slug: { type: string }
+        locale: { $ref: '#/components/schemas/LocaleTag' }
+        version: { type: integer, minimum: 1 }
+        status: { $ref: '#/components/schemas/ContentStatus' }
+        title: { type: string }
+        summary: { type: string }
+        sections: { type: array, items: { $ref: '#/components/schemas/GuideSectionInput' } }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        content_license: { type: string }
+        attribution: { type: [string, 'null'] }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        published_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    AdminGuideList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminGuide' } }
+    AdminGuideCreate:
+      type: object
+      additionalProperties: false
+      required: [destination_id, slug, locale, title, content_license]
+      properties:
+        destination_id: { $ref: '#/components/schemas/Uuid' }
+        slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', minLength: 2, maxLength: 80 }
+        locale: { $ref: '#/components/schemas/LocaleTag' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        summary: { type: string, maxLength: 1000, default: '' }
+        sections: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/GuideSectionInput' } }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        content_license: { type: string, minLength: 1, maxLength: 200, description: 'The license of the text, e.g. `Travel Buddy original` or `CC BY-SA 4.0`.' }
+        attribution: { type: [string, 'null'], maxLength: 300 }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    AdminGuideUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        summary: { type: string, maxLength: 1000 }
+        sections: { type: array, maxItems: 60, items: { $ref: '#/components/schemas/GuideSectionInput' } }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        content_license: { type: string, minLength: 1, maxLength: 200 }
+        attribution: { type: [string, 'null'], maxLength: 300 }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    AdminStopAudio:
+      type: object
+      description: The audio file of a stop with its processing and rights status; `ref` carries a short-lived link for staff to listen.
+      required: [media_id, status, mime_type, duration_ms, attribution, rights_verified_at, ref]
+      properties:
+        media_id: { $ref: '#/components/schemas/Uuid' }
+        status: { $ref: '#/components/schemas/MediaStatus' }
+        mime_type: { type: string }
+        duration_ms: { type: [integer, 'null'] }
+        attribution:
+          anyOf:
+            - { $ref: '#/components/schemas/MediaAttribution' }
+            - { type: 'null' }
+        rights_verified_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        ref:
+          anyOf:
+            - { $ref: '#/components/schemas/MediaRef' }
+            - { type: 'null' }
+    AdminAudioTourStop:
+      type: object
+      required: [id, sort_order, place_id, place, title, transcript, trigger_radius_m, duration_s, audio]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        sort_order: { type: integer }
+        place_id: { $ref: '#/components/schemas/Uuid' }
+        place:
+          description: '`null` when the place left the catalog.'
+          anyOf:
+            - { $ref: '#/components/schemas/PlaceSummary' }
+            - { type: 'null' }
+        title: { type: string }
+        transcript: { type: [string, 'null'] }
+        trigger_radius_m: { type: integer, minimum: 10, maximum: 1000 }
+        duration_s: { type: integer, minimum: 0 }
+        audio:
+          anyOf:
+            - { $ref: '#/components/schemas/AdminStopAudio' }
+            - { type: 'null' }
+    AdminAudioTour:
+      type: object
+      description: One version of an audio tour as content staff see it (any status), with every stop.
+      required: [id, destination_id, guide_id, slug, locale, version, status, title, description, tier, product_id, content_license, rights_expire_at, published_at, updated_at, total_duration_s, stops]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        destination_id: { $ref: '#/components/schemas/Uuid' }
+        guide_id: { type: [string, 'null'], format: uuid }
+        slug: { type: string }
+        locale: { $ref: '#/components/schemas/LocaleTag' }
+        version: { type: integer, minimum: 1 }
+        status: { $ref: '#/components/schemas/ContentStatus' }
+        title: { type: string }
+        description: { type: string }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        content_license: { type: string }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        published_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+        total_duration_s: { type: integer, minimum: 0 }
+        stops: { type: array, items: { $ref: '#/components/schemas/AdminAudioTourStop' } }
+    AdminAudioTourList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminAudioTour' } }
+    AdminAudioTourCreate:
+      type: object
+      additionalProperties: false
+      required: [destination_id, slug, locale, title, content_license]
+      properties:
+        destination_id: { $ref: '#/components/schemas/Uuid' }
+        slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', minLength: 2, maxLength: 80 }
+        locale: { $ref: '#/components/schemas/LocaleTag' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000, default: '' }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        guide_id: { type: [string, 'null'], format: uuid, description: A guide of the same destination this tour belongs to. }
+        content_license: { type: string, minLength: 1, maxLength: 200 }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    AdminAudioTourUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        tier: { $ref: '#/components/schemas/ContentTier' }
+        product_id: { type: [string, 'null'], format: uuid }
+        guide_id: { type: [string, 'null'], format: uuid }
+        content_license: { type: string, minLength: 1, maxLength: 200 }
+        rights_expire_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    AdminAudioTourStopsRequest:
+      type: object
+      additionalProperties: false
+      required: [stops]
+      properties:
+        stops:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [place_id, title]
+            properties:
+              place_id: { $ref: '#/components/schemas/Uuid' }
+              title: { type: string, minLength: 1, maxLength: 200 }
+              transcript: { type: [string, 'null'], maxLength: 20000, description: The stop's script, shown as text alongside the audio. }
+              audio_media_id: { type: [string, 'null'], format: uuid, description: '`editorial_audio` media; may still be processing while the tour is a draft.' }
+              trigger_radius_m: { type: integer, minimum: 20, maximum: 500, default: 50, description: Geofence radius in metres, evaluated on the device only (GUIDE-005). }
     OfflinePackageSummary:
       type: object
       required: [id, destination_id, locale, kind, version, total_bytes, tier, entitled, min_app_version, license_expires_at, published_at]

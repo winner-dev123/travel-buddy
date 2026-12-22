@@ -7,7 +7,8 @@
    re-encodes to metadata-free WebP variants in the public bucket and marks the asset ``ready``,
    or ``rejected`` with a reason. Quarantine objects are deleted either way. Voice clips for
    messages (DM-017, ADR-0040) are checked structurally instead of re-encoded: sound tracks only,
-   metadata blanked, their real length stored.
+   metadata blanked, their real length stored. Audio tour narration (``editorial_audio``,
+   GUIDE-005) is checked the same way (MP4/M4A or MP3) and kept in private storage.
 
 Video and HEIC are accepted by the contract but not processed yet (415 until the transcoding
 service lands); rejected media never becomes reachable.
@@ -31,9 +32,11 @@ from app.core.security.principal import Permission, Principal
 from app.modules.media.config import MediaSettings as MediaSettings  # re-export for other modules
 from app.modules.media.models import MediaAsset, MediaPurpose, MediaStatus, RejectionReason
 from app.modules.media.processing import (
+    MAX_NARRATION_MS,
     RejectedMediaError,
     process_audio,
     process_image,
+    process_mp3,
     sniff,
     verify,
 )
@@ -44,6 +47,7 @@ from app.modules.media.schemas import (
     MediaAttribution,
     MediaRef,
     MediaUpload,
+    NarrationAsset,
     UploadTarget,
 )
 from app.modules.media.storage import ObjectStorage as ObjectStorage  # re-export for other modules
@@ -61,6 +65,11 @@ STILL_IMAGES = frozenset({"image/jpeg", "image/png", "image/webp"})
 VIDEOS = frozenset({"video/mp4", "video/quicktime"})
 # Voice messages (DM-017): AAC in an MP4/M4A container, what both phones record natively.
 AUDIO = frozenset({"audio/mp4"})
+# Audio tour narration (GUIDE-005): AAC in MP4/M4A, or MP3.
+NARRATION = frozenset({"audio/mp4", "audio/mpeg"})
+ALL_AUDIO = AUDIO | NARRATION
+# Uploaded by content staff with a credit; published only once a staff member verified the rights.
+EDITORIAL_PURPOSES = frozenset({MediaPurpose.EDITORIAL, MediaPurpose.EDITORIAL_AUDIO})
 
 # docs/05 §7: purpose → (allowed types, max image bytes, max video bytes)
 LIMITS: Mapping[str, tuple[frozenset[str], int, int]] = {
@@ -70,12 +79,19 @@ LIMITS: Mapping[str, tuple[frozenset[str], int, int]] = {
     MediaPurpose.GROUP_COVER: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.CHALLENGE: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.EDITORIAL: (STILL_IMAGES, 25 * MB, 0),
+    MediaPurpose.EDITORIAL_AUDIO: (NARRATION, 0, 0),
     MediaPurpose.PROVIDER: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.PROVIDER_DOCUMENT: (IMAGES, 15 * MB, 0),
 }
 # Voice clips: 3 minutes of AAC is about 3 MB at 128 kbit/s (the apps record at 64 kbit/s mono).
-AUDIO_MAX_BYTES: Mapping[str, int] = {MediaPurpose.MESSAGE: 10 * MB}
-PROCESSABLE = STILL_IMAGES | AUDIO  # HEIC needs a decoder, video a transcoding service
+# Narration: 30 minutes of 256 kbit/s MP3 is about 58 MB.
+AUDIO_MAX_BYTES: Mapping[str, int] = {
+    MediaPurpose.MESSAGE: 10 * MB,
+    MediaPurpose.EDITORIAL_AUDIO: 60 * MB,
+}
+PROCESSABLE = STILL_IMAGES | ALL_AUDIO  # HEIC needs a decoder, video a transcoding service
+# How long a listener's link to narration stays valid: a whole stop, with pauses and seeking.
+NARRATION_URL_TTL = timedelta(hours=1)
 
 
 class MalwareScanner(Protocol):
@@ -97,11 +113,20 @@ class NoopScanner:
 Signer = Callable[[str], tuple[str, datetime]]
 
 # Purposes whose processed variants are private and served through signed URLs (BL-3.05, DM-002).
-PRIVATE_PURPOSES = frozenset({MediaPurpose.MESSAGE, MediaPurpose.PROVIDER_DOCUMENT})
+PRIVATE_PURPOSES = frozenset(
+    {MediaPurpose.MESSAGE, MediaPurpose.PROVIDER_DOCUMENT, MediaPurpose.EDITORIAL_AUDIO}
+)
 
 
 def private_signer(storage: ObjectStorage | None) -> Signer | None:
     return storage.presign_get if storage is not None else None
+
+
+def narration_signer(storage: ObjectStorage | None) -> Signer | None:
+    """Links to tour narration last an hour, so a stop plays (and seeks) to its end."""
+    if storage is None:
+        return None
+    return lambda key: storage.presign_get(key, ttl=NARRATION_URL_TTL)
 
 
 def _keys(assets: Sequence[MediaAsset]) -> tuple[list[str], list[str]]:
@@ -210,7 +235,7 @@ class MediaService:
                 ErrorCode.UNSUPPORTED_MEDIA_TYPE,
                 "Only JPEG, PNG and WebP images and voice clips can be uploaded for now.",
             )
-        if request.purpose == "editorial":
+        if request.purpose in EDITORIAL_PURPOSES:
             # Content staff only; the credit is part of the upload (DEST-007).
             if Permission.CONTENT_DESTINATIONS_WRITE not in principal.permissions:
                 raise AppError(ErrorCode.FORBIDDEN, "Editorial media is uploaded by content staff.")
@@ -242,7 +267,7 @@ class MediaService:
             video_max
             if request.mime_type in VIDEOS
             else AUDIO_MAX_BYTES.get(request.purpose, 0)
-            if request.mime_type in AUDIO
+            if request.mime_type in ALL_AUDIO
             else image_max
         )
         if request.bytes > max_bytes:
@@ -389,17 +414,37 @@ async def _store_audio(
     data: bytes,
     owner: uuid.UUID | None,
     media_id: uuid.UUID,
-    private: bool,
+    purpose: str,
+    declared: str,
     variants: list[dict[str, object]],
 ) -> int:
-    """A checked voice clip (DM-017, ADR-0040) in private storage; returns its real length."""
-    if not private:  # voice clips are message attachments only (LIMITS)
+    """A checked voice clip (DM-017, ADR-0040) or tour narration (GUIDE-005) in private storage;
+    returns its real length."""
+    if purpose == MediaPurpose.EDITORIAL_AUDIO:
+        # Narration outlives its uploader (the platform owns it once verified): no owner in the key.
+        if declared == "audio/mpeg":
+            audio = process_mp3(data)
+            private_key = f"ea/{media_id}/narration.mp3"
+        else:
+            audio = process_audio(data, max_ms=MAX_NARRATION_MS)
+            private_key = f"ea/{media_id}/narration.m4a"
+        await storage.write_private(private_key, audio.data, declared)
+        variants.append(
+            {
+                "key": private_key,
+                "private": True,
+                "content_type": declared,
+                "bytes": len(audio.data),
+            }
+        )
+        return audio.duration_ms
+    if purpose != MediaPurpose.MESSAGE:  # voice clips are message attachments only (LIMITS)
         raise RejectedMediaError(RejectionReason.PROCESSING_FAILED)
-    audio = process_audio(data)
+    clip = process_audio(data)
     private_key = f"pm/{owner}/{media_id}/voice.m4a"
-    await storage.write_private(private_key, audio.data, "audio/mp4")
+    await storage.write_private(private_key, clip.data, "audio/mp4")
     variants.append({"key": private_key, "private": True})
-    return audio.duration_ms
+    return clip.duration_ms
 
 
 async def process(
@@ -414,7 +459,8 @@ async def process(
         if asset is None or asset.status != MediaStatus.SCANNING:
             return asset.status if asset else "missing"
         key, owner, declared = asset.quarantine_key, asset.owner_id, asset.mime_type
-        private = asset.purpose in PRIVATE_PURPOSES
+        purpose = asset.purpose
+        private = purpose in PRIVATE_PURPOSES
         prefix = "e" if asset.purpose == MediaPurpose.EDITORIAL else f"m/{owner}"
         expected_bytes, expected_sha = asset.bytes, asset.sha256
     reason: str | None = None
@@ -432,8 +478,10 @@ async def process(
         )
         if not await scanner.scan(data):
             raise RejectedMediaError(RejectionReason.MALWARE)
-        if declared in AUDIO:
-            duration_ms = await _store_audio(storage, data, owner, media_id, private, variants)
+        if declared in ALL_AUDIO:
+            duration_ms = await _store_audio(
+                storage, data, owner, media_id, purpose, declared, variants
+            )
         else:
             width, height = await _store_image(
                 storage, data, owner, media_id, private, prefix, variants
@@ -568,14 +616,14 @@ async def set_editorial_rights(
     published (``editorial_refs``). Verification moves ownership to the platform, so the asset
     no longer depends on the uploader's account. The admin module audits the call."""
     asset = await session.get(MediaAsset, media_id, with_for_update=True)
-    if asset is None or asset.purpose != MediaPurpose.EDITORIAL:
+    if asset is None or asset.purpose not in EDITORIAL_PURPOSES:
         raise AppError(ErrorCode.NOT_FOUND, "Editorial media not found.")
     if asset.status in (MediaStatus.REJECTED, MediaStatus.DELETED):
         raise AppError(ErrorCode.CONFLICT, f"This media is {asset.status}.")
     if verified and asset.status != MediaStatus.READY:
         # Verifying earlier would hand the asset to the platform before the uploader finalized it.
         raise AppError(
-            ErrorCode.CONFLICT, "Verify the rights once the image has finished processing."
+            ErrorCode.CONFLICT, "Verify the rights once the file has finished processing."
         )
     if attribution is not None:
         asset.attribution_text = attribution.text
@@ -634,6 +682,99 @@ async def editorial_refs(
         )
     )
     return {row.id: _ref(row) for row in rows}
+
+
+# ─────────────────────────────── tour narration (GUIDE-005) ───────────────────────────────
+
+
+async def narration_assets(
+    session: AsyncSession, media_ids: Sequence[uuid.UUID], *, sign: Signer | None
+) -> dict[uuid.UUID, NarrationAsset]:
+    """Staff view of narration files in any state, with a link to listen when ready. Only call
+    for content staff (the admin module checks the permission)."""
+    wanted = {m for m in media_ids if m is not None}
+    if not wanted:
+        return {}
+    rows = await session.scalars(
+        select(MediaAsset).where(
+            MediaAsset.id.in_(wanted), MediaAsset.purpose == MediaPurpose.EDITORIAL_AUDIO
+        )
+    )
+    return {
+        row.id: NarrationAsset(
+            media_id=row.id,
+            status=row.status,  # type: ignore[arg-type]
+            mime_type=row.mime_type,
+            duration_ms=row.duration_ms,
+            attribution=_attribution(row),
+            rights_verified_at=row.rights_verified_at,
+            ref=_ref(row, sign) if row.status != MediaStatus.DELETED else None,
+        )
+        for row in rows
+    }
+
+
+async def narration_problem(session: AsyncSession, media_id: uuid.UUID) -> str | None:
+    """Why an asset cannot be published as tour narration, or None when it can."""
+    asset = await session.get(MediaAsset, media_id)
+    if asset is None or asset.purpose != MediaPurpose.EDITORIAL_AUDIO:
+        return "not_editorial_audio"
+    if asset.status != MediaStatus.READY:
+        return "audio_not_ready"
+    if asset.rights_verified_at is None:
+        return "rights_not_verified"
+    return None
+
+
+async def is_narration(session: AsyncSession, media_id: uuid.UUID) -> bool:
+    """Whether the asset is narration that can still be attached (uploaded and not rejected)."""
+    found = await session.scalar(
+        select(MediaAsset.id).where(
+            MediaAsset.id == media_id,
+            MediaAsset.purpose == MediaPurpose.EDITORIAL_AUDIO,
+            MediaAsset.status.in_(
+                [MediaStatus.PENDING_UPLOAD, MediaStatus.SCANNING, MediaStatus.READY]
+            ),
+        )
+    )
+    return found is not None
+
+
+async def narration_refs(
+    session: AsyncSession, media_ids: Sequence[uuid.UUID], *, sign: Signer | None
+) -> dict[uuid.UUID, MediaRef]:
+    """Refs of narration that may be played right now (ready, rights verified), with a signed
+    link when ``sign`` is given: pass it only after authorizing the listener for the tour.
+    Revoking the rights hides the audio everywhere at once."""
+    wanted = {m for m in media_ids if m is not None}
+    if not wanted:
+        return {}
+    rows = await session.scalars(
+        select(MediaAsset).where(
+            MediaAsset.id.in_(wanted),
+            MediaAsset.purpose == MediaPurpose.EDITORIAL_AUDIO,
+            MediaAsset.status == MediaStatus.READY,
+            MediaAsset.rights_verified_at.is_not(None),
+        )
+    )
+    return {row.id: _ref(row, sign) for row in rows}
+
+
+async def read_narration(
+    session: AsyncSession, storage: ObjectStorage, media_id: uuid.UUID
+) -> tuple[bytes, str] | None:
+    """The stored narration file and its type (offline package builds), when publishable."""
+    asset = await session.get(MediaAsset, media_id)
+    if (
+        asset is None
+        or asset.purpose != MediaPurpose.EDITORIAL_AUDIO
+        or asset.status != MediaStatus.READY
+        or asset.rights_verified_at is None
+        or not asset.variants
+    ):
+        return None
+    data = await storage.read_private(str(asset.variants[0]["key"]))
+    return None if data is None else (data, asset.mime_type)
 
 
 async def import_image(
