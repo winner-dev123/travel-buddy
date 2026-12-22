@@ -14,6 +14,8 @@ export interface ChipProps {
   icon?: ComponentProps<typeof Ionicons>['name'];
   /** `radio` or `tab` when the chip is one of a set; `button` otherwise. */
   accessibilityRole?: AccessibilityRole;
+  /** Spoken instead of the label when the label alone is not enough. */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
@@ -25,6 +27,7 @@ export function Chip({
   tone = 'filled',
   icon,
   accessibilityRole = 'button',
+  accessibilityLabel,
   testID,
 }: ChipProps) {
   const theme = useAppTheme();
@@ -44,6 +47,7 @@ export function Chip({
     <Pressable
       onPress={onPress}
       accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [
         styles.chip,

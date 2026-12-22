@@ -40,6 +40,7 @@ const REASON_TEXT = {
   'offline.packages': 'paywall.reason.offline_packages',
   'ai.trip_replan': 'paywall.reason.ai_trip_replan',
   'ai.itinerary_generations': 'paywall.reason.ai_itinerary_generations',
+  'ai.assistant_messages': 'paywall.reason.ai_assistant_messages',
 } as const;
 
 const BENEFITS: { icon: IconName; key: 'groups' | 'guides' | 'offline' | 'ai' }[] = [

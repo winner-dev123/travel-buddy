@@ -284,6 +284,7 @@ describe('language and region (PROF-006)', () => {
 
     await fireEvent.press(screen.getByTestId('content-languages-es'));
     await fireEvent.press(screen.getByTestId('content-languages-fr'));
+    await waitFor(() => expect(replies).toHaveLength(2));
     expect(mockApi.patch).toHaveBeenLastCalledWith('/v1/users/me/preferences', {
       body: { content_languages: ['en', 'es', 'fr'] },
     });

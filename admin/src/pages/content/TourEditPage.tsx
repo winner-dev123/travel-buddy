@@ -18,6 +18,7 @@ import { useSession } from '../../auth/session';
 import { Badge, Button, Card, Dialog, Empty, ErrorNotice, Field, Loading } from '../../components/ui';
 import { useI18n } from '../../i18n/I18n';
 import { Lifecycle } from './Lifecycle';
+import { GuideLinkField, ProductField } from './pickers';
 import {
   ContentStatusBadge,
   MediaStatusBadge,
@@ -137,12 +138,8 @@ function TourForm({ tour, onSaved }: { tour: AdminAudioTour; onSaved: (tour: Adm
           </Field>
           <div className="grid">
             <TierField value={tier} onChange={setTier} />
-            <Field label={t('content.productId')} hint={t('content.productHint')}>
-              {(props) => <input {...props} value={productId} onChange={(e) => setProductId(e.target.value)} />}
-            </Field>
-            <Field label={t('content.guideId')} hint={t('content.guideIdHint')}>
-              {(props) => <input {...props} value={guideId} onChange={(e) => setGuideId(e.target.value)} />}
-            </Field>
+            <ProductField value={productId} onChange={setProductId} />
+            <GuideLinkField destinationId={tour.destination_id} value={guideId} onChange={setGuideId} />
             <Field label={t('content.license')} hint={t('content.licenseHint')}>
               {(props) => (
                 <input {...props} value={license} maxLength={200} onChange={(e) => setLicense(e.target.value)} />

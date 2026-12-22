@@ -134,7 +134,8 @@ class AIConversation(Base):
 
 class AIConversationMessage(Base):
     """One message: the traveller's (``user``) or the assistant's reply, ``pending`` until the
-    job answers it. Replies store catalog place ids only; the places are joined when read."""
+    job answers it. Replies store references only (catalog place ids, and guide ids as
+    ``guide:<id>`` in the same list); places and guides are joined when read."""
 
     __tablename__ = "ai_conversation_messages"
     __table_args__ = (

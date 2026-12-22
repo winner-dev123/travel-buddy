@@ -93,6 +93,7 @@ function contentApi(overrides: Partial<Record<keyof ContentApi, unknown>> = {}):
   const names: (keyof ContentApi)[] = [
     'destinations',
     'places',
+    'place',
     'guides',
     'guide',
     'createGuide',
@@ -117,10 +118,28 @@ function contentApi(overrides: Partial<Record<keyof ContentApi, unknown>> = {}):
   return Object.assign(api, overrides) as unknown as ContentApi;
 }
 
-function setup(content: ContentApi, route: string, role: 'admin' | 'moderator' = 'admin') {
-  const api = fakeApi({ content });
+function setup(
+  content: ContentApi,
+  route: string,
+  role: 'admin' | 'moderator' | 'superadmin' = 'admin',
+  products: unknown[] = [],
+) {
+  const api = fakeApi({ content, products: vi.fn(async () => ({ data: products })) });
   return renderConsole(<ConsoleRoutes />, { api, route, role });
 }
+
+const GUIDE_PRODUCT = {
+  id: 'prod-guide',
+  sku: 'com.travelbuddy.guide.lisbon',
+  platform: 'ios',
+  kind: 'non_consumable',
+  plan_key: null,
+  period: null,
+  entitlement_keys: ['content:guide:g-1'],
+  active: true,
+  title: { en: 'Lisbon guide' },
+};
+const PLAN_PRODUCT = { ...GUIDE_PRODUCT, id: 'prod-plan', sku: 'com.travelbuddy.premium.monthly', plan_key: 'premium' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -222,6 +241,60 @@ describe('guides and audio tours', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
 
+  it('links catalog places to a section by search, by name, and unlinks them', async () => {
+    const content = contentApi({
+      guide: vi.fn(async () => ({
+        ...GUIDE,
+        sections: [{ id: 's-1', kind: 'prose' as const, heading: 'Sights', body_markdown: 'See.', place_ids: ['p-se'] }],
+      })),
+      place: vi.fn(async (id: string) => (id === PLACE.id ? PLACE : OTHER_PLACE)),
+      places: vi.fn(async () => page([PLACE, OTHER_PLACE])),
+      updateGuide: vi.fn(async (_id: string, body: Partial<AdminGuide>) => ({ ...GUIDE, ...body })),
+    });
+    setup(content, '/content/guides/g-1');
+    const user = userEvent.setup();
+    const section = await screen.findByRole('group', { name: 'Section 1' });
+    const linked = within(section).getByRole('list', { name: 'Linked places' });
+    expect(await within(linked).findByText('Lisbon Cathedral')).toBeInTheDocument();
+    expect(content.place).toHaveBeenCalledWith('p-se');
+
+    await user.type(within(section).getByLabelText('Link a place'), 'luzia{Enter}'); // Enter searches, never saves
+    await waitFor(() => expect(content.places).toHaveBeenCalledWith('luzia', 'd-lis'));
+    expect(content.updateGuide).not.toHaveBeenCalled();
+    expect(await within(section).findByRole('button', { name: 'Lisbon Cathedral (linked)' })).toBeDisabled();
+    await user.click(within(section).getByRole('button', { name: 'Link Miradouro de Santa Luzia' }));
+    expect(within(section).getByText('Linked places: 2')).toBeInTheDocument();
+    await user.click(within(section).getByRole('button', { name: 'Remove Lisbon Cathedral' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(content.updateGuide).toHaveBeenCalled());
+    const [, body] = vi.mocked(content.updateGuide).mock.calls[0]!;
+    expect(body.sections?.[0]?.place_ids).toEqual(['p-tram']);
+  });
+
+  it('picks the product from the billing catalog, or takes a pasted ID without billing access', async () => {
+    const content = contentApi({
+      guide: vi.fn(async () => ({ ...GUIDE, tier: 'purchasable' as const })),
+      updateGuide: vi.fn(async (_id: string, body: Partial<AdminGuide>) => ({ ...GUIDE, ...body })),
+    });
+    const { unmount } = setup(content, '/content/guides/g-1', 'superadmin', [GUIDE_PRODUCT, PLAN_PRODUCT]);
+    const user = userEvent.setup();
+    const select = await screen.findByLabelText('Product');
+    await waitFor(() => expect(select).toBeEnabled());
+    const options = within(select).getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['No product', 'Lisbon guide · com.travelbuddy.guide.lisbon · ios']); // no plans
+    await user.selectOptions(select, 'prod-guide');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(content.updateGuide).toHaveBeenCalled());
+    expect(vi.mocked(content.updateGuide).mock.calls[0]![1].product_id).toBe('prod-guide');
+    unmount();
+
+    setup(content, '/content/guides/g-1', 'admin');
+    const input = await screen.findByLabelText('Product ID');
+    expect(input.tagName).toBe('INPUT');
+    expect(screen.getByText(/Listing products needs the billing role/)).toBeInTheDocument();
+  });
+
   it('keeps published guides read-only and offers unpublish and a new version', async () => {
     const content = contentApi({
       guide: vi.fn(async () => ({ ...GUIDE, status: 'published' as const, summary: 'Hi' })),
@@ -268,6 +341,26 @@ describe('guides and audio tours', () => {
       { place_id: 'p-tram', title: 'Miradouro de Santa Luzia', transcript: null, audio_media_id: null, trigger_radius_m: 50 },
       { place_id: 'p-se', title: 'The cathedral', transcript: 'Built in 1147.', audio_media_id: 'm-1', trigger_radius_m: 40 },
     ]);
+  });
+
+  it('links the tour to one of its destination’s guides', async () => {
+    const retired = { ...GUIDE, id: 'g-0', version: 0, status: 'retired' as const };
+    const content = contentApi({
+      tour: vi.fn(async () => TOUR),
+      guides: vi.fn(async () => ({ data: [GUIDE, retired, { ...GUIDE, id: 'g-pt', locale: 'pt-BR', title: 'Lisboa essencial' }] })),
+      updateTour: vi.fn(async (_id: string, body: Partial<AdminAudioTour>) => ({ ...TOUR, ...body })),
+    });
+    setup(content, '/content/tours/t-1');
+    const user = userEvent.setup();
+    const select = await screen.findByLabelText('Guide');
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(content.guides).toHaveBeenCalledWith({ destination_id: 'd-lis' });
+    const options = within(select).getAllByRole('option').map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['', 'g-pt', 'g-1']); // by title; retired versions are not offered
+    await user.selectOptions(select, 'g-pt');
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+    await waitFor(() => expect(content.updateTour).toHaveBeenCalled());
+    expect(vi.mocked(content.updateTour).mock.calls[0]![1].guide_id).toBe('g-pt');
   });
 
   it('explains what blocks publishing, stop by stop', async () => {

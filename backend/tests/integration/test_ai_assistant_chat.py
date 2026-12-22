@@ -17,9 +17,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.modules.ai_assistant import chat
 from app.modules.ai_assistant import service as ai_service
 from app.modules.ai_assistant.provider import FakeAIProvider, ProviderError
+from app.modules.guides.seeding import DEFAULT_FILE, read_document
 from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, db_scalar
 from tests.integration.test_destinations import catalog  # noqa: F401 - module-scoped fixture
+from tests.integration.test_guides import _load, _premium_guide
 from tests.integration.test_identity_flows import _auth
 from tests.integration.test_places import (  # noqa: F401 - autouse catalog cleanup
     _document,
@@ -175,7 +177,7 @@ def test_ask_poll_and_get_a_grounded_localized_reply(app: LiveApp) -> None:  # n
     # Telemetry without the conversation (AI-008, AI-009).
     assert _generation(app, "status", user_id) == "succeeded"
     assert _generation(app, "params", user_id) is None
-    assert _generation(app, "prompt_version", user_id) == "assistant.v1"
+    assert _generation(app, "prompt_version", user_id) == chat.PROMPT_VERSION
     assert int(str(_generation(app, "cost_micros", user_id))) > 0
 
     # The next message carries the earlier turns (bounded history).
@@ -222,6 +224,75 @@ def test_conversation_without_destination_and_validation(app: LiveApp) -> None: 
     payload = json.loads(_fake(app).calls[-1].user)
     assert payload["destination"] is None
     assert payload["catalog_places"] == []
+
+
+def _reply(text: str) -> dict[str, Any]:
+    return {"reply": text, "place_ids": [], "guide_ids": [], "suggestions": []}
+
+
+@pytest.fixture
+def _no_guides(app: LiveApp) -> Iterator[None]:  # noqa: F811
+    clear = "WITH g AS (DELETE FROM destination_guides RETURNING 1) SELECT count(*) FROM g"
+    db_scalar(app.db_url, clear)
+    yield
+    db_scalar(app.db_url, clear)
+
+
+@pytest.mark.req("AI-006", "AI-008", "GUIDE-004")
+@pytest.mark.usefixtures("_no_guides")
+def test_replies_cite_destination_guides_as_data(app: LiveApp) -> None:  # noqa: F811
+    _load(app, read_document(DEFAULT_FILE))  # Lisbon essentials, en + pt-BR, free
+    _load(app, _premium_guide("premium"))  # Lisbon premium (en), locked for this traveller
+    token, _ = _user(app)
+    conversation = _start(app, token, _destination(app, "portugal/lisbon"))
+    assert _send(app, token, conversation["id"], "Como circular?").status_code == 202
+    _tick(app)
+
+    guides = json.loads(_fake(app).calls[-1].user)["destination_guides"]
+    free, premium = guides  # free first, each guide once in the reader's best locale
+    assert free["title"] == "Lisboa essencial"
+    assert free["locked"] is False
+    assert "Como circular" in [section["heading"] for section in free["sections"]]
+    assert all(len(section["text"]) <= chat.GUIDE_SECTION_CHARS for section in free["sections"])
+    assert premium["title"] == "Lisbon premium"
+    assert premium["locked"] is True
+    assert premium["sections"] == []  # paid text never reaches the model
+
+    reply = _get(app, token, conversation["id"])["messages"][1]
+    [cited] = reply["guides"]  # the fake cites the first guide it was given
+    assert cited["id"] == free["id"]
+    assert (cited["title"], cited["tier"], cited["entitled"]) == ("Lisboa essencial", "free", True)
+    assert app.client.get(f"/v1/guides/{cited['id']}").status_code == 200  # the chip opens it
+
+    # A republished guide resolves to its live version; one no longer served drops out.
+    updated = read_document(DEFAULT_FILE)
+    for item in updated["guides"]:
+        item["version"] = 2
+        item["title"] = item["title"] + " (2027)"
+    _load(app, updated)
+    [current] = _get(app, token, conversation["id"])["messages"][1]["guides"]
+    assert current["title"] == "Lisboa essencial (2027)"
+    assert current["version"] == 2
+    db_scalar(
+        app.db_url,
+        "UPDATE destination_guides SET rights_expire_at = now() - interval '1 day' "
+        "WHERE version = 2 RETURNING 1",
+    )
+    assert _get(app, token, conversation["id"])["messages"][1]["guides"] == []
+
+    invented = json.dumps(
+        {
+            "reply": "Read the guide.",
+            "place_ids": [],
+            "guide_ids": [str(uuid.uuid4())],
+            "suggestions": [],
+        }
+    )
+    _fake(app).script(invented, invented)
+    _send(app, token, conversation["id"], "Algum guia?")
+    _tick(app)
+    assert _get(app, token, conversation["id"])["messages"][3]["status"] == "failed"
+    assert "destination_guides" in (_fake(app).calls[-1].feedback or "")
 
 
 @pytest.mark.req("AI-009", "AI-006")
@@ -280,12 +351,8 @@ def test_ungrounded_answers_are_repaired_once_then_fail_typed(app: LiveApp) -> N
     _ingest(app, _document())
     token, user_id = _user(app)
     conversation = _start(app, token, _destination(app, "portugal/lisbon"))
-    priced = json.dumps(
-        {"reply": "Entry is €12, opens at 10:00.", "place_ids": [], "suggestions": []}
-    )
-    good = json.dumps(
-        {"reply": "Check prices on the official site.", "place_ids": [], "suggestions": []}
-    )
+    priced = json.dumps(_reply("Entry is €12, opens at 10:00."))
+    good = json.dumps(_reply("Check prices on the official site."))
     _fake(app).script(priced, good)
     _send(app, token, conversation["id"], "How much is the tower?")
     _tick(app)
@@ -297,7 +364,12 @@ def test_ungrounded_answers_are_repaired_once_then_fail_typed(app: LiveApp) -> N
     assert "€12" not in (_fake(app).calls[-1].feedback or "")
 
     invented = json.dumps(
-        {"reply": "Go there.", "place_ids": [str(uuid.uuid4())], "suggestions": []}
+        {
+            "reply": "Go there.",
+            "place_ids": [str(uuid.uuid4())],
+            "guide_ids": [],
+            "suggestions": [],
+        }
     )
     _fake(app).script(priced, invented)
     _send(app, token, conversation["id"], "And the museum?")

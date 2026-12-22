@@ -1882,6 +1882,7 @@
       "offline_packages": "Du hast deinen kostenlosen Offline-Download schon genutzt.",
       "ai_trip_replan": "Eine Reise mit KI neu zu planen ist Teil von Premium.",
       "ai_itinerary_generations": "Du hast die kostenlosen KI-Reisepläne dieses Monats schon genutzt.",
+      "ai_assistant_messages": "Du hast die kostenlosen Fragen an den Assistenten für heute schon gestellt. Mit Premium hast du jeden Tag viel mehr.",
       "audio_tours_premium": "Diese Audiotour gehört zu Premium."
     },
     "benefit": {
@@ -2424,6 +2425,7 @@
     "mapA11y_other": "Karte der Tour mit {{count}} Stationen",
     "follow": "Stationen bei Ankunft abspielen",
     "followPrivacy": "Nutzt deinen Standort nur, solange dieser Bildschirm offen ist. Er wird auf deinem Handy mit den Stationen verglichen und nie an Travel Buddy gesendet.",
+    "backgroundHint": "Die Erzählung läuft auch bei ausgeschaltetem Bildschirm oder in einer anderen App weiter. Stationen starten bei Ankunft nur, solange dieser Bildschirm geöffnet und sichtbar ist.",
     "locationDenied": "Der Standortzugriff ist aus, daher starten Stationen nicht von selbst. Du kannst sie weiterhin selbst abspielen.",
     "arrived": "Du bist bei {{title}} angekommen.",
     "arrivedOffer": "Du bist bei {{title}}. Jetzt abspielen?",
@@ -2458,6 +2460,8 @@
     "typing": "Der Assistent schreibt …",
     "youSaid": "Du: {{text}}",
     "assistantSaid": "Assistent: {{text}}",
+    "openGuide": "Reiseführer öffnen: {{title}}",
+    "openPremiumGuide": "Premium-Reiseführer: {{title}}. Öffnet den Reiseführer und die Optionen zum Freischalten",
     "replyFailed": "Der Assistent konnte darauf nicht antworten. Versuch, anders zu fragen.",
     "replyUnavailable": "Der Assistent ist gerade nicht verfügbar. Versuch es später noch einmal.",
     "unavailable": "Der Reiseassistent ist gerade nicht verfügbar. Versuch es später noch einmal.",

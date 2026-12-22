@@ -33,6 +33,8 @@ from app.modules.billing.entitlements import (
 
 TOWER = "0192f0c0-0000-7000-8000-000000000001"
 MARKET = "0192f0c0-0000-7000-8000-000000000002"
+GUIDE = "0192f0c0-0000-7000-8000-0000000000a1"
+LOCKED = "0192f0c0-0000-7000-8000-0000000000a2"
 NOW = datetime(2026, 12, 22, 15, 30, tzinfo=UTC)
 
 
@@ -45,6 +47,15 @@ def _context(**overrides: Any) -> chat.ChatContext:
             chat.CatalogPlace(TOWER, "Torre de Belém", "attraction"),
             chat.CatalogPlace(MARKET, "Time Out Market", "market"),
         ),
+        "guides": (
+            chat.CatalogGuide(
+                GUIDE,
+                "Lisbon essentials",
+                "How to get around.",
+                (chat.GuideExcerpt("Getting around", "Trams and **walking**."),),
+            ),
+            chat.CatalogGuide(LOCKED, "Lisbon insider", "Hidden corners.", locked=True),
+        ),
     }
     values.update(overrides)
     return chat.ChatContext(**values)
@@ -54,6 +65,7 @@ def _draft(**overrides: Any) -> chat.ChatDraft:
     values: dict[str, Any] = {
         "reply": "Try the riverside near Torre de Belém at dusk.",
         "place_ids": [TOWER],
+        "guide_ids": [],
         "suggestions": ["What is nearby?"],
     }
     values.update(overrides)
@@ -76,6 +88,7 @@ def test_prompt_carries_typed_context_only() -> None:
         "locale",
         "destination",
         "catalog_places",
+        "destination_guides",
         "traveller_preferences",
         "conversation",
         "message",
@@ -101,13 +114,63 @@ def test_prompt_carries_typed_context_only() -> None:
 
 @pytest.mark.req("AI-006", "AI-008")
 def test_prompt_without_destination_or_consent_has_no_places_or_preferences() -> None:
-    payload = json.loads(chat.build_prompt(_context(destination=None, places=())).user)
+    payload = json.loads(chat.build_prompt(_context(destination=None, places=(), guides=())).user)
     assert payload["destination"] is None
     assert payload["catalog_places"] == []
+    assert payload["destination_guides"] == []
     assert payload["traveller_preferences"] is None
 
 
 @pytest.mark.req("AI-006")
+@pytest.mark.req("AI-006", "AI-008", "GUIDE-004")
+def test_guides_are_data_with_excerpts_only_when_readable() -> None:
+    payload = json.loads(chat.build_prompt(_context()).user)
+    readable, locked = payload["destination_guides"]
+    assert readable == {
+        "id": GUIDE,
+        "title": "Lisbon essentials",
+        "summary": "How to get around.",
+        "locked": False,
+        "sections": [{"heading": "Getting around", "text": "Trams and walking."}],
+    }
+    assert locked == {
+        "id": LOCKED,
+        "title": "Lisbon insider",
+        "summary": "Hidden corners.",
+        "locked": True,
+        "sections": [],  # paid text never reaches the model
+    }
+    assert "destination_guides" in chat.SYSTEM_PROMPT
+    assert "never guess what a locked guide says" in chat.SYSTEM_PROMPT
+
+
+@pytest.mark.req("AI-006", "AI-009")
+def test_guide_excerpts_are_plain_and_within_budget() -> None:
+    assert (
+        chat.plain_excerpt("## Eat\n- See [the market](https://x.example) *early*", 100)
+        == "Eat See the market early"
+    )
+    cut = chat.plain_excerpt("word " * 200, chat.GUIDE_SECTION_CHARS)
+    assert len(cut) == chat.GUIDE_SECTION_CHARS
+    assert cut.endswith("…")
+    many = tuple(
+        chat.CatalogGuide(
+            f"g{i}",
+            "T" * 500,
+            "S" * 900,
+            tuple(chat.GuideExcerpt(f"H{j}", "x" * 1000) for j in range(20)),
+        )
+        for i in range(9)
+    )
+    guides = chat.bounded_guides(many)
+    assert len(guides) == chat.CONTEXT_GUIDES
+    assert all(len(g["sections"]) <= chat.GUIDE_SECTIONS for g in guides)
+    assert all(len(g["summary"]) == chat.GUIDE_SUMMARY_CHARS for g in guides)
+    used = sum(len(s["heading"]) + len(s["text"]) for g in guides for s in g["sections"])
+    assert 0 < used <= chat.GUIDE_BUDGET_CHARS
+    assert guides[-1]["sections"] == []  # the budget ran out: later guides keep their summary
+
+
 def test_history_is_bounded_to_the_last_messages_and_cut() -> None:
     turns = [chat.Turn("user" if i % 2 else "assistant", f"m{i}") for i in range(30)]
     turns.append(chat.Turn("user", "x" * 5000))
@@ -176,6 +239,20 @@ def test_only_catalog_places_may_be_referenced() -> None:
     assert chat.semantic_errors(_draft(), _context(places=())) != []
 
 
+@pytest.mark.req("AI-006", "GUIDE-004")
+def test_only_given_guides_may_be_referenced() -> None:
+    assert chat.semantic_errors(_draft(guide_ids=[GUIDE, LOCKED]), _context()) == []
+    invented = _draft(guide_ids=[GUIDE, "0192f0c0-0000-7000-8000-00000000beef"])
+    assert chat.semantic_errors(invented, _context()) == [
+        "guide_ids/1 is not an id from destination_guides; remove it"
+    ]
+    twice = _draft(guide_ids=[GUIDE, GUIDE])
+    assert "guide_ids lists a guide twice" in chat.semantic_errors(twice, _context())
+    assert chat.semantic_errors(_draft(guide_ids=[GUIDE]), _context(guides=())) != []
+    with pytest.raises(ValueError):
+        _draft(guide_ids=[GUIDE] * (chat.MAX_GUIDES + 1))
+
+
 @pytest.mark.req("AI-004", "AI-006")
 @pytest.mark.parametrize(
     "text",
@@ -240,14 +317,22 @@ def test_claims_in_suggestions_count_and_feedback_never_echoes_output() -> None:
 
 
 def test_the_output_schema_has_no_fields_for_facts() -> None:
-    """AI-004: the reply schema carries text, catalog ids and suggestions only."""
-    assert set(chat.SCHEMA["properties"]) == {"reply", "place_ids", "suggestions"}
+    """AI-004: the reply schema carries text, catalog and guide ids and suggestions only."""
+    assert set(chat.SCHEMA["properties"]) == {"reply", "place_ids", "guide_ids", "suggestions"}
     with pytest.raises(ValueError):
         chat.ChatDraft.model_validate(
-            {"reply": "Hi", "place_ids": [], "suggestions": [], "opening_hours": "9-5"}
+            {
+                "reply": "Hi",
+                "place_ids": [],
+                "guide_ids": [],
+                "suggestions": [],
+                "opening_hours": "9-5",
+            }
         )
     with pytest.raises(ValueError):
-        chat.ChatDraft.model_validate({"reply": "Hi", "place_ids": [TOWER] * 9, "suggestions": []})
+        chat.ChatDraft.model_validate(
+            {"reply": "Hi", "place_ids": [TOWER] * 9, "guide_ids": [], "suggestions": []}
+        )
 
 
 async def test_fake_provider_answers_assistant_chat_from_the_prompt() -> None:
@@ -255,6 +340,7 @@ async def test_fake_provider_answers_assistant_chat_from_the_prompt() -> None:
     reply = json.loads(fake_chat(prompt))
     assert reply["reply"].startswith("[pt-BR] Ideas for Lisboa")
     assert reply["place_ids"] == [TOWER, MARKET]
+    assert reply["guide_ids"] == [GUIDE]
     provider = FakeAIProvider()
     config = Config(model="fake", max_tokens=1000, effort="low", timeout_seconds=5)
     completion = await provider.complete(

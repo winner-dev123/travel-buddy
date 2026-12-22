@@ -19,6 +19,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
@@ -361,6 +362,125 @@ class GuideService:
                 session, row, summaries[row.destination_id], preferences, sign=self._sign
             )
         return document
+
+
+# ─────────────────────────────── for the travel assistant (AI-006) ───────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class GuideDigest:
+    """A live guide as the assistant may see it: the public title and summary and, only when the
+    traveller is entitled to read the guide, its sections as (heading, Markdown text) pairs."""
+
+    id: uuid.UUID
+    title: str
+    summary: str
+    entitled: bool
+    sections: tuple[tuple[str, str], ...]
+
+
+def _section_text(section: GuideSection) -> str:
+    parts = [section.body_markdown.strip()]
+    parts += [f"{item.question} {item.answer_markdown}" for item in section.faq_items]
+    return "\n".join(part for part in parts if part)
+
+
+async def _summary(
+    session: AsyncSession, row: DestinationGuide, viewer_id: uuid.UUID | None, at: datetime
+) -> GuideSummary:
+    return GuideSummary(
+        id=row.id,
+        destination_id=row.destination_id,
+        locale=row.locale,
+        title=row.title,
+        summary=row.summary,
+        tier=row.tier,  # type: ignore[arg-type]
+        entitled=await entitled(
+            session, viewer_id, kind="guide", content_id=row.id, tier=row.tier, at=at
+        ),
+        product_id=row.product_id,
+        version=row.version,
+        published_at=row.published_at,  # type: ignore[arg-type]
+    )
+
+
+async def assistant_digests(
+    session: AsyncSession,
+    destination_id: uuid.UUID,
+    viewer_id: uuid.UUID,
+    preferences: Sequence[str],
+    *,
+    at: datetime,
+    limit: int,
+) -> list[GuideDigest]:
+    """The destination's live guides for an assistant prompt: one per guide in the reader's best
+    locale, free ones first. Paid text stays out unless the traveller may read it."""
+    rows = (
+        await session.scalars(
+            select(DestinationGuide).where(
+                DestinationGuide.destination_id == destination_id, *live(DestinationGuide, at)
+            )
+        )
+    ).all()
+    best = sorted(_best(rows, preferences), key=lambda r: (r.tier != "free", r.title.casefold()))
+    digests = []
+    for row in best[:limit]:
+        allowed = await entitled(
+            session, viewer_id, kind="guide", content_id=row.id, tier=row.tier, at=at
+        )
+        sections = (
+            tuple(
+                (section.heading, _section_text(section))
+                for section in (GuideSection.model_validate(s) for s in row.content)
+            )
+            if allowed
+            else ()
+        )
+        digests.append(GuideDigest(row.id, row.title, row.summary, allowed, sections))
+    return digests
+
+
+async def guide_summaries(
+    session: AsyncSession,
+    ids: Sequence[uuid.UUID],
+    viewer_id: uuid.UUID | None,
+    preferences: Sequence[str],
+    *,
+    at: datetime,
+) -> dict[uuid.UUID, GuideSummary]:
+    """Summaries of guides referred to earlier (assistant replies), keyed by the stored id. A
+    guide that has since been republished resolves to its live version in the reader's best
+    locale; one that is no longer served is left out."""
+    if not ids:
+        return {}
+    referred = (
+        await session.scalars(select(DestinationGuide).where(DestinationGuide.id.in_(ids)))
+    ).all()
+    if not referred:
+        return {}
+    keys = {(r.destination_id, r.slug) for r in referred}
+    candidates = (
+        await session.scalars(
+            select(DestinationGuide).where(
+                DestinationGuide.destination_id.in_({d for d, _ in keys}),
+                DestinationGuide.slug.in_({s for _, s in keys}),
+                *live(DestinationGuide, at),
+            )
+        )
+    ).all()
+    active = await destinations.summaries_by_id(
+        session, list({r.destination_id for r in referred}), preferences
+    )
+    current = {
+        (row.destination_id, row.slug): row
+        for row in _best([c for c in candidates if (c.destination_id, c.slug) in keys], preferences)
+    }
+    found: dict[uuid.UUID, GuideSummary] = {}
+    for row in referred:
+        live_row = current.get((row.destination_id, row.slug))
+        if live_row is not None and live_row.destination_id in active:
+            found[row.id] = await _summary(session, live_row, viewer_id, at)
+    return found
 
 
 async def export_user_data(

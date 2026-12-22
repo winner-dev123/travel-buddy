@@ -1919,6 +1919,7 @@
       "offline_packages": "Você já usou seu download offline gratuito.",
       "ai_trip_replan": "Replanejar uma viagem com IA faz parte do Premium.",
       "ai_itinerary_generations": "Você já usou os roteiros com IA gratuitos deste mês.",
+      "ai_assistant_messages": "Você já fez as perguntas gratuitas de hoje ao assistente. Com o Premium, você tem muito mais todos os dias.",
       "audio_tours_premium": "Este tour em áudio faz parte do Premium."
     },
     "benefit": {
@@ -2481,6 +2482,7 @@
     "mapA11y_other": "Mapa do tour com {{count}} paradas",
     "follow": "Tocar as paradas quando eu chegar",
     "followPrivacy": "Usa sua localização só enquanto esta tela está aberta. Ela é comparada com as paradas no seu celular e nunca é enviada ao Travel Buddy.",
+    "backgroundHint": "A narração continua com a tela desligada ou em outro app. As paradas começam na chegada só enquanto esta tela está aberta e visível.",
     "locationDenied": "O acesso à localização está desligado, então as paradas não vão começar sozinhas. Você ainda pode tocá-las.",
     "arrived": "Você chegou a {{title}}.",
     "arrivedOffer": "Você está em {{title}}. Tocar agora?",
@@ -2515,6 +2517,8 @@
     "typing": "O assistente está escrevendo…",
     "youSaid": "Você: {{text}}",
     "assistantSaid": "Assistente: {{text}}",
+    "openGuide": "Abrir guia: {{title}}",
+    "openPremiumGuide": "Guia premium: {{title}}. Abre o guia e as opções de desbloqueio",
     "replyFailed": "O assistente não conseguiu responder. Tente perguntar de outro jeito.",
     "replyUnavailable": "O assistente não está disponível agora. Tente mais tarde.",
     "unavailable": "O assistente de viagem não está disponível agora. Tente mais tarde.",

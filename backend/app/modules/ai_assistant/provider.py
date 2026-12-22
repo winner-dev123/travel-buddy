@@ -330,14 +330,16 @@ def fake_judgement(prompt: Prompt) -> str:
 
 def fake_chat(prompt: Prompt) -> str:
     """Development/test reply: echoes the question's start in the conversation's locale and
-    refers to the first two catalog places it was given."""
+    refers to the first two catalog places and the first guide it was given."""
     payload = json.loads(prompt.user)
     places = [place["id"] for place in payload.get("catalog_places", [])[:2]]
+    guides = [guide["id"] for guide in payload.get("destination_guides", [])[:1]]
     where = (payload.get("destination") or {}).get("name") or "your trip"
     return json.dumps(
         {
             "reply": f"[{payload['locale']}] Ideas for {where}: {payload['message'][:80]}",
             "place_ids": places,
+            "guide_ids": guides,
             "suggestions": ["What else is nearby?"],
         }
     )

@@ -38,6 +38,8 @@ const mockPlayer = {
   pause: jest.fn(),
   seekTo: jest.fn(async () => undefined),
   replace: jest.fn(),
+  setActiveForLockScreen: jest.fn(),
+  clearLockScreenControls: jest.fn(),
 };
 const mockPlayerStatus = { playing: false, currentTime: 0, duration: 120, didJustFinish: false };
 const mockAudio = {
@@ -258,6 +260,20 @@ describe('the tour player', () => {
       expect(mockPlayer.replace).toHaveBeenCalledWith('https://media.test/s1.mp3'),
     );
     expect(mockPlayer.play).toHaveBeenCalled();
+    // Keeps playing with the screen off, with the media notification and lock screen controls.
+    expect(mockAudio.setAudioModeAsync).toHaveBeenLastCalledWith({
+      playsInSilentMode: true,
+      interruptionMode: 'doNotMix',
+      shouldPlayInBackground: true,
+    });
+    expect(mockPlayer.setActiveForLockScreen).toHaveBeenLastCalledWith(
+      true,
+      { title: 'Stop 1', artist: 'Alfama by ear', albumTitle: 'Lisbon' },
+      { showSeekForward: true, showSeekBackward: true },
+    );
+    expect(screen.getByTestId('tour-background-hint')).toHaveTextContent(
+      'Narration keeps playing with the screen off or in another app. Stops start on arrival only while this screen is open and showing.',
+    );
     expect(await screen.findByText('1. Stop 1')).toBeTruthy();
     expect(screen.getByText('Script of stop 1.')).toBeTruthy();
 
@@ -435,6 +451,11 @@ describe('the tour player', () => {
       await waitFor(() => expect(mockWatch).toHaveBeenCalled());
       await view.unmount();
       expect(mockRemove).toHaveBeenCalledTimes(1);
+      // Leaving the tour ends background playback and its lock screen controls.
+      expect(mockPlayer.clearLockScreenControls).toHaveBeenCalled();
+      expect(mockAudio.setAudioModeAsync).toHaveBeenLastCalledWith({
+        shouldPlayInBackground: false,
+      });
     });
 
     it('explains when location access is refused, and never watches', async () => {

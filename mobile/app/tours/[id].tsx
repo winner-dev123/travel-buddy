@@ -47,6 +47,11 @@ function withLocalAudio(tour: AudioTour, local: AudioTour | null): AudioTour {
  * play/pause, ±15 s and previous/next, the current stop's script, and, if the traveller opts in,
  * stops that start when they arrive. Positions are compared with the stops on the device only
  * and are never sent anywhere. Plays the downloaded copy when there is one (OFF-002).
+ *
+ * Narration keeps playing with the screen off or in another app, with the system media
+ * notification and lock screen controls (Android needs them for playback to last; expo-audio's
+ * media playback foreground service). Arrival triggers stay foreground-only: the location is
+ * watched only while this screen is open.
  */
 export default function TourScreen() {
   const { t } = useTranslation();
@@ -195,6 +200,19 @@ function TourPlayer({
   const triggered = useRef(new Set<string>());
   const stops = tour.stops;
 
+  // Leaving the tour ends background playback: other audio (voice messages) stays foreground.
+  useEffect(
+    () => () => {
+      try {
+        player.clearLockScreenControls();
+      } catch {
+        // already released with the screen
+      }
+      void audio.setAudioModeAsync({ shouldPlayInBackground: false }).catch(() => undefined);
+    },
+    [audio, player],
+  );
+
   const playStop = useCallback(
     async (index: number, arrival = false) => {
       let stop = stops[index];
@@ -219,11 +237,26 @@ function TourPlayer({
       setUnavailable(false);
       player.replace(uri);
       void audio
-        .setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' })
+        .setAudioModeAsync({
+          playsInSilentMode: true,
+          interruptionMode: 'doNotMix', // lock screen controls need an exclusive session
+          shouldPlayInBackground: true,
+        })
         .catch(() => undefined);
+      try {
+        // The media notification and lock screen controls; on Android they also keep the
+        // foreground service alive, without which playback stops after a few minutes.
+        player.setActiveForLockScreen(
+          true,
+          { title: stop.title, artist: tour.title, albumTitle: tour.destination.name },
+          { showSeekForward: true, showSeekBackward: true },
+        );
+      } catch {
+        // an older native build without lock screen support: foreground playback still works
+      }
       player.play();
     },
-    [audio, player, refresh, stops],
+    [audio, player, refresh, stops, tour.title, tour.destination.name],
   );
 
   // What a new position does: the latest values, without restarting the location watch.
@@ -490,6 +523,12 @@ function TourPlayer({
       />
       <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
         {t('tours.followPrivacy')}
+      </Text>
+      <Text
+        style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+        testID="tour-background-hint"
+      >
+        {t('tours.backgroundHint')}
       </Text>
       {locationDenied ? (
         <Notice tone="info" testID="tour-location-denied">

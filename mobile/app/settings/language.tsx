@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,6 +54,9 @@ export default function LanguageScreen() {
     queryFn: () => fetchPreferences(getApiClient()),
     enabled: signedIn,
   });
+  // The story languages the latest tap asked for, set synchronously in the tap handler, so a second
+  // quick tap builds on the first even before React Query has applied the first one.
+  const pendingLanguages = useRef<string[] | null>(null);
   const save = useMutation({
     mutationKey: SAVE_KEY,
     mutationFn: (change: PreferencesChange) => updatePreferences(getApiClient(), change),
@@ -62,11 +66,15 @@ export default function LanguageScreen() {
         old ? { ...old, ...(change as Partial<Preferences>) } : old,
       );
     },
-    onError: () => void queryClient.invalidateQueries({ queryKey: preferencesKey }),
+    onError: () => {
+      pendingLanguages.current = null;
+      void queryClient.invalidateQueries({ queryKey: preferencesKey });
+    },
     onSuccess: (saved) => {
       // An older save finishing must not undo a newer tap that is still on its way.
       if (queryClient.isMutating({ mutationKey: SAVE_KEY }) <= 1) {
         queryClient.setQueryData(preferencesKey, saved);
+        pendingLanguages.current = null;
       }
       void refreshMe(getApiClient()).catch(() => undefined);
     },
@@ -141,15 +149,17 @@ export default function LanguageScreen() {
                 // a second quick tap may arrive before the first one re-rendered the chips.
                 const shown = data.content_languages;
                 const latest =
-                  queryClient.getQueryData<Preferences>(preferencesKey)?.content_languages ?? shown;
+                  pendingLanguages.current ??
+                  queryClient.getQueryData<Preferences>(preferencesKey)?.content_languages ??
+                  shown;
                 const added = next.filter((code) => !shown.includes(code));
                 const removed = shown.filter((code) => !next.includes(code));
-                save.mutate({
-                  content_languages: [
-                    ...latest.filter((code) => !removed.includes(code)),
-                    ...added.filter((code) => !latest.includes(code)),
-                  ],
-                });
+                const chosen = [
+                  ...latest.filter((code) => !removed.includes(code)),
+                  ...added.filter((code) => !latest.includes(code)),
+                ];
+                pendingLanguages.current = chosen;
+                save.mutate({ content_languages: chosen });
               }}
               testID="content-languages"
             />
@@ -157,7 +167,10 @@ export default function LanguageScreen() {
               <Chip
                 label={t('languageSettings.allLanguages')}
                 icon="globe-outline"
-                onPress={() => save.mutate({ content_languages: [] })}
+                onPress={() => {
+                  pendingLanguages.current = [];
+                  save.mutate({ content_languages: [] });
+                }}
                 testID="content-languages-all"
               />
             ) : null}

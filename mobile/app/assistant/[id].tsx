@@ -41,7 +41,7 @@ const POLL_MS = 1500;
 
 /**
  * SCR-045 Assistant chat (AI-006): questions and grounded answers. Answers may point to catalog
- * places (chips open the place) and never state hours, prices or safety as verified; the
+ * places and destination guides (chips open the place or the guide) and never state hours, prices or safety as verified; the
  * disclaimer stays visible. Replies are written in the background: the screen polls while one
  * is pending.
  */
@@ -221,6 +221,9 @@ function Chat() {
               onPlace={(placeId) =>
                 router.push({ pathname: '/places/[id]', params: { id: placeId } })
               }
+              onGuide={(guideId) =>
+                router.push({ pathname: '/guides/[id]', params: { id: guideId } })
+              }
               onSuggestion={(suggestion) => submit(suggestion)}
             />
           ))}
@@ -337,11 +340,13 @@ function MessageBubble({
   message,
   latest,
   onPlace,
+  onGuide,
   onSuggestion,
 }: {
   message: AssistantMessage;
   latest: boolean;
   onPlace: (placeId: string) => void;
+  onGuide: (guideId: string) => void;
   onSuggestion: (text: string) => void;
 }) {
   const { t } = useTranslation();
@@ -402,6 +407,25 @@ function MessageBubble({
               tone="quiet"
               onPress={() => onPlace(place.id)}
               testID={`assistant-place-${place.id}`}
+            />
+          ))}
+        </View>
+      ) : null}
+      {!mine && (message.guides?.length ?? 0) > 0 ? (
+        <View style={styles.chips} testID={`assistant-guides-${message.id}`}>
+          {(message.guides ?? []).map((guide) => (
+            <Chip
+              key={guide.id}
+              label={guide.title}
+              icon={guide.entitled ? 'book-outline' : 'lock-closed-outline'}
+              tone="quiet"
+              onPress={() => onGuide(guide.id)}
+              accessibilityLabel={
+                guide.entitled
+                  ? t('assistant.openGuide', { title: guide.title })
+                  : t('assistant.openPremiumGuide', { title: guide.title })
+              }
+              testID={`assistant-guide-${guide.id}`}
             />
           ))}
         </View>

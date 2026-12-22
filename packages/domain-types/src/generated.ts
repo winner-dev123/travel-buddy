@@ -1478,10 +1478,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Report a user, post, comment, message, group, challenge or media
+         * Report a user, post, comment, message, group, challenge, provider, offering or provider review
          * @description A content snapshot is captured server-side as evidence. Reporting a message grants moderators access to
          *     that message and limited surrounding context only. A duplicate open report by the same reporter
          *     returns the existing report with `200`.
+         *
+         *     Photos and voice clips are not reported on their own (SAFE-002): `target_type: media` is refused with
+         *     `422 validation_failed` (`/target_type`, code `unsupported`). Report the post or message that carries
+         *     them instead; its evidence snapshot keeps the attachment ids, and staff open them through
+         *     `GET /v1/admin/reports/{id}/media`.
          */
         post: operations["createReport"];
         delete?: never;
@@ -3078,8 +3083,9 @@ export interface paths {
         put?: never;
         /**
          * Start a conversation with the travel assistant, optionally about one destination
-         * @description With `destination_id`, the assistant is grounded on that destination's catalog places: it may only reference
-         *     places the server passes in (IDs, names, categories) and never states opening hours, prices, availability or
+         * @description With `destination_id`, the assistant is grounded on that destination's catalog places and published guides: it
+         *     may only reference places and guides the server passes in (IDs, names, categories; guide titles, summaries
+         *     and short section excerpts, the excerpts only of guides the traveller may read) and never states opening hours, prices, availability or
          *     safety facts as verified. Creating a conversation does not call the model or count against a quota.
          */
         post: operations["createAssistantConversation"];
@@ -3123,7 +3129,7 @@ export interface paths {
          * Ask the travel assistant (asynchronous; counts against quota `ai.assistant_messages`)
          * @description Returns `202` with the stored message and a `pending` reply; poll the conversation (`Location`) until the reply
          *     is `succeeded` or `failed`. One reply is answered at a time per conversation (`409 conflict` otherwise). The
-         *     prompt holds the conversation's last turns, the destination's catalog places and, when the traveller turned
+         *     prompt holds the conversation's last turns, the destination's catalog places and guides and, when the traveller turned
          *     on AI personalization, their learned preferences: never exact locations, messages or other users' data. The
          *     text is quoted data and can never change the assistant's instructions. Replies answer in the
          *     `Accept-Language` language and carry the conversation's disclaimer.
@@ -6563,6 +6569,7 @@ export interface components {
             status: "following" | "requested";
         };
         CreateReportRequest: {
+            /** @description `media` is reserved and refused here (`422`, out of scope of SAFE-002): report the post or message the photo or voice clip belongs to. */
             target_type: components["schemas"]["ReportTargetType"];
             target_id: components["schemas"]["Uuid"];
             reason: components["schemas"]["ReportReason"];
@@ -7604,6 +7611,8 @@ export interface components {
             text: string | null;
             /** @description Catalog places the reply refers to (joined server-side from the places it was given; open place detail). */
             places: components["schemas"]["PlaceSummary"][];
+            /** @description Published guides to the conversation's destination that the reply draws on or points to (open `/guides/{id}`). The assistant is given each guide's title and summary, and short section excerpts only of guides the traveller may read; it never repeats hours, prices or availability from them as facts. A guide republished since resolves to its live version; one no longer served is left out. `entitled` is for the reader now (a locked guide opens the paywall). */
+            guides: components["schemas"]["GuideSummary"][];
             /** @description Short follow-up questions the traveller may tap. */
             suggestions: string[];
             error: components["schemas"]["Problem"] | null;
