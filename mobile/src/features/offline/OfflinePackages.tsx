@@ -28,6 +28,13 @@ export function formatBytes(bytes: number): string {
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Guides and audio tours come in separate packs (audio is large). */
+export function packLabel(
+  kind: OfflinePackageSummary['kind'],
+): 'offline.pack' | 'offline.tourPack' {
+  return kind === 'audio_tour' ? 'offline.tourPack' : 'offline.pack';
+}
+
 /** Download a destination's packs for offline use, or remove them (OFF-001, OFF-004). */
 export function OfflinePackages({ destination }: { destination: DestinationSummary }) {
   const { t } = useTranslation();
@@ -74,7 +81,7 @@ export function OfflinePackages({ destination }: { destination: DestinationSumma
         return (
           <View key={pkg.id} style={styles.row}>
             <Text style={[theme.typography.body, styles.fill, { color: theme.colors.textPrimary }]}>
-              {t('offline.pack', { locale: pkg.locale, size: formatBytes(pkg.total_bytes) })}
+              {t(packLabel(pkg.kind), { locale: pkg.locale, size: formatBytes(pkg.total_bytes) })}
             </Text>
             {local ? (
               <Button
