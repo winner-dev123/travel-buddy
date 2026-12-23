@@ -2564,7 +2564,7 @@ export interface paths {
         get: operations["listGroupChallenges"];
         put?: never;
         /**
-         * Create a riddle challenge (draft) — `challenges.manage` + entitlement `challenges.create` on the group
+         * Create a challenge (draft; riddle, trivia, quiz, photo or scavenger hunt) — `challenges.manage` + entitlement `challenges.create` on the group
          * @description Accepted answers are write-only: they are never returned by any member-facing endpoint. Prize types are
          *     limited to badges, non-transferable achievements, sponsor discount codes and documented non-cash
          *     promotional rewards. Paid entry, wagers, random draws and cash or cash-equivalent prizes are rejected
@@ -7146,10 +7146,11 @@ export interface components {
         Challenge: {
             id: components["schemas"]["Uuid"];
             group_id: components["schemas"]["Uuid"];
-            /** @enum {string} */
-            kind: "riddle";
+            kind: components["schemas"]["ChallengeKind"];
             title: string;
             description: string;
+            /** @description Trivia and quiz questions with their options (never which is correct), a scavenger hunt's items, a quiz's pass mark. `null` for riddles and photo challenges. */
+            content: components["schemas"]["ChallengeContent"] | null;
             media: components["schemas"]["MediaRef"] | null;
             solving_mode: components["schemas"]["SolvingMode"];
             validation_method: components["schemas"]["ValidationMethod"];
@@ -7169,6 +7170,35 @@ export interface components {
             /** @description Released hints only. */
             hints: components["schemas"]["ChallengeHint"][];
             my_participation: components["schemas"]["ChallengeParticipation"] | null;
+        };
+        /**
+         * @description What members do (CHAL-017). `riddle`: type an answer. `trivia`: pick one option of one question. `quiz`: answer 2-20 multiple-choice questions (right with at least `pass_mark`). `photo`: post one photo on the theme. `scavenger_hunt`: post a photo of each item. Trivia and quizzes are judged `exact`; photos and hunts `admin_review`.
+         * @enum {string}
+         */
+        ChallengeKind: "riddle" | "trivia" | "quiz" | "photo" | "scavenger_hunt";
+        ChallengeContent: {
+            questions: {
+                prompt: string;
+                options: string[];
+            }[];
+            items: {
+                title: string;
+                hint: string | null;
+            }[];
+            pass_mark: number | null;
+        };
+        /** @description Trivia: exactly one question. Quiz: 2-20 questions and an optional `pass_mark` (all questions by default). Scavenger hunt: 2-15 items. `correct_option` is write-only and kept with the hidden answers. */
+        ChallengeContentInput: {
+            questions?: {
+                prompt: string;
+                options: string[];
+                correct_option: number;
+            }[];
+            items?: {
+                title: string;
+                hint?: string | null;
+            }[];
+            pass_mark?: number | null;
         };
         /** @description Manager view (`challenges.manage`). Includes all hints and counts. Accepted answers are still only available via the judge-only answers endpoint. */
         ChallengeManagerView: components["schemas"]["Challenge"] & {
@@ -7229,15 +7259,15 @@ export interface components {
             data: components["schemas"]["AdminChallengeReward"][];
             page: components["schemas"]["PageInfo"];
         };
-        /** @description `accepted_answers` is required for `exact` and `ai_assisted` (used as the reference) and optional for `admin_review`. It is write-only and never returned. */
+        /** @description `accepted_answers` (riddles only) is required for `exact` and `ai_assisted` (used as the reference) and optional for `admin_review`. It is write-only and never returned. Other kinds send `content` instead. */
         CreateChallengeRequest: {
-            /** @constant */
-            kind: "riddle";
+            kind: components["schemas"]["ChallengeKind"];
             title: string;
             description: string;
             media_id?: components["schemas"]["Uuid"];
             solving_mode: components["schemas"]["SolvingMode"];
             validation_method: components["schemas"]["ValidationMethod"];
+            content?: components["schemas"]["ChallengeContentInput"];
             accepted_answers?: string[];
             normalization?: components["schemas"]["AnswerNormalization"];
             hints?: {
@@ -7278,6 +7308,8 @@ export interface components {
                 body: string;
                 release_at?: components["schemas"]["Timestamp"];
             }[];
+            /** @description Drafts only. Replaces the questions or items (the kind can't change). */
+            content?: components["schemas"]["ChallengeContentInput"];
             /** @description Drafts only. Replaces every reward, with the same rules as creating; a reward sent unchanged keeps its platform review. */
             rewards?: components["schemas"]["CreateRewardRequest"][];
         };
@@ -7295,8 +7327,11 @@ export interface components {
             data: components["schemas"]["ChallengeTeam"][];
             page: components["schemas"]["PageInfo"];
         };
+        /** @description By kind: a riddle's `answer`; trivia and quiz `choices` (one option index per question, alone); a photo challenge's one photo or a scavenger hunt's photo per item in the items' order (`media_ids`, uploaded with purpose `challenge`), each with an optional caption in `answer`. */
         SubmitAnswerRequest: {
-            answer: string;
+            answer?: string;
+            choices?: number[];
+            media_ids?: components["schemas"]["Uuid"][];
             team_id?: components["schemas"]["Uuid"];
         };
         SubmissionResult: {
@@ -7315,7 +7350,12 @@ export interface components {
             /** Format: uuid */
             team_id: string | null;
             attempt_no: number;
+            /** @description Riddles: the answer. Trivia and quizzes: the chosen option of each question (`"1,0,3"`). Photo kinds: the caption, possibly empty. */
             answer_text: string;
+            /** @description Photo and scavenger-hunt entries (hunt photos in the items' order). */
+            media?: components["schemas"]["MediaRef"][];
+            /** @description Quiz and trivia entries, for judges only - how many questions were right (players only learn correct or incorrect). */
+            score?: number | null;
             evaluation_status: components["schemas"]["SubmissionEvaluationStatus"];
             /** @enum {string|null} */
             evaluator: "exact" | "ai" | "admin" | null;
