@@ -1,24 +1,20 @@
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
-import { useAppTheme } from '@/theme/useAppTheme';
+import { BrandScript } from './BrandScript';
 
 // The Travel Buddy logo, the same artwork as the launcher icon: a pink-to-orange map pin with a
 // heart and a paper plane. The heart is see-through, so one file suits both themes.
 const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
- * The brand lockup: the logo, then the app name in the serif with
- * its last word in the accent ("Travel Buddy"). `label` is what screen readers announce instead, e.g. the
- * screen's own title, since the logo itself says nothing about where the user is.
+ * The brand lockup: the logo, then the owner's hand-lettered "Travel buddy". `label` is what
+ * screen readers announce instead, e.g. the screen's own title, since the logo itself says
+ * nothing about where the user is.
  */
 export function Wordmark({ size = 26, label }: { size?: number; label?: string }) {
   const { t } = useTranslation();
-  const theme = useAppTheme();
   const name = t('common.appName');
-  const split = name.lastIndexOf(' ');
-  const first = split > 0 ? name.slice(0, split + 1) : name;
-  const last = split > 0 ? name.slice(split + 1) : '';
   const badge = size + 10;
   return (
     <View
@@ -37,18 +33,8 @@ export function Wordmark({ size = 26, label }: { size?: number; label?: string }
           testID="wordmark-emblem"
         />
       </View>
-      <Text
-        style={{
-          fontFamily: theme.fonts.serif,
-          fontSize: size,
-          lineHeight: Math.round(size * 1.25),
-          color: theme.colors.textPrimary,
-        }}
-        numberOfLines={1}
-      >
-        {first}
-        {last ? <Text style={{ color: theme.colors.primary }}>{last}</Text> : null}
-      </Text>
+      {/* The lettering's swash reaches below the words: a little taller than the old serif. */}
+      <BrandScript height={Math.round(size * 1.5)} />
     </View>
   );
 }

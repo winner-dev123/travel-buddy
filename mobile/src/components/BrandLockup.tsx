@@ -3,13 +3,15 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
+import { BrandScript } from './BrandScript';
+
 // The Travel Buddy logo, the same artwork as the launcher icon: a pink-to-orange map pin with a
 // heart and a paper plane. The heart is see-through, so one file suits both themes.
 const EMBLEM = require('../../assets/brand/logo.png') as number;
 
 /**
- * The full brand lockup : the logo, the app name in the accent serif and
- * a thin ornament rule. For the welcome and sign-in screens; inner screens use `Wordmark`.
+ * The full brand lockup: the logo, the owner's hand-lettered "Travel buddy" and a thin ornament
+ * rule. For the welcome and sign-in screens; inner screens use `Wordmark`.
  */
 export function BrandLockup({ size = 112 }: { size?: number }) {
   const { t } = useTranslation();
@@ -22,12 +24,9 @@ export function BrandLockup({ size = 112 }: { size?: number }) {
         resizeMode="contain"
         accessible={false}
       />
-      <Text
-        style={[theme.typography.display, styles.name, { color: theme.colors.primary }]}
-        accessibilityRole="header"
-      >
-        {t('common.appName')}
-      </Text>
+      <View accessible accessibilityRole="header" accessibilityLabel={t('common.appName')}>
+        <BrandScript height={60} />
+      </View>
       <View style={styles.ornament} accessible={false}>
         <View style={[styles.line, { backgroundColor: theme.colors.borderAccent }]} />
         <Text style={[styles.star, { color: theme.colors.primary }]}>✦</Text>
@@ -39,7 +38,6 @@ export function BrandLockup({ size = 112 }: { size?: number }) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
-  name: { textAlign: 'center' },
   ornament: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   line: { width: 64, height: StyleSheet.hairlineWidth * 2 },
   star: { fontSize: 12, lineHeight: 14 },
