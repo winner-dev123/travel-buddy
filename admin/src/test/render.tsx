@@ -98,6 +98,10 @@ export function fakeApi(overrides: Partial<Record<keyof AdminApi, unknown>> = {}
     'reviewChallengeReward',
     'billingPolicy',
     'updateBillingPolicy',
+    'coinPrices',
+    'updateCoinPrices',
+    'wallet',
+    'adjustWallet',
   ];
   const api = Object.fromEntries(
     names.map((name) => [name, vi.fn(() => new Promise(() => undefined))]),

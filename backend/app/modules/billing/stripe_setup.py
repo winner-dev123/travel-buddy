@@ -58,7 +58,9 @@ class Offer(BaseModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]{2,40}$")
     kind: ProductKindName
     period: Period | None = None
-    entitlement_keys: list[EntitlementKey] = Field(min_length=1, max_length=10)
+    # Required except for coin packs, which grant ``coins`` instead (ADR-0042).
+    entitlement_keys: list[EntitlementKey] = Field(default_factory=list, max_length=10)
+    coins: int | None = Field(default=None, ge=1, le=1_000_000)
     sort_order: int = Field(ge=0, le=1000)
     # Minor units per ISO currency; the first one is the Price's own currency.
     prices: dict[str, int] = Field(min_length=1)
@@ -112,6 +114,9 @@ def load_offers(path: Path = DEFAULT_CATALOG) -> list[Offer]:
         timed = offer.kind in ("auto_renewable", "non_renewing")
         if timed != (offer.period is not None):
             raise ValueError(f"{offer.key}: subscriptions and passes need a period, others none")
+        pack = offer.kind == "consumable"
+        if pack != (offer.coins is not None) or pack == bool(offer.entitlement_keys):
+            raise ValueError(f"{offer.key}: coin packs need coins and no entitlements")
     return offers
 
 
@@ -303,7 +308,8 @@ async def register_offers(
         )
         values: dict[str, Any] = {
             "kind": offer.kind,
-            "plan_key": "premium" if offer.kind != "non_consumable" else None,
+            "plan_key": "premium" if offer.kind in ("auto_renewable", "non_renewing") else None,
+            "coins": offer.coins,
             "period": offer.period,
             "entitlement_keys": list(offer.entitlement_keys),
             "title": dict(offer.title),

@@ -30,6 +30,8 @@ LAYERS: dict[str, float] = {
     "billing": 2,
     "profiles": 2,
     "identity": 3,
+    # 3: coins; billing credits packs through an injected hook, groups and challenges spend.
+    "wallet": 3,
     "trust_safety": 3,
     "location": 3,
     "connections": 4,

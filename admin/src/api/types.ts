@@ -317,10 +317,12 @@ export interface AdminProduct {
   id: Uuid;
   sku: string;
   platform: 'ios' | 'android' | 'web';
-  kind: 'auto_renewable' | 'non_renewing' | 'non_consumable';
+  kind: 'auto_renewable' | 'non_renewing' | 'non_consumable' | 'consumable';
   plan_key: 'premium' | null;
   period: string | null;
   entitlement_keys: string[];
+  /** Coin packs (kind consumable) only: the coins one purchase credits. */
+  coins?: number | null;
   active: boolean;
   title?: Record<string, string>;
   description?: Record<string, string>;
@@ -611,6 +613,75 @@ export interface UpdateBillingPolicy {
   quotas: Partial<Record<QuotaKey, { free: number; premium: number }>>;
   /** null: back to the default. */
   group_admin_grace_days: number | null;
+}
+
+// ───────── Coins (ADR-0042) ─────────
+
+export interface CoinPrices {
+  group_create: number;
+  extra_group: number;
+  max_owned_groups: number;
+  capacity_step: number;
+  capacity_step_coins: number;
+  max_capacity: number;
+  reward_max: number;
+  reward_daily_max: number;
+  prize_min: number;
+  prize_max: number;
+}
+export type CoinPriceKey = keyof CoinPrices;
+export const COIN_PRICE_KEYS: CoinPriceKey[] = [
+  'group_create',
+  'extra_group',
+  'max_owned_groups',
+  'capacity_step',
+  'capacity_step_coins',
+  'max_capacity',
+  'reward_max',
+  'reward_daily_max',
+  'prize_min',
+  'prize_max',
+];
+
+export interface AdminCoinPrices extends CoinPrices {
+  defaults: CoinPrices;
+  /** 0 while the defaults apply. */
+  version: number;
+  updated_at: Timestamp | null;
+  updated_by: Uuid | null;
+}
+
+export type UpdateCoinPrices = CoinPrices & { version: number };
+
+export type CoinEntryKind =
+  | 'purchase'
+  | 'purchase_reversal'
+  | 'reward_sent'
+  | 'reward_received'
+  | 'prize_hold'
+  | 'prize_payout'
+  | 'prize_refund'
+  | 'group_create'
+  | 'group_capacity'
+  | 'staff_adjustment';
+
+export interface CoinEntry {
+  id: Uuid;
+  kind: CoinEntryKind;
+  /** + received, − spent. */
+  coins: number;
+  balance_after: number;
+  group: { id: Uuid; name: string } | null;
+  counterparty: { id: Uuid; handle: string; display_name: string } | null;
+  challenge_id: Uuid | null;
+  note: string | null;
+  created_at: Timestamp;
+}
+
+export interface AdminWallet {
+  user_id: Uuid;
+  balance: number;
+  entries: CoinEntry[];
 }
 
 export interface Problem {

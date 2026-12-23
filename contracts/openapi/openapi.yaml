@@ -82,6 +82,8 @@ tags:
     description: Destination guides, audio tours and offline packages.
   - name: billing
     description: Entitlements, purchase verification and store notifications.
+  - name: wallet
+    description: Coins, the in-app currency (ADR-0042). Bought as billing products, spent in groups and games, never cashed out.
   - name: notifications
     description: In-app notifications and push device registration.
   - name: admin
@@ -3394,6 +3396,99 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/groups/creation-cost:
+    get:
+      tags: [groups]
+      operationId: getGroupCreationCost
+      summary: What creating a group costs me in coins right now
+      description: |
+        Premium includes some groups (`groups.owned`). While coins are on, every new group costs a fee and groups
+        past the included ones an extra charge, up to a ceiling (`allowed` false past it). Show `coins`, then send
+        it back as `coin_cost` with `POST /v1/groups`. With coins off, `coins` is 0.
+      x-phase: 3
+      x-requirements: [COIN-002, GRP-001]
+      x-rate-limit-class: read
+      responses:
+        '200':
+          description: The current price and my balance.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheControlNoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupCreationCost' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/groups/{groupId}/capacity:
+    post:
+      tags: [groups]
+      operationId: buyGroupCapacity
+      summary: Unlock more seats with coins and set the member capacity (behind `coins`)
+      description: |
+        Seats above `capacity_limit` are bought in whole steps (staff prices: `capacity_step` seats for
+        `capacity_step_coins`) up to `max_capacity`. Needs `group.edit` and the group's premium; the caller pays
+        from their own coins. `coin_cost` must be the price shown (`409 coin_price_changed` with the current one);
+        `402 insufficient_coins` when the balance is short. Seats already unlocked cost nothing.
+      x-phase: 3
+      x-requirements: [COIN-002, GRP-012]
+      x-rate-limit-class: write
+      x-idempotency: required
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuyCapacityRequest' }
+      responses:
+        '200':
+          description: The group with its new capacity and seat limit.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '402': { $ref: '#/components/responses/InsufficientCoins' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CoinPriceChanged' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/groups/{groupId}/coin-rewards:
+    post:
+      tags: [groups]
+      operationId: rewardGroupMember
+      summary: Send some of my coins to a member (`coins.reward`; behind `coins`)
+      description: |
+        Owners and admins thank or reward members with their own coins. The recipient must be a current member,
+        never the sender, and neither may have blocked the other (`403 blocked_relationship`). Amounts are
+        between 1 and the staff `reward_max`; at most `reward_daily_max` per sender in 24 hours
+        (`429 rate_limited`). The recipient is notified (`coins_received`). Coins never turn into money.
+      x-phase: 3
+      x-requirements: [COIN-003, GRP-007]
+      x-rate-limit-class: write
+      x-idempotency: required
+      parameters:
+        - $ref: '#/components/parameters/GroupId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CoinRewardRequest' }
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoinReward' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '402': { $ref: '#/components/responses/InsufficientCoins' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/groups/{groupId}:
     get:
       tags: [groups]
@@ -6537,6 +6632,49 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ProductList' }
         default: { $ref: '#/components/responses/Problem' }
+  /v1/wallet:
+    get:
+      tags: [wallet]
+      operationId: getWallet
+      summary: My coin balance and what things cost in coins (behind `coins`)
+      description: |
+        Coin packs are billing products of kind `consumable` (`GET /v1/billing/products`), bought through the
+        stores in the apps and Stripe Checkout on the web. The balance may be negative only after a refunded pack
+        whose coins were already spent; nothing can be spent until it is positive again.
+      x-phase: 3
+      x-requirements: [COIN-001]
+      x-rate-limit-class: read
+      responses:
+        '200':
+          description: Balance and prices.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheControlNoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Wallet' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/wallet/entries:
+    get:
+      tags: [wallet]
+      operationId: listCoinEntries
+      summary: My coin history, newest first (behind `coins`)
+      x-phase: 3
+      x-requirements: [COIN-001]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of history lines.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheControlNoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoinEntryPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        default: { $ref: '#/components/responses/Problem' }
   /v1/billing/transactions:
     get:
       tags: [billing]
@@ -7726,6 +7864,107 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/coin-prices:
+    get:
+      tags: [admin]
+      operationId: adminGetCoinPrices
+      summary: What groups, seats, rewards and prizes cost in coins, with the defaults
+      x-phase: 6
+      x-requirements: [COIN-005, ADM-005]
+      x-rate-limit-class: admin
+      x-platform-permission: billing.configure
+      responses:
+        '200':
+          description: The prices in force. `version` is 0 while the defaults apply.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCoinPrices' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [admin]
+      operationId: adminUpdateCoinPrices
+      summary: Replace the coin prices (audited, effective at once)
+      description: '`version` must be the one last read (`409 conflict` otherwise). The audit entry keeps the values before and after.'
+      x-phase: 6
+      x-requirements: [COIN-005, ADM-005, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: billing.configure
+      parameters:
+        - $ref: '#/components/parameters/AuditJustification'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCoinPricesRequest' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCoinPrices' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`conflict` — the prices changed since `version` was read.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/users/{userId}/wallet:
+    get:
+      tags: [admin]
+      operationId: adminGetUserWallet
+      summary: A traveller's coin balance and latest 50 history lines (audited)
+      x-phase: 6
+      x-requirements: [COIN-005, ADM-007]
+      x-rate-limit-class: admin
+      x-platform-permission: entitlements.grant
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AuditJustification'
+      responses:
+        '200':
+          description: The wallet.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminWallet' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/admin/users/{userId}/wallet/adjustments:
+    post:
+      tags: [admin]
+      operationId: adminAdjustUserWallet
+      summary: Credit or correct a traveller's coins (support; audited)
+      description: The note is shown in the traveller's history. A correction can't take the balance below zero (`402 insufficient_coins`).
+      x-phase: 6
+      x-requirements: [COIN-005, ADM-007, ADM-008]
+      x-rate-limit-class: admin
+      x-platform-permission: entitlements.grant
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AuditJustification'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffCoinAdjustmentRequest' }
+      responses:
+        '200':
+          description: The wallet after the adjustment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminWallet' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '402': { $ref: '#/components/responses/InsufficientCoins' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         default: { $ref: '#/components/responses/Problem' }
   /v1/admin/products:
@@ -9887,6 +10126,20 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    InsufficientCoins:
+      description: '`insufficient_coins` — the balance doesn''t cover it; `balance` and `required` say by how much.'
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    CoinPriceChanged:
+      description: '`coin_price_changed` — `coin_cost` isn''t the current price, which is in `coins`. Show it and ask again.'
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     ValidationFailed:
       description: '`validation_failed` — request body/parameters failed validation (see `errors[]`).'
       headers:
@@ -10184,6 +10437,8 @@ components:
         - reward_not_permitted
         - purchase_invalid
         - purchase_already_linked
+        - insufficient_coins
+        - coin_price_changed
         - media_not_ready
         - media_rejected
         - payload_too_large
@@ -10314,7 +10569,7 @@ components:
     GroupMembershipStatus: { type: string, enum: [active, restricted, removed, left] }
     GroupPermission:
       type: string
-      enum: [group.edit, group.delete, group.transfer, members.invite, members.approve, members.remove, members.restrict, roles.assign, messages.remove, messages.pin, announcements.post, challenges.manage, challenges.judge]
+      enum: [group.edit, group.delete, group.transfer, members.invite, members.approve, members.remove, members.restrict, roles.assign, messages.remove, messages.pin, announcements.post, challenges.manage, challenges.judge, coins.reward]
     GroupInvitationStatus: { type: string, enum: [active, exhausted, revoked, expired, accepted, declined] }
     ChallengeStatus: { type: string, enum: [draft, scheduled, active, judging, completed, cancelled] }
     SolvingMode: { type: string, enum: [individual, team] }
@@ -10352,7 +10607,7 @@ components:
     MediaStatus: { type: string, enum: [pending_upload, scanning, ready, rejected, deleted] }
     NotificationType:
       type: string
-      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review, voice_room_started, group_join_request]
+      enum: [connection_request, connection_accepted, new_message, group_invitation, group_announcement, challenge_started, challenge_result, post_reaction, post_comment, new_follower, follow_request, moderation_notice, subscription_notice, ai_generation_ready, data_export_ready, provider_invitation, provider_application, provider_inquiry, provider_inquiry_update, provider_review, voice_room_started, group_join_request, coins_received]
 
     # ───────── Health & config ─────────
     LivenessStatus:
@@ -11941,6 +12196,10 @@ components:
         visibility: { $ref: '#/components/schemas/GroupVisibility' }
         join_policy: { $ref: '#/components/schemas/GroupJoinPolicy' }
         member_capacity: { type: integer, minimum: 2 }
+        capacity_limit:
+          type: integer
+          minimum: 50
+          description: Seats the group may have; 50 unless more were bought with coins (ADR-0042).
         member_count: { type: integer, minimum: 0 }
         interests: { type: array, items: { type: string } }
         owner:
@@ -11990,6 +12249,12 @@ components:
         join_policy: { allOf: [{ $ref: '#/components/schemas/GroupJoinPolicy' }], default: invite_only }
         member_capacity: { type: integer, minimum: 2, maximum: 50, default: 20 }
         interests: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, maxLength: 40 } }
+        coin_cost:
+          type: [integer, 'null']
+          minimum: 0
+          description: |
+            The coin price shown from `GET /v1/groups/creation-cost`; required while groups cost coins
+            (otherwise `409 coin_price_changed`, with the current price in `coins`).
     UpdateGroupRequest:
       type: object
       additionalProperties: false
@@ -12004,7 +12269,11 @@ components:
         end_date: { $ref: '#/components/schemas/NullableLocalDate' }
         visibility: { $ref: '#/components/schemas/GroupVisibility' }
         join_policy: { $ref: '#/components/schemas/GroupJoinPolicy' }
-        member_capacity: { type: integer, minimum: 2, maximum: 50 }
+        member_capacity:
+          type: integer
+          minimum: 2
+          maximum: 500
+          description: Up to the group's `capacity_limit`; more seats are bought with `POST /v1/groups/{groupId}/capacity`.
         interests: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, maxLength: 40 } }
     GroupSettings:
       type: object
@@ -12268,6 +12537,10 @@ components:
         winner_policy: { $ref: '#/components/schemas/WinnerPolicy' }
         max_winners: { type: integer, minimum: 1 }
         prize_description: { type: [string, 'null'], maxLength: 500 }
+        coin_prize:
+          type: [integer, 'null']
+          minimum: 1
+          description: Coins shared evenly by the winners (a team's share split between its members), set aside from whoever published the game and refunded if it is cancelled (ADR-0042).
         rewards: { type: array, items: { $ref: '#/components/schemas/RewardSummary' } }
         participation_rules: { type: [string, 'null'], maxLength: 2000 }
         starts_at: { $ref: '#/components/schemas/Timestamp' }
@@ -12443,6 +12716,10 @@ components:
         winner_policy: { $ref: '#/components/schemas/WinnerPolicy' }
         max_winners: { type: integer, minimum: 1, maximum: 50, default: 1 }
         prize_description: { type: string, maxLength: 500 }
+        coin_prize:
+          type: [integer, 'null']
+          minimum: 1
+          description: Coins for the winners, taken from the publisher at publish (`402 insufficient_coins` then). Needs the `coins` flag.
         rewards: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/CreateRewardRequest' } }
         participation_rules: { type: string, maxLength: 2000 }
     UpdateChallengeRequest:
@@ -12467,6 +12744,7 @@ components:
         winner_policy: { $ref: '#/components/schemas/WinnerPolicy' }
         max_winners: { type: integer, minimum: 1, maximum: 50 }
         prize_description: { type: [string, 'null'], maxLength: 500 }
+        coin_prize: { type: [integer, 'null'], minimum: 1, description: Drafts only; null removes it. }
         participation_rules: { type: [string, 'null'], maxLength: 2000 }
         validation_method:
           description: Drafts only. Switching to `exact` or `ai_assisted` needs accepted answers (sent now or kept from before).
@@ -13584,8 +13862,10 @@ components:
         provider: { $ref: '#/components/schemas/BillingProvider' }
         kind:
           type: string
-          enum: [auto_renewable, non_renewing, non_consumable]
-          description: '`non_renewing` is a pass: paid once, Premium for `period`, then it ends.'
+          enum: [auto_renewable, non_renewing, non_consumable, consumable]
+          description: |
+            `non_renewing` is a pass: paid once, Premium for `period`, then it ends. `consumable` is a coin
+            pack (ADR-0042): bought any number of times, it credits `coins` once per purchase.
         plan_key: { type: [string, 'null'], enum: [premium, null] }
         period:
           type: [string, 'null']
@@ -13606,6 +13886,7 @@ components:
             properties:
               type: { type: string, enum: [guide, audio_tour, offline_package] }
               id: { $ref: '#/components/schemas/Uuid' }
+        coins: { type: [integer, 'null'], minimum: 1, description: Coins a pack credits (consumable only). }
     Entitlements:
       type: object
       description: |
@@ -13689,9 +13970,10 @@ components:
             id: { $ref: '#/components/schemas/Uuid' }
             provider: { $ref: '#/components/schemas/BillingProvider' }
             product_sku: { type: string }
-            kind: { type: string, enum: [non_consumable, non_renewing, subscription_purchase, renewal] }
+            kind: { type: string, enum: [non_consumable, non_renewing, subscription_purchase, renewal, consumable] }
             status: { type: string, enum: [verified, refunded, revoked] }
             purchased_at: { $ref: '#/components/schemas/Timestamp' }
+            coins: { type: [integer, 'null'], description: Coins a pack credited (once per purchase). }
         entitlements: { $ref: '#/components/schemas/Entitlements' }
     RestorePurchasesRequest:
       oneOf:
@@ -13978,7 +14260,7 @@ components:
               additionalProperties: false
               properties:
                 id: { $ref: '#/components/schemas/Uuid' }
-                kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable] }
+                kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable, consumable] }
                 period: { type: [string, 'null'], pattern: '^P[1-9][0-9]{0,2}[DWMY]$' }
                 title: { type: [string, 'null'] }
             - { type: 'null' }
@@ -14079,6 +14361,155 @@ components:
         terms: { type: array, maxItems: 500, items: { type: string, maxLength: 60 } }
         new_connection_days: { type: integer, minimum: 0, maximum: 90 }
         version: { type: integer, minimum: 0 }
+    CoinPrices:
+      type: object
+      description: What things cost in coins (ADR-0042); staff change them in the console.
+      additionalProperties: false
+      required: [group_create, extra_group, max_owned_groups, capacity_step, capacity_step_coins, max_capacity, reward_max, reward_daily_max, prize_min, prize_max]
+      properties:
+        group_create: { type: integer, minimum: 0, description: Fee for every new group. }
+        extra_group: { type: integer, minimum: 0, description: Added for each group past the plan's included ones. }
+        max_owned_groups: { type: integer, minimum: 1, description: The most active groups anyone may own, paid ones included. }
+        capacity_step: { type: integer, minimum: 1, description: Seats per step above 50. }
+        capacity_step_coins: { type: integer, minimum: 0 }
+        max_capacity: { type: integer, minimum: 50, maximum: 500 }
+        reward_max: { type: integer, minimum: 1, description: The most coins in one reward. }
+        reward_daily_max: { type: integer, minimum: 1, description: The most coins one person sends in 24 hours. }
+        prize_min: { type: integer, minimum: 1 }
+        prize_max: { type: integer, minimum: 1 }
+    Wallet:
+      type: object
+      additionalProperties: false
+      required: [balance, prices]
+      properties:
+        balance: { type: integer, description: Coins I hold; below zero only after a refunded pack whose coins were spent. }
+        prices: { $ref: '#/components/schemas/CoinPrices' }
+    CoinEntry:
+      type: object
+      description: One line of the coin history.
+      additionalProperties: false
+      required: [id, kind, coins, balance_after, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        kind:
+          type: string
+          enum: [purchase, purchase_reversal, reward_sent, reward_received, prize_hold, prize_payout, prize_refund, group_create, group_capacity, staff_adjustment]
+        coins: { type: integer, description: Signed; positive when received. }
+        balance_after: { type: integer }
+        group:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: [id, name]
+              properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+            - { type: 'null' }
+        counterparty:
+          description: Who sent or received a reward, or who funded a prize.
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: [id, handle, display_name]
+              properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                handle: { type: string }
+                display_name: { type: string }
+            - { type: 'null' }
+        challenge_id: { type: [string, 'null'], format: uuid, description: The game of a prize line. }
+        note: { type: [string, 'null'], maxLength: 140 }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    CoinEntryPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CoinEntry' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    GroupCreationCost:
+      type: object
+      additionalProperties: false
+      required: [coins, extra_group, allowed, balance, owned, included]
+      properties:
+        coins: { type: integer, minimum: 0, description: Send back as `coin_cost`. }
+        extra_group: { type: boolean, description: Past the groups my plan includes. }
+        allowed: { type: boolean, description: False past the most groups anyone may own. }
+        balance: { type: integer }
+        owned: { type: integer, minimum: 0 }
+        included: { type: integer, minimum: 0 }
+    BuyCapacityRequest:
+      type: object
+      additionalProperties: false
+      required: [member_capacity, coin_cost]
+      properties:
+        member_capacity: { type: integer, minimum: 2, maximum: 500 }
+        coin_cost: { type: integer, minimum: 0, description: The price shown. }
+    CoinRewardRequest:
+      type: object
+      additionalProperties: false
+      required: [recipient_id, coins]
+      properties:
+        recipient_id: { $ref: '#/components/schemas/Uuid' }
+        coins: { type: integer, minimum: 1 }
+        note: { type: [string, 'null'], maxLength: 140, description: Shown to the recipient in their history. }
+    CoinReward:
+      type: object
+      additionalProperties: false
+      required: [transfer_id, recipient_id, coins, balance]
+      properties:
+        transfer_id: { $ref: '#/components/schemas/Uuid' }
+        recipient_id: { $ref: '#/components/schemas/Uuid' }
+        coins: { type: integer, minimum: 1 }
+        balance: { type: integer, description: My balance after sending. }
+    AdminCoinPrices:
+      type: object
+      additionalProperties: false
+      required: [group_create, extra_group, max_owned_groups, capacity_step, capacity_step_coins, max_capacity, reward_max, reward_daily_max, prize_min, prize_max, defaults, version]
+      properties:
+        group_create: { type: integer, minimum: 0, description: Fee for every new group. }
+        extra_group: { type: integer, minimum: 0, description: Added for each group past the plan's included ones. }
+        max_owned_groups: { type: integer, minimum: 1, description: The most active groups anyone may own, paid ones included. }
+        capacity_step: { type: integer, minimum: 1, description: Seats per step above 50. }
+        capacity_step_coins: { type: integer, minimum: 0 }
+        max_capacity: { type: integer, minimum: 50, maximum: 500 }
+        reward_max: { type: integer, minimum: 1, description: The most coins in one reward. }
+        reward_daily_max: { type: integer, minimum: 1, description: The most coins one person sends in 24 hours. }
+        prize_min: { type: integer, minimum: 1 }
+        prize_max: { type: integer, minimum: 1 }
+        defaults: { $ref: '#/components/schemas/CoinPrices' }
+        version: { type: integer, minimum: 0 }
+        updated_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        updated_by: { type: [string, 'null'], format: uuid }
+    UpdateCoinPricesRequest:
+      type: object
+      additionalProperties: false
+      required: [group_create, extra_group, max_owned_groups, capacity_step, capacity_step_coins, max_capacity, reward_max, reward_daily_max, prize_min, prize_max, version]
+      properties:
+        group_create: { type: integer, minimum: 0, description: Fee for every new group. }
+        extra_group: { type: integer, minimum: 0, description: Added for each group past the plan's included ones. }
+        max_owned_groups: { type: integer, minimum: 1, description: The most active groups anyone may own, paid ones included. }
+        capacity_step: { type: integer, minimum: 1, description: Seats per step above 50. }
+        capacity_step_coins: { type: integer, minimum: 0 }
+        max_capacity: { type: integer, minimum: 50, maximum: 500 }
+        reward_max: { type: integer, minimum: 1, description: The most coins in one reward. }
+        reward_daily_max: { type: integer, minimum: 1, description: The most coins one person sends in 24 hours. }
+        prize_min: { type: integer, minimum: 1 }
+        prize_max: { type: integer, minimum: 1 }
+        version: { type: integer, minimum: 0 }
+    StaffCoinAdjustmentRequest:
+      type: object
+      additionalProperties: false
+      required: [coins, note]
+      properties:
+        coins: { type: integer, minimum: -1000000, maximum: 1000000, not: { const: 0 } }
+        note: { type: string, minLength: 3, maxLength: 140 }
+    AdminWallet:
+      type: object
+      additionalProperties: false
+      required: [user_id, balance, entries]
+      properties:
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        balance: { type: integer }
+        entries: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/CoinEntry' } }
     BillingPolicy:
       type: object
       required: [quotas, group_admin_grace_days, default_group_admin_grace_days, version, updated_at, updated_by]
@@ -14129,16 +14560,17 @@ components:
     CreateProductRequest:
       type: object
       additionalProperties: false
-      required: [sku, platform, kind, entitlement_keys]
+      required: [sku, platform, kind]
+      description: Coin packs (`consumable`) need `coins` and no `entitlement_keys`; every other kind the reverse.
       properties:
         sku: { type: string, minLength: 3, maxLength: 200 }
         platform: { $ref: '#/components/schemas/ProductPlatform' }
-        kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable] }
+        kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable, consumable] }
         plan_key: { type: [string, 'null'], enum: [premium, null] }
         period: { type: [string, 'null'], pattern: '^P[1-9][0-9]{0,2}[DWMY]$' }
+        coins: { type: [integer, 'null'], minimum: 1, maximum: 1000000 }
         entitlement_keys:
           type: array
-          minItems: 1
           maxItems: 10
           items: { type: string, pattern: '^(premium|content:[a-z_]+:[a-z0-9_-]{1,60})$' }
         title: { $ref: '#/components/schemas/ProductTitles' }
@@ -14161,7 +14593,7 @@ components:
         id: { $ref: '#/components/schemas/Uuid' }
         sku: { type: string }
         platform: { $ref: '#/components/schemas/ProductPlatform' }
-        kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable] }
+        kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable, consumable] }
         plan_key: { type: [string, 'null'], enum: [premium, null] }
         period: { type: [string, 'null'], pattern: '^P[1-9][0-9]{0,2}[DWMY]$' }
         entitlement_keys: { type: array, items: { type: string } }
@@ -14169,6 +14601,7 @@ components:
         title: { $ref: '#/components/schemas/ProductTitles' }
         description: { $ref: '#/components/schemas/ProductDescriptions' }
         sort_order: { type: integer }
+        coins: { type: [integer, 'null'] }
     BillingTransaction:
       type: object
       description: One payment, refund or dispute of the caller (BILL-011).
@@ -14195,7 +14628,7 @@ components:
               additionalProperties: false
               properties:
                 id: { $ref: '#/components/schemas/Uuid' }
-                kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable] }
+                kind: { type: string, enum: [auto_renewable, non_renewing, non_consumable, consumable] }
                 period: { type: [string, 'null'], pattern: '^P[1-9][0-9]{0,2}[DWMY]$' }
                 title: { type: [string, 'null'] }
             - { type: 'null' }

@@ -27,6 +27,7 @@ export const NAV: NavItem[] = [
   { to: '/users', label: 'nav.users', permission: 'users.read' },
   { to: '/billing', label: 'nav.billing', permission: 'entitlements.grant' },
   { to: '/billing/policy', label: 'nav.policy', permission: 'billing.configure' },
+  { to: '/billing/coins', label: 'nav.coins', permission: 'billing.configure' },
   { to: '/privacy', label: 'nav.privacy', permission: 'privacy.requests.manage' },
   { to: '/safety', label: 'nav.safety', permission: 'safety.filters.manage' },
   { to: '/ops', label: 'nav.ops', permission: 'audit.read' },

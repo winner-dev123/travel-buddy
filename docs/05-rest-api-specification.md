@@ -567,6 +567,8 @@ All errors use `application/problem+json`. Clients must branch on `code`, never 
 | `idempotency_key_reused` | 409 | Same `Idempotency-Key`, different body. Generate a new key. |
 | `idempotency_key_in_progress` | 409 | The original request is still processing. Retry after a short delay. |
 | `quota_exceeded` | 409 | A quota (`groups.owned`, `ai.*`, `offline.packages`) is exhausted. See `feature_key` and entitlements. |
+| `insufficient_coins` | 402 | Too few coins for a group fee, seats, a reward or a game prize (ADR-0042). Extensions `balance` and `required`; offer the coin packs. |
+| `coin_price_changed` | 409 | The coin price sent back (`coin_cost`) is no longer the price. Extension `coins` is the current price; show it and ask again. |
 | `group_capacity_reached` | 409 | The group is full. |
 | `owner_must_transfer` | 409 | The owner must transfer ownership before leaving. |
 | `invitation_invalid` | 409 | Invitation unknown, expired, revoked or exhausted (indistinguishable on purpose). |

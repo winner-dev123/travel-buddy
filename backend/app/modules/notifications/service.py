@@ -288,6 +288,26 @@ async def notify_from_event(
                 dedupe_key=f"voice_room_started:{room}",
             )
         return created
+    if event_type == "wallet.coins_received":
+        recipient, sender = _uuid(data.get("user_id")), _uuid(data.get("sender_id"))
+        group = _uuid(data.get("group_id"))
+        if recipient is None:
+            return False
+        # Opens the coins screen; the group is named in the text.
+        return await notify(
+            session,
+            user_id=recipient,
+            kind="coins_received",
+            actor_id=sender,
+            entity_type="group",
+            entity_id=group,
+            payload={
+                "coins": int(data.get("coins") or 0),
+                "group_id": data.get("group_id"),
+                "group_name": data.get("group_name"),
+            },
+            dedupe_key=f"coins_received:{data.get('transfer_id') or event_id}",
+        )
     if event_type == "group.join_requested":
         group, request = _uuid(data.get("group_id")), _uuid(data.get("request_id"))
         requester = _uuid(data.get("requester_id"))
@@ -488,6 +508,7 @@ EVENTS = (
     "identity.data_export_ready",
     *CHALLENGE_VARIANTS,
     "voice_room.started",
+    "wallet.coins_received",
     "group.join_requested",
     "group.join_request_reviewed",
     "group.premium_notice",

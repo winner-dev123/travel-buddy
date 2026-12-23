@@ -59,7 +59,8 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Purchase history in the app | Settings → Subscription → Purchase history (SCR-118): information only, receipts open the store's or Stripe's page | ✅ |
 | Restore purchases | `POST /v1/billing/purchases/restore`; paywall has a restore action | ✅ |
 | Challenge prizes | No cash, cash equivalents, raffles, wagers or paid entry (CHAL-013); sponsored rewards reviewed by staff (CHAL-014) | ✅ |
-| Chat gifts | 32 free gifts (8 classics, 24 gold), bundled in the app; no price, coins or currency, nothing to buy, cash or convert (ADR-0034). No in-app purchase questions arise; selling gifts later would go through store billing | ✅ |
+| Chat gifts | 32 free gifts (8 classics, 24 gold), bundled in the app; no price and nothing to buy, cash or convert; gifts are not paid for with coins (ADR-0034). No in-app purchase questions arise; selling gifts later would go through store billing | ✅ |
+| Coins (in-app currency) | Packs sold as consumables through StoreKit / Play Billing in the apps and Stripe on the web only (ADR-0042); spent only inside the app (groups, seats, rewards to group members, game prizes); no cash-out, no sale or exchange between people, no random rewards. Store listing must say the app offers in-app purchases of coins | ✅ backend · ⚠️ create the four consumables in both consoles · ⏸ flag `coins` |
 | Guides and travel companies | Phase 1 is requests only: no payment in the app, which says so; paid bookings would be real-world services (ADR-0036, ADR-0031). Flag `provider_marketplace` off | ✅ · ⏸ flag off |
 
 ## 4. App Store privacy label ("nutrition label")

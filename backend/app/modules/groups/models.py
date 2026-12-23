@@ -48,7 +48,8 @@ class TravelGroup(Base):
         enum_check("join_policy", JoinPolicy, "join_policy_enum"),
         enum_check("status", GroupStatus, "status_enum"),
         CheckConstraint("char_length(name) BETWEEN 3 AND 60", name="name_length"),
-        CheckConstraint("member_capacity BETWEEN 2 AND 50", name="capacity_range"),
+        CheckConstraint("member_capacity BETWEEN 2 AND 500", name="capacity_range"),
+        CheckConstraint("member_capacity <= capacity_limit", name="capacity_within_limit"),
         CheckConstraint(
             "start_date IS NULL OR end_date IS NULL OR start_date <= end_date", name="dates_order"
         ),
@@ -78,6 +79,8 @@ class TravelGroup(Base):
     visibility: Mapped[str] = mapped_column(Text, server_default=text("'private'"))
     join_policy: Mapped[str] = mapped_column(Text, server_default=text("'invite_only'"))
     member_capacity: Mapped[int] = mapped_column(Integer, server_default=text("20"))
+    # Seats the group may have: 50, or more once paid for in coins (ADR-0042).
+    capacity_limit: Mapped[int] = mapped_column(Integer, server_default=text("50"))
     interests: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     # Handed over before the owner's account is erased; NULL only for groups nobody was left in.
     owner_id: Mapped[uuid.UUID | None] = mapped_column(

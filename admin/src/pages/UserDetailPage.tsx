@@ -3,7 +3,14 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { usePaged } from '../api/hooks';
-import { PLATFORM_ROLES, REPORT_REASONS, type AdminUser, type PlatformRole } from '../api/types';
+import {
+  PLATFORM_ROLES,
+  REPORT_REASONS,
+  type AdminUser,
+  type AdminWallet,
+  type CoinEntry,
+  type PlatformRole,
+} from '../api/types';
 import { useSession } from '../auth/session';
 import {
   AccountStatusBadge,
@@ -21,13 +28,15 @@ import {
 import { useI18n } from '../i18n/I18n';
 
 const SUSPEND_DAYS = [1, 3, 7, 30, 0];
+const NOTE_MAX = 140;
+const ADJUST_MAX = 1_000_000;
 
 export function UserDetailPage() {
   const { id = '' } = useParams();
   const { t, date, dateTime, money } = useI18n();
   const { api, can } = useSession();
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useState<'suspend' | 'reinstate' | 'grant' | null>(null);
+  const [dialog, setDialog] = useState<'suspend' | 'reinstate' | 'grant' | 'coins' | null>(null);
 
   const user = useQuery({ queryKey: ['user', id], queryFn: () => api.user(id) });
   const grants = useQuery({
@@ -40,6 +49,11 @@ export function UserDetailPage() {
     (cursor) => api.transactions({ user_id: id }, cursor),
     can('entitlements.grant'),
   );
+  const wallet = useQuery({
+    queryKey: ['wallet', id],
+    queryFn: () => api.wallet(id),
+    enabled: can('entitlements.grant'),
+  });
   const history = usePaged(
     ['actions', 'user', id],
     (cursor) => api.actions('user', id, cursor),
@@ -132,6 +146,21 @@ export function UserDetailPage() {
                 </div>
               ))}
               {revoke.isError && <ErrorNotice error={revoke.error} />}
+            </Card>
+          )}
+
+          {can('entitlements.grant') && (
+            <Card
+              title={t('user.coins')}
+              actions={
+                <Button small onClick={() => setDialog('coins')} disabled={!wallet.data}>
+                  {t('user.adjustCoins')}
+                </Button>
+              }
+            >
+              {wallet.isPending && <Loading />}
+              {wallet.isError && <ErrorNotice error={wallet.error} onRetry={() => void wallet.refetch()} />}
+              {wallet.data && <WalletSummary wallet={wallet.data} />}
             </Card>
           )}
 
@@ -268,6 +297,14 @@ export function UserDetailPage() {
 
       <SuspendDialog user={u} open={dialog === 'suspend'} onClose={() => setDialog(null)} onDone={setUser} />
       <ReinstateDialog user={u} open={dialog === 'reinstate'} onClose={() => setDialog(null)} onDone={setUser} />
+      {wallet.data && (
+        <AdjustCoinsDialog
+          wallet={wallet.data}
+          open={dialog === 'coins'}
+          onClose={() => setDialog(null)}
+          onDone={(updated) => queryClient.setQueryData(['wallet', id], updated)}
+        />
+      )}
       <GrantDialog
         userId={u.id}
         open={dialog === 'grant'}
@@ -480,6 +517,123 @@ function GrantDialog({
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={grant.isPending || reason.trim().length < 10}>
             {t('grant.submit')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function entryLine(entry: CoinEntry, t: ReturnType<typeof useI18n>['t']): string {
+  const parts: string[] = [t(`coinEntry.${entry.kind}`)];
+  if (entry.counterparty) parts.push(`@${entry.counterparty.handle}`);
+  if (entry.group) parts.push(entry.group.name);
+  if (entry.note) parts.push(`“${entry.note}”`);
+  return parts.join(' · ');
+}
+
+function WalletSummary({ wallet }: { wallet: AdminWallet }) {
+  const { t, dateTime } = useI18n();
+  return (
+    <div className="stack">
+      <div className="row spread">
+        <span>{t('user.coinBalance')}</span>
+        <strong style={wallet.balance < 0 ? { color: 'var(--danger)' } : undefined}>
+          {t('user.coinCount', { coins: wallet.balance.toLocaleString() })}
+        </strong>
+      </div>
+      {wallet.entries.length === 0 && <Empty>{t('user.noCoins')}</Empty>}
+      {wallet.entries.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{t('billing.col.when')}</th>
+                <th>{t('user.coinWhat')}</th>
+                <th className="num">{t('user.coinChange')}</th>
+                <th className="num">{t('user.coinAfter')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {wallet.entries.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{dateTime(entry.created_at)}</td>
+                  <td>{entryLine(entry, t)}</td>
+                  <td className="num">{entry.coins > 0 ? `+${entry.coins}` : entry.coins}</td>
+                  <td className="num">{entry.balance_after}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdjustCoinsDialog({
+  wallet,
+  open,
+  onClose,
+  onDone,
+}: {
+  wallet: AdminWallet;
+  open: boolean;
+  onClose: () => void;
+  onDone: (wallet: AdminWallet) => void;
+}) {
+  const { t } = useI18n();
+  const { api } = useSession();
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const coins = /^-?\d+$/.test(amount.trim()) ? Number(amount) : null;
+  const valid =
+    coins !== null &&
+    coins !== 0 &&
+    Math.abs(coins) <= ADJUST_MAX &&
+    (coins > 0 || wallet.balance + coins >= 0) &&
+    note.trim().length >= 3;
+  const adjust = useMutation({
+    mutationFn: () => api.adjustWallet(wallet.user_id, { coins: coins!, note: note.trim() }),
+    onSuccess: (updated) => {
+      onDone(updated);
+      setAmount('');
+      setNote('');
+      onClose();
+    },
+  });
+  return (
+    <Dialog open={open} title={t('adjust.title')} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid) adjust.mutate();
+        }}
+      >
+        <p className="muted">{t('adjust.help', { coins: wallet.balance.toLocaleString() })}</p>
+        <Field label={t('adjust.amount')} hint={t('adjust.amountHint')}>
+          {(props) => (
+            <input {...props} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+          )}
+        </Field>
+        <Field label={t('adjust.note')} hint={t('adjust.noteHint', { max: NOTE_MAX })}>
+          {(props) => (
+            <textarea
+              {...props}
+              required
+              minLength={3}
+              maxLength={NOTE_MAX}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          )}
+        </Field>
+        {adjust.isError && <ErrorNotice error={adjust.error} />}
+        <div className="dialog-actions">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={!valid || adjust.isPending}>
+            {t('adjust.submit')}
           </Button>
         </div>
       </form>

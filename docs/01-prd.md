@@ -13,6 +13,7 @@
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-09 | Initial PRD derived from Master Development Prompt v1.0. Requirement IDs established. |
+| 1.9 | 2026-12-23 | Added §4.24 COIN-001..008: coins, an in-app currency bought in packs and spent by group organisers on new and extra groups, extra seats, member rewards and game prizes (ADR-0042), asked for by the product owner. CHAL-012 gains coin prizes; CHAL-013 now says coins are not a cash equivalent (no cash-out) while paid entry, raffles, draws and wagers stay prohibited. |
 | 1.8 | 2026-12-20 | Added DM-017: voice messages in direct and group chats, asked for by the product owner. Additive. |
 | 1.7 | 2026-12-19 | Added VOICE-007..009: eight seats with a waiting queue, the group chat inside the room, and an animated ring for whoever is talking, asked for by the product owner. VOICE-004 now also checks the voice server directly. All additive. |
 | 1.6 | 2026-12-19 | Added §4.23 VOICE-001..006: live group voice rooms over LiveKit (ADR-0039), asked for by the product owner. All additive. |
@@ -294,8 +295,8 @@ destination_match = 1.0 exact, 0.8 child (neighborhood within city), 0.5 parent,
 | CHAL-009 | Submissions recorded transactionally and auditable. First-correct ordering is deterministic | M | 5 | Concurrency test |
 | CHAL-010 | Winner policies: first correct, first N correct, all correct, admin selects | M | 5 | — |
 | CHAL-011 | Results published to the group | M | 5 | — |
-| CHAL-012 | Prize types: in-app badges, non-transferable achievements, sponsor discount codes, documented non-cash promotional rewards | M | 5 | — |
-| CHAL-013 | **Prohibited:** paid entry, raffles and random draws, wagers, cash or cash-equivalent or transferable monetary rewards | M | 5 | Validation rejects them. Monetary-pattern descriptions routed to review |
+| CHAL-012 | Prize types: in-app badges, non-transferable achievements, sponsor discount codes, documented non-cash promotional rewards, and coins put up by the organiser (COIN-006) | M | 5 | — |
+| CHAL-013 | **Prohibited:** paid entry, raffles and random draws, wagers, cash or cash-equivalent or transferable monetary rewards. Coins (ADR-0042) are not a cash equivalent: they can't be cashed out or sold, and players never pay to enter | M | 5 | Validation rejects them. Monetary-pattern descriptions routed to review |
 | CHAL-014 | Real-world rewards require eligibility rules, a fulfillment owner, platform review and jurisdiction notice | M | 5 | Cannot publish until `review_status=approved` |
 | CHAL-015 | Fulfillment state machine (pending → issued → delivered, failed, cancelled, disputed), fully audited | M | 5 | — |
 | CHAL-016 | Disputes raised by participants, resolved by group admins, escalated to platform moderation | S | 5 | — |
@@ -460,6 +461,21 @@ Decision: [ADR-0039](adr/0039-group-voice-rooms-on-livekit.md). Voice runs on Li
 | VOICE-007 | Eight people talk at a time, on seats shown in two rows of four. Everyone after them listens in a waiting queue, shown as small icons below the seats, and takes the first seat that frees up, in the order they came in. The voice server enforces it: only the seated may publish | S | 5 | Ninth joiner → `can_speak = false`, no publish grant; a seated person leaving → the first in the queue gets the microphone (`UpdateParticipant`). Two taking the last seat at once → the later one goes back to the queue |
 | VOICE-008 | The room screen shows the group's chat under the seats, so people can write while they talk, with the room rules first | S | 5 | Same messages, permissions and moderation as the group chat (MSG). Non-members can't read or send |
 | VOICE-009 | Whoever is talking has an animated ring around their seat; it stays still when the phone asks for reduced motion | C | 5 | Component test: the speaking seat is marked; reduced motion → no animation |
+
+### 4.24 Coins: COIN
+
+Decision: [ADR-0042](adr/0042-coins-in-app-currency.md). An in-app currency for group organisers. Behind the `coins` flag.
+
+| ID | Requirement | Pri | Phase | Acceptance criteria |
+|---|---|---|---|---|
+| COIN-001 | People buy coin packs (100, 550, 1,200, 2,500 coins by default) through the App Store or Google Play in the apps and through Stripe on the website. Each purchase credits once; a refund or chargeback takes the coins back once, even below zero | S | 6 | Replayed verification or webhook → one ledger row. Refund → one reversal |
+| COIN-002 | Coins can't be cashed out, sold or sent outside a group, and don't expire. Every change is a ledger row with the balance after it; people see their balance and history | S | 6 | No endpoint pays coins out. `GET /v1/wallet/entries` shows only the caller's rows |
+| COIN-003 | Creating a group costs coins (default 100) on top of Premium (GRP-001). Past the plan's owned-groups limit a group can be bought as an extra group (default 500), up to a ceiling (default 30) | S | 6 | Free user → `403 entitlement_required`. Too few coins → `402 insufficient_coins`. Price changed since shown → `409 coin_price_changed` |
+| COIN-004 | Owners and editors can unlock seats above 50 in steps (default 250 coins per 50 seats, up to 200) | S | 6 | Capacity above the unlocked limit through PATCH → 422. Repeated request with the same idempotency key → charged once |
+| COIN-005 | Owners and admins (`coins.reward`) can reward a member with coins and an optional note. The member is notified. Limits per reward and per 24 hours | S | 6 | Moderator or member → 403. Non-member → 404. Blocked either way → 403. Over the daily limit → 429 |
+| COIN-006 | An organiser can put up a coin prize for a game. The coins are held when it is published, split evenly between the winners when results are published, and returned if it is cancelled or nobody wins | S | 6 | Hold, payout and refund each once. Remainder of an uneven split back to the funder |
+| COIN-007 | Staff set coin prices without a release, and can see a person's balance and history and credit or correct it with a note the person sees; a correction can't take a balance below zero | S | 6 | Audited with the justification. Stale `version` → 409 |
+| COIN-008 | The personal data export includes the wallet, its history and the prizes someone funded | M | 6 | Export test |
 
 ---
 

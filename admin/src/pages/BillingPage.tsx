@@ -167,7 +167,9 @@ function Plans() {
                   <tr key={product.id}>
                     <td>{title(product.title, product.sku)}</td>
                     <td>{t(`platform.${product.platform}`)}</td>
-                    <td className="mono">{product.period ?? '—'}</td>
+                    <td className={product.coins ? undefined : 'mono'}>
+                      {product.coins ? t('billing.coinPack', { coins: product.coins }) : (product.period ?? '—')}
+                    </td>
                     <td className="mono muted">{product.sku}</td>
                     <td>
                       <div className="row">

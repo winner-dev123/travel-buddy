@@ -58,6 +58,12 @@ from app.modules.identity.schemas import (
 )
 from app.modules.media.schemas import EditorialMedia, EditorialRightsRequest
 from app.modules.trust_safety.schemas import MessageFilterPolicyOut, UpdateMessageFilterRequest
+from app.modules.wallet.schemas import (
+    AdminCoinPricesOut,
+    AdminWalletOut,
+    StaffAdjustmentRequest,
+    UpdateCoinPricesRequest,
+)
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
 
@@ -336,6 +342,42 @@ async def admin_update_billing_policy(
     who: Annotated[Staff, Depends(staff(Permission.BILLING_CONFIGURE, justified=True))],
 ) -> BillingPolicyOut:
     return await _service(request).update_billing_policy(who, body)
+
+
+@router.get("/coin-prices", response_model=AdminCoinPricesOut)
+async def admin_get_coin_prices(
+    request: Request,
+    _who: Annotated[Staff, Depends(staff(Permission.BILLING_CONFIGURE))],
+) -> AdminCoinPricesOut:
+    return await _service(request).coin_prices()
+
+
+@router.put("/coin-prices", response_model=AdminCoinPricesOut)
+async def admin_update_coin_prices(
+    body: UpdateCoinPricesRequest,
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.BILLING_CONFIGURE, justified=True))],
+) -> AdminCoinPricesOut:
+    return await _service(request).update_coin_prices(who, body)
+
+
+@router.get("/users/{user_id}/wallet", response_model=AdminWalletOut)
+async def admin_get_user_wallet(
+    user_id: uuid.UUID,
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.ENTITLEMENTS_GRANT, justified=True))],
+) -> AdminWalletOut:
+    return await _service(request).user_wallet(who, user_id)
+
+
+@router.post("/users/{user_id}/wallet/adjustments", response_model=AdminWalletOut)
+async def admin_adjust_user_wallet(
+    user_id: uuid.UUID,
+    body: StaffAdjustmentRequest,
+    request: Request,
+    who: Annotated[Staff, Depends(staff(Permission.ENTITLEMENTS_GRANT, justified=True))],
+) -> AdminWalletOut:
+    return await _service(request).adjust_wallet(who, user_id, body)
 
 
 @router.get("/products", response_model=AdminProductList)

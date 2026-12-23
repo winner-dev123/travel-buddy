@@ -24,11 +24,12 @@
 | Premium pass | Non-renewing (any period, e.g. P7D, P1M) | `premium` for the period | Paid once. Starts when the current finite Premium ends, so passes stack (BILL-010) |
 | Premium destination guide | Non-consumable | `content:guide:<id>` | Permanent for the purchaser |
 | Audio tour package | Non-consumable | `content:audio_tour:<id>` (one or many) | Permanent for the purchaser |
+| Coin pack | Consumable | `coins` credited to the wallet, no entitlement | Can be bought again and again; a refund takes the coins back ([ADR-0042](adr/0042-coins-in-app-currency.md)) |
 | Partner offerings | — | — | Future. Not modeled in v1 |
 
 Store product IDs live in the `products` table, per platform (`ios`, `android`, `web`). Mobile prices are store-managed and shown from the store SDK. Web prices come from Stripe Prices ([ADR-0012](adr/0012-web-billing-provider.md)). The backend never hard-codes prices.
 
-**Offers are configuration (BILL-010).** Each product has a kind (`auto_renewable`, `non_renewing`, `non_consumable`), an ISO 8601 period for subscriptions and passes (`P{n}D`, `P{n}W`, `P{n}M`, `P{n}Y`), titles and descriptions per locale, and a display order. Superadmins add and edit them through `/v1/admin/products` (justified, audited); a different price or period is a new product. `GET /v1/billing/products` lists them in order, with the title in the caller's language and, for the web, Stripe's price (cached for 10 minutes). Pass ends follow the calendar: one month from 31 January is the end of February.
+**Offers are configuration (BILL-010).** Each product has a kind (`auto_renewable`, `non_renewing`, `non_consumable`, `consumable` for coin packs with their `coins`), an ISO 8601 period for subscriptions and passes (`P{n}D`, `P{n}W`, `P{n}M`, `P{n}Y`), titles and descriptions per locale, and a display order. Superadmins add and edit them through `/v1/admin/products` (justified, audited); a different price or period is a new product. `GET /v1/billing/products` lists them in order, with the title in the caller's language and, for the web, Stripe's price (cached for 10 minutes). Pass ends follow the calendar: one month from 31 January is the end of February.
 
 **Where people pay ([ADR-0031](adr/0031-payments-store-first-stripe-web-ledger.md)).** Every plan unlocks digital features used inside the app, so the apps sell through the App Store and Google Play only (App Store 3.1.1, Play Payments policy) and never show a web price or a link to buy on the web. The website sells through Stripe, and the apps honour what was bought there (App Store 3.1.3(b)). In-app links to external payment are not built until legal confirms a region's current rules.
 
@@ -51,6 +52,17 @@ The owner asked for recommendations. These are the defaults in `backend/app/modu
 * **Customer Portal:** cancel at the end of the period, update the payment method, see invoices, switch between monthly and annual (prorated). The setup configures this.
 * **Refunds:** a partial refund keeps the purchase (`STRIPE_PARTIAL_REFUND_REVOKES=false`). A full refund or a lost chargeback ends it.
 * **Links to external payment inside the apps:** not offered (ADR-0031).
+
+**Coin packs (ADR-0042).**
+
+| Pack | Coins (bonus) | USD | App Store / Google Play SKU |
+|---|---|---|---|
+| 100 coins | 100 | 0.99 | `com.travelbuddy.coins.100` / `coins_100` |
+| 550 coins | 500 + 50 | 4.99 | `com.travelbuddy.coins.550` / `coins_550` |
+| 1,200 coins | 1,000 + 200 | 9.99 | `com.travelbuddy.coins.1200` / `coins_1200` |
+| 2,500 coins | 2,000 + 500 | 19.99 | `com.travelbuddy.coins.2500` / `coins_2500` |
+
+What coins buy is runtime configuration (`/v1/admin/coin-prices`): a new group (100), an extra group past `groups.owned` (500, at most 30 owned), 50 more seats (250, up to 200 members), rewards to members (up to 10,000 each and 50,000 a day) and game prizes (10 to 100,000). No cash-out.
 
 ## 3. Features and quotas
 
@@ -82,7 +94,7 @@ The numbers are **runtime configuration**: defaults in code (`DEFAULT_QUOTAS`), 
 
 | Setting | Default |
 |---|---|
-| `group_max_capacity` | 50 members |
+| `group_max_capacity` | 50 members, more bought with coins up to `max_capacity` (ADR-0042) |
 | `group_max_active_challenges` | 3 |
 | `group_admin_grace_period_days` | 14 (runtime override 0–90 through `/v1/admin/billing/policy`) |
 | `invitation_link_max_ttl_days` | 30 |

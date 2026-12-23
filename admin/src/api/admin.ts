@@ -2,6 +2,7 @@ import { createContentApi } from './content';
 import { newIdempotencyKey, type Query, type RequestOptions } from './http';
 import type {
   AdminChallengeReward,
+  AdminCoinPrices,
   AdminDataRequest,
   AdminDestination,
   AdminDestinationUpdate,
@@ -14,6 +15,7 @@ import type {
   AdminTransaction,
   AdminUser,
   AdminUserSummary,
+  AdminWallet,
   AuditLogEntry,
   BillingPolicy,
   ChallengeReward,
@@ -35,6 +37,7 @@ import type {
   ProviderStatus,
   ReportStatus,
   UpdateBillingPolicy,
+  UpdateCoinPrices,
   Uuid,
 } from './types';
 
@@ -180,6 +183,15 @@ export function createAdminApi(request: Requester) {
     billingPolicy: () => request<BillingPolicy>('/v1/admin/billing/policy'),
     updateBillingPolicy: (body: UpdateBillingPolicy) =>
       request<BillingPolicy>('/v1/admin/billing/policy', { method: 'PUT', body }),
+
+    coinPrices: () => request<AdminCoinPrices>('/v1/admin/coin-prices'),
+    updateCoinPrices: (body: UpdateCoinPrices) =>
+      request<AdminCoinPrices>('/v1/admin/coin-prices', { method: 'PUT', body }),
+    /** The balance and the latest 50 entries (audited). */
+    wallet: (userId: Uuid) => request<AdminWallet>(`/v1/admin/users/${userId}/wallet`),
+    /** A support credit (+) or correction (−); the note is shown to the traveller. */
+    adjustWallet: (userId: Uuid, body: { coins: number; note: string }) =>
+      request<AdminWallet>(`/v1/admin/users/${userId}/wallet/adjustments`, { method: 'POST', body }),
 
     messageFilter: () => request<MessageFilterPolicy>('/v1/admin/safety/message-filter'),
     updateMessageFilter: (body: { terms: string[]; new_connection_days: number; version: number }) =>

@@ -65,11 +65,15 @@ from app.modules.groups.models import (
     TravelGroup,
 )
 from app.modules.groups.schemas import (
+    BuyCapacityRequest,
+    CoinRewardOut,
+    CoinRewardRequest,
     CreatedGroupInvitation,
     CreateGroupRequest,
     DirectInvitationRequest,
     GroupCard,
     GroupCardPage,
+    GroupCreationCost,
     GroupInvitationOut,
     GroupInvitationPage,
     GroupInvitationPreview,
@@ -95,8 +99,11 @@ from app.modules.media import service as media
 from app.modules.platform import service as platform
 from app.modules.profiles import service as profiles
 from app.modules.trust_safety import service as trust_safety
+from app.modules.wallet import service as wallet
 
 CREATE_ROUTE = "POST /v1/groups"
+CAPACITY_ROUTE = "POST /v1/groups/{group_id}/capacity"
+REWARD_ROUTE = "POST /v1/groups/{group_id}/coin-rewards"
 _MEMBER = (MembershipStatus.ACTIVE, MembershipStatus.RESTRICTED)
 
 
@@ -175,6 +182,16 @@ def _check_version(current: int, if_match: str | None) -> None:
         raise AppError(
             ErrorCode.PRECONDITION_FAILED, "Someone else changed this. Reload and try again."
         )
+
+
+@dataclass(frozen=True, slots=True)
+class _CreationCost:
+    coins: int
+    extra_group: bool
+    allowed: bool
+    owned: int
+    included: int  # groups the plan includes
+    limit: int  # the most groups one may own
 
 
 @dataclass(slots=True)
@@ -357,6 +374,7 @@ class GroupService:
             visibility=group.visibility,  # type: ignore[arg-type]
             join_policy=group.join_policy,  # type: ignore[arg-type]
             member_capacity=group.member_capacity,
+            capacity_limit=group.capacity_limit,
             member_count=summary.member_count,
             interests=list(group.interests),
             owner=profiles.user_summary(owner) if owner else None,
@@ -829,14 +847,14 @@ class GroupService:
                     "Creating groups is a premium feature.",
                     extensions={"entitlement": billing.Feature.GROUPS_CREATE.value},
                 )
-            owned = await owned_active_groups(session, me)
-            limit = await billing.quota_limit(session, me, billing.Quota.GROUPS_OWNED, at=now)
-            if (owned or 0) >= limit:
+            cost = await self._creation_cost(session, me, now)
+            if not cost.allowed:
                 raise AppError(
                     ErrorCode.QUOTA_EXCEEDED,
-                    f"You can own up to {limit} active groups. Archive or transfer one first.",
+                    f"You can own up to {cost.limit} active groups. Archive or transfer one first.",
                     status=409,
                 )
+            wallet.require_quote(request.coin_cost, cost.coins)
             if not await destinations.is_active(session, request.primary_destination_id):
                 raise _invalid("/primary_destination_id", "Pick a destination from the list.")
             if request.cover_media_id is not None and request.cover_media_id not in (
@@ -868,6 +886,16 @@ class GroupService:
             await session.refresh(group)
             await session.refresh(settings)
             await session.refresh(membership)
+            if cost.coins > 0:
+                await wallet.spend(
+                    session,
+                    me,
+                    cost.coins,
+                    wallet.EntryKind.GROUP_CREATE,
+                    now=now,
+                    reference=str(group.id),
+                    group_id=group.id,
+                )
             platform.record_event(
                 session,
                 aggregate_type="group",
@@ -885,6 +913,167 @@ class GroupService:
             await platform.idempotency.complete(
                 session,
                 user_id=me,
+                key=idempotency_key,
+                status=201,
+                body=out.model_dump(mode="json"),
+            )
+        return out
+
+    async def _creation_cost(
+        self, session: AsyncSession, user_id: uuid.UUID, now: datetime
+    ) -> _CreationCost:
+        """Premium includes some groups; with coins on, each new group costs a fee and groups
+        past the included ones an extra charge, up to a ceiling (ADR-0042)."""
+        owned = int(await owned_active_groups(session, user_id) or 0)
+        included = await billing.quota_limit(session, user_id, billing.Quota.GROUPS_OWNED, at=now)
+        if not self._flags.is_enabled(Flag.COINS):
+            return _CreationCost(0, False, owned < included, owned, included, included)
+        prices = await wallet.current_prices(session)
+        ceiling = max(prices.max_owned_groups, included)
+        cost = wallet.creation_cost(prices, owned=owned, included=included)
+        if cost is None:
+            return _CreationCost(0, False, False, owned, included, ceiling)
+        return _CreationCost(cost.coins, cost.extra_group, True, owned, included, ceiling)
+
+    async def creation_cost(self, user_id: uuid.UUID) -> GroupCreationCost:
+        """The price to show before creating a group (sent back as ``coin_cost``)."""
+        async with self._sessionmaker() as session:
+            cost = await self._creation_cost(session, user_id, self._clock.now())
+            balance = await wallet.balance_of(session, user_id)
+        return GroupCreationCost(
+            coins=cost.coins,
+            extra_group=cost.extra_group,
+            allowed=cost.allowed,
+            balance=balance,
+            owned=cost.owned,
+            included=cost.included,
+        )
+
+    async def buy_capacity(
+        self,
+        user_id: uuid.UUID,
+        group_id: uuid.UUID,
+        request: BuyCapacityRequest,
+        *,
+        idempotency_key: uuid.UUID,
+    ) -> GroupOut:
+        """More seats than the free 50, paid in coins by whoever raises them (ADR-0042)."""
+        if not self._flags.is_enabled(Flag.COINS):
+            raise feature_disabled(Flag.COINS)
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            replay = await platform.idempotency.claim(
+                session,
+                user_id=user_id,
+                key=idempotency_key,
+                route=CAPACITY_ROUTE,
+                payload={"group_id": str(group_id), **request.model_dump(mode="json")},
+            )
+            if replay is not None:
+                return GroupOut.model_validate(replay.body)
+            context = await self._context(session, group_id, user_id, lock=True)
+            if Permission.GROUP_EDIT not in context.permissions():
+                raise _forbidden()
+            if not context.premium_active:
+                raise _entitlement_required("groups.create")
+            group = context.group
+            if group.status != GroupStatus.ACTIVE:
+                raise AppError(ErrorCode.CONFLICT, "This group isn't active.")
+            prices = await wallet.current_prices(session)
+            cost = wallet.capacity_cost(
+                prices, current_limit=group.capacity_limit, wanted=request.member_capacity
+            )
+            if cost is None:
+                raise _invalid(
+                    "/member_capacity", f"A group can have up to {prices.max_capacity} seats."
+                )
+            if request.member_capacity < await self._member_count(session, group.id):
+                raise _invalid("/member_capacity", "The group already has more members than that.")
+            wallet.require_quote(request.coin_cost, cost.coins)
+            if cost.coins > 0:
+                await wallet.spend(
+                    session,
+                    user_id,
+                    cost.coins,
+                    wallet.EntryKind.GROUP_CAPACITY,
+                    now=now,
+                    group_id=group.id,
+                    note=f"{group.capacity_limit}→{cost.new_limit}",
+                )
+            group.capacity_limit = cost.new_limit
+            group.member_capacity = request.member_capacity
+            group.version += 1
+            await session.flush()
+            await session.refresh(group)
+            out = await self._out(session, context)
+            await platform.idempotency.complete(
+                session,
+                user_id=user_id,
+                key=idempotency_key,
+                status=200,
+                body=out.model_dump(mode="json"),
+            )
+        return out
+
+    async def reward_member(
+        self,
+        user_id: uuid.UUID,
+        group_id: uuid.UUID,
+        request: CoinRewardRequest,
+        *,
+        idempotency_key: uuid.UUID,
+    ) -> CoinRewardOut:
+        """An organizer sends their own coins to a member, as thanks or a prize (ADR-0042)."""
+        if not self._flags.is_enabled(Flag.COINS):
+            raise feature_disabled(Flag.COINS)
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            replay = await platform.idempotency.claim(
+                session,
+                user_id=user_id,
+                key=idempotency_key,
+                route=REWARD_ROUTE,
+                payload={"group_id": str(group_id), **request.model_dump(mode="json")},
+            )
+            if replay is not None:
+                return CoinRewardOut.model_validate(replay.body)
+            context = await self._context(session, group_id, user_id)
+            if Permission.COINS_REWARD not in context.permissions():
+                raise _forbidden()
+            if context.group.status != GroupStatus.ACTIVE:
+                raise AppError(ErrorCode.CONFLICT, "This group isn't active.")
+            recipient = await session.scalar(
+                select(GroupMembership).where(
+                    GroupMembership.group_id == group_id,
+                    GroupMembership.user_id == request.recipient_id,
+                    GroupMembership.status.in_(_MEMBER),
+                )
+            )
+            if recipient is None:
+                raise AppError(ErrorCode.NOT_FOUND, "That person isn't in this group.")
+            if await trust_safety.is_blocked(session, user_id, request.recipient_id):
+                raise AppError(
+                    ErrorCode.BLOCKED_RELATIONSHIP, "You can't send coins to this person."
+                )
+            transfer_id, balance = await wallet.transfer(
+                session,
+                sender_id=user_id,
+                recipient_id=request.recipient_id,
+                coins=request.coins,
+                group_id=group_id,
+                note=request.note,
+                now=now,
+                group_name=context.group.name,
+            )
+            out = CoinRewardOut(
+                transfer_id=transfer_id,
+                recipient_id=request.recipient_id,
+                coins=request.coins,
+                balance=balance,
+            )
+            await platform.idempotency.complete(
+                session,
+                user_id=user_id,
                 key=idempotency_key,
                 status=201,
                 body=out.model_dump(mode="json"),
@@ -953,6 +1142,11 @@ class GroupService:
                 and not context.premium_active
             ):
                 raise _entitlement_required("groups.create")
+            if capacity is not None and capacity > group.capacity_limit:
+                raise _invalid(
+                    "/member_capacity",
+                    f"The group has {group.capacity_limit} seats. Unlock more seats first.",
+                )
             if capacity is not None and capacity < await self._member_count(session, group.id):
                 raise _invalid("/member_capacity", "The group already has more members than that.")
             if "primary_destination_id" in changes and not await destinations.is_active(
@@ -1878,6 +2072,18 @@ async def member_access(
         restricted=membership.status == MembershipStatus.RESTRICTED
         and (membership.restricted_until is None or membership.restricted_until > now),
     )
+
+
+async def group_names(
+    session: AsyncSession, group_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Names for coin history lines (wired into the wallet by main)."""
+    if not group_ids:
+        return {}
+    rows = await session.execute(
+        select(TravelGroup.id, TravelGroup.name).where(TravelGroup.id.in_(set(group_ids)))
+    )
+    return {row.id: row.name for row in rows}
 
 
 async def group_name(session: AsyncSession, group_id: uuid.UUID) -> str | None:

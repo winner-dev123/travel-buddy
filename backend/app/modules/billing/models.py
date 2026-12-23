@@ -45,6 +45,8 @@ class Product(Base):
         enum_check("platform", ("ios", "android", "web"), "platform_enum"),
         enum_check("kind", ProductKind, "kind_enum"),
         CheckConstraint(f"period IS NULL OR period ~ '{PERIOD_PATTERN}'", name="period_format"),
+        CheckConstraint("(kind = 'consumable') = (coins IS NOT NULL)", name="coins_for_packs"),
+        CheckConstraint("coins IS NULL OR coins > 0", name="coins_positive"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid7)
@@ -61,6 +63,7 @@ class Product(Base):
     title: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     description: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     sort_order: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    coins: Mapped[int | None] = mapped_column(Integer)  # coin packs only (ADR-0042)
 
 
 class Subscription(Base):
@@ -106,7 +109,7 @@ class Purchase(Base):
         enum_check("provider", ProviderName, "provider_enum"),
         enum_check(
             "kind",
-            ("non_consumable", "non_renewing", "subscription_purchase", "renewal"),
+            ("non_consumable", "non_renewing", "subscription_purchase", "renewal", "consumable"),
             "kind_enum",
         ),
         enum_check("status", ("verified", "refunded", "revoked"), "status_enum"),

@@ -42,6 +42,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.errors import AppError, ErrorCode, FieldError
+from app.core.feature_flags import FeatureFlags, Flag, feature_disabled
 from app.core.pagination import CursorCodec, PageInfo
 from app.core.security.principal import Principal
 from app.core.time import Clock
@@ -142,6 +143,7 @@ from app.modules.platform import service as platform
 from app.modules.profiles import service as profiles
 from app.modules.profiles.schemas import UserSummary
 from app.modules.trust_safety import service as trust_safety
+from app.modules.wallet import service as wallet
 
 CREATE_ROUTE = "POST /v1/groups/{id}/challenges"
 SUBMIT_ROUTE = "POST /v1/challenges/{id}/submissions"
@@ -157,7 +159,7 @@ AI_JUDGE_JOB = "challenges.ai_judge"
 MEMBER_GONE_EVENTS = ("group.member_left", "group.member_removed")
 TEAMS_OPEN = frozenset({"scheduled", "active"})
 # Changed only while the challenge is a draft (published rewards were reviewed as they are).
-_DRAFT_ONLY_FIELDS = frozenset({"validation_method", "hints", "rewards", "content"})
+_DRAFT_ONLY_FIELDS = frozenset({"validation_method", "hints", "rewards", "content", "coin_prize"})
 _RULE_FIELDS = frozenset(
     {
         "validation_method",
@@ -261,7 +263,9 @@ class ChallengeService:
         clock: Clock,
         cursors: CursorCodec,
         cipher: RewardSecretCipher | None = None,
+        flags: FeatureFlags | None = None,
     ) -> None:
+        self._flags = flags or FeatureFlags()
         self._sessionmaker = sessionmaker
         self._clock = clock
         self._cursors = cursors
@@ -374,6 +378,7 @@ class ChallengeService:
             "winner_policy": row.winner_policy,
             "max_winners": row.max_winners,
             "prize_description": row.prize_description,
+            "coin_prize": row.coin_prize,
             "rewards": [
                 RewardSummary(
                     id=r.id,
@@ -494,6 +499,14 @@ class ChallengeService:
             for i, h in enumerate(hints)
         )
 
+    async def _check_coin_prize(self, session: AsyncSession, coins: int | None) -> None:
+        """A coin prize needs coins switched on and stays within the staff limits."""
+        if coins is None:
+            return
+        if not self._flags.is_enabled(Flag.COINS):
+            raise feature_disabled(Flag.COINS)
+        wallet.check_prize(await wallet.current_prices(session), coins)
+
     @staticmethod
     def _check_rewards(
         prize: str | None, rewards: Sequence[CreateRewardRequest], rules: str | None = None
@@ -597,6 +610,7 @@ class ChallengeService:
             self._require_manage(access)
             if not access.group_active:
                 raise AppError(ErrorCode.CONFLICT, "This group is archived.")
+            await self._check_coin_prize(session, request.coin_prize)
             if request.media_id is not None and not await media.usable_ids(
                 session, user_id, [request.media_id], "challenge"
             ):
@@ -618,6 +632,7 @@ class ChallengeService:
                 winner_policy=request.winner_policy,
                 max_winners=request.max_winners,
                 prize_description=request.prize_description,
+                coin_prize=request.coin_prize,
                 participation_rules=request.participation_rules,
                 starts_at=request.starts_at,
                 ends_at=request.ends_at,
@@ -678,6 +693,8 @@ class ChallengeService:
                 request.rewards or [],
                 changes.get("participation_rules"),
             )
+            if "coin_prize" in changes:
+                await self._check_coin_prize(session, changes["coin_prize"])
             method = changes.get("validation_method", row.validation_method)
             content: kinds.Content | None = None
             if {"content", "validation_method", "accepted_answers"} & set(changes):
@@ -733,6 +750,7 @@ class ChallengeService:
                 "max_winners",
                 "prize_description",
                 "participation_rules",
+                "coin_prize",
             ):
                 if field in changes:
                     setattr(row, field, changes[field])
@@ -804,6 +822,19 @@ class ChallengeService:
                     ErrorCode.CONFLICT,
                     "Discount and promotional rewards need platform review before publishing.",
                 )
+            if row.coin_prize:
+                if not self._flags.is_enabled(Flag.COINS):
+                    raise feature_disabled(Flag.COINS)
+                await self._check_coin_prize(session, row.coin_prize)
+                # The publisher puts the prize up now; it is paid out with the results.
+                await wallet.hold_prize(
+                    session,
+                    challenge_id=row.id,
+                    group_id=row.group_id,
+                    funder_id=user_id,
+                    coins=row.coin_prize,
+                    now=now,
+                )
             row.published_at = now
             row.status = status_at("scheduled", row.starts_at, row.ends_at, now)
             row.version += 1
@@ -826,6 +857,7 @@ class ChallengeService:
             row.cancel_reason = reason.strip()
             row.version += 1
             row.updated_at = self._clock.now()
+            await wallet.refund_prize(session, challenge_id=row.id, now=row.updated_at)
             if was_published:
                 platform.record_event(
                     session,
@@ -1606,6 +1638,11 @@ class ChallengeService:
                 winner.rank = rank
             await session.flush()
             await self._award_rewards(session, row, final, now)
+            shares, _left = wallet.split_prize(
+                await wallet.held_prize(session, row.id) or 0,
+                [await _winner_people(session, w) for w in final],
+            )
+            await wallet.pay_prize(session, challenge_id=row.id, shares=shares, now=now)
             row.status = "completed"
             row.results_published_at = now
             row.version += 1
@@ -2506,7 +2543,7 @@ async def ai_judgement(
         )
         challenge_id, title, description = row.id, row.title, row.description
         # Only badges at stake: every reward is one, or there are none and no prize is promised.
-        badge_only = (
+        badge_only = not row.coin_prize and (
             all(t == "badge" for t in reward_types)
             if reward_types
             else not (row.prize_description or "").strip()
@@ -2560,6 +2597,8 @@ async def advance_lifecycle(session: AsyncSession, *, now: datetime) -> int:
     ).all()
     for row in due:
         moved += await _advance(session, row, now)
+    # Prizes of games whose group was deleted go back to whoever put them up (ADR-0042).
+    moved += await wallet.refund_orphaned_holds(session, now=now)
     return moved
 
 

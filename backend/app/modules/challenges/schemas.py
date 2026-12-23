@@ -118,6 +118,8 @@ class CreateChallengeRequest(_Request):
     winner_policy: WinnerPolicy
     max_winners: int = Field(default=1, ge=1, le=50)
     prize_description: str | None = Field(default=None, max_length=500)
+    # Coins split between the winners; taken from whoever publishes (ADR-0042).
+    coin_prize: int | None = Field(default=None, ge=1)
     rewards: list[CreateRewardRequest] = Field(default_factory=list, max_length=5)
     participation_rules: str | None = Field(default=None, max_length=2000)
 
@@ -151,6 +153,7 @@ class UpdateChallengeRequest(_Request):
     max_winners: int | None = Field(default=None, ge=1, le=50)
     prize_description: str | None = Field(default=None, max_length=500)
     participation_rules: str | None = Field(default=None, max_length=2000)
+    coin_prize: int | None = Field(default=None, ge=1)  # drafts only; null removes it
     # Drafts only (CHAL-002, CHAL-006, CHAL-012): each list replaces the current one.
     validation_method: ValidationMethod | None = None
     hints: list[HintInput] | None = Field(default=None, max_length=10)
@@ -256,6 +259,7 @@ class ChallengeOut(_Out):
     winner_policy: WinnerPolicy
     max_winners: int
     prize_description: str | None
+    coin_prize: int | None = None
     rewards: list[RewardSummary]
     participation_rules: str | None
     starts_at: datetime

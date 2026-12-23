@@ -35,6 +35,8 @@ class ProductKind(StrEnum):
     # A pass: paid once, Premium for a fixed period, never renews (BILL-010).
     NON_RENEWING = "non_renewing"
     NON_CONSUMABLE = "non_consumable"
+    # A coin pack (ADR-0042): bought again and again, credits coins once per purchase.
+    CONSUMABLE = "consumable"
 
 
 class StoreEvent(StrEnum):

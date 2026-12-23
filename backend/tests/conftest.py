@@ -48,9 +48,10 @@ def make_identity_settings(**overrides: object) -> IdentitySettings:
 
 
 # The API enforces feature flags (BL-6.10). Tests exercise every feature unless they turn one off;
-# public groups and join requests stay off as in v1. ``feature_flags=`` overrides merge into this.
+# public groups and join requests stay off as in v1, and coins (which make groups cost coins)
+# stay off unless a test turns them on. ``feature_flags=`` overrides merge into this.
 TEST_FEATURE_FLAGS: dict[str, bool] = {
-    flag.value: flag not in (Flag.GROUP_JOIN_REQUESTS, Flag.GROUP_PUBLIC_VISIBILITY)
+    flag.value: flag not in (Flag.GROUP_JOIN_REQUESTS, Flag.GROUP_PUBLIC_VISIBILITY, Flag.COINS)
     for flag in Flag
 }
 

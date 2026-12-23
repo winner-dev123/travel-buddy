@@ -93,6 +93,94 @@
     "fr": "Premium pendant 30 jours. Paiement unique, sans renouvellement.",
     "de": "Premium für 30 Tage. Einmalige Zahlung, keine Verlängerung."
    }
+  },
+  {
+   "key": "coins_100",
+   "kind": "consumable",
+   "coins": 100,
+   "sort_order": 50,
+   "prices": {"USD": 99},
+   "store_skus": {"ios": "com.travelbuddy.coins.100", "android": "coins_100"},
+   "title": {
+    "en": "100 coins",
+    "es": "100 monedas",
+    "pt-BR": "100 moedas",
+    "fr": "100 pièces",
+    "de": "100 Münzen"
+   },
+   "description": {
+    "en": "Spend them in groups and games.",
+    "es": "Úsalas en grupos y juegos.",
+    "pt-BR": "Use em grupos e jogos.",
+    "fr": "À utiliser dans les groupes et les jeux.",
+    "de": "Für Gruppen und Spiele."
+   }
+  },
+  {
+   "key": "coins_550",
+   "kind": "consumable",
+   "coins": 550,
+   "sort_order": 60,
+   "prices": {"USD": 499},
+   "store_skus": {"ios": "com.travelbuddy.coins.550", "android": "coins_550"},
+   "title": {
+    "en": "550 coins",
+    "es": "550 monedas",
+    "pt-BR": "550 moedas",
+    "fr": "550 pièces",
+    "de": "550 Münzen"
+   },
+   "description": {
+    "en": "Includes 50 bonus coins. Spend them in groups and games.",
+    "es": "Incluye 50 monedas de regalo. Úsalas en grupos y juegos.",
+    "pt-BR": "Inclui 50 moedas de bônus. Use em grupos e jogos.",
+    "fr": "Dont 50 pièces offertes. À utiliser dans les groupes et les jeux.",
+    "de": "Inklusive 50 Bonusmünzen. Für Gruppen und Spiele."
+   }
+  },
+  {
+   "key": "coins_1200",
+   "kind": "consumable",
+   "coins": 1200,
+   "sort_order": 70,
+   "prices": {"USD": 999},
+   "store_skus": {"ios": "com.travelbuddy.coins.1200", "android": "coins_1200"},
+   "title": {
+    "en": "1,200 coins",
+    "es": "1.200 monedas",
+    "pt-BR": "1.200 moedas",
+    "fr": "1 200 pièces",
+    "de": "1.200 Münzen"
+   },
+   "description": {
+    "en": "Includes 200 bonus coins. Spend them in groups and games.",
+    "es": "Incluye 200 monedas de regalo. Úsalas en grupos y juegos.",
+    "pt-BR": "Inclui 200 moedas de bônus. Use em grupos e jogos.",
+    "fr": "Dont 200 pièces offertes. À utiliser dans les groupes et les jeux.",
+    "de": "Inklusive 200 Bonusmünzen. Für Gruppen und Spiele."
+   }
+  },
+  {
+   "key": "coins_2500",
+   "kind": "consumable",
+   "coins": 2500,
+   "sort_order": 80,
+   "prices": {"USD": 1999},
+   "store_skus": {"ios": "com.travelbuddy.coins.2500", "android": "coins_2500"},
+   "title": {
+    "en": "2,500 coins",
+    "es": "2.500 monedas",
+    "pt-BR": "2.500 moedas",
+    "fr": "2 500 pièces",
+    "de": "2.500 Münzen"
+   },
+   "description": {
+    "en": "Includes 500 bonus coins. Spend them in groups and games.",
+    "es": "Incluye 500 monedas de regalo. Úsalas en grupos y juegos.",
+    "pt-BR": "Inclui 500 moedas de bônus. Use em grupos e jogos.",
+    "fr": "Dont 500 pièces offertes. À utiliser dans les groupes et les jeux.",
+    "de": "Inklusive 500 Bonusmünzen. Für Gruppen und Spiele."
+   }
   }
  ]
 }

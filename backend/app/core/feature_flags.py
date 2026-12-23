@@ -45,6 +45,8 @@ class Flag(StrEnum):
     PROVIDER_MARKETPLACE = "provider_marketplace"
     # Group voice rooms (ADR-0039)
     VOICE_ROOMS = "voice_rooms"
+    # Coins: buy packs, reward members, prize pools, group costs (ADR-0042)
+    COINS = "coins"
 
 
 _DEFAULTS: Mapping[Flag, bool] = dict.fromkeys(Flag, False)

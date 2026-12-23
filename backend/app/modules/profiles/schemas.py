@@ -46,6 +46,7 @@ NotificationType = Literal[
     "provider_review",
     "voice_room_started",
     "group_join_request",
+    "coins_received",
 ]
 NotificationChannel = Literal["push", "in_app", "email"]
 NotificationMatrix = dict[NotificationType, dict[NotificationChannel, StrictBool]]

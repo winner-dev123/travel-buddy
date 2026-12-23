@@ -12,7 +12,7 @@ from app.core.i18n import SUPPORTED_LOCALES
 from app.core.pagination import PageInfo
 from app.modules.billing.domain import PERIOD_PATTERN
 
-ProductKindName = Literal["auto_renewable", "non_renewing", "non_consumable"]
+ProductKindName = Literal["auto_renewable", "non_renewing", "non_consumable", "consumable"]
 Period = Annotated[str, StringConstraints(pattern=PERIOD_PATTERN)]
 
 
@@ -95,6 +95,7 @@ class ProductOut(_Model):
     title: str | None = None
     description: str | None = None
     price: ProductPrice | None = None
+    coins: int | None = None  # coin packs (ADR-0042)
 
 
 class ProductList(_Model):
@@ -105,9 +106,12 @@ class PurchaseOut(_Model):
     id: uuid.UUID
     provider: Literal["apple", "google", "stripe", "dev"]
     product_sku: str
-    kind: Literal["non_consumable", "non_renewing", "subscription_purchase", "renewal"]
+    kind: Literal[
+        "non_consumable", "non_renewing", "subscription_purchase", "renewal", "consumable"
+    ]
     status: Literal["verified", "refunded", "revoked"]
     purchased_at: datetime
+    coins: int | None = None  # coins a pack credited
 
 
 class VerifyPurchaseResult(_Model):
@@ -227,6 +231,7 @@ class AdminProductOut(BaseModel):
     title: dict[str, str] = Field(default_factory=dict)
     description: dict[str, str] = Field(default_factory=dict)
     sort_order: int = 0
+    coins: int | None = None
 
 
 class AdminProductList(BaseModel):
@@ -243,10 +248,12 @@ class CreateProductRequest(BaseModel):
     kind: ProductKindName
     plan_key: Literal["premium"] | None = None
     period: Period | None = None
-    entitlement_keys: list[EntitlementKey] = Field(min_length=1, max_length=10)
+    # Required except for coin packs, which grant coins instead.
+    entitlement_keys: list[EntitlementKey] = Field(default_factory=list, max_length=10)
     title: LocalizedText = Field(default_factory=dict)
     description: LocalizedText = Field(default_factory=dict)
     sort_order: int = Field(default=0, ge=0, le=1000)
+    coins: int | None = Field(default=None, ge=1, le=1_000_000)
 
     @field_validator("title")
     @classmethod

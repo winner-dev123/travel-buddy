@@ -148,6 +148,8 @@ from app.modules.voice_rooms import service as voice_rooms_service
 from app.modules.voice_rooms.api import router as voice_rooms_router
 from app.modules.voice_rooms.api import webhook_router as voice_rooms_webhook_router
 from app.modules.voice_rooms.livekit import LiveKitConfig, LiveKitRooms
+from app.modules.wallet import service as wallet_service
+from app.modules.wallet.api import router as wallet_router
 from app.modules.web_cache import service as web_cache_service
 from app.modules.web_cache.config import WebCacheSettings
 from app.realtime.bus import MemoryBus, PostgresBus, RealtimeBus, RedisBus
@@ -155,6 +157,11 @@ from app.realtime.gateway import router as realtime_router
 from app.realtime.tickets import router as realtime_tickets_router
 
 logger = logging.getLogger(__name__)
+
+# Coin packs bought through billing land in the wallet (ADR-0042).
+COIN_HOOKS = billing_service.CoinHooks(
+    credit=wallet_service.credit_purchase, reverse=wallet_service.reverse_purchase
+)
 
 
 def create_app(
@@ -414,6 +421,7 @@ def create_app(
         cipher=challenges_service.RewardSecretCipher(
             identity_settings.refresh_token_derivation_key.get_secret_value()
         ),
+        flags=app.state.feature_flags,
     )
     app.state.offline_package_service = OfflinePackageService(
         sessionmaker=database.sessionmaker,
@@ -451,6 +459,13 @@ def create_app(
         cursors=cursor_codec,
         partial_refund_revokes=settings.stripe_partial_refund_revokes,
         refund_duplicates=settings.stripe_refund_duplicates,
+        coins=COIN_HOOKS,
+    )
+    app.state.wallet_service = wallet_service.WalletService(
+        sessionmaker=database.sessionmaker,
+        clock=clock,
+        cursors=cursor_codec,
+        group_names=groups_service.group_names,
     )
     app.state.realtime_bus = realtime_bus
     app.state.messaging_service = messaging_service.MessagingService(
@@ -559,6 +574,7 @@ def create_app(
     app.include_router(messaging_router)
     app.include_router(billing_router)
     app.include_router(groups_router)
+    app.include_router(wallet_router)
     app.include_router(trips_router)
     app.include_router(saved_places_router)
     app.include_router(guides_router)
@@ -693,6 +709,7 @@ DATA_EXPORTERS: tuple[data_exports.Exporter, ...] = (
     trips_service.export_user_data,
     location_service.export_user_data,
     billing_service.export_user_data,
+    wallet_service.export_user_data,
     ai_service.export_user_data,
     challenges_service.export_user_data,
     trust_safety_service.export_user_data,
@@ -989,6 +1006,7 @@ def build_billing_jobs(
         stripe=build_stripe_client(settings, http_client),
         partial_refund_revokes=settings.stripe_partial_refund_revokes,
         refund_duplicates=settings.stripe_refund_duplicates,
+        coins=COIN_HOOKS,
     )
 
 

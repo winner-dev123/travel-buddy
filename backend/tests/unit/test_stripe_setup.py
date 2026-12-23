@@ -124,12 +124,28 @@ def _run(account: FakeAccount, offers: list[Offer], *, apply: bool) -> SetupRepo
 def test_the_launch_catalog_is_valid() -> None:
     offers = load_offers()
     keys = [o.key for o in offers]
-    assert keys == ["premium_monthly", "premium_annual", "pass_week", "pass_month"]
-    assert {o.kind for o in offers} == {"auto_renewable", "non_renewing"}
+    assert keys == [
+        "premium_monthly",
+        "premium_annual",
+        "pass_week",
+        "pass_month",
+        "coins_100",
+        "coins_550",
+        "coins_1200",
+        "coins_2500",
+    ]
+    assert {o.kind for o in offers} == {"auto_renewable", "non_renewing", "consumable"}
     for offer in offers:
         assert set(offer.title) == {"en", "es", "pt-BR", "fr", "de"}
-        assert set(offer.prices) == {"USD", "BRL", "EUR"}
         assert set(offer.store_skus) == {"ios", "android"}
+        if offer.kind == "consumable":  # coin packs (ADR-0042): Stripe converts the USD price
+            assert offer.coins
+            assert not offer.entitlement_keys
+            assert set(offer.prices) == {"USD"}
+        else:
+            assert set(offer.prices) == {"USD", "BRL", "EUR"}
+    packs = {o.coins: o.prices["USD"] for o in offers if o.coins}
+    assert packs == {100: 99, 550: 499, 1200: 999, 2500: 1999}
 
 
 def test_a_dry_run_changes_nothing() -> None:
@@ -145,7 +161,9 @@ def test_applying_sets_stripe_up_once() -> None:
     account = FakeAccount()
     offers = load_offers()
     report = _run(account, offers, apply=True)
-    assert len(account.prices) == 4
+    assert len(account.prices) == 8
+    pack = next(p for p in account.prices.values() if p["lookup_key"] == "coins_550")
+    assert (pack["unit_amount"], pack["recurring"]) == (499, None)  # paid once
     monthly = next(p for p in account.prices.values() if p["lookup_key"] == "premium_monthly")
     assert (monthly["unit_amount"], monthly["currency"]) == (499, "usd")
     assert monthly["recurring"] == {"interval": "month", "interval_count": 1}
@@ -167,7 +185,7 @@ def test_applying_sets_stripe_up_once() -> None:
     portal["is_default"] = True
     writes = len(account.writes)
     again = _run(account, offers, apply=True)
-    assert len(account.prices) == 4  # found again by lookup key
+    assert len(account.prices) == 8  # found again by lookup key
     assert len(account.webhooks) == 1
     assert "webhook: up to date (we_1)" in again.lines
     assert again.webhook_secret is None
@@ -206,6 +224,8 @@ def test_bad_catalogs_are_refused(tmp_path: Path) -> None:
         {"offers": [{**document["offers"][0], "period": None}]},
         {"offers": [{**document["offers"][0], "prices": {"usd": 499}}]},
         {"offers": [{**document["offers"][0], "title": {"pt-BR": "Mensal"}}]},
+        {"offers": [{**document["offers"][-1], "coins": None}]},  # a pack without coins
+        {"offers": [{**document["offers"][-1], "entitlement_keys": ["premium"]}]},
     ):
         path = tmp_path / "offers.json"
         path.write_text(json.dumps(broken), encoding="utf-8")
@@ -219,4 +239,4 @@ def test_store_offers_can_be_listed_without_a_stripe_key(
     from app.modules.billing.stripe_setup import main
 
     assert main(["--stores-only"]) == 0  # a dry run: no Stripe key, no database
-    assert "products: would register 8" in capsys.readouterr().out
+    assert "products: would register 16" in capsys.readouterr().out

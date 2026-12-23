@@ -120,6 +120,43 @@ from app.modules.platform import service as platform
 
 # (session, user, at) -> current usage per quota, from the modules that own the counted rows.
 QuotaUsage = Callable[[AsyncSession, uuid.UUID, datetime], Awaitable[Mapping[Quota, int]]]
+# (session, user, purchase, coins, at) -> whether anything changed; the wallet module's.
+CoinPost = Callable[[AsyncSession, uuid.UUID, uuid.UUID, int, datetime], Awaitable[bool]]
+
+
+@dataclass(frozen=True, slots=True)
+class CoinHooks:
+    """How coin packs reach the wallet (ADR-0042), injected by the composition root."""
+
+    credit: CoinPost
+    reverse: CoinPost
+
+
+async def _credit_pack(
+    session: AsyncSession,
+    coins: CoinHooks | None,
+    user_id: uuid.UUID,
+    product: Product,
+    purchase_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    if product.kind != ProductKind.CONSUMABLE or not product.coins:
+        return
+    if coins is None:
+        raise AppError(ErrorCode.SERVICE_UNAVAILABLE, "Coins aren't available yet.")
+    await coins.credit(session, user_id, purchase_id, product.coins, now)
+
+
+async def _reverse_pack(
+    session: AsyncSession, coins: CoinHooks | None, purchase: Purchase, now: datetime
+) -> None:
+    """A refunded or charged-back coin pack takes its coins back."""
+    if coins is None or purchase.user_id is None or purchase.kind != "consumable":
+        return
+    product = await session.get(Product, purchase.product_id)
+    if product is not None and product.coins:
+        await coins.reverse(session, purchase.user_id, purchase.id, product.coins, now)
+
 
 VERIFY_ROUTE = "POST /v1/billing/purchases/verify"
 
@@ -319,6 +356,7 @@ def _product_out(
             "title": _localized(row.title, preferences),
             "description": _localized(row.description, preferences),
             "price": price,
+            "coins": row.coins,
         }
     )
 
@@ -374,7 +412,9 @@ class BillingService:
         cursors: CursorCodec | None = None,
         partial_refund_revokes: bool = False,
         refund_duplicates: bool = True,
+        coins: CoinHooks | None = None,
     ) -> None:
+        self._coins = coins
         self._sessionmaker = sessionmaker
         self._cursors = cursors
         self._partial_refund_revokes = partial_refund_revokes
@@ -530,7 +570,10 @@ class BillingService:
         kind = {
             ProductKind.AUTO_RENEWABLE: "subscription_purchase",
             ProductKind.NON_RENEWING: "non_renewing",
+            ProductKind.CONSUMABLE: "consumable",
         }.get(ProductKind(product.kind), "non_consumable")
+        if product.kind == ProductKind.CONSUMABLE and self._coins is None:
+            raise AppError(ErrorCode.SERVICE_UNAVAILABLE, "Coins aren't available yet.")
         if product.kind == ProductKind.AUTO_RENEWABLE:
             await self._upsert_subscription(session, user_id, product, transaction, now)
         inserted = await session.execute(
@@ -579,6 +622,8 @@ class BillingService:
             await self._grant_content(session, user_id, product, purchase_id, transaction)
         elif product.kind == ProductKind.NON_RENEWING:
             await _grant_pass(session, user_id, product, purchase_id, transaction.purchased_at)
+        elif product.kind == ProductKind.CONSUMABLE:
+            await _credit_pack(session, self._coins, user_id, product, purchase_id, now)
         return PurchaseOut(
             id=purchase_id,
             provider=transaction.provider,  # type: ignore[arg-type]
@@ -586,6 +631,7 @@ class BillingService:
             kind=kind,  # type: ignore[arg-type]
             status="verified",
             purchased_at=transaction.purchased_at,
+            coins=product.coins,
         )
 
     async def _upsert_subscription(
@@ -750,6 +796,14 @@ class BillingService:
         event = notification_event(kind, subtype)
         if event is None or tx is None:
             return "ignored"
+        if event == StoreEvent.REFUNDED and tx.get("type") == "Consumable":
+            return await self._refund_pack(
+                "apple",
+                str(notification["notificationUUID"]),
+                str(tx.get("transactionId")),
+                signed_date=min(apple_signed_date(notification) or now, now),
+                payload={"notification_type": kind, "subtype": subtype},
+            )
         return await self.apply_event(
             provider="apple",
             provider_event_id=str(notification["notificationUUID"]),
@@ -764,6 +818,61 @@ class BillingService:
                 "environment": data.get("environment"),
             },
         )
+
+    async def _refund_pack(
+        self,
+        provider: str,
+        provider_event_id: str,
+        transaction_id: str,
+        *,
+        signed_date: datetime,
+        payload: Mapping[str, Any],
+    ) -> str:
+        """A store refund of a coin pack (stored once per notification): the purchase is marked
+        refunded and its coins taken back (ADR-0042)."""
+        now = self._clock.now()
+        async with self._sessionmaker() as session, session.begin():
+            stored = await session.execute(
+                insert(BillingEvent)
+                .values(
+                    provider=provider,
+                    provider_event_id=provider_event_id,
+                    event_type=StoreEvent.REFUNDED.value,
+                    signed_date=signed_date,
+                    payload={**payload, "transaction_id": transaction_id},
+                )
+                .on_conflict_do_nothing(
+                    index_elements=[BillingEvent.provider, BillingEvent.provider_event_id]
+                )
+                .returning(BillingEvent.id)
+            )
+            event_id = stored.scalar_one_or_none()
+            if event_id is None:
+                return "duplicate"
+            pack = await session.scalar(
+                select(Purchase)
+                .where(
+                    Purchase.provider == provider,
+                    Purchase.transaction_id == transaction_id,
+                    Purchase.kind == "consumable",
+                    Purchase.status == "verified",
+                )
+                .with_for_update()
+            )
+            outcome = "ignored"
+            if pack is not None:
+                pack.status = "refunded"
+                pack.refunded_at = now
+                await _reverse_pack(session, self._coins, pack, now)
+                if pack.user_id is not None:
+                    _notice(session, pack.user_id, "refunded", transaction_id)
+                outcome = "processed"
+            await session.execute(
+                update(BillingEvent)
+                .where(BillingEvent.id == event_id)
+                .values(processing_status=outcome, processed_at=func.now(), attempts=1)
+            )
+        return outcome
 
     # ─────────────────────────── Google Play notifications (BL-6.01) ───────────────────────────
 
@@ -910,6 +1019,21 @@ class BillingService:
             return subscription.id, "processed"
         if order_id is None:
             return None, "ignored"
+        pack = await session.scalar(
+            select(Purchase)
+            .where(
+                Purchase.provider == "google",
+                Purchase.transaction_id == order_id,
+                Purchase.kind == "consumable",
+                Purchase.status == "verified",
+            )
+            .with_for_update()
+        )
+        if pack is not None:
+            pack.status = "refunded"
+            pack.refunded_at = now
+            await _reverse_pack(session, self._coins, pack, now)
+            return None, "processed"
         revoked = await session.execute(
             update(SubscriptionEntitlement)
             .where(
@@ -1200,7 +1324,7 @@ class BillingService:
         }
         if checkout.payment_status in ("paid", "no_payment_required"):
             purchase_id = await _grant_web_purchase(
-                session, user_id, product, reference, environment, now
+                session, user_id, product, reference, environment, now, self._coins
             )
             await _record_transaction(
                 session, **common, status="succeeded", purchase_id=purchase_id, occurred_at=now
@@ -1283,7 +1407,7 @@ class BillingService:
             occurred_at=now,
         )
         revokes = charge.fully_refunded or self._partial_refund_revokes
-        if revokes and await _revoke_paid_by(session, charge, invoice, now):
+        if revokes and await _revoke_paid_by(session, charge, invoice, now, self._coins):
             _notice(session, user_id, "refunded", charge.id)
         return True
 
@@ -1313,7 +1437,7 @@ class BillingService:
             occurred_at=now,
         )
         if dispute.outcome == "lost" and charge is not None:
-            await _revoke_paid_by(session, charge, invoice, now)
+            await _revoke_paid_by(session, charge, invoice, now, self._coins)
         return True
 
     async def _cancel_duplicates(self, subscription_ids: Sequence[str]) -> None:
@@ -1630,7 +1754,9 @@ async def _refuse_double_purchase(
 ) -> None:
     """``409`` instead of a second charge (BILL-006): owned content, or a subscription or pass on
     top of a subscription that is still renewing. A pass may follow a pass: it starts when the
-    current Premium ends."""
+    current Premium ends. Coin packs can always be bought again."""
+    if product.kind == ProductKind.CONSUMABLE:
+        return
     if product.kind == ProductKind.NON_CONSUMABLE:
         snap = await snapshot(session, user_id, at=now)
         owned = all(snap.has_content(key) for key in product.entitlement_keys)
@@ -1732,9 +1858,14 @@ async def _grant_web_purchase(
     reference: str,
     environment: str,
     paid_at: datetime,
+    coins: CoinHooks | None = None,
 ) -> uuid.UUID:
-    """A paid one-time web purchase: the content for good, or a pass. Once per payment."""
-    kind = "non_renewing" if product.kind == ProductKind.NON_RENEWING else "non_consumable"
+    """A paid one-time web purchase: the content for good, a pass or a coin pack. Once per
+    payment."""
+    kind = {
+        ProductKind.NON_RENEWING: "non_renewing",
+        ProductKind.CONSUMABLE: "consumable",
+    }.get(ProductKind(product.kind), "non_consumable")
     inserted = await session.execute(
         insert(Purchase)
         .values(
@@ -1760,6 +1891,8 @@ async def _grant_web_purchase(
         return found
     if product.kind == ProductKind.NON_RENEWING:
         await _grant_pass(session, user_id, product, purchase_id, paid_at)
+    elif product.kind == ProductKind.CONSUMABLE:
+        await _credit_pack(session, coins, user_id, product, purchase_id, paid_at)
     else:
         await _grant_permanent(session, user_id, product, purchase_id, paid_at)
     return purchase_id
@@ -1770,8 +1903,10 @@ async def _revoke_paid_by(
     charge: StripeCharge,
     invoice: StripeInvoice | None,
     now: datetime,
+    coins: CoinHooks | None = None,
 ) -> bool:
-    """Revoke what a charge paid for: its invoice's subscription, or its one-time purchase."""
+    """Revoke what a charge paid for: its invoice's subscription, or its one-time purchase
+    (a coin pack's coins included)."""
     revoked = False
     if invoice is not None and invoice.subscription:
         subscription = await session.scalar(
@@ -1814,6 +1949,7 @@ async def _revoke_paid_by(
                 )
                 .values(revoked_at=now)
             )
+            await _reverse_pack(session, coins, purchase, now)
             revoked = True
     return revoked
 
@@ -2185,6 +2321,7 @@ def _admin_product(row: Product) -> AdminProductOut:
         title=dict(row.title or {}),
         description=dict(row.description or {}),
         sort_order=row.sort_order,
+        coins=row.coins,
     )
 
 
@@ -2197,13 +2334,22 @@ async def admin_products(session: AsyncSession) -> list[AdminProductOut]:
 
 async def create_product(session: AsyncSession, request: CreateProductRequest) -> AdminProductOut:
     """Subscriptions and passes are Premium for a period (BILL-010); content purchases have
-    neither a plan nor a period. Prices live with the store or Stripe (the SKU)."""
+    neither a plan nor a period. Coin packs grant coins and nothing else (ADR-0042). Prices live
+    with the store or Stripe (the SKU)."""
     timed = request.kind in ("auto_renewable", "non_renewing")
     if timed != (request.plan_key is not None) or timed != (request.period is not None):
         raise AppError(
             ErrorCode.VALIDATION_FAILED,
             "Subscriptions and passes need a plan and a period; content purchases have neither.",
             errors=[FieldError(field="/period", code="invalid", message="Check plan and period.")],
+        )
+    pack = request.kind == "consumable"
+    if pack != (request.coins is not None) or pack == bool(request.entitlement_keys):
+        message = "Coin packs need coins and no entitlements; other products the reverse."
+        raise AppError(
+            ErrorCode.VALIDATION_FAILED,
+            message,
+            errors=[FieldError(field="/coins", code="invalid", message=message)],
         )
     exists = await session.scalar(
         select(Product.id).where(Product.platform == request.platform, Product.sku == request.sku)
@@ -2221,6 +2367,7 @@ async def create_product(session: AsyncSession, request: CreateProductRequest) -
         title=dict(request.title),
         description=dict(request.description),
         sort_order=request.sort_order,
+        coins=request.coins,
     )
     session.add(row)
     await session.flush()
@@ -2306,6 +2453,8 @@ async def update_product(
     if request.active is not None:
         row.active = request.active
     if request.entitlement_keys is not None:
+        if row.kind == ProductKind.CONSUMABLE:
+            raise AppError(ErrorCode.CONFLICT, "Coin packs grant coins, not entitlements.")
         row.entitlement_keys = list(dict.fromkeys(request.entitlement_keys))
     if request.title is not None:
         row.title = dict(request.title)

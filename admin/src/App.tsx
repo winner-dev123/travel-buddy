@@ -16,6 +16,7 @@ import { SignInPage } from './pages/SignInPage';
 // a deploy that changes one page leaves the others cached in the browser.
 const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
 const BillingPage = lazy(() => import('./pages/BillingPage').then((m) => ({ default: m.BillingPage })));
+const CoinPricesPage = lazy(() => import('./pages/CoinPricesPage').then((m) => ({ default: m.CoinPricesPage })));
 const BillingPolicyPage = lazy(() => import('./pages/BillingPolicyPage').then((m) => ({ default: m.BillingPolicyPage })));
 const DestinationsPage = lazy(() => import('./pages/DestinationsPage').then((m) => ({ default: m.DestinationsPage })));
 const EditorialMediaPage = lazy(() => import('./pages/EditorialMediaPage').then((m) => ({ default: m.EditorialMediaPage })));
@@ -94,6 +95,10 @@ export function ConsoleRoutes() {
       <Route
         path="/billing/policy"
         element={<Allowed permission="billing.configure"><BillingPolicyPage /></Allowed>}
+      />
+      <Route
+        path="/billing/coins"
+        element={<Allowed permission="billing.configure"><CoinPricesPage /></Allowed>}
       />
       <Route
         path="/destinations"

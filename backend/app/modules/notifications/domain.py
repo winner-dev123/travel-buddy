@@ -455,6 +455,31 @@ VOICE_ROOM_TEXTS: Final[tuple[Text, Text]] = (
     },
 )
 
+# coins_received (ADR-0042): an organizer sent coins; one coin reads differently from several.
+COINS_RECEIVED_TEXTS: Final[tuple[Text, Text, Text]] = (
+    {
+        "en": "You got coins",
+        "es": "Recibiste monedas",
+        "pt-BR": "Você recebeu moedas",
+        "fr": "Vous avez reçu des pièces",
+        "de": "Du hast Münzen bekommen",
+    },
+    {
+        "en": "{actor} sent you 1 coin in {group}.",
+        "es": "{actor} te envió 1 moneda en {group}.",
+        "pt-BR": "{actor} enviou 1 moeda para você em {group}.",
+        "fr": "{actor} vous a envoyé 1 pièce dans {group}.",
+        "de": "{actor} hat dir in {group} 1 Münze geschickt.",
+    },
+    {
+        "en": "{actor} sent you {count} coins in {group}.",
+        "es": "{actor} te envió {count} monedas en {group}.",
+        "pt-BR": "{actor} enviou {count} moedas para você em {group}.",
+        "fr": "{actor} vous a envoyé {count} pièces dans {group}.",
+        "de": "{actor} hat dir in {group} {count} Münzen geschickt.",
+    },
+)
+
 # group_announcement (GCHAT-003): the body names who posted it and, when known, the group.
 GROUP_ANNOUNCEMENT_TEXTS: Final[tuple[Text, Text, Text]] = (
     {
@@ -817,6 +842,14 @@ def render(
             title=payload.get("title") or "",
             group=payload.get("group_name") or "",
         )
+    if kind == "coins_received":
+        title, one, many = COINS_RECEIVED_TEXTS
+        count = int(payload.get("coins") or 0)
+        return _pick(title, locale), _pick(one if count == 1 else many, locale).format(
+            actor=actor or _pick(SOMEONE, locale),
+            count=count,
+            group=payload.get("group_name") or "",
+        )
     if kind == "group_join_request":
         title, body = GROUP_JOIN_REQUEST_TEXTS.get(
             str(payload.get("variant")), GROUP_JOIN_REQUEST_TEXTS["requested"]
@@ -859,6 +892,7 @@ def renderable_kinds() -> frozenset[str]:
             "data_export_ready",
             "group_announcement",
             "group_join_request",
+            "coins_received",
             "moderation_notice",
             "subscription_notice",
             "voice_room_started",

@@ -84,6 +84,8 @@ class Permission(StrEnum):
     ANNOUNCEMENTS_POST = "announcements.post"
     CHALLENGES_MANAGE = "challenges.manage"
     CHALLENGES_JUDGE = "challenges.judge"
+    # Send one's own coins to a member (ADR-0042).
+    COINS_REWARD = "coins.reward"
 
 
 P = Permission
@@ -102,6 +104,7 @@ _ADMIN = frozenset(
         P.ANNOUNCEMENTS_POST,
         P.CHALLENGES_MANAGE,
         P.CHALLENGES_JUDGE,
+        P.COINS_REWARD,
     }
 )
 ROLE_PERMISSIONS: Final[dict[Role, frozenset[Permission]]] = {
@@ -123,7 +126,8 @@ ROLE_PERMISSIONS: Final[dict[Role, frozenset[Permission]]] = {
 # above all — keeps working after a lapse (docs/07 §5, GRP-009).
 PREMIUM_GATED: Final = frozenset({P.MEMBERS_INVITE, P.MEMBERS_APPROVE, P.CHALLENGES_MANAGE})
 
-MAX_CAPACITY: Final = 50
+MAX_CAPACITY: Final = 50  # without paying for more seats (ADR-0042)
+CAPACITY_CEILING: Final = 500
 LINK_DEFAULT_TTL: Final = timedelta(hours=168)
 LINK_MAX_TTL: Final = timedelta(hours=720)
 DIRECT_INVITE_TTL: Final = timedelta(days=14)

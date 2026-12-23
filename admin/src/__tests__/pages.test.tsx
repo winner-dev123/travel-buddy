@@ -11,6 +11,7 @@ import type {
   AdminReport,
   AdminUser,
   AdminUserSummary,
+  AdminWallet,
 } from '../api/types';
 import { ConsoleRoutes } from '../App';
 import { Layout } from '../components/Layout';
@@ -450,6 +451,95 @@ describe('users', () => {
     await userEvent.setup().click(await screen.findByRole('checkbox', { name: 'Moderator' }));
     await waitFor(() => expect(api.assignRole).toHaveBeenCalledWith('u-author', 'moderator'));
     expect(await screen.findByRole('checkbox', { name: 'Moderator' })).toBeChecked();
+  });
+});
+
+describe('coins', () => {
+  const WALLET: AdminWallet = {
+    user_id: 'u-author',
+    balance: 450,
+    entries: [
+      {
+        id: 'e-1',
+        kind: 'reward_received',
+        coins: 50,
+        balance_after: 450,
+        group: { id: 'g-1', name: 'Lisbon crawl' },
+        counterparty: { id: 'u-ana', handle: 'ana', display_name: 'Ana' },
+        challenge_id: null,
+        note: 'Great photos',
+        created_at: '2026-12-20T10:00:00Z',
+      },
+    ],
+  };
+
+  it('shows the balance and history, and adjusts with a note', async () => {
+    const api = fakeApi({
+      user: vi.fn(async () => USER),
+      grants: vi.fn(async () => ({ data: [] })),
+      transactions: vi.fn(async () => page([])),
+      actions: vi.fn(async () => page([])),
+      dataRequests: vi.fn(async () => page([])),
+      wallet: vi.fn(async () => WALLET),
+      adjustWallet: vi.fn(async () => ({ ...WALLET, balance: 650 })),
+    });
+    renderConsole(<ConsoleRoutes />, { api, route: '/users/u-author' });
+    const card = (await screen.findByRole('heading', { name: 'Coins' })).closest('section')!;
+    expect(await within(card as HTMLElement).findByText('450 coins')).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByText('Reward received · @ana · Lisbon crawl · “Great photos”')).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(within(card as HTMLElement).getByRole('button', { name: 'Adjust' }));
+    const dialog = screen.getByRole('dialog', { name: 'Adjust coins' });
+    const submit = within(dialog).getByRole('button', { name: 'Adjust' });
+    await user.type(within(dialog).getByLabelText('Coins (+ to add, − to remove)'), '-500');
+    await user.type(within(dialog).getByLabelText('Note (the traveller sees it)'), 'Correction');
+    // A correction may not take the balance below zero.
+    expect(submit).toBeDisabled();
+    await user.clear(within(dialog).getByLabelText('Coins (+ to add, − to remove)'));
+    await user.type(within(dialog).getByLabelText('Coins (+ to add, − to remove)'), '200');
+    await user.click(submit);
+    await waitFor(() => expect(api.adjustWallet).toHaveBeenCalledWith('u-author', { coins: 200, note: 'Correction' }));
+    expect(await screen.findByText('650 coins')).toBeInTheDocument();
+  });
+
+  it('saves coin prices with the version it read', async () => {
+    const defaults = {
+      group_create: 100,
+      extra_group: 500,
+      max_owned_groups: 30,
+      capacity_step: 50,
+      capacity_step_coins: 250,
+      max_capacity: 200,
+      reward_max: 10_000,
+      reward_daily_max: 50_000,
+      prize_min: 10,
+      prize_max: 100_000,
+    };
+    const api = fakeApi({
+      coinPrices: vi.fn(async () => ({ ...defaults, defaults, version: 0, updated_at: null, updated_by: null })),
+      updateCoinPrices: vi.fn(async (body: object) => ({ ...defaults, ...body, defaults, version: 1, updated_at: null, updated_by: null })),
+    });
+    renderConsole(<ConsoleRoutes />, { api, role: 'superadmin', route: '/billing/coins' });
+    const user = userEvent.setup();
+    const price = await screen.findByLabelText('New group');
+    await user.clear(price);
+    await user.type(price, '0');
+    const daily = screen.getByLabelText('Rewards per day');
+    await user.clear(daily);
+    await user.type(daily, '5');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.clear(daily);
+    await user.type(daily, '20000');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.updateCoinPrices).toHaveBeenCalledWith({ ...defaults, group_create: 0, reward_daily_max: 20_000, version: 0 }),
+    );
+    expect(await screen.findByText('The coin prices are saved.')).toBeInTheDocument();
+  });
+
+  it('is only for staff who configure billing', () => {
+    renderConsole(<ConsoleRoutes />, { role: 'admin', route: '/billing/coins' });
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 });
 

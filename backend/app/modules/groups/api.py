@@ -16,13 +16,17 @@ from app.core.security.authn import get_optional_principal, get_principal
 from app.core.security.principal import Principal
 from app.modules.groups.schemas import (
     AnnouncementRequest,
+    BuyCapacityRequest,
     ChangeRoleRequest,
+    CoinRewardOut,
+    CoinRewardRequest,
     CreatedGroupInvitation,
     CreateGroupRequest,
     CreateTransferRequest,
     DirectInvitationRequest,
     GroupCard,
     GroupCardPage,
+    GroupCreationCost,
     GroupInvitationPage,
     GroupInvitationPreview,
     GroupJoinRequestOut,
@@ -96,6 +100,50 @@ async def create_group(
     response = _tagged(out, status_code=status.HTTP_201_CREATED)
     response.headers["Location"] = f"/v1/groups/{out.id}"
     return response
+
+
+_COINS = gate(Flag.COINS)
+
+
+@router.get("/creation-cost", response_model=GroupCreationCost)
+async def get_group_creation_cost(request: Request, principal: CurrentPrincipal) -> JSONResponse:
+    """What creating a group costs me in coins right now; send it back as ``coin_cost``."""
+    out = await _service(request).creation_cost(principal.user_id)
+    return JSONResponse(out.model_dump(mode="json"), headers={"Cache-Control": "no-store"})
+
+
+@router.post("/{group_id}/capacity", response_model=GroupOut, dependencies=_COINS)
+async def buy_group_capacity(
+    group_id: uuid.UUID,
+    body: BuyCapacityRequest,
+    request: Request,
+    principal: CurrentPrincipal,
+    idempotency_key: Annotated[uuid.UUID, Header(alias="Idempotency-Key")],
+) -> JSONResponse:
+    """Raise the group above its seat limit, paying the coin price shown (``coin_cost``)."""
+    out = await _service(request).buy_capacity(
+        principal.user_id, group_id, body, idempotency_key=idempotency_key
+    )
+    return _tagged(out)
+
+
+@router.post(
+    "/{group_id}/coin-rewards",
+    response_model=CoinRewardOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_COINS,
+)
+async def reward_group_member(
+    group_id: uuid.UUID,
+    body: CoinRewardRequest,
+    request: Request,
+    principal: CurrentPrincipal,
+    idempotency_key: Annotated[uuid.UUID, Header(alias="Idempotency-Key")],
+) -> CoinRewardOut:
+    """Send some of my coins to a member (owners and admins, ``coins.reward``)."""
+    return await _service(request).reward_member(
+        principal.user_id, group_id, body, idempotency_key=idempotency_key
+    )
 
 
 @router.get("/{group_id}", response_model=GroupOut)

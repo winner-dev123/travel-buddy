@@ -62,6 +62,7 @@ class GroupChallenge(Base):
         CheckConstraint("starts_at < ends_at", name="window"),
         CheckConstraint("max_attempts BETWEEN 1 AND 20", name="max_attempts_range"),
         CheckConstraint("max_winners BETWEEN 1 AND 50", name="max_winners_range"),
+        CheckConstraint("coin_prize IS NULL OR coin_prize > 0", name="coin_prize_positive"),
         Index("ix_group_challenges__group_status", "group_id", "status", "starts_at"),
         Index(
             "ix_group_challenges__scheduled",
@@ -101,6 +102,8 @@ class GroupChallenge(Base):
     winner_policy: Mapped[str] = mapped_column(Text)
     max_winners: Mapped[int] = mapped_column(SmallInteger, server_default=text("1"))
     prize_description: Mapped[str | None] = mapped_column(Text)
+    # Coins shared by the winners, set aside from the publisher at publish (ADR-0042).
+    coin_prize: Mapped[int | None] = mapped_column(Integer)
     participation_rules: Mapped[str | None] = mapped_column(Text)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

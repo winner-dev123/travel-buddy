@@ -41,6 +41,8 @@ class NotificationType(StrEnum):
     VOICE_ROOM_STARTED = "voice_room_started"
     # Join requests to public and unlisted groups (GRP-006).
     GROUP_JOIN_REQUEST = "group_join_request"
+    # Coins an organizer sent (ADR-0042).
+    COINS_RECEIVED = "coins_received"
 
 
 class Notification(Base):

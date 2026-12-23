@@ -40,6 +40,9 @@ class CreateGroupRequest(_Request):
     join_policy: Literal["invite_only", "request_to_join"] = "invite_only"
     member_capacity: int = Field(default=20, ge=2, le=50)
     interests: list[str] = Field(default_factory=list, max_length=10)
+    # The coin price the person was shown (GET /v1/groups/creation-cost); required when the
+    # group costs coins (ADR-0042).
+    coin_cost: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def _dates(self) -> Self:
@@ -62,7 +65,8 @@ class UpdateGroupRequest(_Request):
     end_date: date | None = None
     visibility: Literal["private", "unlisted", "public"] | None = None
     join_policy: Literal["invite_only", "request_to_join"] | None = None
-    member_capacity: int | None = Field(default=None, ge=2, le=50)
+    # Up to the group's capacity_limit; more seats are bought with POST .../capacity.
+    member_capacity: int | None = Field(default=None, ge=2, le=500)
     interests: list[str] | None = Field(default=None, max_length=10)
 
     @model_validator(mode="after")
@@ -136,6 +140,7 @@ class GroupOut(_Response):
     visibility: Literal["private", "unlisted", "public"]
     join_policy: Literal["invite_only", "request_to_join"]
     member_capacity: int
+    capacity_limit: int = 50  # seats unlocked (more cost coins, ADR-0042)
     member_count: int
     interests: list[str]
     owner: UserSummary | None
@@ -293,3 +298,32 @@ class GroupCardPage(_Response):
 class GroupJoinRequestPage(_Response):
     data: list[GroupJoinRequestOut]
     page: PageInfo
+
+
+class GroupCreationCost(_Response):
+    """What creating a group costs me right now (ADR-0042)."""
+
+    coins: int
+    extra_group: bool  # past the groups my plan includes
+    allowed: bool  # False past the most groups anyone may own
+    balance: int
+    owned: int
+    included: int
+
+
+class BuyCapacityRequest(_Request):
+    member_capacity: int = Field(ge=2, le=500)
+    coin_cost: int = Field(ge=0)  # the price shown; 409 coin_price_changed otherwise
+
+
+class CoinRewardRequest(_Request):
+    recipient_id: uuid.UUID
+    coins: int = Field(ge=1, le=10_000_000)
+    note: str | None = Field(default=None, max_length=140)
+
+
+class CoinRewardOut(_Response):
+    transfer_id: uuid.UUID
+    recipient_id: uuid.UUID
+    coins: int
+    balance: int  # mine after sending

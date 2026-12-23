@@ -55,6 +55,7 @@ from app.modules.challenges.schemas import (
 )
 from app.modules.destinations import service as destinations
 from app.modules.destinations.schemas import AdminDestination, Destination
+from app.modules.groups import service as groups
 from app.modules.identity import service as identity
 from app.modules.identity.schemas import (
     AdminDataRequest,
@@ -72,6 +73,13 @@ from app.modules.providers import service as providers
 from app.modules.social import service as social
 from app.modules.trust_safety import service as trust_safety
 from app.modules.trust_safety.schemas import MessageFilterPolicyOut, UpdateMessageFilterRequest
+from app.modules.wallet import service as wallet
+from app.modules.wallet.schemas import (
+    AdminCoinPricesOut,
+    AdminWalletOut,
+    StaffAdjustmentRequest,
+    UpdateCoinPricesRequest,
+)
 
 CREATE_ACTION_ROUTE = "POST /v1/admin/moderation-actions"
 # An email address (text on both sides of one @); "@handle" is a handle search.
@@ -746,6 +754,62 @@ class AdminService:
                 after=after.model_dump(mode="json", exclude={"updated_at", "updated_by"}),
             )
         return after
+
+    async def coin_prices(self) -> AdminCoinPricesOut:
+        async with self._sessionmaker() as session:
+            return await wallet.admin_prices(session)
+
+    async def update_coin_prices(
+        self, staff: Staff, request: UpdateCoinPricesRequest
+    ) -> AdminCoinPricesOut:
+        """What groups, seats, rewards and prizes cost in coins (ADR-0042); audited with the
+        values before and after."""
+        async with self._sessionmaker() as session, session.begin():
+            before, after = await wallet.update_prices(
+                session, request, staff_id=staff.principal.user_id, now=self._clock.now()
+            )
+            fields = {"updated_at", "updated_by", "defaults", "version"}
+            _audit(
+                session,
+                staff,
+                "coin_prices.updated",
+                "coin_prices",
+                "coins",
+                before=before.model_dump(mode="json", exclude=fields),
+                after=after.model_dump(mode="json", exclude=fields),
+            )
+        return after
+
+    async def user_wallet(self, staff: Staff, user_id: uuid.UUID) -> AdminWalletOut:
+        async with self._sessionmaker() as session, session.begin():
+            if not await identity.is_active(session, user_id):
+                raise AppError(ErrorCode.NOT_FOUND, "User not found.")
+            out = await wallet.staff_wallet(session, user_id, group_names=groups.group_names)
+            _audit(session, staff, "wallet.viewed", "user", user_id)
+        return out
+
+    async def adjust_wallet(
+        self, staff: Staff, user_id: uuid.UUID, request: StaffAdjustmentRequest
+    ) -> AdminWalletOut:
+        """Support credits and corrections; the note is shown in the traveller's history."""
+        async with self._sessionmaker() as session, session.begin():
+            if not await identity.is_active(session, user_id):
+                raise AppError(ErrorCode.NOT_FOUND, "User not found.")
+            balance = await wallet.staff_adjust(
+                session, user_id, request.coins, request.note, now=self._clock.now()
+            )
+            _audit(
+                session,
+                staff,
+                "wallet.adjusted",
+                "user",
+                user_id,
+                coins=request.coins,
+                note=request.note,
+                balance=balance,
+            )
+            out = await wallet.staff_wallet(session, user_id, group_names=groups.group_names)
+        return out
 
     async def revoke_grant(self, staff: Staff, grant_id: uuid.UUID) -> EntitlementGrantOut:
         async with self._sessionmaker() as session, session.begin():
