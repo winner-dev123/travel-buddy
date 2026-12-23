@@ -15,6 +15,7 @@ import {
   challengeKeys,
   listGroupChallenges,
 } from '@/features/challenges/api';
+import { KIND_ICONS } from '@/features/challenges/ContentEditor';
 import { getGroup, groupKeys } from '@/features/groups/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -110,7 +111,8 @@ export default function ChallengesScreen() {
   );
 }
 
-/** A riddle: a gold ring for solo or team play, the title, its state and end, and what it gives. */
+/** A game: its icon in a gold ring, the title, the kind and solo or team play, its state and
+ * end, and what it gives. */
 function ChallengeCard({
   challenge,
   locale,
@@ -149,17 +151,14 @@ function ChallengeCard({
           { borderColor: theme.colors.primary, backgroundColor: theme.colors.primaryMuted },
         ]}
       >
-        <Ionicons
-          name={team ? 'people-outline' : 'extension-puzzle-outline'}
-          size={26}
-          color={theme.colors.primary}
-        />
+        <Ionicons name={KIND_ICONS[challenge.kind]} size={26} color={theme.colors.primary} />
       </View>
       <View style={styles.body}>
         <Text style={[theme.typography.title2, { color: theme.colors.textPrimary }]}>
           {challenge.title}
         </Text>
         <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
+          {t(`challenges.kinds.${challenge.kind}`)} ·{' '}
           {t(team ? 'challenges.modes.team' : 'challenges.modes.individual')}
         </Text>
         <View style={styles.line}>

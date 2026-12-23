@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -9,24 +10,45 @@ import { ApiProblem, getApiClient } from '@/api';
 import { Button, Notice, SwitchRow, TextField } from '@/components/Form';
 import {
   badgeKey,
+  CHALLENGE_KINDS,
+  type ChallengeKind,
   challengeKeys,
   createChallenge,
+  defaultMethod,
   type FulfillmentOwner,
   getManagerView,
+  isChoiceKind,
   type NewChallenge,
   type NewReward,
   REVIEWED_REWARDS,
   type RewardType,
   updateChallenge,
   type ValidationMethod,
+  type WinnerPolicy,
   type ChallengeManagerView,
   type ChallengeRewardDetail,
 } from '@/features/challenges/api';
+import {
+  buildContent,
+  type DraftItem,
+  type DraftQuestion,
+  draftContent,
+  ItemsEditor,
+  KIND_ICONS,
+  QuestionsEditor,
+} from '@/features/challenges/ContentEditor';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const DURATIONS = [1, 3, 7] as const;
-const POLICIES = ['first_correct', 'all_correct'] as const;
+const POLICIES: readonly WinnerPolicy[] = [
+  'first_correct',
+  'first_n_correct',
+  'all_correct',
+  'admin_selects',
+];
+/** Policies with a set number of winners (`max_winners`). */
+const COUNTED: readonly WinnerPolicy[] = ['first_n_correct', 'admin_selects'];
 const METHODS: readonly ValidationMethod[] = ['exact', 'ai_assisted', 'admin_review'];
 const REWARD_TYPES: readonly RewardType[] = [
   'badge',
@@ -39,9 +61,11 @@ const MAX_HINTS = 10;
 const START_DELAY_MS = 2 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** SCR-087 New challenge (BL-5.08; CHAL-001, CHAL-002, CHAL-006, CHAL-012, CHAL-013): a riddle
- * with a picture, accepted answers (stored normalized, never shown to members), how answers are
- * judged, hints, a prize, rules and a reward (badge, achievement, discount code or promotion).
+/** SCR-087 New challenge (BL-5.08; CHAL-001, CHAL-002, CHAL-006, CHAL-012, CHAL-013, CHAL-017):
+ * one of five games (riddle, trivia, quiz, photo, scavenger hunt) with a picture, its own content
+ * (accepted answers, questions with the right options, or items to photograph; never shown to
+ * members), how entries are judged, hints, a prize, rules and a reward (badge, achievement,
+ * discount code or promotion).
  * It is saved as a draft; organizers publish it from the challenge screen. Cash prizes, raffles
  * and paid entry are refused by the server; discount and promotional rewards are reviewed by the
  * platform first, and their codes are only ever shown to the winner. */
@@ -52,6 +76,13 @@ export default function NewChallengeScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const key = useRef(getApiClient().newIdempotencyKey());
+  const [kind, setKind] = useState<ChallengeKind>('riddle');
+  const [questions, setQuestions] = useState<DraftQuestion[]>([]);
+  const [items, setItems] = useState<DraftItem[]>([]);
+  const [passMark, setPassMark] = useState('');
+  // Editing a draft sends its questions or items only when they were changed.
+  const [contentTouched, setContentTouched] = useState(false);
+  const [maxWinners, setMaxWinners] = useState('3');
   const [title, setTitle] = useState('');
   const [riddle, setRiddle] = useState('');
   const [answers, setAnswers] = useState('');
@@ -70,7 +101,7 @@ export default function NewChallengeScreen() {
   const [terms, setTerms] = useState('');
   const [deliverer, setDeliverer] = useState<FulfillmentOwner>('group_admin');
   const [days, setDays] = useState<(typeof DURATIONS)[number]>(1);
-  const [policy, setPolicy] = useState<(typeof POLICIES)[number]>('first_correct');
+  const [policy, setPolicy] = useState<WinnerPolicy>('first_correct');
   const [attempts, setAttempts] = useState('3');
   const [teams, setTeams] = useState(false);
   const [badge, setBadge] = useState('');
@@ -85,15 +116,20 @@ export default function NewChallengeScreen() {
   const [prefilled, setPrefilled] = useState<string | null>(null);
   if (loaded && prefilled !== loaded.id) {
     setPrefilled(loaded.id);
+    setKind(loaded.kind);
+    const saved = draftContent(loaded.kind, loaded.content);
+    setQuestions(saved.questions);
+    setItems(saved.items);
+    setPassMark(saved.passMark);
+    setContentTouched(false);
+    setMaxWinners(String(loaded.max_winners));
     setTitle(loaded.title);
     setRiddle(loaded.description);
     setAttempts(String(loaded.max_attempts));
     setPrize(loaded.prize_description ?? '');
     setRules(loaded.participation_rules ?? '');
     setMedia(loaded.media ? { id: loaded.media.id, uri: loaded.media.url ?? null } : null);
-    if ((POLICIES as readonly string[]).includes(loaded.winner_policy)) {
-      setPolicy(loaded.winner_policy as (typeof POLICIES)[number]);
-    }
+    setPolicy(loaded.winner_policy);
     const span = (Date.parse(loaded.ends_at) - Date.parse(loaded.starts_at)) / DAY_MS;
     setDays(DURATIONS.reduce((best, d) => (Math.abs(d - span) < Math.abs(best - span) ? d : best)));
     setMethod(loaded.validation_method);
@@ -123,6 +159,26 @@ export default function NewChallengeScreen() {
     .map((line) => line.trim())
     .filter(Boolean);
   const reviewed = REVIEWED_REWARDS.includes(rewardType);
+  const riddleKind = kind === 'riddle';
+  const judging: ValidationMethod = riddleKind ? method : defaultMethod(kind);
+  const content = riddleKind ? null : buildContent(kind, questions, items, passMark);
+  const winnerCount = Math.min(50, Math.max(1, Number.parseInt(maxWinners, 10) || 1));
+  const counted = COUNTED.includes(policy);
+  const chooseKind = (next: ChallengeKind) => {
+    setKind(next);
+    const fresh = draftContent(next);
+    setQuestions(fresh.questions);
+    setItems(fresh.items);
+    setPassMark(fresh.passMark);
+  };
+  const editQuestions = (next: DraftQuestion[]) => {
+    setQuestions(next);
+    setContentTouched(true);
+  };
+  const editItems = (next: DraftItem[]) => {
+    setItems(next);
+    setContentTouched(true);
+  };
   const reward = (): NewReward | null => {
     const name = badge.trim();
     if (name.length < 2) return null;
@@ -131,7 +187,7 @@ export default function NewChallengeScreen() {
         reward_type: 'badge',
         title: name,
         badge_key: badgeKey(name),
-        quantity: policy === 'first_correct' ? 1 : 50,
+        quantity: policy === 'first_correct' ? 1 : counted ? winnerCount : 50,
         fulfillment_owner: 'platform',
       };
     }
@@ -169,18 +225,20 @@ export default function NewChallengeScreen() {
       const starts = new Date(Date.now() + START_DELAY_MS);
       const prizeReward = reward();
       const body: NewChallenge = {
-        kind: 'riddle',
+        kind,
         title: title.trim(),
         description: riddle.trim(),
         ...(media ? { media_id: media.id } : {}),
+        ...(content ? { content } : {}),
         solving_mode: teams ? 'team' : 'individual',
-        validation_method: method,
-        ...(accepted.length ? { accepted_answers: accepted.slice(0, 20) } : {}),
+        validation_method: judging,
+        ...(riddleKind && accepted.length ? { accepted_answers: accepted.slice(0, 20) } : {}),
         hints: hintBodies.map((body) => ({ body })),
         starts_at: starts.toISOString(),
         ends_at: new Date(starts.getTime() + days * DAY_MS).toISOString(),
         max_attempts: Math.min(20, Math.max(1, Number.parseInt(attempts, 10) || 3)),
         winner_policy: policy,
+        ...(counted ? { max_winners: winnerCount } : {}),
         ...(prize.trim() ? { prize_description: prize.trim() } : {}),
         ...(rules.trim() ? { participation_rules: rules.trim() } : {}),
         rewards: prizeReward ? [prizeReward] : [],
@@ -208,7 +266,9 @@ export default function NewChallengeScreen() {
         ends_at: new Date(startsAt + days * DAY_MS).toISOString(),
         max_attempts: Math.min(20, Math.max(1, Number.parseInt(attempts, 10) || 3)),
         winner_policy: policy,
-        ...(accepted.length ? { accepted_answers: accepted.slice(0, 20) } : {}),
+        ...(counted && winnerCount !== current.max_winners ? { max_winners: winnerCount } : {}),
+        ...(riddleKind && accepted.length ? { accepted_answers: accepted.slice(0, 20) } : {}),
+        ...(content && contentTouched ? { content } : {}),
         ...((media?.id ?? null) !== (current.media?.id ?? null)
           ? { media_id: media?.id ?? null }
           : {}),
@@ -218,7 +278,7 @@ export default function NewChallengeScreen() {
         ...((rules.trim() || null) !== current.participation_rules
           ? { participation_rules: rules.trim() || null }
           : {}),
-        ...(method !== current.validation_method ? { validation_method: method } : {}),
+        ...(judging !== current.validation_method ? { validation_method: judging } : {}),
         ...(hintsChanged ? { hints: hintBodies.map((body) => ({ body })) } : {}),
         ...(rewardChanged ? { rewards: prizeReward ? [prizeReward] : [] } : {}),
       });
@@ -245,7 +305,9 @@ export default function NewChallengeScreen() {
               ? t('user.actionFailed')
               : null;
   // Exact and AI-assisted judging compare with the accepted answers; admin review may skip them.
-  const needsAnswers = method !== 'admin_review';
+  const needsAnswers = riddleKind && method !== 'admin_review';
+  // A reopened draft keeps its questions or items until they are edited.
+  const contentValid = riddleKind || content !== null || (editing && !contentTouched);
   const rewardValid = !reviewed || badge.trim() === '' || eligibility.trim().length > 0;
   // A draft keeps the answers it has unless new ones are typed.
   const hasAnswers = accepted.length > 0 || (editing && (loaded?.answer_count ?? 0) > 0);
@@ -255,6 +317,8 @@ export default function NewChallengeScreen() {
     !mediaBusy &&
     (!editing || loaded !== undefined) &&
     (!needsAnswers || hasAnswers) &&
+    contentValid &&
+    (!counted || Number.parseInt(maxWinners, 10) >= 1) &&
     (!rewardsEditable || rewardValid);
 
   const chip = (selected: boolean) => [
@@ -281,6 +345,34 @@ export default function NewChallengeScreen() {
         }}
       />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
+        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+          {t('challenges.form.kind')}
+        </Text>
+        <View style={styles.row}>
+          {(editing ? [kind] : CHALLENGE_KINDS).map((value) => (
+            <Pressable
+              key={value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: kind === value, disabled: editing }}
+              onPress={() => (editing ? undefined : chooseKind(value))}
+              style={[chip(kind === value), styles.kindChip]}
+              testID={`new-challenge-kind-${value}`}
+            >
+              <Ionicons
+                name={KIND_ICONS[value]}
+                size={16}
+                color={kind === value ? theme.colors.onPrimary : theme.colors.textPrimary}
+              />
+              <Text style={chipText(kind === value)}>{t(`challenges.kinds.${value}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text
+          style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
+          testID="new-challenge-kind-help"
+        >
+          {t(`challenges.kindHelp.${kind}`)}
+        </Text>
         <TextField
           label={t('challenges.form.title')}
           value={title}
@@ -289,7 +381,7 @@ export default function NewChallengeScreen() {
           testID="new-challenge-title"
         />
         <TextField
-          label={t('challenges.form.riddle')}
+          label={t(`challenges.editor.describe.${kind}`)}
           value={riddle}
           onChangeText={setRiddle}
           maxLength={4000}
@@ -329,11 +421,27 @@ export default function NewChallengeScreen() {
           </View>
           {mediaProblem ? <Notice tone="error">{mediaProblem}</Notice> : null}
         </View>
-        <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
-          {t('challenges.form.method')}
-        </Text>
+        {kind === 'trivia' || kind === 'quiz' ? (
+          <QuestionsEditor
+            kind={kind}
+            questions={questions}
+            onChange={editQuestions}
+            passMark={passMark}
+            onPassMark={(value) => {
+              setPassMark(value);
+              setContentTouched(true);
+            }}
+            keyUnknown={editing && isChoiceKind(kind) && !contentTouched}
+          />
+        ) : null}
+        {kind === 'scavenger_hunt' ? <ItemsEditor items={items} onChange={editItems} /> : null}
+        {riddleKind ? (
+          <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
+            {t('challenges.form.method')}
+          </Text>
+        ) : null}
         <View style={styles.row}>
-          {METHODS.map((value) => (
+          {(riddleKind ? METHODS : []).map((value) => (
             <Pressable
               key={value}
               accessibilityRole="radio"
@@ -350,25 +458,27 @@ export default function NewChallengeScreen() {
           style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
           testID="new-challenge-method-help"
         >
-          {t(`challenges.methodHelp.${method}`)}
+          {riddleKind ? t(`challenges.methodHelp.${method}`) : t(`challenges.kindJudging.${kind}`)}
         </Text>
-        <TextField
-          label={
-            needsAnswers || editing
-              ? t('challenges.form.answers')
-              : t('challenges.form.answersOptional')
-          }
-          hint={
-            editing
-              ? t('challenges.form.answersKeep', { count: loaded?.answer_count ?? 0 })
-              : t('challenges.form.answersHint')
-          }
-          value={answers}
-          onChangeText={setAnswers}
-          multiline
-          autoCorrect={false}
-          testID="new-challenge-answers"
-        />
+        {riddleKind ? (
+          <TextField
+            label={
+              needsAnswers || editing
+                ? t('challenges.form.answers')
+                : t('challenges.form.answersOptional')
+            }
+            hint={
+              editing
+                ? t('challenges.form.answersKeep', { count: loaded?.answer_count ?? 0 })
+                : t('challenges.form.answersHint')
+            }
+            value={answers}
+            onChangeText={setAnswers}
+            multiline
+            autoCorrect={false}
+            testID="new-challenge-answers"
+          />
+        ) : null}
         <View style={{ gap: theme.spacing[2] }}>
           {hints.map((value, index) => (
             <TextField
@@ -429,6 +539,15 @@ export default function NewChallengeScreen() {
             </Pressable>
           ))}
         </View>
+        {counted ? (
+          <TextField
+            label={t('challenges.form.maxWinners')}
+            value={maxWinners}
+            onChangeText={setMaxWinners}
+            keyboardType="number-pad"
+            testID="new-challenge-max-winners"
+          />
+        ) : null}
         <TextField
           label={t('challenges.form.attempts')}
           value={attempts}
@@ -612,5 +731,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  kindChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   picture: { width: '100%', aspectRatio: 16 / 9 },
 });

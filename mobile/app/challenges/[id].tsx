@@ -19,13 +19,17 @@ import { showActions } from '@/components/ActionSheet';
 import { Button, Notice, TextField } from '@/components/Form';
 import {
   type Challenge,
+  type ChallengeEntry,
   type ChallengeTeam,
   challengeKeys,
   createTeam,
   getChallenge,
   getManagerView,
   getResults,
+  isChoiceKind,
+  isPhotoKind,
   joinTeam,
+  listMySubmissions,
   listTeams,
   publishChallenge,
   cancelChallenge,
@@ -34,7 +38,9 @@ import {
   submitAnswer,
   type SubmissionResult,
 } from '@/features/challenges/api';
+import { ChoiceEntry, PhotoEntry, type PickedPhoto } from '@/features/challenges/EntryInputs';
 import { getGroup, groupKeys } from '@/features/groups/api';
+import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function when(iso: string, locale: string): string {
@@ -59,8 +65,10 @@ function submitErrorKey(error: unknown) {
   return 'user.actionFailed' as const;
 }
 
-/** SCR-086 Challenge detail and submit, with SCR-088 results inline (BL-5.08): the riddle, released hints, answering (captains in team mode),
- * teams and their thread, and results once published. Answers are never shown (CHAL-008). */
+/** SCR-086 Challenge detail and submit, with SCR-088 results inline (BL-5.08, CHAL-017): the
+ * game (riddle, trivia, quiz, photo or scavenger hunt), released hints, entering (captains in team
+ * mode) by typing, picking options or adding photos, my entries and how they were judged, teams
+ * and their thread, and results once published. Answers are never shown (CHAL-008). */
 export default function ChallengeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
@@ -73,6 +81,10 @@ export default function ChallengeScreen() {
   const [reason, setReason] = useState('');
   const [cancelReason, setCancelReason] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<SubmissionResult | null>(null);
+  const [choices, setChoices] = useState<(number | null)[]>([]);
+  const [photos, setPhotos] = useState<(PickedPhoto | null)[]>([]);
+  const [photoBusy, setPhotoBusy] = useState<number | null>(null);
+  const [photoProblem, setPhotoProblem] = useState<string | null>(null);
 
   const challenge = useQuery({
     queryKey: challengeKeys.detail(id),
@@ -94,6 +106,16 @@ export default function ChallengeScreen() {
     enabled: challenge.data !== undefined && (published || canJudge),
   });
   const teamMode = challenge.data?.solving_mode === 'team';
+  // My entries and how each was judged (nothing for organizers, who don't play).
+  const entries = useQuery({
+    queryKey: challengeKeys.mine(id),
+    queryFn: () => listMySubmissions(getApiClient(), id),
+    enabled:
+      challenge.data !== undefined &&
+      challenge.data.status !== 'draft' &&
+      group.data !== undefined &&
+      !canJudge,
+  });
   const teams = useQuery({
     queryKey: challengeKeys.teams(id),
     queryFn: () => listTeams(getApiClient(), id),
@@ -104,16 +126,61 @@ export default function ChallengeScreen() {
     void queryClient.invalidateQueries({ queryKey: challengeKeys.detail(id) });
     void queryClient.invalidateQueries({ queryKey: challengeKeys.teams(id) });
     void queryClient.invalidateQueries({ queryKey: challengeKeys.results(id) });
+    void queryClient.invalidateQueries({ queryKey: challengeKeys.mine(id) });
+  };
+  const entry = (): ChallengeEntry | null => {
+    const kind = challenge.data?.kind ?? 'riddle';
+    if (isChoiceKind(kind)) {
+      const count = challenge.data?.content?.questions.length ?? 0;
+      const picked = choices.slice(0, count);
+      return picked.length === count && picked.every((c) => c !== null)
+        ? { choices: picked as number[] }
+        : null;
+    }
+    if (isPhotoKind(kind)) {
+      const needed = kind === 'photo' ? 1 : (challenge.data?.content?.items.length ?? 0);
+      const ids = photos.slice(0, needed).map((photo) => photo?.id ?? null);
+      if (ids.length !== needed || ids.some((photoId) => photoId === null)) return null;
+      return {
+        media_ids: ids as string[],
+        ...(answer.trim() ? { answer: answer.trim() } : {}),
+      };
+    }
+    return answer.trim() ? { answer: answer.trim() } : null;
   };
   const submit = useMutation({
-    mutationFn: () => submitAnswer(getApiClient(), id, key.current, answer.trim()),
+    mutationFn: (body: ChallengeEntry) => submitAnswer(getApiClient(), id, key.current, body),
     onSuccess: (result) => {
       setOutcome(result);
       setAnswer('');
+      setChoices([]);
+      setPhotos([]);
       key.current = getApiClient().newIdempotencyKey();
       refresh();
     },
   });
+  const pickPhoto = async (slot: number) => {
+    setPhotoProblem(null);
+    try {
+      const [photo] = await pickPhotos(1);
+      if (!photo) return;
+      setPhotoBusy(slot);
+      const mediaId = await uploadPhoto(getApiClient(), photo, 'challenge');
+      setPhotos((all) => {
+        const next = [...all];
+        next[slot] = { id: mediaId, uri: photo.uri };
+        return next;
+      });
+    } catch (problem) {
+      setPhotoProblem(
+        problem instanceof UnsupportedPhotoError
+          ? t('compose.photoUnsupported')
+          : t('compose.uploadFailed'),
+      );
+    } finally {
+      setPhotoBusy(null);
+    }
+  };
   const create = useMutation({
     mutationFn: () => createTeam(getApiClient(), id, teamName.trim()),
     onSuccess: () => {
@@ -163,12 +230,25 @@ export default function ChallengeScreen() {
   const myTeam: ChallengeTeam | undefined = (teams.data?.data ?? []).find(
     (team) => team.id === mine?.team_id,
   );
-  const solved = outcome?.evaluation_status === 'correct';
+  const myEntries = [...(entries.data?.data ?? [])].sort((a, b) => b.attempt_no - a.attempt_no);
+  // Solved is what the server says (on any device), or the answer just sent.
+  const solved =
+    outcome?.evaluation_status === 'correct' ||
+    myEntries.some((e) => e.evaluation_status === 'correct');
+  const outOfAttempts = mine !== null && mine.attempts_remaining <= 0;
+  const choiceGame = isChoiceKind(data.kind);
+  const photoGame = isPhotoKind(data.kind);
+  const questions = data.content?.questions ?? [];
+  const items = data.content?.items ?? [];
+  const photoSlots =
+    data.kind === 'photo' ? [{ title: t('challenges.play.yourPhoto'), hint: null }] : items;
   const canAnswer =
     data.status === 'active' &&
     !solved &&
+    !outOfAttempts &&
     !canJudge &&
     (!teamMode || (Boolean(mine?.team_id) && mine?.is_captain === true));
+  const ready = entry();
   const submitError = submit.isError ? t(submitErrorKey(submit.error)) : null;
   const teamProblem = create.error ?? join.error;
   const teamError = teamProblem
@@ -237,7 +317,24 @@ export default function ChallengeScreen() {
             end: when(data.ends_at, i18n.language),
           })}
         </Text>
+        <Text
+          style={[theme.typography.label, { color: theme.colors.primary }]}
+          testID="challenge-kind"
+        >
+          {t(`challenges.kinds.${data.kind}`)}
+          {data.kind === 'quiz' && data.content?.pass_mark
+            ? ` · ${t('challenges.play.passMark', { mark: data.content.pass_mark, count: questions.length })}`
+            : ''}
+        </Text>
         <Text style={textStyle}>{data.description}</Text>
+        {data.kind === 'scavenger_hunt' && !canAnswer
+          ? items.map((item, index) => (
+              <Text key={index} style={textStyle} testID={`challenge-item-${index}`}>
+                {index + 1}. {item.title}
+                {item.hint ? ` (${item.hint})` : ''}
+              </Text>
+            ))
+          : null}
         {data.prize_description ? (
           <Text style={textStyle}>{t('challenges.prize', { prize: data.prize_description })}</Text>
         ) : null}
@@ -421,22 +518,59 @@ export default function ChallengeScreen() {
 
         {canAnswer ? (
           <>
-            <TextField
-              label={t('challenges.answer')}
-              value={answer}
-              onChangeText={setAnswer}
-              maxLength={500}
-              autoCorrect={false}
-              testID="challenge-answer"
-            />
+            {choiceGame ? (
+              <ChoiceEntry
+                questions={questions}
+                choices={choices}
+                onChoose={(question, option) =>
+                  setChoices((all) => {
+                    const next = [...all];
+                    next[question] = option;
+                    return next;
+                  })
+                }
+              />
+            ) : null}
+            {photoGame ? (
+              <PhotoEntry
+                slots={photoSlots}
+                photos={photos}
+                busy={photoBusy}
+                onPick={(slot) => void pickPhoto(slot)}
+                onRemove={(slot) =>
+                  setPhotos((all) => all.map((photo, at) => (at === slot ? null : photo)))
+                }
+              />
+            ) : null}
+            {photoProblem ? <Notice tone="error">{photoProblem}</Notice> : null}
+            {choiceGame ? null : (
+              <TextField
+                label={photoGame ? t('challenges.play.caption') : t('challenges.answer')}
+                value={answer}
+                onChangeText={setAnswer}
+                maxLength={500}
+                autoCorrect={false}
+                testID="challenge-answer"
+              />
+            )}
             <Button
-              label={t('challenges.submit')}
-              onPress={() => submit.mutate()}
-              disabled={answer.trim().length === 0}
+              label={photoGame ? t('challenges.play.sendPhotos') : t('challenges.submit')}
+              onPress={() => (ready ? submit.mutate(ready) : undefined)}
+              disabled={ready === null || photoBusy !== null}
               busy={submit.isPending}
               testID="challenge-submit"
             />
           </>
+        ) : null}
+        {!canAnswer && data.status === 'active' && solved && !outcome ? (
+          <Notice tone="success" testID="challenge-solved">
+            {t('challenges.play.solved')}
+          </Notice>
+        ) : null}
+        {!canAnswer && data.status === 'active' && !solved && outOfAttempts ? (
+          <Notice tone="info" testID="challenge-no-attempts">
+            {t('challenges.errors.exhausted')}
+          </Notice>
         ) : null}
         {outcome ? (
           <Notice
@@ -449,8 +583,29 @@ export default function ChallengeScreen() {
                 : t('challenges.correct')
               : outcome.evaluation_status === 'incorrect'
                 ? t('challenges.incorrect', { count: outcome.attempts_remaining })
-                : t('challenges.pending')}
+                : photoGame
+                  ? t('challenges.play.photosReceived')
+                  : t('challenges.pending')}
           </Notice>
+        ) : null}
+        {myEntries.length > 0 ? (
+          <View style={{ gap: theme.spacing[1] }} testID="challenge-my-entries">
+            <Text accessibilityRole="header" style={headerStyle}>
+              {t('challenges.play.myEntries')}
+            </Text>
+            {myEntries.map((e) => (
+              <Text key={e.id} style={mutedStyle} testID={`challenge-entry-${e.id}`}>
+                {t('challenges.play.entryLine', {
+                  number: e.attempt_no,
+                  status: t(`challenges.review.status.${e.evaluation_status}`),
+                })}
+                {data.kind === 'riddle' && e.answer_text ? ` · ${e.answer_text}` : ''}
+                {photoGame && e.media?.length
+                  ? ` · ${t('challenges.play.photoCount', { count: e.media.length })}`
+                  : ''}
+              </Text>
+            ))}
+          </View>
         ) : null}
         {submitError ? (
           <Notice tone="error" testID="challenge-error">

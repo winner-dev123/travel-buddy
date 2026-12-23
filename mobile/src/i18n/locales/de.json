@@ -1371,11 +1371,15 @@
       "eligibilityHint": "Pflichtfeld. Gib an, wer sie bekommen kann, zum Beispiel ein Mindestalter oder wo sie gilt.",
       "terms": "Link zu den Bedingungen (optional)",
       "deliveredBy": "Wer sie übergibt",
-      "rewardsKept": "Dieser Entwurf hat mehr als eine Belohnung. Sie bleiben, wie sie sind; ändere sie im Web."
+      "rewardsKept": "Dieser Entwurf hat mehr als eine Belohnung. Sie bleiben, wie sie sind; ändere sie im Web.",
+      "kind": "Spiel",
+      "maxWinners": "Anzahl der Gewinner"
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",
-      "all_correct": "Alle, die es lösen"
+      "all_correct": "Alle, die es lösen",
+      "first_n_correct": "Die ersten richtigen",
+      "admin_selects": "Die Jury wählt"
     },
     "noRewards": "Noch keine Belohnungen. Gewinne eine Challenge, um eine zu bekommen.",
     "fulfillment": {
@@ -1409,7 +1413,12 @@
       },
       "winners": "Gewinner",
       "confirm": "Bestätigen",
-      "revoke": "Zurückziehen"
+      "revoke": "Zurückziehen",
+      "score_one": "{{count}} von {{total}} richtig",
+      "score_other": "{{count}} von {{total}} richtig",
+      "revokeTitle": "Diesen Sieg aberkennen?",
+      "revokeBody": "Die Platzierung und jede Belohnung gehen verloren. Das lässt sich nicht rückgängig machen.",
+      "photoA11y": "Foto {{number}} des Beitrags"
     },
     "dispute": {
       "title": "Stimmt etwas mit dem Ergebnis nicht?",
@@ -1445,8 +1454,8 @@
     },
     "shelfEmpty": "Hier ist gerade nichts.",
     "modes": {
-      "individual": "Rätsel allein",
-      "team": "Rätsel im Team"
+      "individual": "Allein",
+      "team": "Im Team"
     },
     "endsOn": "Endet am {{date}}",
     "startsOn": "Beginnt am {{date}}",
@@ -1496,6 +1505,72 @@
       "already": "Jemand aus der Jury hat über diesen Einspruch schon entschieden.",
       "notYours": "Du hast diesen Einspruch erhoben, deshalb entscheidet jemand anderes aus der Jury.",
       "resolved": "Entschieden"
+    },
+    "kinds": {
+      "riddle": "Rätsel",
+      "trivia": "Wissensfrage",
+      "quiz": "Quiz",
+      "photo": "Foto-Challenge",
+      "scavenger_hunt": "Schnitzeljagd"
+    },
+    "kindHelp": {
+      "riddle": "Mitglieder tippen die Lösung deines Rätsels ein.",
+      "trivia": "Eine Multiple-Choice-Frage. Richtige Antworten zählen sofort.",
+      "quiz": "2 bis 20 Multiple-Choice-Fragen. Wer genug richtig hat, gewinnt.",
+      "photo": "Mitglieder schicken ein Foto zu deinem Thema. Die Jury entscheidet, welche zählen.",
+      "scavenger_hunt": "Mitglieder fotografieren alles auf deiner Liste. Die Jury prüft die Fotos."
+    },
+    "kindJudging": {
+      "riddle": "Bewertet wie unten eingestellt.",
+      "trivia": "Sofort ausgewertet. Spieler erfahren nur, ob sie richtig lagen.",
+      "quiz": "Sofort nach der Mindestpunktzahl ausgewertet. Spieler erfahren nur, ob sie gewonnen haben.",
+      "photo": "Die Jury sieht sich jedes Foto an und entscheidet.",
+      "scavenger_hunt": "Die Jury prüft jedes Foto anhand der Liste."
+    },
+    "editor": {
+      "describe": {
+        "riddle": "Rätsel",
+        "trivia": "Einleitung",
+        "quiz": "Einleitung",
+        "photo": "Thema",
+        "scavenger_hunt": "Anleitung"
+      },
+      "question": "Frage {{number}}",
+      "prompt": "Frage",
+      "option": "Antwort {{number}}",
+      "markRight": "Antwort {{number}} als richtig markieren",
+      "removeQuestion": "Frage {{number}} entfernen",
+      "removeOption": "Antwort {{number}} entfernen",
+      "addOption": "Antwort hinzufügen",
+      "addQuestion": "Frage hinzufügen",
+      "pickRight": "Markiere die richtige Antwort.",
+      "tickAgain": "Richtige Antworten bleiben verborgen. Um die Fragen zu ändern, markiere bei jeder die richtige Antwort erneut.",
+      "passMark": "Richtige Antworten zum Gewinnen",
+      "passMarkHint_one": "Leer lassen, dann müssen alle {{count}} richtig sein.",
+      "passMarkHint_other": "Leer lassen, dann müssen alle {{count}} richtig sein.",
+      "item": "Punkt {{number}}",
+      "itemTitle": "Was gefunden werden soll",
+      "itemHint": "Tipp (optional)",
+      "removeItem": "Punkt {{number}} entfernen",
+      "addItem": "Punkt hinzufügen"
+    },
+    "play": {
+      "questionLine": "{{number}}. {{prompt}}",
+      "passMark_one": "gewinnt mit {{mark}} von {{count}} richtig",
+      "passMark_other": "gewinnt mit {{mark}} von {{count}} richtig",
+      "yourPhoto": "Dein Foto",
+      "photoOf": "Dein Foto von {{item}}",
+      "addPhoto": "Foto hinzufügen",
+      "changePhoto": "Ändern",
+      "removePhoto": "Entfernen",
+      "caption": "Bildunterschrift (optional)",
+      "sendPhotos": "Beitrag senden",
+      "photosReceived": "Beitrag erhalten. Die Jury sieht sich deine Fotos an.",
+      "solved": "Du hast diese Aufgabe gelöst.",
+      "myEntries": "Deine Beiträge",
+      "entryLine": "Versuch {{number}}: {{status}}",
+      "photoCount_one": "{{count}} Foto",
+      "photoCount_other": "{{count}} Fotos"
     }
   },
   "help": {

@@ -45,6 +45,7 @@ from app.core.errors import AppError, ErrorCode, FieldError
 from app.core.pagination import CursorCodec, PageInfo
 from app.core.security.principal import Principal
 from app.core.time import Clock
+from app.modules.challenges import kinds
 from app.modules.challenges.domain import (
     DISPUTE_WINDOW,
     EDITABLE,
@@ -89,6 +90,8 @@ from app.modules.challenges.schemas import (
     AdminChallengeReward,
     AnswerNormalization,
     BadgeSummary,
+    ChallengeContentInput,
+    ChallengeContentOut,
     ChallengeDisputeOut,
     ChallengeDisputePage,
     ChallengeHintOut,
@@ -153,11 +156,12 @@ AI_JUDGE_JOB = "challenges.ai_judge"
 MEMBER_GONE_EVENTS = ("group.member_left", "group.member_removed")
 TEAMS_OPEN = frozenset({"scheduled", "active"})
 # Changed only while the challenge is a draft (published rewards were reviewed as they are).
-_DRAFT_ONLY_FIELDS = frozenset({"validation_method", "hints", "rewards"})
+_DRAFT_ONLY_FIELDS = frozenset({"validation_method", "hints", "rewards", "content"})
 _RULE_FIELDS = frozenset(
     {
         "validation_method",
         "accepted_answers",
+        "content",
         "normalization",
         "starts_at",
         "ends_at",
@@ -209,6 +213,40 @@ def _prize_check(prize: str | None, rewards: Sequence[Any]) -> None:
             ErrorCode.REWARD_NOT_PERMITTED,
             "Prizes can't be cash or cash equivalents, raffles, wagers or need paid entry.",
         )
+
+
+def _content(raw: ChallengeContentInput | None) -> kinds.Content:
+    if raw is None:
+        return kinds.Content()
+    return kinds.Content(
+        questions=tuple(
+            kinds.Question(
+                prompt=q.prompt.strip(),
+                options=tuple(o.strip() for o in q.options),
+                correct_option=q.correct_option,
+            )
+            for q in raw.questions
+        ),
+        items=tuple(kinds.Item(title=i.title.strip(), hint=i.hint) for i in raw.items),
+        pass_mark=raw.pass_mark,
+    )
+
+
+def _check_kind(
+    kind: str, method: str, content: kinds.Content, *, has_accepted_answers: bool
+) -> int | None:
+    try:
+        return kinds.check(kind, method, content, has_accepted_answers=has_accepted_answers)
+    except kinds.KindError as exc:
+        raise _invalid(exc.field, str(exc)) from exc
+
+
+async def _answer_key(session: AsyncSession, challenge_id: uuid.UUID) -> str | None:
+    """The hidden key of a trivia or quiz challenge (``"1,0,3"``)."""
+    key: str | None = await session.scalar(
+        select(ChallengeAnswer.answer_display).where(ChallengeAnswer.challenge_id == challenge_id)
+    )
+    return key
 
 
 class ChallengeService:
@@ -323,6 +361,7 @@ class ChallengeService:
             "kind": row.kind,
             "title": row.title,
             "description": row.description,
+            "content": ChallengeContentOut.model_validate(row.content) if row.content else None,
             "media": refs.get(row.media_asset_id) if row.media_asset_id else None,
             "solving_mode": row.solving_mode,
             "validation_method": row.validation_method,
@@ -531,6 +570,13 @@ class ChallengeService:
     ) -> ChallengeManagerView:
         user_id = principal.user_id
         self._check_rewards(request.prize_description, request.rewards)
+        content = _content(request.content)
+        pass_mark = _check_kind(
+            request.kind,
+            request.validation_method,
+            content,
+            has_accepted_answers=bool(request.accepted_answers),
+        )
         async with self._sessionmaker() as session, session.begin():
             replay = await platform.idempotency.claim(
                 session,
@@ -556,6 +602,7 @@ class ChallengeService:
                 kind=request.kind,
                 title=request.title.strip(),
                 description=request.description.strip(),
+                content=kinds.public(content, pass_mark=pass_mark),
                 media_asset_id=request.media_id,
                 solving_mode=request.solving_mode,
                 validation_method=request.validation_method,
@@ -573,7 +620,12 @@ class ChallengeService:
             )
             session.add(row)
             await session.flush()
-            await self._set_answers(session, row, request.accepted_answers or [])
+            answers = (
+                [kinds.answer_key(content)]
+                if request.kind in kinds.CHOICE_KINDS
+                else request.accepted_answers or []
+            )
+            await self._set_answers(session, row, answers)
             self._add_hints(row, request.hints, session)
             await self._set_rewards(session, row, request.rewards, now)
             await session.flush()
@@ -617,6 +669,26 @@ class ChallengeService:
                 )
             self._check_rewards(changes.get("prize_description"), request.rewards or [])
             method = changes.get("validation_method", row.validation_method)
+            content: kinds.Content | None = None
+            if {"content", "validation_method", "accepted_answers"} & set(changes):
+                content = (
+                    _content(request.content)
+                    if "content" in changes
+                    else kinds.with_key(
+                        row.content,
+                        await _answer_key(session, row.id)
+                        if row.kind in kinds.CHOICE_KINDS
+                        else None,
+                    )
+                )
+                pass_mark = _check_kind(
+                    row.kind,
+                    method,
+                    content,
+                    has_accepted_answers=bool(changes.get("accepted_answers")),
+                )
+                if "content" not in changes:
+                    content = None  # only checked: nothing to store
             if (
                 "validation_method" in changes
                 and method != "admin_review"
@@ -665,6 +737,10 @@ class ChallengeService:
                 self._add_hints(row, request.hints, session)
             if request.rewards is not None:
                 await self._set_rewards(session, row, request.rewards, self._clock.now())
+            if content is not None:
+                row.content = kinds.public(content, pass_mark=pass_mark)
+                if row.kind in kinds.CHOICE_KINDS:
+                    await self._set_answers(session, row, [kinds.answer_key(content)])
             if "normalization" in changes and changes["normalization"] is not None:
                 row.normalization = Normalization.from_json(changes["normalization"]).to_json()
             if "accepted_answers" in changes and changes["accepted_answers"] is not None:
@@ -1034,9 +1110,7 @@ class ChallengeService:
                         "ends_at": row.ends_at.isoformat(),
                     },
                 )
-            normalized = normalize(request.answer, Normalization.from_json(row.normalization))
-            if not normalized:
-                raise _invalid("/answer", "Type an answer.")
+            answer_text, normalized, photos = await _entry(session, row, user_id, request)
             participant = await session.get(
                 ChallengeParticipant, (row.id, user_id), with_for_update=True
             )
@@ -1071,14 +1145,23 @@ class ChallengeService:
             if solved is not None:
                 raise AppError(ErrorCode.CONFLICT, "You already solved this challenge.")
             _check_attempt(row, holder, now)
-            accepted = set(
-                await session.scalars(
-                    select(ChallengeAnswer.answer_normalized).where(
-                        ChallengeAnswer.challenge_id == row.id
+            score: int | None = None
+            if row.kind in kinds.CHOICE_KINDS:
+                key = kinds.parse_key(await _answer_key(session, row.id) or "")
+                score = kinds.score(request.choices or [], key)
+                mark = int((row.content or {}).get("pass_mark") or len(key))
+                evaluation, evaluator = first_evaluation("exact", score >= mark)
+            else:
+                accepted = set(
+                    await session.scalars(
+                        select(ChallengeAnswer.answer_normalized).where(
+                            ChallengeAnswer.challenge_id == row.id
+                        )
                     )
                 )
-            )
-            evaluation, evaluator = first_evaluation(row.validation_method, normalized in accepted)
+                evaluation, evaluator = first_evaluation(
+                    row.validation_method, bool(normalized) and normalized in accepted
+                )
             holder.attempts_used += 1
             holder.last_attempt_at = now
             submission = ChallengeSubmission(
@@ -1086,8 +1169,10 @@ class ChallengeService:
                 submitted_by=user_id,
                 team_id=team.id if team is not None else None,
                 attempt_no=holder.attempts_used,
-                answer_text=request.answer.strip(),
+                answer_text=answer_text,
                 answer_normalized=normalized,
+                media_asset_ids=photos or None,
+                score=score,
                 idempotency_key=idempotency_key,
                 evaluation_status=evaluation,
                 evaluator=evaluator,
@@ -1149,8 +1234,9 @@ class ChallengeService:
     async def _submissions_out(
         self, session: AsyncSession, rows: Sequence[ChallengeSubmission], *, judge: bool
     ) -> list[ChallengeSubmissionOut]:
-        """AI confidence and rationale are for judges only (CHAL-008)."""
+        """AI confidence, rationale and quiz scores are for judges only (CHAL-005, CHAL-008)."""
         users = await profiles.authors(session, [r.submitted_by for r in rows if r.submitted_by])
+        photos = await media.refs(session, [m for r in rows for m in r.media_asset_ids or []])
         return [
             ChallengeSubmissionOut(
                 id=r.id,
@@ -1163,6 +1249,8 @@ class ChallengeService:
                 team_id=r.team_id,
                 attempt_no=r.attempt_no,
                 answer_text=r.answer_text,
+                media=[photos[m] for m in r.media_asset_ids or [] if m in photos],
+                score=r.score if judge else None,  # a score would give away the key
                 evaluation_status=r.evaluation_status,  # type: ignore[arg-type]
                 evaluator=r.evaluator,  # type: ignore[arg-type]
                 ai_confidence=(
@@ -2070,6 +2158,42 @@ async def profile_badges(session: AsyncSession, user_id: uuid.UUID) -> list[Badg
         )
         for badge in badges
     ]
+
+
+async def _entry(
+    session: AsyncSession, row: GroupChallenge, user_id: uuid.UUID, request: SubmitAnswerRequest
+) -> tuple[str, str, list[uuid.UUID]]:
+    """``(answer_text, answer_normalized, photos)`` of an entry, checked against its kind."""
+    if row.kind in kinds.CHOICE_KINDS:
+        questions = len((row.content or {}).get("questions") or ())
+        choices = request.choices or []
+        if len(choices) != questions or request.answer is not None or request.media_ids:
+            raise _invalid("/choices", f"Pick one option for each of the {questions} questions.")
+        options = [len(q.get("options") or ()) for q in (row.content or {}).get("questions") or ()]
+        if any(choice >= count for choice, count in zip(choices, options, strict=True)):
+            raise _invalid("/choices", "Pick one of each question's options.")
+        canonical = ",".join(str(c) for c in choices)
+        return canonical, canonical, []
+    if row.kind in kinds.PHOTO_KINDS:
+        needed = kinds.photos_needed(row.kind, row.content)
+        photos = list(dict.fromkeys(request.media_ids or []))
+        if len(photos) != needed or request.choices is not None:
+            raise _invalid(
+                "/media_ids",
+                "Add your photo."
+                if needed == 1
+                else f"Add a photo for each of the {needed} items.",
+            )
+        usable = await media.usable_ids(session, user_id, photos, "challenge")
+        if set(photos) - usable:
+            raise _invalid("/media_ids", "Upload each photo as challenge media first.")
+        return (request.answer or "").strip(), "", photos
+    if request.answer is None or request.choices is not None or request.media_ids:
+        raise _invalid("/answer", "Type an answer.")
+    normalized = normalize(request.answer, Normalization.from_json(row.normalization))
+    if not normalized:
+        raise _invalid("/answer", "Type an answer.")
+    return request.answer.strip(), normalized, []
 
 
 def _require_unpublished(row: GroupChallenge) -> None:

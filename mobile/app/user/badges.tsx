@@ -104,7 +104,7 @@ export default function BadgesScreen() {
                   label={t('challenges.listTitle')}
                   variant="secondary"
                   icon="trophy-outline"
-                  onPress={() => router.push('/challenges')}
+                  onPress={() => router.push('/groups')}
                   testID="badges-challenges"
                 />
               ) : null}

@@ -298,7 +298,8 @@ describe('badges and achievements (SCR-115)', () => {
       screen.getByText("You haven't earned a badge yet. Take part in challenges to earn them."),
     ).toBeTruthy();
     await fireEvent.press(screen.getByTestId('badges-challenges'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/challenges');
+    // Challenges belong to groups; the list needs one, so this opens the groups.
+    expect(mockRouter.push).toHaveBeenCalledWith('/groups');
   });
 
   it('offers a retry when badges fail to load', async () => {

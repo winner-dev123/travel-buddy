@@ -1405,11 +1405,15 @@
       "eligibilityHint": "Obligatorio. Indica quién puede recibirla, por ejemplo una edad mínima o dónde se puede usar.",
       "terms": "Enlace a las condiciones (opcional)",
       "deliveredBy": "Quién la entrega",
-      "rewardsKept": "Este borrador tiene más de una recompensa. Se quedan como están; cámbialas en la web."
+      "rewardsKept": "Este borrador tiene más de una recompensa. Se quedan como están; cámbialas en la web.",
+      "kind": "Juego",
+      "maxWinners": "Número de ganadores"
     },
     "policies": {
       "first_correct": "La primera respuesta correcta",
-      "all_correct": "Todos los que lo resuelvan"
+      "all_correct": "Todos los que lo resuelvan",
+      "first_n_correct": "Los primeros en acertar",
+      "admin_selects": "Elige el jurado"
     },
     "noRewards": "Aún no tienes premios. Gana un desafío para conseguir uno.",
     "fulfillment": {
@@ -1443,7 +1447,13 @@
       },
       "winners": "Ganadores",
       "confirm": "Confirmar",
-      "revoke": "Revocar"
+      "revoke": "Revocar",
+      "score_one": "{{count}} de {{total}} correctas",
+      "score_many": "{{count}} de {{total}} correctas",
+      "score_other": "{{count}} de {{total}} correctas",
+      "revokeTitle": "¿Retirar esta victoria?",
+      "revokeBody": "Pierde el puesto y cualquier recompensa. No se puede deshacer.",
+      "photoA11y": "Foto {{number}} de la participación"
     },
     "dispute": {
       "title": "¿Algo está mal en el resultado?",
@@ -1479,8 +1489,8 @@
     },
     "shelfEmpty": "No hay nada aquí por ahora.",
     "modes": {
-      "individual": "Acertijo individual",
-      "team": "Acertijo en equipo"
+      "individual": "Individual",
+      "team": "En equipo"
     },
     "endsOn": "Termina el {{date}}",
     "startsOn": "Empieza el {{date}}",
@@ -1531,6 +1541,75 @@
       "already": "Otro juez ya decidió esta reclamación.",
       "notYours": "Tú presentaste esta reclamación, así que la decide otro juez.",
       "resolved": "Decididas"
+    },
+    "kinds": {
+      "riddle": "Acertijo",
+      "trivia": "Pregunta",
+      "quiz": "Cuestionario",
+      "photo": "Reto fotográfico",
+      "scavenger_hunt": "Búsqueda del tesoro"
+    },
+    "kindHelp": {
+      "riddle": "Los miembros escriben la respuesta a tu acertijo.",
+      "trivia": "Una pregunta de opción múltiple. Las respuestas correctas cuentan al instante.",
+      "quiz": "De 2 a 20 preguntas de opción múltiple. Gana quien acierte suficientes.",
+      "photo": "Los miembros envían una foto sobre tu tema. El jurado decide cuáles cuentan.",
+      "scavenger_hunt": "Los miembros fotografían cada cosa de tu lista. El jurado revisa las fotos."
+    },
+    "kindJudging": {
+      "riddle": "Se evalúa como indiques abajo.",
+      "trivia": "Se puntúa al instante. Los jugadores solo saben si acertaron.",
+      "quiz": "Se puntúa al instante según el mínimo para ganar. Los jugadores solo saben si ganaron.",
+      "photo": "El jurado mira cada foto y decide.",
+      "scavenger_hunt": "El jurado revisa cada foto con la lista."
+    },
+    "editor": {
+      "describe": {
+        "riddle": "Acertijo",
+        "trivia": "Introducción",
+        "quiz": "Introducción",
+        "photo": "Tema",
+        "scavenger_hunt": "Instrucciones"
+      },
+      "question": "Pregunta {{number}}",
+      "prompt": "Pregunta",
+      "option": "Opción {{number}}",
+      "markRight": "Marcar la opción {{number}} como correcta",
+      "removeQuestion": "Quitar la pregunta {{number}}",
+      "removeOption": "Quitar la opción {{number}}",
+      "addOption": "Añadir opción",
+      "addQuestion": "Añadir pregunta",
+      "pickRight": "Marca la respuesta correcta.",
+      "tickAgain": "Las respuestas correctas siguen ocultas. Para cambiar las preguntas, vuelve a marcar la correcta de cada una.",
+      "passMark": "Aciertos necesarios para ganar",
+      "passMarkHint_one": "Déjalo vacío para exigir las {{count}}.",
+      "passMarkHint_many": "Déjalo vacío para exigir las {{count}}.",
+      "passMarkHint_other": "Déjalo vacío para exigir las {{count}}.",
+      "item": "Elemento {{number}}",
+      "itemTitle": "Qué encontrar",
+      "itemHint": "Pista (opcional)",
+      "removeItem": "Quitar el elemento {{number}}",
+      "addItem": "Añadir elemento"
+    },
+    "play": {
+      "questionLine": "{{number}}. {{prompt}}",
+      "passMark_one": "gana con {{mark}} de {{count}} aciertos",
+      "passMark_many": "gana con {{mark}} de {{count}} aciertos",
+      "passMark_other": "gana con {{mark}} de {{count}} aciertos",
+      "yourPhoto": "Tu foto",
+      "photoOf": "Tu foto de {{item}}",
+      "addPhoto": "Añadir foto",
+      "changePhoto": "Cambiar",
+      "removePhoto": "Quitar",
+      "caption": "Pie de foto (opcional)",
+      "sendPhotos": "Enviar participación",
+      "photosReceived": "Participación recibida. El jurado revisará tus fotos.",
+      "solved": "Ya lo has resuelto.",
+      "myEntries": "Tus participaciones",
+      "entryLine": "Intento {{number}}: {{status}}",
+      "photoCount_one": "{{count}} foto",
+      "photoCount_many": "{{count}} fotos",
+      "photoCount_other": "{{count}} fotos"
     }
   },
   "help": {

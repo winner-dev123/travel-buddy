@@ -90,6 +90,7 @@ function challenge(overrides: Partial<Challenge> = {}): Challenge {
     kind: 'riddle',
     title: 'Where is the tower?',
     description: 'I guard the river mouth and saw the caravels leave.',
+    content: null,
     media: null,
     solving_mode: 'individual',
     validation_method: 'exact',

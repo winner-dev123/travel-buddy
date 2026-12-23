@@ -1371,11 +1371,15 @@
       "eligibilityHint": "Required. Say who qualifies, for example a minimum age or where it can be used.",
       "terms": "Terms link (optional)",
       "deliveredBy": "Who delivers it",
-      "rewardsKept": "This draft has more than one reward. They stay as they are; change them on the web."
+      "rewardsKept": "This draft has more than one reward. They stay as they are; change them on the web.",
+      "kind": "Game",
+      "maxWinners": "Number of winners"
     },
     "policies": {
       "first_correct": "First correct answer",
-      "all_correct": "Everyone who solves it"
+      "all_correct": "Everyone who solves it",
+      "first_n_correct": "The first few correct",
+      "admin_selects": "Judges choose"
     },
     "noRewards": "No rewards yet. Win a challenge to get one.",
     "fulfillment": {
@@ -1409,7 +1413,12 @@
       },
       "winners": "Winners",
       "confirm": "Confirm",
-      "revoke": "Revoke"
+      "revoke": "Revoke",
+      "score_one": "{{count}} of {{total}} right",
+      "score_other": "{{count}} of {{total}} right",
+      "revokeTitle": "Revoke this win?",
+      "revokeBody": "They lose the place and any reward. This can't be undone.",
+      "photoA11y": "Photo {{number}} of the entry"
     },
     "dispute": {
       "title": "Something wrong with the result?",
@@ -1445,8 +1454,8 @@
     },
     "shelfEmpty": "Nothing here right now.",
     "modes": {
-      "individual": "Solo riddle",
-      "team": "Team riddle"
+      "individual": "Solo",
+      "team": "In teams"
     },
     "endsOn": "Ends {{date}}",
     "startsOn": "Starts {{date}}",
@@ -1496,6 +1505,72 @@
       "already": "Another judge already decided this dispute.",
       "notYours": "You raised this dispute, so another judge decides it.",
       "resolved": "Decided"
+    },
+    "kinds": {
+      "riddle": "Riddle",
+      "trivia": "Trivia",
+      "quiz": "Quiz",
+      "photo": "Photo challenge",
+      "scavenger_hunt": "Scavenger hunt"
+    },
+    "kindHelp": {
+      "riddle": "Members type the answer to your riddle.",
+      "trivia": "One multiple-choice question. Right answers count at once.",
+      "quiz": "2 to 20 multiple-choice questions. Win by getting enough of them right.",
+      "photo": "Members send one photo on your theme. Judges decide which ones count.",
+      "scavenger_hunt": "Members photograph each thing on your list. Judges check the photos."
+    },
+    "kindJudging": {
+      "riddle": "Judged as set below.",
+      "trivia": "Scored at once. Players only learn whether they were right.",
+      "quiz": "Scored at once against the pass mark. Players only learn whether they won.",
+      "photo": "Judges look at every photo and decide.",
+      "scavenger_hunt": "Judges check every photo against the list."
+    },
+    "editor": {
+      "describe": {
+        "riddle": "Riddle",
+        "trivia": "Introduction",
+        "quiz": "Introduction",
+        "photo": "Theme",
+        "scavenger_hunt": "Instructions"
+      },
+      "question": "Question {{number}}",
+      "prompt": "Question",
+      "option": "Option {{number}}",
+      "markRight": "Mark option {{number}} as the right answer",
+      "removeQuestion": "Remove question {{number}}",
+      "removeOption": "Remove option {{number}}",
+      "addOption": "Add option",
+      "addQuestion": "Add question",
+      "pickRight": "Tick the right answer.",
+      "tickAgain": "Right answers stay hidden. To change the questions, tick the right answer of each one again.",
+      "passMark": "Right answers needed to win",
+      "passMarkHint_one": "Leave empty to need all {{count}}.",
+      "passMarkHint_other": "Leave empty to need all {{count}}.",
+      "item": "Item {{number}}",
+      "itemTitle": "What to find",
+      "itemHint": "Hint (optional)",
+      "removeItem": "Remove item {{number}}",
+      "addItem": "Add item"
+    },
+    "play": {
+      "questionLine": "{{number}}. {{prompt}}",
+      "passMark_one": "win with {{mark}} of {{count}} right",
+      "passMark_other": "win with {{mark}} of {{count}} right",
+      "yourPhoto": "Your photo",
+      "photoOf": "Your photo of {{item}}",
+      "addPhoto": "Add photo",
+      "changePhoto": "Change",
+      "removePhoto": "Remove",
+      "caption": "Caption (optional)",
+      "sendPhotos": "Send entry",
+      "photosReceived": "Entry received. The judges will look at your photos.",
+      "solved": "You've solved this one.",
+      "myEntries": "Your entries",
+      "entryLine": "Attempt {{number}}: {{status}}",
+      "photoCount_one": "{{count}} photo",
+      "photoCount_other": "{{count}} photos"
     }
   },
   "help": {

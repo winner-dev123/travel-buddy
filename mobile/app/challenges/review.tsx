@@ -1,14 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { showActions } from '@/components/ActionSheet';
 import { Notice } from '@/components/Form';
 import {
   challengeKeys,
+  getChallenge,
   getResults,
+  isChoiceKind,
   judgeSubmission,
   type Judgement,
   listReviewQueue,
@@ -18,8 +29,9 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 const VERDICTS: readonly Judgement[] = ['correct', 'incorrect', 'void'];
 
-/** SCR-090 Judge review queue (CHAL-006, CHAL-007, CHAL-010): answers waiting for a decision,
- * with the AI judge's advice, and the winners to confirm or revoke before results go out.
+/** SCR-090 Judge review queue (CHAL-006, CHAL-007, CHAL-010, CHAL-017): entries waiting for a
+ * decision (typed answers, photos, quiz scores), with the AI judge's advice, and the winners to
+ * confirm or revoke (after a confirmation: it can't be undone) before results go out.
  * Judges never decide their own answers; the server refuses it. */
 export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +46,12 @@ export default function ReviewScreen() {
     queryKey: challengeKeys.results(id),
     queryFn: () => getResults(getApiClient(), id),
   });
+  const challenge = useQuery({
+    queryKey: challengeKeys.detail(id),
+    queryFn: () => getChallenge(getApiClient(), id),
+  });
+  const kind = challenge.data?.kind ?? 'riddle';
+  const questionCount = challenge.data?.content?.questions.length ?? 0;
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: challengeKeys.review(id) });
     void queryClient.invalidateQueries({ queryKey: challengeKeys.results(id) });
@@ -58,6 +76,15 @@ export default function ReviewScreen() {
         : failed
           ? t('user.actionFailed')
           : null;
+  const revoke = (winnerId: string) =>
+    showActions(t('challenges.review.revokeTitle'), t('challenges.review.revokeBody'), [
+      {
+        text: t('challenges.review.revoke'),
+        style: 'destructive',
+        onPress: () => winner.mutate({ winnerId, action: 'revoke' }),
+      },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
   const items = queue.data ?? [];
   const winners = (results.data?.winners ?? []).filter((w) => w.status !== 'revoked');
 
@@ -81,9 +108,35 @@ export default function ReviewScreen() {
             style={[styles.card, { borderColor: theme.colors.divider, gap: theme.spacing[1] }]}
             testID={`review-${submission.id}`}
           >
-            <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
-              {submission.answer_text}
-            </Text>
+            {submission.media?.length ? (
+              <View style={styles.row}>
+                {submission.media.map((photo, index) =>
+                  photo.url ? (
+                    <Image
+                      key={photo.id}
+                      source={{ uri: photo.url }}
+                      style={[styles.photo, { borderRadius: theme.radii.sm }]}
+                      accessibilityIgnoresInvertColors
+                      accessibilityLabel={t('challenges.review.photoA11y', { number: index + 1 })}
+                      testID={`review-photo-${submission.id}-${index}`}
+                    />
+                  ) : null,
+                )}
+              </View>
+            ) : null}
+            {submission.answer_text && !isChoiceKind(kind) ? (
+              <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+                {submission.answer_text}
+              </Text>
+            ) : null}
+            {submission.score !== null && submission.score !== undefined ? (
+              <Text
+                style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}
+                testID={`review-score-${submission.id}`}
+              >
+                {t('challenges.review.score', { count: submission.score, total: questionCount })}
+              </Text>
+            ) : null}
             <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
               {submission.submitted_by?.display_name ?? '—'} ·{' '}
               {t(`challenges.review.status.${submission.evaluation_status}`)}
@@ -148,7 +201,7 @@ export default function ReviewScreen() {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              onPress={() => winner.mutate({ winnerId: w.id, action: 'revoke' })}
+              onPress={() => revoke(w.id)}
               testID={`review-revoke-${w.id}`}
             >
               <Text style={[theme.typography.label, { color: theme.colors.textSecondary }]}>
@@ -167,4 +220,5 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 12, padding: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  photo: { width: 140, height: 140 },
 });

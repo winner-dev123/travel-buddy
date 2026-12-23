@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -13,6 +13,7 @@ from app.core.pagination import PageInfo
 from app.modules.media.schemas import MediaRef
 from app.modules.profiles.schemas import UserSummary
 
+ChallengeKind = Literal["riddle", "trivia", "quiz", "photo", "scavenger_hunt"]
 SolvingMode = Literal["individual", "team"]
 ValidationMethod = Literal["exact", "admin_review", "ai_assisted"]
 WinnerPolicy = Literal["first_correct", "first_n_correct", "all_correct", "admin_selects"]
@@ -38,6 +39,50 @@ class AnswerNormalization(_Request):
     strip_articles: list[str] = Field(default_factory=list, max_length=10)
 
 
+class QuestionInput(_Request):
+    """A multiple-choice question of a trivia or quiz challenge; ``correct_option`` is hidden."""
+
+    prompt: str = Field(min_length=3, max_length=300)
+    options: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(
+        min_length=2, max_length=6
+    )
+    correct_option: int = Field(ge=0, le=5)
+
+
+class ItemInput(_Request):
+    """Something to find and photograph in a scavenger hunt."""
+
+    title: str = Field(min_length=2, max_length=120)
+    hint: str | None = Field(default=None, max_length=300)
+
+
+class ChallengeContentInput(_Request):
+    """The kind's own content (CHAL-017): trivia has one question, a quiz 2-20 (right when at
+    least ``pass_mark`` are; all by default), a scavenger hunt 2-15 items."""
+
+    questions: list[QuestionInput] = Field(default_factory=list, max_length=20)
+    items: list[ItemInput] = Field(default_factory=list, max_length=15)
+    pass_mark: int | None = Field(default=None, ge=1, le=20)
+
+
+class QuestionOut(_Out):
+    prompt: str
+    options: list[str]
+
+
+class ItemOut(_Out):
+    title: str
+    hint: str | None
+
+
+class ChallengeContentOut(_Out):
+    """What members see of the content: never which option is correct (CHAL-008)."""
+
+    questions: list[QuestionOut]
+    items: list[ItemOut]
+    pass_mark: int | None
+
+
 class HintInput(_Request):
     body: str = Field(min_length=1, max_length=500)
     release_at: datetime | None = None
@@ -56,13 +101,14 @@ class CreateRewardRequest(_Request):
 
 
 class CreateChallengeRequest(_Request):
-    kind: Literal["riddle"]
+    kind: ChallengeKind
     title: str = Field(min_length=3, max_length=100)
     description: str = Field(min_length=10, max_length=4000)
     media_id: uuid.UUID | None = None
     solving_mode: SolvingMode
     validation_method: ValidationMethod
     accepted_answers: list[str] | None = Field(default=None, min_length=1, max_length=20)
+    content: ChallengeContentInput | None = None
     normalization: AnswerNormalization = Field(default_factory=AnswerNormalization)
     hints: list[HintInput] = Field(default_factory=list, max_length=10)
     starts_at: datetime
@@ -79,7 +125,11 @@ class CreateChallengeRequest(_Request):
     def _rules(self) -> Self:
         if self.starts_at >= self.ends_at:
             raise ValueError("starts_at must be before ends_at")
-        if self.validation_method != "admin_review" and not self.accepted_answers:
+        if (
+            self.kind == "riddle"
+            and self.validation_method != "admin_review"
+            and not self.accepted_answers
+        ):
             raise ValueError("accepted_answers are required unless answers are reviewed by admins")
         if any(not answer.strip() or len(answer) > 200 for answer in self.accepted_answers or []):
             raise ValueError("accepted answers are 1-200 characters")
@@ -91,6 +141,7 @@ class UpdateChallengeRequest(_Request):
     description: str | None = Field(default=None, min_length=10, max_length=4000)
     media_id: uuid.UUID | None = None
     accepted_answers: list[str] | None = Field(default=None, min_length=1, max_length=20)
+    content: ChallengeContentInput | None = None
     normalization: AnswerNormalization | None = None
     starts_at: datetime | None = None
     ends_at: datetime | None = None
@@ -107,7 +158,7 @@ class UpdateChallengeRequest(_Request):
 
     @model_validator(mode="after")
     def _not_null(self) -> Self:
-        for name in ("validation_method", "hints", "rewards"):
+        for name in ("validation_method", "hints", "rewards", "content"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be null")
         if any(not answer.strip() or len(answer) > 200 for answer in self.accepted_answers or []):
@@ -193,9 +244,10 @@ class Participation(_Out):
 class ChallengeOut(_Out):
     id: uuid.UUID
     group_id: uuid.UUID
-    kind: Literal["riddle"]
+    kind: ChallengeKind
     title: str
     description: str
+    content: ChallengeContentOut | None
     media: MediaRef | None
     solving_mode: SolvingMode
     validation_method: ValidationMethod
@@ -251,8 +303,24 @@ class ChallengeTeamPage(_Out):
 
 
 class SubmitAnswerRequest(_Request):
-    answer: str = Field(min_length=1, max_length=500)
+    """By kind: a riddle's ``answer``; trivia and quiz ``choices`` (an option index per question);
+    a photo challenge's one photo, a scavenger hunt's photo per item (``media_ids``, uploaded as
+    ``challenge`` media, in the items' order), each with an optional caption in ``answer``."""
+
+    answer: str | None = Field(default=None, min_length=1, max_length=500)
+    choices: list[Annotated[int, Field(ge=0, le=5)]] | None = Field(
+        default=None, min_length=1, max_length=20
+    )
+    media_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=15)
     team_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if self.answer is None and self.choices is None and self.media_ids is None:
+            raise ValueError("send an answer, choices or photos")
+        if self.choices is not None and (self.answer is not None or self.media_ids is not None):
+            raise ValueError("choices go alone")
+        return self
 
 
 class SubmissionResult(_Out):
@@ -275,6 +343,10 @@ class ChallengeSubmissionOut(_Out):
     team_id: uuid.UUID | None
     attempt_no: int
     answer_text: str
+    # Photo and scavenger-hunt entries: the photos (scavenger hunt: in the items' order).
+    media: list[MediaRef] = Field(default_factory=list)
+    # Quiz entries, for judges: how many questions were answered right.
+    score: int | None = None
     evaluation_status: EvaluationStatus
     evaluator: Literal["exact", "ai", "admin"] | None
     ai_confidence: float | None = None

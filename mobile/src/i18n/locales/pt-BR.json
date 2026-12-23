@@ -1405,11 +1405,15 @@
       "eligibilityHint": "Obrigatório. Diga quem pode receber, por exemplo idade mínima ou onde dá para usar.",
       "terms": "Link dos termos (opcional)",
       "deliveredBy": "Quem entrega",
-      "rewardsKept": "Este rascunho tem mais de uma recompensa. Elas ficam como estão; altere-as na web."
+      "rewardsKept": "Este rascunho tem mais de uma recompensa. Elas ficam como estão; altere-as na web.",
+      "kind": "Jogo",
+      "maxWinners": "Número de vencedores"
     },
     "policies": {
       "first_correct": "A primeira resposta certa",
-      "all_correct": "Todos que resolverem"
+      "all_correct": "Todos que resolverem",
+      "first_n_correct": "Os primeiros a acertar",
+      "admin_selects": "Os jurados escolhem"
     },
     "noRewards": "Você ainda não tem prêmios. Ganhe um desafio para conseguir um.",
     "fulfillment": {
@@ -1443,7 +1447,13 @@
       },
       "winners": "Vencedores",
       "confirm": "Confirmar",
-      "revoke": "Revogar"
+      "revoke": "Revogar",
+      "score_one": "{{count}} de {{total}} certa",
+      "score_many": "{{count}} de {{total}} certas",
+      "score_other": "{{count}} de {{total}} certas",
+      "revokeTitle": "Retirar esta vitória?",
+      "revokeBody": "A posição e qualquer recompensa são perdidas. Não dá para desfazer.",
+      "photoA11y": "Foto {{number}} da participação"
     },
     "dispute": {
       "title": "Algo errado no resultado?",
@@ -1479,8 +1489,8 @@
     },
     "shelfEmpty": "Nada aqui por enquanto.",
     "modes": {
-      "individual": "Enigma individual",
-      "team": "Enigma em equipe"
+      "individual": "Individual",
+      "team": "Em equipe"
     },
     "endsOn": "Termina em {{date}}",
     "startsOn": "Começa em {{date}}",
@@ -1531,6 +1541,75 @@
       "already": "Outro juiz já decidiu esta contestação.",
       "notYours": "Você abriu esta contestação, então outro juiz decide.",
       "resolved": "Decididas"
+    },
+    "kinds": {
+      "riddle": "Charada",
+      "trivia": "Pergunta",
+      "quiz": "Quiz",
+      "photo": "Desafio de foto",
+      "scavenger_hunt": "Caça ao tesouro"
+    },
+    "kindHelp": {
+      "riddle": "Os membros digitam a resposta da sua charada.",
+      "trivia": "Uma pergunta de múltipla escolha. Respostas certas contam na hora.",
+      "quiz": "De 2 a 20 perguntas de múltipla escolha. Ganha quem acertar o suficiente.",
+      "photo": "Os membros enviam uma foto sobre o seu tema. Os jurados decidem quais valem.",
+      "scavenger_hunt": "Os membros fotografam cada item da sua lista. Os jurados conferem as fotos."
+    },
+    "kindJudging": {
+      "riddle": "Avaliado como definido abaixo.",
+      "trivia": "Pontuado na hora. Os jogadores só sabem se acertaram.",
+      "quiz": "Pontuado na hora pelo mínimo para ganhar. Os jogadores só sabem se ganharam.",
+      "photo": "Os jurados olham cada foto e decidem.",
+      "scavenger_hunt": "Os jurados conferem cada foto com a lista."
+    },
+    "editor": {
+      "describe": {
+        "riddle": "Charada",
+        "trivia": "Introdução",
+        "quiz": "Introdução",
+        "photo": "Tema",
+        "scavenger_hunt": "Instruções"
+      },
+      "question": "Pergunta {{number}}",
+      "prompt": "Pergunta",
+      "option": "Opção {{number}}",
+      "markRight": "Marcar a opção {{number}} como a certa",
+      "removeQuestion": "Remover a pergunta {{number}}",
+      "removeOption": "Remover a opção {{number}}",
+      "addOption": "Adicionar opção",
+      "addQuestion": "Adicionar pergunta",
+      "pickRight": "Marque a resposta certa.",
+      "tickAgain": "As respostas certas ficam ocultas. Para mudar as perguntas, marque de novo a certa de cada uma.",
+      "passMark": "Acertos necessários para ganhar",
+      "passMarkHint_one": "Deixe vazio para exigir as {{count}}.",
+      "passMarkHint_many": "Deixe vazio para exigir as {{count}}.",
+      "passMarkHint_other": "Deixe vazio para exigir as {{count}}.",
+      "item": "Item {{number}}",
+      "itemTitle": "O que encontrar",
+      "itemHint": "Dica (opcional)",
+      "removeItem": "Remover o item {{number}}",
+      "addItem": "Adicionar item"
+    },
+    "play": {
+      "questionLine": "{{number}}. {{prompt}}",
+      "passMark_one": "ganha com {{mark}} de {{count}} acertos",
+      "passMark_many": "ganha com {{mark}} de {{count}} acertos",
+      "passMark_other": "ganha com {{mark}} de {{count}} acertos",
+      "yourPhoto": "Sua foto",
+      "photoOf": "Sua foto de {{item}}",
+      "addPhoto": "Adicionar foto",
+      "changePhoto": "Trocar",
+      "removePhoto": "Remover",
+      "caption": "Legenda (opcional)",
+      "sendPhotos": "Enviar participação",
+      "photosReceived": "Participação recebida. Os jurados vão olhar suas fotos.",
+      "solved": "Você já resolveu este.",
+      "myEntries": "Suas participações",
+      "entryLine": "Tentativa {{number}}: {{status}}",
+      "photoCount_one": "{{count}} foto",
+      "photoCount_many": "{{count}} fotos",
+      "photoCount_other": "{{count}} fotos"
     }
   },
   "help": {

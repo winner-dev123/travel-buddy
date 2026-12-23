@@ -1,6 +1,22 @@
 import type { ApiClient } from '@/api';
 import type { MediaRef, Page, UserSummary } from '@/features/feed/types';
 
+/** The five games a group can play (CHAL-017). */
+export type ChallengeKind = 'riddle' | 'trivia' | 'quiz' | 'photo' | 'scavenger_hunt';
+export const CHALLENGE_KINDS: readonly ChallengeKind[] = [
+  'riddle',
+  'trivia',
+  'quiz',
+  'photo',
+  'scavenger_hunt',
+];
+/** Multiple-choice games, scored at once against a hidden key. */
+export const CHOICE_KINDS: readonly ChallengeKind[] = ['trivia', 'quiz'];
+/** Photo games, judged by the organizers. */
+export const PHOTO_KINDS: readonly ChallengeKind[] = ['photo', 'scavenger_hunt'];
+export const isChoiceKind = (kind: ChallengeKind) => CHOICE_KINDS.includes(kind);
+export const isPhotoKind = (kind: ChallengeKind) => PHOTO_KINDS.includes(kind);
+
 export type ChallengeStatus =
   'draft' | 'scheduled' | 'active' | 'judging' | 'completed' | 'cancelled';
 export type SolvingMode = 'individual' | 'team';
@@ -10,6 +26,33 @@ export type EvaluationStatus = 'pending' | 'correct' | 'incorrect' | 'needs_revi
 export type RewardType = 'badge' | 'achievement' | 'discount_code' | 'promotional';
 export type FulfillmentStatus =
   'pending' | 'issued' | 'delivered' | 'failed' | 'cancelled' | 'disputed';
+
+/** How each kind is judged: only riddles offer a choice (the server enforces this). */
+export function defaultMethod(kind: ChallengeKind): ValidationMethod {
+  if (isChoiceKind(kind)) return 'exact';
+  if (isPhotoKind(kind)) return 'admin_review';
+  return 'exact';
+}
+
+/** Contract `ChallengeContent`: what members see of a game (never the right options). */
+export interface ChallengeContent {
+  questions: { prompt: string; options: string[] }[];
+  items: { title: string; hint: string | null }[];
+  pass_mark: number | null;
+}
+
+/** Contract `ChallengeContentInput`: trivia has one question, a quiz 2-20 (won with at least
+ * `pass_mark` right, all by default), a scavenger hunt 2-15 items to photograph. */
+export interface NewContent {
+  questions?: { prompt: string; options: string[]; correct_option: number }[];
+  items?: { title: string; hint?: string }[];
+  pass_mark?: number;
+}
+
+/** An entry: a typed answer (riddle), one option per question (trivia, quiz), or photos with an
+ * optional caption (photo: one; scavenger hunt: one per item, in order). */
+export type ChallengeEntry =
+  { answer: string } | { choices: number[] } | { media_ids: string[]; answer?: string };
 
 export interface ChallengeHint {
   id: string;
@@ -41,9 +84,10 @@ export interface Participation {
 export interface Challenge {
   id: string;
   group_id: string;
-  kind: 'riddle';
+  kind: ChallengeKind;
   title: string;
   description: string;
+  content: ChallengeContent | null;
   media: MediaRef | null;
   solving_mode: SolvingMode;
   validation_method: ValidationMethod;
@@ -167,9 +211,10 @@ export interface NewReward {
 export const REVIEWED_REWARDS: readonly RewardType[] = ['discount_code', 'promotional'];
 
 export interface NewChallenge {
-  kind: 'riddle';
+  kind: ChallengeKind;
   title: string;
   description: string;
+  content?: NewContent;
   media_id?: string;
   solving_mode: SolvingMode;
   validation_method: ValidationMethod;
@@ -194,6 +239,10 @@ export interface ChallengeSubmission {
   team_id: string | null;
   attempt_no: number;
   answer_text: string;
+  /** Photo games: the photos (a scavenger hunt's in its items' order). */
+  media?: MediaRef[];
+  /** Quiz and trivia, for judges: how many questions were right. */
+  score?: number | null;
   evaluation_status: EvaluationStatus;
   evaluator: 'exact' | 'ai' | 'admin' | null;
   ai_confidence?: number | null;
@@ -213,6 +262,7 @@ export const challengeKeys = {
   rewards: ['challenges', 'rewards'] as const,
   fulfillments: (id: string) => ['challenges', 'fulfillments', id] as const,
   review: (id: string) => ['challenges', 'review', id] as const,
+  mine: (id: string) => ['challenges', 'mine', id] as const,
   disputes: (id: string) => ['challenges', 'disputes', id] as const,
 };
 
@@ -271,11 +321,21 @@ export function submitAnswer(
   client: ApiClient,
   id: string,
   idempotencyKey: string,
-  answer: string,
+  entry: ChallengeEntry,
 ): Promise<SubmissionResult> {
   return client.post<SubmissionResult>(`/v1/challenges/${id}/submissions`, {
     idempotencyKey,
-    body: { answer },
+    body: entry,
+  });
+}
+
+/** My own entries (or my team's), newest first, with how each was judged. */
+export function listMySubmissions(
+  client: ApiClient,
+  id: string,
+): Promise<Page<ChallengeSubmission>> {
+  return client.get<Page<ChallengeSubmission>>(`/v1/challenges/${id}/submissions`, {
+    query: { scope: 'mine', limit: 50 },
   });
 }
 
@@ -399,6 +459,8 @@ export interface ChallengeChanges {
   prize_description?: string | null;
   participation_rules?: string | null;
   accepted_answers?: string[];
+  /** Drafts only: replaces the questions or items (choice games need every right option). */
+  content?: NewContent;
   starts_at?: string;
   ends_at?: string;
   max_attempts?: number;

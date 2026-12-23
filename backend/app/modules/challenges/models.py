@@ -27,7 +27,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, enum_check
@@ -37,6 +37,9 @@ STATUSES = ("draft", "scheduled", "active", "judging", "completed", "cancelled")
 SOLVING_MODES = ("individual", "team")
 VALIDATION_METHODS = ("exact", "admin_review", "ai_assisted")
 WINNER_POLICIES = ("first_correct", "first_n_correct", "all_correct", "admin_selects")
+# CHAL-017: what members do. Riddle: type an answer. Trivia: pick one option. Quiz: answer several
+# multiple-choice questions. Photo: post a photo on the theme. Scavenger hunt: a photo per item.
+KINDS = ("riddle", "trivia", "quiz", "photo", "scavenger_hunt")
 REWARD_TYPES = ("badge", "achievement", "discount_code", "promotional")
 FULFILLMENT_OWNERS = ("platform", "group_admin", "sponsor")
 REVIEW_STATUSES = ("not_required", "pending", "approved", "rejected")
@@ -51,7 +54,7 @@ DISPUTE_STATUSES = ("open", "upheld", "rejected")
 class GroupChallenge(Base):
     __tablename__ = "group_challenges"
     __table_args__ = (
-        enum_check("kind", ("riddle",), "kind_enum"),
+        enum_check("kind", KINDS, "kind_enum"),
         enum_check("status", STATUSES, "status_enum"),
         enum_check("solving_mode", SOLVING_MODES, "solving_mode_enum"),
         enum_check("validation_method", VALIDATION_METHODS, "validation_method_enum"),
@@ -84,6 +87,9 @@ class GroupChallenge(Base):
     kind: Mapped[str] = mapped_column(Text, server_default=text("'riddle'"))
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
+    # The kind's own content members see: questions and options (never which is correct: that is
+    # in ``challenge_answers``), the items of a scavenger hunt, a quiz's pass mark.
+    content: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     media_asset_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("media_assets.id", ondelete="SET NULL")
     )
@@ -278,6 +284,10 @@ class ChallengeSubmission(Base):
     attempt_no: Mapped[int] = mapped_column(SmallInteger)
     answer_text: Mapped[str] = mapped_column(Text)
     answer_normalized: Mapped[str] = mapped_column(Text)
+    # Photo and scavenger-hunt entries: the photos, in the items' order.
+    media_asset_ids: Mapped[list[uuid.UUID] | None] = mapped_column(ARRAY(Uuid))
+    # Quiz entries: how many questions were answered right.
+    score: Mapped[int | None] = mapped_column(SmallInteger)
     idempotency_key: Mapped[uuid.UUID] = mapped_column(Uuid)
     evaluation_status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
     evaluator: Mapped[str | None] = mapped_column(Text)

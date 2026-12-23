@@ -71,7 +71,7 @@ tags:
   - name: groups
     description: Travel companion groups, membership, invitations and administration.
   - name: challenges
-    description: Group riddles/challenges, submissions, judging, results and rewards.
+    description: Group challenges (riddles, trivia, quizzes, photo challenges, scavenger hunts), submissions, judging, results and rewards.
   - name: voice
     description: Live group voice rooms over LiveKit (ADR-0039). Behind `voice_rooms`.
   - name: ai
@@ -4206,7 +4206,7 @@ paths:
     post:
       tags: [challenges]
       operationId: createChallenge
-      summary: Create a riddle challenge (draft) — `challenges.manage` + entitlement `challenges.create` on the group
+      summary: Create a challenge (draft; riddle, trivia, quiz, photo or scavenger hunt) — `challenges.manage` + entitlement `challenges.create` on the group
       description: |
         Accepted answers are write-only: they are never returned by any member-facing endpoint. Prize types are
         limited to badges, non-transferable achievements, sponsor discount codes and documented non-cash
@@ -12245,13 +12245,18 @@ components:
     Challenge:
       type: object
       description: Member view. NEVER contains accepted answers, judging criteria, AI rationales or unreleased hints (enforced by a contract lint test).
-      required: [id, group_id, kind, title, description, media, solving_mode, validation_method, max_attempts, attempt_cooldown_seconds, winner_policy, max_winners, prize_description, rewards, participation_rules, starts_at, ends_at, status, published_at, results_published_at, rules_version, hints, my_participation]
+      required: [id, group_id, kind, title, description, content, media, solving_mode, validation_method, max_attempts, attempt_cooldown_seconds, winner_policy, max_winners, prize_description, rewards, participation_rules, starts_at, ends_at, status, published_at, results_published_at, rules_version, hints, my_participation]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         group_id: { $ref: '#/components/schemas/Uuid' }
-        kind: { type: string, enum: [riddle] }
+        kind: { $ref: '#/components/schemas/ChallengeKind' }
         title: { type: string, maxLength: 100 }
         description: { type: string, maxLength: 4000 }
+        content:
+          description: Trivia and quiz questions with their options (never which is correct), a scavenger hunt's items, a quiz's pass mark. `null` for riddles and photo challenges.
+          anyOf:
+            - { $ref: '#/components/schemas/ChallengeContent' }
+            - { type: 'null' }
         media:
           anyOf:
             - { $ref: '#/components/schemas/MediaRef' }
@@ -12276,6 +12281,58 @@ components:
           anyOf:
             - { $ref: '#/components/schemas/ChallengeParticipation' }
             - { type: 'null' }
+    ChallengeKind:
+      type: string
+      description: 'What members do (CHAL-017). `riddle`: type an answer. `trivia`: pick one option of one question. `quiz`: answer 2-20 multiple-choice questions (right with at least `pass_mark`). `photo`: post one photo on the theme. `scavenger_hunt`: post a photo of each item. Trivia and quizzes are judged `exact`; photos and hunts `admin_review`.'
+      enum: [riddle, trivia, quiz, photo, scavenger_hunt]
+    ChallengeContent:
+      type: object
+      required: [questions, items, pass_mark]
+      properties:
+        questions:
+          type: array
+          items:
+            type: object
+            required: [prompt, options]
+            properties:
+              prompt: { type: string, maxLength: 300 }
+              options: { type: array, minItems: 2, maxItems: 6, items: { type: string, maxLength: 120 } }
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, hint]
+            properties:
+              title: { type: string, maxLength: 120 }
+              hint: { type: [string, 'null'], maxLength: 300 }
+        pass_mark: { type: [integer, 'null'], minimum: 1 }
+    ChallengeContentInput:
+      type: object
+      additionalProperties: false
+      description: 'Trivia: exactly one question. Quiz: 2-20 questions and an optional `pass_mark` (all questions by default). Scavenger hunt: 2-15 items. `correct_option` is write-only and kept with the hidden answers.'
+      properties:
+        questions:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [prompt, options, correct_option]
+            properties:
+              prompt: { type: string, minLength: 3, maxLength: 300 }
+              options: { type: array, minItems: 2, maxItems: 6, items: { type: string, minLength: 1, maxLength: 120 } }
+              correct_option: { type: integer, minimum: 0, maximum: 5, writeOnly: true }
+        items:
+          type: array
+          maxItems: 15
+          items:
+            type: object
+            additionalProperties: false
+            required: [title]
+            properties:
+              title: { type: string, minLength: 2, maxLength: 120 }
+              hint: { type: [string, 'null'], maxLength: 300 }
+        pass_mark: { type: [integer, 'null'], minimum: 1, maximum: 20 }
     ChallengeManagerView:
       description: Manager view (`challenges.manage`). Includes all hints and counts. Accepted answers are still only available via the judge-only answers endpoint.
       allOf:
@@ -12352,15 +12409,16 @@ components:
     CreateChallengeRequest:
       type: object
       additionalProperties: false
-      description: '`accepted_answers` is required for `exact` and `ai_assisted` (used as the reference) and optional for `admin_review`. It is write-only and never returned.'
+      description: '`accepted_answers` (riddles only) is required for `exact` and `ai_assisted` (used as the reference) and optional for `admin_review`. It is write-only and never returned. Other kinds send `content` instead.'
       required: [kind, title, description, solving_mode, validation_method, starts_at, ends_at, max_attempts, winner_policy]
       properties:
-        kind: { type: string, const: riddle }
+        kind: { $ref: '#/components/schemas/ChallengeKind' }
         title: { type: string, minLength: 3, maxLength: 100 }
         description: { type: string, minLength: 10, maxLength: 4000 }
         media_id: { $ref: '#/components/schemas/Uuid' }
         solving_mode: { $ref: '#/components/schemas/SolvingMode' }
         validation_method: { $ref: '#/components/schemas/ValidationMethod' }
+        content: { $ref: '#/components/schemas/ChallengeContentInput' }
         accepted_answers:
           type: array
           writeOnly: true
@@ -12424,6 +12482,9 @@ components:
             properties:
               body: { type: string, minLength: 1, maxLength: 500 }
               release_at: { $ref: '#/components/schemas/Timestamp' }
+        content:
+          description: Drafts only. Replaces the questions or items (the kind can't change).
+          allOf: [{ $ref: '#/components/schemas/ChallengeContentInput' }]
         rewards:
           type: array
           description: Drafts only. Replaces every reward, with the same rules as creating; a reward sent unchanged keeps its platform review.
@@ -12452,9 +12513,12 @@ components:
     SubmitAnswerRequest:
       type: object
       additionalProperties: false
-      required: [answer]
+      description: 'By kind: a riddle''s `answer`; trivia and quiz `choices` (one option index per question, alone); a photo challenge''s one photo or a scavenger hunt''s photo per item in the items'' order (`media_ids`, uploaded with purpose `challenge`), each with an optional caption in `answer`.'
+      minProperties: 1
       properties:
         answer: { type: string, minLength: 1, maxLength: 500 }
+        choices: { type: array, minItems: 1, maxItems: 20, items: { type: integer, minimum: 0, maximum: 5 } }
+        media_ids: { type: array, minItems: 1, maxItems: 15, items: { $ref: '#/components/schemas/Uuid' } }
         team_id: { $ref: '#/components/schemas/Uuid' }
     SubmissionResult:
       type: object
@@ -12479,7 +12543,9 @@ components:
             - { type: 'null' }
         team_id: { type: [string, 'null'], format: uuid }
         attempt_no: { type: integer, minimum: 1 }
-        answer_text: { type: string }
+        answer_text: { type: string, description: 'Riddles: the answer. Trivia and quizzes: the chosen option of each question (`"1,0,3"`). Photo kinds: the caption, possibly empty.' }
+        media: { type: array, description: Photo and scavenger-hunt entries (hunt photos in the items' order)., items: { $ref: '#/components/schemas/MediaRef' } }
+        score: { type: [integer, 'null'], minimum: 0, description: 'Quiz and trivia entries, for judges only - how many questions were right (players only learn correct or incorrect).' }
         evaluation_status: { $ref: '#/components/schemas/SubmissionEvaluationStatus' }
         evaluator: { type: [string, 'null'], enum: [exact, ai, admin, null] }
         ai_confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
