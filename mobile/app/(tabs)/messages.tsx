@@ -110,7 +110,7 @@ function Inbox() {
         }
         ListHeaderComponent={
           <View style={{ paddingBottom: theme.spacing[3], gap: theme.spacing[4] }}>
-            <ScreenTitle eyebrow={t('common.appName')} title={t('messages.title')} />
+            <ScreenTitle brand title={t('messages.title')} />
             <OfflineBadge testID="messages-offline" />
             {conversations.length > 1 ? (
               // The most recent chats as a row of faces (design package), unread ones badged.

@@ -170,7 +170,7 @@ function Explore() {
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}>
         <ScreenTitle
-          eyebrow={t('common.appName')}
+          brand
           title={t('tabs.explore')}
           trailing={signedIn ? <NotificationBell testID="explore-notifications" /> : undefined}
         />

@@ -43,7 +43,7 @@ export default function ProfileScreen() {
           style={{ padding: theme.spacing[6], gap: theme.spacing[4] }}
           testID="profile-signed-out"
         >
-          <ScreenTitle eyebrow={t('common.appName')} title={t('account.signedOutTitle')} />
+          <ScreenTitle brand title={t('account.signedOutTitle')} />
           <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
             {t('account.signedOutBody')}
           </Text>

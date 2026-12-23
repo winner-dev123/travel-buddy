@@ -4,7 +4,7 @@
     "slug": "travel-buddy",
     "owner": "travel-buddy-app",
     "scheme": "travelbuddy",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.travelbuddy.app",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "backgroundColor": "#E4E0DB",
         "foregroundImage": "./assets/android-icon-foreground.png",

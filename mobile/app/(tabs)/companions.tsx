@@ -176,7 +176,7 @@ function Companions() {
           ) : undefined
         }
       >
-        <ScreenTitle eyebrow={t('common.appName')} title={t('companions.title')} />
+        <ScreenTitle brand title={t('companions.title')} />
         <OfflineBadge testID="companions-offline" />
         {signedIn ? (
           <DiscoverSection />
