@@ -958,7 +958,7 @@
     "name": "Group name",
     "description": "What's the plan? (optional)",
     "destination": "Destination",
-    "capacity": "Maximum members (2–50)",
+    "capacity": "Maximum members (2–{{max}})",
     "challenges": "Challenges",
     "announce": "Post an announcement",
     "announcement": "Announcement",
@@ -1063,7 +1063,8 @@
       "members_one": "{{count}} member · up to {{capacity}}",
       "members_other": "{{count}} members · up to {{capacity}}",
       "askToJoin": "Open to requests"
-    }
+    },
+    "signInToCreate": "Sign in to create a group. Creating groups is part of Premium."
   },
   "explore": {
     "plan": "Plan a trip with AI",
@@ -1579,7 +1580,11 @@
       "noAnswers": "Add at least one accepted answer, then publish.",
       "incomplete": "Something in the draft needs fixing. Edit it, then publish."
     },
-    "extendDay": "Add a day"
+    "extendDay": "Add a day",
+    "finishEarly": {
+      "title": "End the game now?",
+      "body": "Nobody can answer after this. The results become final and any coin prize goes to the winners."
+    }
   },
   "help": {
     "title": "Help & legal",
@@ -2666,7 +2671,11 @@
       "range": "Enter a whole number from {{min}} to {{max}}.",
       "whole": "Enter a whole number of coins.",
       "show_one": "{{amount}} coin for the winners",
-      "show_other": "{{amount}} coins for the winners"
-    }
+      "show_other": "{{amount}} coins for the winners",
+      "confirmTitle_one": "Set aside {{n}} coin for the prize?",
+      "confirmTitle_other": "Set aside {{n}} coins for the prize?",
+      "confirmBody": "They leave your coins when you publish and go to the winners. You get them back if the game is cancelled or nobody wins."
+    },
+    "seatsLine": "seats {{from}} → {{to}}"
   }
 }

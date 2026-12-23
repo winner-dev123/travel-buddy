@@ -984,7 +984,7 @@
     "name": "Nom du groupe",
     "description": "Quel est le programme ? (facultatif)",
     "destination": "Destination",
-    "capacity": "Nombre maximum de membres (2–50)",
+    "capacity": "Nombre maximum de membres (2–{{max}})",
     "challenges": "Défis",
     "announce": "Publier une annonce",
     "announcement": "Annonce",
@@ -1090,7 +1090,8 @@
       "members_many": "{{count}} membres · jusqu'à {{capacity}}",
       "members_other": "{{count}} membres · jusqu'à {{capacity}}",
       "askToJoin": "Ouvert aux demandes"
-    }
+    },
+    "signInToCreate": "Connecte-toi pour créer un groupe. La création de groupes fait partie de Premium."
   },
   "explore": {
     "plan": "Planifier un voyage avec l'IA",
@@ -1618,7 +1619,11 @@
       "noAnswers": "Ajoute au moins une réponse acceptée, puis publie.",
       "incomplete": "Quelque chose est à corriger dans le brouillon. Modifie-le, puis publie-le."
     },
-    "extendDay": "Ajouter un jour"
+    "extendDay": "Ajouter un jour",
+    "finishEarly": {
+      "title": "Terminer le jeu maintenant ?",
+      "body": "Plus personne ne pourra répondre. Les résultats deviennent définitifs et le prix en pièces revient aux gagnants."
+    }
   },
   "help": {
     "title": "Aide et mentions légales",
@@ -2743,7 +2748,12 @@
       "whole": "Saisissez un nombre entier de pièces.",
       "show_one": "{{amount}} pièce pour les gagnants",
       "show_many": "{{amount}} pièces pour les gagnants",
-      "show_other": "{{amount}} pièces pour les gagnants"
-    }
+      "show_other": "{{amount}} pièces pour les gagnants",
+      "confirmTitle_one": "Réserver {{n}} pièce pour le prix ?",
+      "confirmTitle_many": "Réserver {{n}} de pièces pour le prix ?",
+      "confirmTitle_other": "Réserver {{n}} pièces pour le prix ?",
+      "confirmBody": "Elles sont prises sur tes pièces à la publication et vont aux gagnants. Tu les récupères si le jeu est annulé ou si personne ne gagne."
+    },
+    "seatsLine": "places {{from}} → {{to}}"
   }
 }

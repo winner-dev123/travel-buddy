@@ -984,7 +984,7 @@
     "name": "Nome do grupo",
     "description": "Qual é o plano? (opcional)",
     "destination": "Destino",
-    "capacity": "Máximo de membros (2–50)",
+    "capacity": "Máximo de membros (2–{{max}})",
     "challenges": "Desafios",
     "announce": "Publicar um aviso",
     "announcement": "Aviso",
@@ -1090,7 +1090,8 @@
       "members_many": "{{count}} membros · até {{capacity}}",
       "members_other": "{{count}} membros · até {{capacity}}",
       "askToJoin": "Aceita pedidos"
-    }
+    },
+    "signInToCreate": "Entre para criar um grupo. Criar grupos faz parte do Premium."
   },
   "explore": {
     "plan": "Planeje uma viagem com IA",
@@ -1618,7 +1619,11 @@
       "noAnswers": "Adicione pelo menos uma resposta aceita e publique.",
       "incomplete": "Algo no rascunho precisa de ajuste. Edite e publique."
     },
-    "extendDay": "Mais um dia"
+    "extendDay": "Mais um dia",
+    "finishEarly": {
+      "title": "Encerrar o jogo agora?",
+      "body": "Ninguém mais poderá responder. O resultado fica definitivo e o prêmio em moedas vai para os vencedores."
+    }
   },
   "help": {
     "title": "Ajuda e informações legais",
@@ -2743,7 +2748,12 @@
       "whole": "Digite um número inteiro de moedas.",
       "show_one": "{{amount}} moeda para os vencedores",
       "show_many": "{{amount}} moedas para os vencedores",
-      "show_other": "{{amount}} moedas para os vencedores"
-    }
+      "show_other": "{{amount}} moedas para os vencedores",
+      "confirmTitle_one": "Reservar {{n}} moeda para o prêmio?",
+      "confirmTitle_many": "Reservar {{n}} de moedas para o prêmio?",
+      "confirmTitle_other": "Reservar {{n}} moedas para o prêmio?",
+      "confirmBody": "Elas saem das suas moedas ao publicar e vão para os vencedores. Você recebe de volta se o jogo for cancelado ou ninguém vencer."
+    },
+    "seatsLine": "vagas {{from}} → {{to}}"
   }
 }

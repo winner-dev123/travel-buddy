@@ -75,11 +75,21 @@ function Coins() {
     padding: theme.spacing[4],
   };
 
+  // Extra seats carry the limit before and after ("50→100"), not words someone wrote.
+  const seats = (item: CoinEntry) =>
+    item.kind === 'group_capacity' ? /^(\d+)→(\d+)$/.exec(item.note ?? '') : null;
   const describe = (item: CoinEntry): string => {
     const who = item.counterparty?.display_name;
+    const limits = seats(item);
     const parts = [
       who ? t(item.kind === 'reward_sent' ? 'coins.to' : 'coins.from', { name: who }) : null,
       item.group?.name ?? null,
+      limits
+        ? t('coins.seatsLine', {
+            from: formatCoins(Number(limits[1]), i18n.language),
+            to: formatCoins(Number(limits[2]), i18n.language),
+          })
+        : null,
     ];
     return parts.filter(Boolean).join(' · ');
   };
@@ -88,6 +98,7 @@ function Coins() {
     const title = t(`coins.kind.${item.kind}`);
     const detail = describe(item);
     const amount = formatCoins(item.coins, i18n.language, true);
+    const note = seats(item) ? null : item.note;
     const date = new Date(item.created_at).toLocaleDateString(i18n.language, {
       day: 'numeric',
       month: 'short',
@@ -97,7 +108,7 @@ function Coins() {
       <View
         style={[styles.entry, { borderBottomColor: theme.colors.divider, gap: theme.spacing[1] }]}
         accessible
-        accessibilityLabel={[title, detail, item.note, amount, date].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, detail, note, amount, date].filter(Boolean).join(', ')}
         testID={`coins-entry-${item.id}`}
       >
         <View style={styles.line}>
@@ -125,9 +136,9 @@ function Coins() {
             {detail}
           </Text>
         ) : null}
-        {item.note ? (
+        {note ? (
           <Text style={[theme.typography.caption, { color: theme.colors.textPrimary }]}>
-            “{item.note}”
+            “{note}”
           </Text>
         ) : null}
         <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>

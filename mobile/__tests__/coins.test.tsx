@@ -109,6 +109,7 @@ const me = {
   privacy: { discovery_enabled: false, search_engine_indexing: false },
   roles: [],
   onboarding_completed: true,
+  entitlements: { plan: 'premium', features: { 'groups.create': true } },
 } as unknown as Me;
 
 const lisbon = {
@@ -281,6 +282,13 @@ describe('coins screen', () => {
           note: 'Thanks for the map',
         }),
         entry({
+          id: 'e3',
+          kind: 'group_capacity',
+          coins: -250,
+          group: { id: 'g1', name: 'Lisbon crawl' },
+          note: '50→100',
+        }),
+        entry({
           id: 'e1',
           kind: 'group_create',
           coins: -100,
@@ -300,6 +308,10 @@ describe('coins screen', () => {
     expect(await screen.findByTestId('coins-entry-e2')).toHaveTextContent(
       /Reward received.*\+50.*From Bo · Lisbon crawl.*Thanks for the map/,
     );
+    expect(screen.getByTestId('coins-entry-e3')).toHaveTextContent(
+      /Extra seats.*−250.*Lisbon crawl · seats 50 → 100/,
+    );
+    expect(screen.getByTestId('coins-entry-e3')).not.toHaveTextContent(/“/);
     expect(screen.getByTestId('coins-entry-amount-e1')).toHaveTextContent('−100');
     expect(screen.getByTestId('coins-entry-e1')).toHaveTextContent(/New group/);
     expect(mockApi.get).toHaveBeenCalledWith('/v1/billing/products', {
@@ -455,6 +467,32 @@ describe('creating a group with coins', () => {
     await settle();
   });
 
+  it('asks free travellers for Premium before showing the form', async () => {
+    useSessionStore.getState().setSignedIn({
+      ...me,
+      entitlements: { plan: 'free', features: { 'groups.create': false } },
+    } as unknown as Me);
+    await renderUi(<NewGroup />);
+    expect(screen.getByTestId('group-create-gate')).toHaveTextContent(
+      'Creating groups is part of Premium. Joining is always free.',
+    );
+    expect(screen.queryByTestId('group-name')).toBeNull();
+    await fireEvent.press(screen.getByTestId('group-create-see-premium'));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/paywall',
+      params: { reason: 'groups.create' },
+    });
+    expect(mockApi.get).not.toHaveBeenCalledWith('/v1/groups/creation-cost', expect.anything());
+  });
+
+  it('asks signed-out visitors to sign in', async () => {
+    useSessionStore.getState().setSignedOut();
+    await renderUi(<NewGroup />);
+    expect(screen.getByTestId('group-create-gate')).toHaveTextContent(/^Sign in to create a group/);
+    await fireEvent.press(screen.getByTestId('group-create-sign-in'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/sign-in');
+  });
+
   it('says when no more groups are allowed', async () => {
     serve({ '/v1/groups/creation-cost': cost({ allowed: false }) });
     await renderUi(<NewGroup />);
@@ -478,6 +516,7 @@ describe('extra seats', () => {
     mockApi.patch.mockResolvedValue(group({ name: 'Lisbon crew', version: 6 }, ['group.edit']));
     await renderUi(<EditGroup />);
     await fireEvent.changeText(await screen.findByTestId('group-name'), 'Lisbon crew');
+    expect(screen.getByText('Maximum members (2–200)')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('group-capacity'), '80');
     expect(await screen.findByTestId('group-buy-seats')).toHaveTextContent(
       /More than 50 members costs 300 coins.*Unlocks up to 100 seats/,
@@ -708,11 +747,75 @@ describe('coin prizes for games', () => {
       '300 coins for the winners',
     );
     await fireEvent.press(await screen.findByTestId('challenge-publish'));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Set aside 300 coins for the prize?',
+      expect.stringMatching(/^They leave your coins when you publish/),
+      expect.any(Array),
+    );
+    expect(mockApi.post).not.toHaveBeenCalled();
+    await press('Publish challenge');
     expect(await screen.findByTestId('challenge-coins-short')).toHaveTextContent(
       /^Not enough coins: this needs 300 and you have 120\./,
     );
     await fireEvent.press(screen.getByTestId('challenge-coins-short-get-coins'));
     expect(mockRouter.push).toHaveBeenCalledWith('/coins');
+  });
+});
+
+describe('judges picking the winners', () => {
+  const results = (published: boolean) => ({
+    challenge_id: 'c1',
+    status: published ? 'completed' : 'active',
+    published,
+    results_published_at: published ? '2026-11-10T11:00:00Z' : null,
+    participant_count: 1,
+    winners: [
+      {
+        id: 'w1',
+        rank: 1,
+        status: published ? 'confirmed' : 'provisional',
+        user: { id: 'u2', display_name: 'Ana' },
+        team: null,
+      },
+    ],
+  });
+
+  it('ends a live game early after confirming and refreshes the coins', async () => {
+    mockParams = { id: 'c1' };
+    serve({
+      '/v1/challenges/c1': game({ coin_prize: 50 }),
+      '/v1/challenges/c1/results': results(false),
+      '/v1/groups/g1': group({}, ['challenges.manage', 'challenges.judge']),
+    });
+    mockApi.post.mockResolvedValue(results(true));
+    await renderUi(<ChallengeScreen />);
+    expect(await screen.findByTestId('challenge-winner-w1')).toHaveTextContent(
+      '#1 Ana (provisional)',
+    );
+    await fireEvent.press(screen.getByTestId('challenge-publish-results'));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'End the game now?',
+      expect.stringMatching(/coin prize goes to the winners/),
+      expect.any(Array),
+    );
+    expect(mockApi.post).not.toHaveBeenCalled();
+    await press('Publish results');
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith('/v1/challenges/c1/results/publish'),
+    );
+    await settle();
+  });
+
+  it('keeps the results to themselves for players while the game runs', async () => {
+    mockParams = { id: 'c1' };
+    serve({
+      '/v1/challenges/c1': game({ coin_prize: 50 }),
+      '/v1/groups/g1': group({}, []),
+    });
+    await renderUi(<ChallengeScreen />);
+    expect(await screen.findByTestId('challenge-coin-prize')).toBeOnTheScreen();
+    expect(screen.queryByTestId('challenge-publish-results')).toBeNull();
+    await settle();
   });
 });
 

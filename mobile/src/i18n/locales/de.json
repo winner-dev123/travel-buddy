@@ -958,7 +958,7 @@
     "name": "Gruppenname",
     "description": "Was ist geplant? (optional)",
     "destination": "Reiseziel",
-    "capacity": "Maximale Mitgliederzahl (2–50)",
+    "capacity": "Maximale Mitgliederzahl (2–{{max}})",
     "challenges": "Challenges",
     "announce": "Ankündigung posten",
     "announcement": "Ankündigung",
@@ -1063,7 +1063,8 @@
       "members_one": "{{count}} Mitglied · bis zu {{capacity}}",
       "members_other": "{{count}} Mitglieder · bis zu {{capacity}}",
       "askToJoin": "Offen für Anfragen"
-    }
+    },
+    "signInToCreate": "Melde dich an, um eine Gruppe zu erstellen. Gruppen erstellen gehört zu Premium."
   },
   "explore": {
     "plan": "Reise mit KI planen",
@@ -1579,7 +1580,11 @@
       "noAnswers": "Füge mindestens eine akzeptierte Antwort hinzu und veröffentliche dann.",
       "incomplete": "Im Entwurf muss etwas korrigiert werden. Bearbeite ihn und veröffentliche ihn dann."
     },
-    "extendDay": "Einen Tag verlängern"
+    "extendDay": "Einen Tag verlängern",
+    "finishEarly": {
+      "title": "Spiel jetzt beenden?",
+      "body": "Danach kann niemand mehr antworten. Die Ergebnisse werden endgültig und ein Münzpreis geht an die Gewinner."
+    }
   },
   "help": {
     "title": "Hilfe & Rechtliches",
@@ -2666,7 +2671,11 @@
       "range": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
       "whole": "Gib eine ganze Zahl an Münzen ein.",
       "show_one": "{{amount}} Münze für die Gewinner",
-      "show_other": "{{amount}} Münzen für die Gewinner"
-    }
+      "show_other": "{{amount}} Münzen für die Gewinner",
+      "confirmTitle_one": "{{n}} Münze für den Preis zurücklegen?",
+      "confirmTitle_other": "{{n}} Münzen für den Preis zurücklegen?",
+      "confirmBody": "Sie werden beim Veröffentlichen von deinen Münzen abgezogen und gehen an die Gewinner. Du bekommst sie zurück, wenn das Spiel abgesagt wird oder niemand gewinnt."
+    },
+    "seatsLine": "Plätze {{from}} → {{to}}"
   }
 }

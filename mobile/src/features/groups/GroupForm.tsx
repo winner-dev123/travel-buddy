@@ -11,6 +11,7 @@ import { DestinationPicker } from '@/features/explore/DestinationPicker';
 import type { DestinationSummary } from '@/features/feed/types';
 import { useServerFlags } from '@/features/flags/serverFlags';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
+import { formatCoins } from '@/features/wallet/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 import {
@@ -118,7 +119,7 @@ export function GroupForm({
   footer?: ReactNode;
   submitDisabled?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -364,7 +365,7 @@ export function GroupForm({
         </View>
       ) : null}
       <TextField
-        label={t('groups.capacity')}
+        label={t('groups.capacity', { max: formatCoins(maxCapacity, i18n.language) })}
         value={capacity}
         onChangeText={setCapacity}
         keyboardType="number-pad"

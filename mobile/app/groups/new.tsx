@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { useSessionStore } from '@/auth/sessionStore';
 import { Button, Notice } from '@/components/Form';
 import { useServerFlags } from '@/features/flags/serverFlags';
 import { createGroup } from '@/features/groups/api';
@@ -33,10 +34,14 @@ export default function NewGroupScreen() {
   const key = useRef(getApiClient().newIdempotencyKey());
   const isOn = useServerFlags();
   const coinsOn = isOn('coins');
+  const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const premium = useSessionStore(
+    (state) => state.me?.entitlements?.features?.['groups.create'] ?? false,
+  );
   const cost = useQuery({
     queryKey: walletKeys.creationCost,
     queryFn: () => fetchCreationCost(getApiClient()),
-    enabled: coinsOn,
+    enabled: coinsOn && premium,
   });
   const price = coinsOn && typeof cost.data?.coins === 'number' ? cost.data : null;
 
@@ -109,6 +114,39 @@ export default function NewGroupScreen() {
         ) : null}
       </View>
     ) : null;
+
+  // Only Premium travellers create groups (GRP-001): a link straight here asks first.
+  if (!premium) {
+    return (
+      <SafeAreaView
+        edges={['bottom']}
+        style={[styles.fill, { backgroundColor: theme.colors.background }]}
+      >
+        <Stack.Screen options={{ headerShown: true, title: t('groups.create') }} />
+        <View style={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>
+          <Notice tone="info" testID="group-create-gate">
+            {signedIn ? t('groups.premiumNote') : t('groups.signInToCreate')}
+          </Notice>
+          {signedIn ? (
+            <Button
+              label={t('paywall.seePremium')}
+              icon="diamond-outline"
+              onPress={() =>
+                router.replace({ pathname: '/paywall', params: { reason: 'groups.create' } })
+              }
+              testID="group-create-see-premium"
+            />
+          ) : (
+            <Button
+              label={t('account.goToSignIn')}
+              onPress={() => router.replace('/sign-in')}
+              testID="group-create-sign-in"
+            />
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView

@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -224,7 +225,10 @@ export default function ChallengeScreen() {
   });
   const finish = useMutation({
     mutationFn: () => publishResults(getApiClient(), id),
-    onSuccess: refresh,
+    onSuccess: () => {
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: walletKeys.wallet }); // a prize was paid out
+    },
   });
   const cancel = useMutation({
     mutationFn: () => cancelChallenge(getApiClient(), id, (cancelReason ?? '').trim()),
@@ -232,6 +236,7 @@ export default function ChallengeScreen() {
       setCancelReason(null);
       refresh();
       void queryClient.invalidateQueries({ queryKey: challengeKeys.group(groupId) });
+      void queryClient.invalidateQueries({ queryKey: walletKeys.wallet }); // a held prize came back
     },
   });
   // A live challenge can only run longer (CHAL-003): a day at a time, with the version read.
@@ -299,6 +304,33 @@ export default function ChallengeScreen() {
   const textStyle = [theme.typography.body, { color: theme.colors.textPrimary }];
   const mutedStyle = [theme.typography.caption, { color: theme.colors.textSecondary }];
   const headerStyle = [theme.typography.title3, { color: theme.colors.textPrimary }];
+  // A coin prize leaves the publisher's coins at publish, so publishing asks first (ADR-0042).
+  const confirmPublish = () => {
+    const prize = data.coin_prize ?? 0;
+    if (prize <= 0) {
+      publish.mutate();
+      return;
+    }
+    Alert.alert(
+      t('coins.prize.confirmTitle', { count: prize, n: formatCoins(prize, i18n.language) }),
+      t('coins.prize.confirmBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('challenges.publish'), onPress: () => publish.mutate() },
+      ],
+    );
+  };
+  // Judges may close a live game early to pick its winners (CHAL-017): nobody can answer after.
+  const confirmFinish = () => {
+    if (data.status !== 'active') {
+      finish.mutate();
+      return;
+    }
+    Alert.alert(t('challenges.finishEarly.title'), t('challenges.finishEarly.body'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('challenges.publishResults'), onPress: () => finish.mutate() },
+    ]);
+  };
   // SAFE-002: members report a challenge (its organizers manage it instead).
   const openMenu = () =>
     showActions(data.title, undefined, [
@@ -496,7 +528,7 @@ export default function ChallengeScreen() {
             />
             <Button
               label={t('challenges.publish')}
-              onPress={() => publish.mutate()}
+              onPress={confirmPublish}
               busy={publish.isPending}
               testID="challenge-publish"
             />
@@ -693,7 +725,10 @@ export default function ChallengeScreen() {
           </Notice>
         ) : null}
 
-        {published || data.status === 'judging' || data.status === 'completed' ? (
+        {published ||
+        data.status === 'judging' ||
+        data.status === 'completed' ||
+        (canJudge && data.status === 'active') ? (
           <>
             <Text accessibilityRole="header" style={headerStyle}>
               {t('challenges.results')}
@@ -716,7 +751,7 @@ export default function ChallengeScreen() {
             {!published && canJudge && (data.status === 'judging' || data.status === 'active') ? (
               <Button
                 label={t('challenges.publishResults')}
-                onPress={() => finish.mutate()}
+                onPress={confirmFinish}
                 busy={finish.isPending}
                 testID="challenge-publish-results"
               />
