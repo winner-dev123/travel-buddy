@@ -6,15 +6,18 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
+import anyio
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 
 from app.core.errors import AppError, ErrorCode, FieldError
+from app.core.http_cache import edge_cached
 from app.core.i18n import parse_accept_language
 from app.core.pagination import Page
 from app.core.ratelimit import rate_limited
 from app.core.security.authn import get_principal
 from app.core.security.principal import Principal
 from app.modules.destinations.models import PLACE_CATEGORIES, Continent, DestinationKind
+from app.modules.destinations.photo_transcode import PhotoSize, compact_photo
 from app.modules.destinations.schemas import (
     Destination,
     DestinationSummary,
@@ -71,7 +74,7 @@ def _preferences(accept_language: str | None) -> list[str]:
     return parse_accept_language(accept_language)
 
 
-@router.get("", response_model=Page[DestinationSummary])
+@router.get("", response_model=Page[DestinationSummary], dependencies=[Depends(edge_cached)])
 async def list_destinations(
     request: Request,
     accept_language: AcceptLanguage = None,
@@ -131,7 +134,9 @@ async def suggest_destinations(
     )
 
 
-@router.get("/featured", response_model=Page[DestinationSummary])
+@router.get(
+    "/featured", response_model=Page[DestinationSummary], dependencies=[Depends(edge_cached)]
+)
 async def featured_destinations(
     request: Request,
     accept_language: AcceptLanguage = None,
@@ -143,7 +148,7 @@ async def featured_destinations(
     )
 
 
-@router.get("/lookup", response_model=Destination)
+@router.get("/lookup", response_model=Destination, dependencies=[Depends(edge_cached)])
 async def lookup_destination(
     request: Request,
     path: Annotated[
@@ -175,14 +180,18 @@ async def resolve_destination(
     )
 
 
-@router.get("/{destination_id}", response_model=Destination)
+@router.get("/{destination_id}", response_model=Destination, dependencies=[Depends(edge_cached)])
 async def get_destination(
     destination_id: uuid.UUID, request: Request, accept_language: AcceptLanguage = None
 ) -> Destination:
     return await _service(request).get(destination_id, preferences=_preferences(accept_language))
 
 
-@router.get("/{destination_id}/children", response_model=Page[DestinationSummary])
+@router.get(
+    "/{destination_id}/children",
+    response_model=Page[DestinationSummary],
+    dependencies=[Depends(edge_cached)],
+)
 async def destination_children(
     destination_id: uuid.UUID,
     request: Request,
@@ -195,7 +204,9 @@ async def destination_children(
     )
 
 
-@router.get("/{destination_id}/photos", response_model=PlacePhotoList)
+@router.get(
+    "/{destination_id}/photos", response_model=PlacePhotoList, dependencies=[Depends(edge_cached)]
+)
 async def get_destination_photos(destination_id: uuid.UUID, request: Request) -> PlacePhotoList:
     return await _service(request).photos(destination_id)
 
@@ -209,17 +220,23 @@ async def get_destination_photo_image(
     destination_id: uuid.UUID,
     position: Annotated[int, Path(ge=0, le=49)],
     request: Request,
-    size: Literal["small", "large"] = "large",
+    size: PhotoSize = "large",
 ) -> Response:
     body, media_type = await _service(request).photo_image(
         destination_id, position, small=size == "small"
     )
-    return _photo_response(body, media_type)
+    return await _photo_response(body, media_type, size)
 
 
-def _photo_response(body: bytes, media_type: str) -> Response:
-    # A day: the photo at a position can change when the list is read again from Commons.
-    return Response(body, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
+# A day, on the device and at the edge: the photo at a position can change when the list is read
+# again from Commons. A stale copy may be served for another day while the edge refreshes it.
+PHOTO_CACHE_CONTROL = "public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400"
+
+
+async def _photo_response(body: bytes, media_type: str, size: PhotoSize) -> Response:
+    # Re-encoding is CPU work: off the event loop.
+    body, media_type = await anyio.to_thread.run_sync(compact_photo, body, media_type, size)
+    return Response(body, media_type=media_type, headers={"Cache-Control": PHOTO_CACHE_CONTROL})
 
 
 # ─────────────────────────────── places (BL-4.01) ───────────────────────────────
@@ -299,7 +316,9 @@ async def search_places(
     )
 
 
-@places_router.get("/{place_id}/photos", response_model=PlacePhotoList)
+@places_router.get(
+    "/{place_id}/photos", response_model=PlacePhotoList, dependencies=[Depends(edge_cached)]
+)
 async def get_place_photos(place_id: uuid.UUID, request: Request) -> PlacePhotoList:
     return await _places(request).photos(place_id)
 
@@ -313,13 +332,13 @@ async def get_place_photo_image(
     place_id: uuid.UUID,
     position: Annotated[int, Path(ge=0, le=49)],
     request: Request,
-    size: Literal["small", "large"] = "large",
+    size: PhotoSize = "large",
 ) -> Response:
     body, media_type = await _places(request).photo_image(place_id, position, small=size == "small")
-    return _photo_response(body, media_type)
+    return await _photo_response(body, media_type, size)
 
 
-@places_router.get("/{place_id}", response_model=Place)
+@places_router.get("/{place_id}", response_model=Place, dependencies=[Depends(edge_cached)])
 async def get_place(
     place_id: uuid.UUID, request: Request, accept_language: AcceptLanguage = None
 ) -> Place:

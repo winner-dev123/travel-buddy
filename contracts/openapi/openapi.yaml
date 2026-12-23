@@ -1484,8 +1484,8 @@ paths:
         - name: size
           in: query
           required: false
-          description: '`small` is `thumb_url` (about 330 px wide), `large` is `url`.'
-          schema: { type: string, enum: [small, large], default: large }
+          description: '`small` is `thumb_url` (about 330 px wide), `medium` is `url` at most 960 px wide (cards), `large` is `url` (about 1280 px). Photos are re-encoded as WebP when that is smaller.'
+          schema: { type: string, enum: [small, medium, large], default: large }
       responses:
         '200':
           description: The image.
@@ -1637,8 +1637,8 @@ paths:
         - name: size
           in: query
           required: false
-          description: '`small` is `thumb_url` (about 330 px wide), `large` is `url`.'
-          schema: { type: string, enum: [small, large], default: large }
+          description: '`small` is `thumb_url` (about 330 px wide), `medium` is `url` at most 960 px wide (cards), `large` is `url` (about 1280 px). Photos are re-encoded as WebP when that is smaller.'
+          schema: { type: string, enum: [small, medium, large], default: large }
       responses:
         '200':
           description: The image.

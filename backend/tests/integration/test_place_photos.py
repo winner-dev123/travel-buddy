@@ -14,6 +14,7 @@ from pydantic import SecretStr
 
 from app.core.time import FixedClock
 from app.main import create_app
+from app.modules.destinations.api import PHOTO_CACHE_CONTROL
 from app.modules.destinations.photo_cache import PHOTOS_FRESH_FOR, PHOTOS_RETRY_AFTER
 from tests.conftest import make_identity_settings, make_settings
 from tests.contract_schemas import assert_matches_contract
@@ -216,7 +217,7 @@ def test_photos_can_be_loaded_through_the_api(app: LiveApp, wikimedia: FakeWikim
     large = app.client.get(f"/v1/places/{place_id}/photos/1")
     assert large.status_code == 200
     assert large.headers["content-type"] == "image/jpeg"
-    assert large.headers["cache-control"] == "public, max-age=86400"
+    assert large.headers["cache-control"] == PHOTO_CACHE_CONTROL
     assert large.content.decode().endswith("/1280px-Bemposta_01.jpg")
     assert items[1]["url"].endswith(large.content.decode().removeprefix("JPEG:"))
     small = app.client.get(f"/v1/places/{place_id}/photos/0", params={"size": "small"})

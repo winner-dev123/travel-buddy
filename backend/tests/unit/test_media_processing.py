@@ -99,6 +99,8 @@ def test_polyglots_and_garbage_fail_processing() -> None:
 @pytest.mark.security
 def test_decompression_bombs_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.modules.media.processing.MAX_PIXELS", 10_000)
+    # process_image sets Pillow's process-wide limit: put it back for the tests that follow.
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", Image.MAX_IMAGE_PIXELS)
     buffer = io.BytesIO()
     Image.new("L", (400, 400)).save(buffer, "PNG")  # 160k px > 2x the patched limit
     with pytest.raises(RejectedMediaError) as caught:

@@ -473,3 +473,32 @@ def test_seeded_boundaries_match_postgis_availability(catalog: str) -> None:
             await engine.dispose()
 
     assert asyncio.run(run()) == 44
+
+
+# ─────────────────────────────── caching ───────────────────────────────
+
+
+def test_the_catalogue_is_edge_cacheable_and_answers_304_when_unchanged(
+    catalog: str, live_app: LiveApp
+) -> None:
+    featured = _get(live_app, "/v1/destinations/featured", lang="pt-BR")
+    assert featured.status_code == 200
+    assert "s-maxage=" in featured.headers["cache-control"]
+    assert "Accept-Language" in featured.headers["vary"]
+    etag = featured.headers["etag"]
+
+    same = live_app.client.get(
+        "/v1/destinations/featured",
+        headers={"Accept-Language": "pt-BR", "If-None-Match": etag},
+    )
+    assert same.status_code == 304
+    assert same.content == b""
+    # Another language is another answer.
+    other = live_app.client.get(
+        "/v1/destinations/featured", headers={"Accept-Language": "en", "If-None-Match": etag}
+    )
+    assert other.status_code == 200
+
+    one = featured.json()["data"][0]["id"]
+    for path in (f"/v1/destinations/{one}", f"/v1/destinations/{one}/children"):
+        assert "s-maxage=" in _get(live_app, path).headers["cache-control"]

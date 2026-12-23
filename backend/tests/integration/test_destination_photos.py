@@ -14,6 +14,7 @@ from pydantic import SecretStr
 
 from app.core.time import FixedClock
 from app.main import create_app
+from app.modules.destinations.api import PHOTO_CACHE_CONTROL
 from app.modules.destinations.photo_cache import PHOTOS_FRESH_FOR
 from tests.conftest import make_identity_settings, make_settings
 from tests.contract_schemas import assert_matches_contract
@@ -153,8 +154,12 @@ def test_a_destination_shows_its_wikidata_items_own_photo_with_its_credit(
     image = app.client.get(f"/v1/destinations/{lisbon}/photos/0", params={"size": "small"})
     assert image.status_code == 200
     assert image.headers["content-type"] == "image/png"
-    assert image.headers["cache-control"] == "public, max-age=86400"
+    assert image.headers["cache-control"] == PHOTO_CACHE_CONTROL
     assert image.content.decode().endswith("/330px-Lisboa837.png")
+    # Cards ask for `medium`: the large file, at most 960 px wide (not an image here: as it came).
+    medium = app.client.get(f"/v1/destinations/{lisbon}/photos/0", params={"size": "medium"})
+    assert medium.status_code == 200
+    assert medium.content.decode().endswith("/1280px-Lisboa837.png")
     assert app.client.get(f"/v1/destinations/{lisbon}/photos/1").status_code == 404
 
 

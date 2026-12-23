@@ -20,10 +20,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
-from typing import Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
-import anthropic
-from anthropic.types.beta import BetaMessageParam, BetaTextBlockParam
+if TYPE_CHECKING:
+    # The SDK is imported on first use: it is a third of the API's import time, and a serverless
+    # cold start pays that on every request it serves until AI is configured.
+    import anthropic
+    from anthropic.types.beta import BetaMessageParam, BetaTextBlockParam
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -149,6 +152,8 @@ class AnthropicProvider:
         max_retries: int = 2,
         http_client: anthropic.DefaultAsyncHttpxClient | None = None,
     ) -> None:
+        import anthropic
+
         self._client = anthropic.AsyncAnthropic(
             api_key=api_key, base_url=base_url, max_retries=max_retries, http_client=http_client
         )
@@ -157,6 +162,8 @@ class AnthropicProvider:
     async def complete(
         self, *, task: AITask, config: TaskConfig, prompt: Prompt, schema: Mapping[str, Any]
     ) -> Completion:
+        import anthropic
+
         content: list[BetaTextBlockParam] = [{"type": "text", "text": prompt.user}]
         if prompt.feedback:
             content.append({"type": "text", "text": prompt.feedback})

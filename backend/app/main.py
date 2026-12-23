@@ -18,6 +18,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.errors import install_error_handlers
 from app.core.feature_flags import FeatureFlags
+from app.core.http_cache import ConditionalGetMiddleware
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.pagination import CursorCodec
@@ -507,6 +508,8 @@ def create_app(
             budget_seconds=settings.jobs_inline_budget_seconds,
         )
 
+    # Weak ETags and 304s for JSON GETs: an unchanged poll costs headers, not the page.
+    app.add_middleware(ConditionalGetMiddleware)
     app.add_middleware(RateLimitHeadersMiddleware)
     if settings.cors_allowed_origins:
         app.add_middleware(
