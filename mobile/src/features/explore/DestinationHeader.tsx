@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { BRIGHT_VEIL_STOPS, brightVeil } from '@/features/explore/brightVeil';
 import { destinationPhotoUrl, useDestinationPhotos } from '@/features/explore/placePhotos';
 import { PhotoCredit } from '@/features/feed/PhotoGallery';
 import type { DestinationSummary, MediaRef } from '@/features/feed/types';
@@ -11,9 +12,10 @@ const EMBLEM = require('../../../assets/brand/logo.png') as number;
 
 /**
  * The top of a destination's page (SCR-024): its editorial cover (DEST-007) or else its Commons
- * photo, credited (ADR-0038). Light theme (the default): the photo at full brightness, the name
- * in the serif below it. Dark theme: the name over the photo behind a scrim. Without a photo, a
- * plain card with the faint logo, as on Explore; nothing stands in for a photo the place lacks.
+ * photo, credited (ADR-0038), with the name in the serif over it along the bottom edge. Light
+ * theme (the default): the photo stays bright and fades into the card's light surface under the
+ * dark text. Dark theme: white text on a dark scrim. Without a photo, a plain card with the faint
+ * logo, as on Explore; nothing stands in for a photo the place lacks.
  */
 export function DestinationHeader({
   destination,
@@ -43,32 +45,19 @@ export function DestinationHeader({
         }
       : null);
 
-  const overlay = Boolean(photo?.url) && theme.scheme === 'dark';
-  const bright = Boolean(photo?.url) && !overlay;
+  const overlay = Boolean(photo?.url);
+  const bright = overlay && theme.scheme !== 'dark';
 
   return (
     <View
       style={[
         styles.card,
         overlay ? styles.withPhoto : null,
-        bright ? styles.brightCard : null,
-        {
-          borderColor: theme.colors.borderAccent,
-          borderRadius: theme.radii.lg,
-          backgroundColor: bright ? theme.colors.surfaceRaised : undefined,
-        },
+        { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.lg },
       ]}
       testID={testID}
     >
-      {bright && photo?.url ? (
-        <Image
-          source={{ uri: photo.url }}
-          style={styles.brightPhoto}
-          resizeMode="cover"
-          accessibilityLabel={photo.alt_text ?? destination.name}
-          testID={`${testID}-photo`}
-        />
-      ) : overlay && photo?.url ? (
+      {overlay && photo?.url ? (
         <>
           <Image
             source={{ uri: photo.url }}
@@ -78,9 +67,11 @@ export function DestinationHeader({
             testID={`${testID}-photo`}
           />
           <LinearGradient
-            colors={scrims.photo}
+            colors={bright ? brightVeil(theme.colors.surfaceRaised) : scrims.photo}
+            locations={bright ? BRIGHT_VEIL_STOPS : undefined}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
+            testID={`${testID}-scrim`}
           />
         </>
       ) : (
@@ -99,7 +90,7 @@ export function DestinationHeader({
           accessibilityRole="header"
           style={[
             theme.typography.display,
-            { color: overlay ? scrims.onPhoto : theme.colors.textPrimary },
+            { color: overlay && !bright ? scrims.onPhoto : theme.colors.textPrimary },
           ]}
           numberOfLines={2}
         >
@@ -109,14 +100,16 @@ export function DestinationHeader({
           <Text
             style={[
               theme.typography.body,
-              { color: overlay ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+              { color: overlay && !bright ? scrims.onPhotoQuiet : theme.colors.textSecondary },
             ]}
             numberOfLines={1}
           >
             {where}
           </Text>
         ) : null}
-        {photo ? <PhotoCredit media={photo} onPhoto={overlay} testID={`${testID}-credit`} /> : null}
+        {photo ? (
+          <PhotoCredit media={photo} onPhoto={overlay && !bright} testID={`${testID}-credit`} />
+        ) : null}
       </View>
     </View>
   );
@@ -124,9 +117,7 @@ export function DestinationHeader({
 
 const styles = StyleSheet.create({
   card: { minHeight: 140, borderWidth: 1, overflow: 'hidden', justifyContent: 'flex-end' },
-  withPhoto: { minHeight: 240 },
-  brightCard: { justifyContent: 'flex-start' },
-  brightPhoto: { width: '100%', height: 210 },
+  withPhoto: { minHeight: 280 },
   watermark: { position: 'absolute', right: -28, top: -22, width: 170, height: 175, opacity: 0.16 },
   text: { padding: 20, gap: 4 },
 });

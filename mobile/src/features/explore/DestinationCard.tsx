@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BRIGHT_VEIL_STOPS, brightVeil } from '@/features/explore/brightVeil';
 import { destinationPhotoUrl, useDestinationPhotos } from '@/features/explore/placePhotos';
 import { PhotoCredit } from '@/features/feed/PhotoGallery';
 import type { DestinationSummary, MediaRef } from '@/features/feed/types';
@@ -10,7 +11,7 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 const EMBLEM = require('../../../assets/brand/logo.png') as number;
 
-/** Left (under the name) dark, right lighter, so the photo shows and the text stays legible. */
+/** Dark theme: left (under the name) dark, right lighter, so the photo shows and the text stays legible. */
 const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] as const;
 
 /**
@@ -19,8 +20,9 @@ const PHOTO_SCRIM = ['rgba(0,0,0,0.82)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.2)'] a
  * or else its Wikidata item's photo from Wikimedia Commons, credited (ADR-0038). Without either,
  * a plain card with a faint logo; nothing stands in for a photo the place doesn't have.
  *
- * Light theme (the default): the photo at full brightness on top, the name and country below it
- * on the card. Dark theme: the name over the photo behind a scrim, as in the design package.
+ * Both themes put the name over the photo. Dark theme: a scrim from the left, as in the design
+ * package. Light theme (the default): a taller card whose photo stays bright, fading into the
+ * card's light surface along the bottom, where the name sits in dark text (nothing darkens it).
  */
 export function DestinationCard({
   destination,
@@ -52,8 +54,8 @@ export function DestinationCard({
         }
       : null);
 
-  const overlay = Boolean(photo?.url) && theme.scheme === 'dark';
-  const bright = Boolean(photo?.url) && !overlay;
+  const overlay = Boolean(photo?.url);
+  const bright = overlay && theme.scheme !== 'dark';
 
   return (
     <View
@@ -61,25 +63,11 @@ export function DestinationCard({
         styles.card,
         overlay ? styles.withPhoto : null,
         bright ? styles.brightCard : null,
-        {
-          borderColor: theme.colors.borderAccent,
-          borderRadius: theme.radii.lg,
-          backgroundColor: bright ? theme.colors.surfaceRaised : undefined,
-        },
+        { borderColor: theme.colors.borderAccent, borderRadius: theme.radii.lg },
       ]}
       testID={testID ? `${testID}-card` : undefined}
     >
-      {bright && photo?.url ? (
-        <Pressable onPress={onPress} accessible={false}>
-          <Image
-            source={{ uri: photo.url }}
-            style={styles.brightPhoto}
-            resizeMode="cover"
-            accessible={false}
-            testID={testID ? `${testID}-photo` : undefined}
-          />
-        </Pressable>
-      ) : overlay && photo?.url ? (
+      {overlay && photo?.url ? (
         <>
           <Image
             source={{ uri: photo.url }}
@@ -88,12 +76,24 @@ export function DestinationCard({
             accessible={false}
             testID={testID ? `${testID}-photo` : undefined}
           />
-          <LinearGradient
-            colors={PHOTO_SCRIM}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-          />
+          {bright ? (
+            <LinearGradient
+              colors={brightVeil(theme.colors.surfaceRaised)}
+              locations={BRIGHT_VEIL_STOPS}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+              testID={testID ? `${testID}-scrim` : undefined}
+            />
+          ) : (
+            <LinearGradient
+              colors={PHOTO_SCRIM}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+              testID={testID ? `${testID}-scrim` : undefined}
+            />
+          )}
         </>
       ) : (
         <>
@@ -117,7 +117,7 @@ export function DestinationCard({
           <Text
             style={[
               theme.typography.title1,
-              { color: overlay ? scrims.onPhoto : theme.colors.textPrimary },
+              { color: overlay && !bright ? scrims.onPhoto : theme.colors.textPrimary },
             ]}
             numberOfLines={1}
           >
@@ -127,7 +127,7 @@ export function DestinationCard({
             <Text
               style={[
                 theme.typography.body,
-                { color: overlay ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+                { color: overlay && !bright ? scrims.onPhotoQuiet : theme.colors.textSecondary },
               ]}
               numberOfLines={1}
             >
@@ -148,7 +148,7 @@ export function DestinationCard({
         <View style={styles.credit}>
           <PhotoCredit
             media={photo}
-            onPhoto={overlay}
+            onPhoto={overlay && !bright}
             testID={testID ? `${testID}-credit` : undefined}
           />
         </View>
@@ -160,8 +160,7 @@ export function DestinationCard({
 const styles = StyleSheet.create({
   card: { minHeight: 112, borderWidth: 1, overflow: 'hidden', justifyContent: 'center' },
   withPhoto: { minHeight: 148, justifyContent: 'flex-end' },
-  brightCard: { justifyContent: 'flex-start' },
-  brightPhoto: { width: '100%', height: 150 },
+  brightCard: { minHeight: 250 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -367,6 +367,10 @@ describe('explore', () => {
       uri: 'https://api.test/v1/destinations/d-lisbon/photos/0?size=large',
     });
     expect(screen.getByText('Photo: Lacobrigo / Wikimedia Commons · CC BY-SA 4.0')).toBeTruthy();
+    // Light theme (the default) too: the name sits on the photo, in dark text on a light fade.
+    expect(screen.getByTestId('explore-featured-lisbon-pt-scrim')).toBeTruthy();
+    expect(screen.getByText('Lisbon')).toHaveStyle({ color: '#1C1714' });
+    expect(screen.queryByTestId('explore-featured-paris-fr-scrim')).toBeNull();
     await fireEvent.press(screen.getByTestId('explore-featured-lisbon-pt-credit'));
     expect(openURL).toHaveBeenCalledWith('https://commons.wikimedia.org/wiki/File:Lisboa837.png');
     // Paris has none: its card keeps the faint logo, with nothing standing in for a photo.

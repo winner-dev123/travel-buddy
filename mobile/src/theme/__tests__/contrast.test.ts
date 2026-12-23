@@ -1,4 +1,6 @@
 // req: NFR-008
+import { brightVeil } from '@/features/explore/brightVeil';
+
 import { contrastRatio, relativeLuminance } from '../contrast';
 import { accentGradient, colors, contrastPairs, scrims, type ColorSchemeName } from '../tokens';
 import { resolveColorScheme } from '../useAppTheme';
@@ -64,6 +66,25 @@ describe('text on photos', () => {
     const foot = over(scrims.photo[1], '#FFFFFF');
     expect(contrastRatio(scrims.onPhoto, foot)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+describe('dark text on the light theme photo fade', () => {
+  /** The fade over a photo, composited: alpha of the surface over the photo colour. */
+  const over = (surface: string, alpha: number, photo: number) => {
+    const channel = (i: number) =>
+      Math.round(alpha * parseInt(surface.slice(1 + i * 2, 3 + i * 2), 16) + (1 - alpha) * photo);
+    return `#${[0, 1, 2].map((i) => channel(i).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+  };
+
+  it.each(['textPrimary', 'textSecondary'] as const)(
+    '%s meets 4.5:1 where the text starts, even over a black photo',
+    (token) => {
+      const [, start] = brightVeil(colors.light.surfaceRaised);
+      const alpha = Number(start.slice(start.lastIndexOf(',') + 1, -1));
+      const background = over(colors.light.surfaceRaised, alpha, 0);
+      expect(contrastRatio(colors.light[token], background)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
 
 describe('resolveColorScheme', () => {
