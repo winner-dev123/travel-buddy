@@ -102,6 +102,7 @@ import { type RecorderProblem, VoiceRecorder } from '@/features/messages/VoiceRe
 import { realtimeHandle, reportTyping } from '@/features/realtime/handle';
 import { useRealtimeStore } from '@/features/realtime/store';
 import { useChatPreferences } from '@/state/chatPreferences';
+import { chatPollInterval, useScreenFocused } from '@/query/polling';
 import { fontFamilies } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useReduceMotion } from '@/theme/useReduceMotion';
@@ -160,15 +161,32 @@ export default function ChatScreen() {
   } | null>(null);
   const reduceMotion = useReduceMotion();
 
+  // Polling (without a live connection) follows the conversation: quick while people are
+  // writing, slower as it goes quiet, and paused while another screen covers the chat.
+  const focused = useScreenFocused();
+  const activeAt = useRef(0); // set when the screen opens (the effect below)
+  const seenNewest = useRef<number | null>(null);
+  useEffect(() => {
+    activeAt.current = Date.now(); // typing counts as activity
+  }, [draft]);
   const conversation = useQuery({
     queryKey: messageKeys.conversation(id),
     queryFn: () => getConversation(getApiClient(), id),
-    refetchInterval: live ? LIVE_POLL_MS * 2 : POLL_CHAT_MS * 4,
+    refetchInterval: focused ? (live ? LIVE_POLL_MS * 2 : POLL_CHAT_MS * 4) : false,
   });
   const history = useQuery({
     queryKey: messageKeys.history(id),
     queryFn: () => listMessages(getApiClient(), id),
-    refetchInterval: live ? LIVE_POLL_MS : POLL_CHAT_MS,
+    refetchInterval: (query) => {
+      if (!focused) return false;
+      if (live) return LIVE_POLL_MS;
+      const newestSeq = query.state.data?.page.newest_seq ?? null;
+      if (newestSeq !== seenNewest.current) {
+        seenNewest.current = newestSeq;
+        activeAt.current = Date.now();
+      }
+      return chatPollInterval(POLL_CHAT_MS, Date.now() - activeAt.current);
+    },
   });
   const historyHash = hashKey(messageKeys.history(id));
 
@@ -232,7 +250,7 @@ export default function ChatScreen() {
   const pins = useQuery({
     queryKey: messageKeys.pins(id),
     queryFn: () => listPins(getApiClient(), id),
-    refetchInterval: live ? LIVE_POLL_MS * 2 : POLL_CHAT_MS * 4,
+    refetchInterval: focused ? (live ? LIVE_POLL_MS * 2 : POLL_CHAT_MS * 4) : false,
   });
   const pin = useMutation({
     mutationFn: ({ message, on }: { message: Message; on: boolean }) =>

@@ -210,6 +210,30 @@ export async function restoreSession(client: ApiClient): Promise<void> {
     store.setSignedOut();
     return;
   }
+  // With this device's copy of `Me`, the app opens signed in at once: screens load while the
+  // token is rotated (their requests wait for that same rotation), instead of after it and `Me`.
+  const known = readCachedMe();
+  if (known) {
+    const rotation = rotate(client, refreshToken);
+    store.setSignedIn(known);
+    try {
+      await rotation;
+      const me = await client.get<Me>('/v1/users/me');
+      if (useSessionStore.getState().status === 'signed_in') store.setSignedIn(me);
+    } catch (error) {
+      if (__DEV__) {
+        console.warn('[session] restore failed', error);
+      }
+      if (isSessionRefused(error)) {
+        await tokenStore.clear(); // revoked, expired or reused: the session is gone
+        endDeviceSession();
+        store.setSignedOut();
+        return;
+      }
+      resumeWhenOnline(client);
+    }
+    return;
+  }
   try {
     await rotate(client, refreshToken);
     store.setSignedIn(await client.get<Me>('/v1/users/me'));

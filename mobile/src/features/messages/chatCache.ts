@@ -4,6 +4,7 @@ import { File, Paths } from 'expo-file-system';
 import { onSessionEnded } from '@/auth/deviceSession';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Page } from '@/features/feed/types';
+import { onQueryDataChanged } from '@/query/dataChanges';
 
 import { messageKeys, type Conversation, type MessageList } from './api';
 
@@ -126,10 +127,13 @@ export function persistChatCache(queryClient: QueryClient): () => void {
       // Nothing kept this time; the next change tries again.
     }
   };
-  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.query.queryKey[0] !== 'messages' || timer) return;
-    timer = setTimeout(write, WRITE_DELAY_MS);
-  });
+  const unsubscribe = onQueryDataChanged(
+    queryClient,
+    (key) => key[0] === 'messages',
+    () => {
+      timer ??= setTimeout(write, WRITE_DELAY_MS);
+    },
+  );
   return () => {
     unsubscribe();
     if (timer) clearTimeout(timer);

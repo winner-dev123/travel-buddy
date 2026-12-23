@@ -47,7 +47,7 @@ export function DestinationCard({
           id: first.url,
           kind: 'image',
           status: 'ready',
-          url: destinationPhotoUrl(destination.id, 0, 'large'),
+          url: destinationPhotoUrl(destination.id, 0, 'medium'),
           width: first.width,
           height: first.height,
           alt_text: first.description,

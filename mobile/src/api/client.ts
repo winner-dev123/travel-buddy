@@ -18,6 +18,11 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Overrides the client default timeout. */
   timeoutMs?: number;
+  /**
+   * Public data that is the same for everyone (the destination catalogue): sent without the
+   * access token, so the CDN in front of the API can answer it from an edge near the traveller.
+   */
+  anonymous?: boolean;
 }
 
 export interface ApiClientConfig {
@@ -52,10 +57,24 @@ export interface ApiClientConfig {
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MUTATING_METHODS: ReadonlySet<HttpMethod> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const REFRESH_PATH = '/v1/auth/refresh';
+/** How many GET answers are remembered for conditional requests, and up to what size. */
+const MAX_VALIDATED = 64;
+const MAX_VALIDATED_BODY = 256 * 1024;
+
+interface Validated {
+  etag: string;
+  body: string;
+}
 
 export class ApiClient {
   private readonly config: Required<ApiClientConfig>;
   private refreshing: Promise<boolean> | null = null;
+  /**
+   * The last answer to recent GETs with the API's weak ETag: sent back as `If-None-Match`, and a
+   * `304 Not Modified` reuses the body, so an unchanged poll costs headers instead of the page.
+   * Least recently used first (a Map keeps insertion order).
+   */
+  private readonly validated = new Map<string, Validated>();
 
   constructor(config: ApiClientConfig) {
     this.config = {
@@ -78,6 +97,11 @@ export class ApiClient {
         this.refreshing = null;
       });
     return this.refreshing;
+  }
+
+  /** Drops the remembered GET answers (sign-out: they belong to the previous account). */
+  forgetResponses(): void {
+    this.validated.clear();
   }
 
   newIdempotencyKey(): string {
@@ -105,6 +129,9 @@ export class ApiClient {
   }
 
   async request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+    if (options.anonymous) {
+      return this.send<T>(method, path, options);
+    }
     if (path !== REFRESH_PATH && !this.config.getAccessToken()) {
       await this.config.sessionRestored();
     }
@@ -141,7 +168,7 @@ export class ApiClient {
       'X-Request-ID': requestId,
       ...options.headers,
     };
-    const token = this.config.getAccessToken();
+    const token = options.anonymous ? null : this.config.getAccessToken();
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
@@ -155,6 +182,13 @@ export class ApiClient {
     if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify(options.body);
+    }
+
+    const url = this.buildUrl(path, options.query);
+    const validatorKey = method === 'GET' ? `${headers['Accept-Language']} ${url}` : null;
+    const known = validatorKey === null ? undefined : this.validated.get(validatorKey);
+    if (known) {
+      headers['If-None-Match'] = known.etag;
     }
 
     const controller = new AbortController();
@@ -171,7 +205,7 @@ export class ApiClient {
 
     let response: Response;
     try {
-      response = await this.config.fetchImpl(this.buildUrl(path, options.query), {
+      response = await this.config.fetchImpl(url, {
         method,
         headers,
         body,
@@ -191,6 +225,10 @@ export class ApiClient {
     }
 
     const responseRequestId = response.headers.get('X-Request-ID') ?? requestId;
+    if (response.status === 304 && known && validatorKey !== null) {
+      this.remember(validatorKey, known); // most recently used
+      return JSON.parse(known.body) as T;
+    }
     if (!response.ok) {
       throw await toApiProblem(response, responseRequestId);
     }
@@ -198,7 +236,30 @@ export class ApiClient {
       return undefined as T;
     }
     const text = await response.text();
+    if (validatorKey !== null) {
+      const etag = response.headers.get('ETag');
+      const noStore = (response.headers.get('Cache-Control') ?? '').includes('no-store');
+      if (
+        etag?.startsWith('W/') &&
+        !noStore &&
+        text.length > 0 &&
+        text.length <= MAX_VALIDATED_BODY
+      ) {
+        this.remember(validatorKey, { etag, body: text });
+      } else {
+        this.validated.delete(validatorKey);
+      }
+    }
     return (text.length > 0 ? JSON.parse(text) : undefined) as T;
+  }
+
+  private remember(key: string, entry: Validated): void {
+    this.validated.delete(key);
+    this.validated.set(key, entry);
+    if (this.validated.size > MAX_VALIDATED) {
+      const oldest = this.validated.keys().next().value;
+      if (oldest !== undefined) this.validated.delete(oldest);
+    }
   }
 
   private buildUrl(path: string, query?: Record<string, QueryValue>): string {

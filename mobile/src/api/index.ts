@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 
+import { onSessionEnded } from '@/auth/deviceSession';
 import { useSessionStore } from '@/auth/sessionStore';
 import { tokenStore } from '@/auth/tokenStore';
 import { getApiBaseUrl } from '@/config/env';
@@ -9,6 +10,9 @@ import { ApiClient } from './client';
 
 let defaultClient: ApiClient | undefined;
 let refresher: (() => Promise<boolean>) | undefined;
+
+// Answers remembered for conditional requests belonged to the account that just left.
+onSessionEnded(() => defaultClient?.forgetResponses());
 
 /** Installed at startup by the session layer (it owns the refresh token). */
 export function setAccessTokenRefresher(refresh: () => Promise<boolean>): void {

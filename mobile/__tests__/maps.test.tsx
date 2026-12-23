@@ -240,7 +240,11 @@ describe('explore map', () => {
     await pageSays('explore-map', { type: 'ready' });
 
     await pageSays('explore-map', { type: 'select', id: 'p-jeronimos' });
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-jeronimos/photos'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-jeronimos/photos', {
+        anonymous: true,
+      }),
+    );
     expect(screen.queryByTestId('explore-map-card-photos')).toBeNull(); // none on Commons
 
     await pageSays('explore-map', { type: 'select', id: 'p-tower' });
@@ -340,7 +344,9 @@ describe('place map', () => {
     });
     await renderUi(<PlaceScreen />);
     expect(await screen.findByTestId('place-map')).toBeTruthy();
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-tower/photos'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/places/p-tower/photos', { anonymous: true }),
+    );
     expect(screen.queryByTestId('place-map-photos')).toBeNull();
   });
 

@@ -329,7 +329,9 @@ describe('explore', () => {
     await fireEvent.press(await screen.findByTestId('explore-featured-lisbon-pt'));
     expect(await screen.findByText('Neighborhoods in Lisbon')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('explore-child-alfama-lisbon-pt'));
-    await waitFor(() => expect(mockApi.get).toHaveBeenCalledWith('/v1/destinations/d-alfama'));
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/v1/destinations/d-alfama', { anonymous: true }),
+    );
     expect(screen.queryByTestId('explore-featured')).toBeNull(); // a destination is chosen
   });
 
@@ -364,7 +366,7 @@ describe('explore', () => {
     const photo = await screen.findByTestId('explore-featured-lisbon-pt-photo');
     // Loaded through the API, which fetches it from Commons (ADR-0038).
     expect(photo.props.source).toEqual({
-      uri: 'https://api.test/v1/destinations/d-lisbon/photos/0?size=large',
+      uri: 'https://api.test/v1/destinations/d-lisbon/photos/0?size=medium',
     });
     expect(screen.getByText('Photo: Lacobrigo / Wikimedia Commons · CC BY-SA 4.0')).toBeTruthy();
     // Light theme (the default) too: the name sits on the photo, in dark text on a light fade.

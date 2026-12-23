@@ -255,3 +255,53 @@ it('sends one refresh when launch, the API client and realtime all ask at once',
   expect(calls.filter((call) => call.url.endsWith('/v1/auth/refresh'))).toHaveLength(1);
   expect(tokenStore.getAccessToken()).toBe('access-1');
 });
+
+it('opens signed in from the saved Me at once, and screens wait for the same token rotation', async () => {
+  useSessionStore.getState().setSignedIn(ME); // signed in on an earlier run
+  await tokenStore.setRefreshToken('refresh-1');
+  await relaunch();
+
+  let answerRefresh: (() => void) | undefined;
+  const refreshed = new Promise<void>((resolve) => {
+    answerRefresh = resolve;
+  });
+  const { api, calls } = client((url) =>
+    url.endsWith('/v1/auth/refresh')
+      ? json(200, TOKENS)
+      : json(200, { ...ME, profile: { ...ME.profile, display_name: 'Ana S.' } }),
+  );
+  const slowFetch = api['config'].fetchImpl;
+  api['config'].fetchImpl = async (input, init) => {
+    if (String(input).endsWith('/v1/auth/refresh')) await refreshed;
+    return slowFetch(input, init);
+  };
+
+  const restored = restoreSession(api);
+  await new Promise((resolve) => setTimeout(resolve, 0)); // the refresh token is read
+  // Signed in before the refresh has answered: the feed can start loading.
+  expect(useSessionStore.getState().status).toBe('signed_in');
+  const feed = api.get<unknown>('/v1/feed');
+  answerRefresh?.();
+  await restored;
+  await feed;
+
+  expect(calls.filter((c) => c.url.endsWith('/v1/auth/refresh'))).toHaveLength(1);
+  expect(calls.find((c) => c.url.endsWith('/v1/feed'))?.auth).toBe('Bearer access-1');
+  expect(useSessionStore.getState().me?.profile.display_name).toBe('Ana S.');
+});
+
+it('a refused session found after opening signed in from the saved Me signs out', async () => {
+  useSessionStore.getState().setSignedIn(ME);
+  await tokenStore.setRefreshToken('refresh-1');
+  await relaunch();
+  const { api } = client(() =>
+    json(
+      401,
+      { type: 'about:blank', title: 'Refused', status: 401, code: 'invalid_token' },
+      'application/problem+json',
+    ),
+  );
+  await restoreSession(api);
+  expect(useSessionStore.getState().status).toBe('signed_out');
+  expect(readCachedMe()).toBeNull();
+});

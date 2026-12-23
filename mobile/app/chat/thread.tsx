@@ -18,6 +18,7 @@ import {
   type Message,
   type MessageList,
 } from '@/features/messages/api';
+import { useScreenFocused } from '@/query/polling';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-083 Reply thread in a group chat (GCHAT-002, GCHAT-004), refreshed by polling. */
@@ -29,6 +30,7 @@ export default function ThreadScreen() {
   const me = useSessionStore((state) => state.me?.account.id);
   const [draft, setDraft] = useState('');
   const pending = useRef(getApiClient().newIdempotencyKey());
+  const focused = useScreenFocused();
 
   const conversation = useQuery({
     queryKey: messageKeys.conversation(id),
@@ -37,7 +39,7 @@ export default function ThreadScreen() {
   const replies = useQuery({
     queryKey: messageKeys.thread(id, root),
     queryFn: () => listThread(getApiClient(), id, root),
-    refetchInterval: POLL_CHAT_MS,
+    refetchInterval: focused ? POLL_CHAT_MS : false,
   });
   // The thread's first message, from the chat already loaded (older ones are shown without it).
   const rootMessage = queryClient

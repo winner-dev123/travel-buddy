@@ -5,6 +5,7 @@ import { ApiProblem } from '@/api/errors';
 import { onSessionEnded } from '@/auth/deviceSession';
 import { useSessionStore } from '@/auth/sessionStore';
 import { exploreKeys, type Trip, type TripSummary } from '@/features/explore/api';
+import { onQueryDataChanged } from '@/query/dataChanges';
 
 /**
  * Trips kept on the device (TRIP-004, NFR-010), so the trips list and every trip opened before
@@ -126,12 +127,13 @@ export function persistTripCache(queryClient: QueryClient): () => void {
     if (!snapshot || useSessionStore.getState().status !== 'signed_in') return;
     write(snapshot);
   };
-  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.query.queryKey[0] !== exploreKeys.trips[0] || timer) {
-      return;
-    }
-    timer = setTimeout(flush, WRITE_DELAY_MS);
-  });
+  const unsubscribe = onQueryDataChanged(
+    queryClient,
+    (key) => key[0] === exploreKeys.trips[0],
+    () => {
+      timer ??= setTimeout(flush, WRITE_DELAY_MS);
+    },
+  );
   const stopSession = useSessionStore.subscribe((state, previous) => {
     if (state.status === 'signed_out' && previous.status !== 'signed_out') {
       forgetCachedTrips(queryClient);

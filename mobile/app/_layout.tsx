@@ -22,6 +22,7 @@ import { useAppLanguage } from '@/i18n/appLanguage';
 import { useLaunchScreen } from '@/launch/launchScreen';
 import { bindQueryFocusManager, bindQueryOnlineManager } from '@/offline/connectivity';
 import { createQueryClient, refetchWhenForegrounded } from '@/query/queryClient';
+import { hydrateScreenCache, persistScreenCache } from '@/query/screenCache';
 import { hydrateChatPreferences } from '@/state/chatPreferences';
 import { useSettingsStore } from '@/state/settingsStore';
 import { hydrateUiPreferences } from '@/state/uiPreferences';
@@ -44,6 +45,8 @@ export default function RootLayout() {
   useState(() => hydrateChatCache(queryClient));
   // Trips and the trips opened last time, so they open offline after a cold start (TRIP-004).
   useState(() => hydrateTripCache(queryClient));
+  // The feed and Explore as they were last time, drawn at once while they refresh.
+  useState(() => hydrateScreenCache(queryClient));
   const theme = useAppTheme();
   const fontsReady = useAppFonts();
   useLaunchScreen(fontsReady);
@@ -86,6 +89,7 @@ export default function RootLayout() {
   useEffect(() => refetchWhenForegrounded(), []);
   useEffect(() => persistChatCache(queryClient), [queryClient]);
   useEffect(() => persistTripCache(queryClient), [queryClient]);
+  useEffect(() => persistScreenCache(queryClient), [queryClient]);
   usePush();
 
   // Resume the platform session from the refresh token in secure storage (ADR-0003).

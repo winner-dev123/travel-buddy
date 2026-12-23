@@ -28,6 +28,7 @@ import {
   POLL_INBOX_MS,
   type Conversation,
 } from '@/features/messages/api';
+import { useScreenFocused } from '@/query/polling';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-080 Messages: direct messages now; group chats and activities arrive with groups. */
@@ -76,10 +77,12 @@ function Inbox() {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
+  // Only while the tab is on screen: the unread badge has its own, slower poll.
+  const focused = useScreenFocused();
   const inbox = useQuery({
     queryKey: messageKeys.inbox,
     queryFn: () => listConversations(getApiClient()),
-    refetchInterval: POLL_INBOX_MS,
+    refetchInterval: focused ? POLL_INBOX_MS : false,
   });
   const conversations = inbox.data?.data ?? [];
   const nameOf = (item: Conversation) =>

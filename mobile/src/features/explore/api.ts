@@ -170,6 +170,7 @@ export async function featuredDestinations(client: ApiClient): Promise<Destinati
   return (
     await client.get<{ data: DestinationSummary[] }>('/v1/destinations/featured', {
       query: { limit: 12 },
+      anonymous: true,
     })
   ).data;
 }
@@ -182,12 +183,13 @@ export async function destinationChildren(
   return (
     await client.get<{ data: DestinationSummary[] }>(`/v1/destinations/${id}/children`, {
       query: { limit: 30 },
+      anonymous: true,
     })
   ).data;
 }
 
 export function getDestination(client: ApiClient, id: string): Promise<DestinationDetail> {
-  return client.get<DestinationDetail>(`/v1/destinations/${id}`);
+  return client.get<DestinationDetail>(`/v1/destinations/${id}`, { anonymous: true });
 }
 
 export async function nearbyPlaces(
@@ -213,7 +215,7 @@ export async function searchPlaces(
 }
 
 export function getPlace(client: ApiClient, id: string): Promise<Place> {
-  return client.get<Place>(`/v1/places/${id}`);
+  return client.get<Place>(`/v1/places/${id}`, { anonymous: true });
 }
 
 /** A freely licensed photo of a place, hosted by Wikimedia Commons, with its credit. */
@@ -227,12 +229,15 @@ export interface PlacePhoto {
 }
 
 export async function getPlacePhotos(client: ApiClient, id: string): Promise<PlacePhoto[]> {
-  return (await client.get<{ items: PlacePhoto[] }>(`/v1/places/${id}/photos`)).items;
+  return (await client.get<{ items: PlacePhoto[] }>(`/v1/places/${id}/photos`, { anonymous: true }))
+    .items;
 }
 
 /** A destination's photos from Commons: its Wikidata item's own images (ADR-0038). */
 export async function getDestinationPhotos(client: ApiClient, id: string): Promise<PlacePhoto[]> {
-  return (await client.get<{ items: PlacePhoto[] }>(`/v1/destinations/${id}/photos`)).items;
+  return (
+    await client.get<{ items: PlacePhoto[] }>(`/v1/destinations/${id}/photos`, { anonymous: true })
+  ).items;
 }
 
 export async function listSavedPlaces(client: ApiClient): Promise<SavedPlace[]> {

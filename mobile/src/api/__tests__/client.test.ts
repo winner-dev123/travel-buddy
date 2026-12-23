@@ -390,3 +390,76 @@ describe('access-token refresh', () => {
     expect(refreshAccessToken).not.toHaveBeenCalled();
   });
 });
+
+describe('conditional requests', () => {
+  const tagged = (payload: unknown, etag: string, extra: Record<string, string> = {}) =>
+    fakeResponse({
+      headers: { 'Content-Type': 'application/json', ETag: etag, ...extra },
+      body: JSON.stringify(payload),
+    });
+
+  it('sends the remembered weak ETag back and reuses the body on 304', async () => {
+    const replies = [tagged({ unread: 2 }, 'W/"abc"'), fakeResponse({ status: 304 })];
+    const fetchImpl = jest.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => replies.shift() as Response,
+    );
+    const { client } = setup({ fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    await expect(client.get('/v1/inbox')).resolves.toEqual({ unread: 2 });
+    const first = fetchImpl.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(first['If-None-Match']).toBeUndefined();
+
+    await expect(client.get('/v1/inbox')).resolves.toEqual({ unread: 2 });
+    const second = fetchImpl.mock.calls[1]?.[1]?.headers as Record<string, string>;
+    expect(second['If-None-Match']).toBe('W/"abc"');
+  });
+
+  it('does not remember version tags, no-store answers, other languages or after sign-out', async () => {
+    let locale = 'pt-BR';
+    const replies = [
+      tagged({ v: 1 }, '"3"'),
+      tagged({ v: 1 }, '"3"'),
+      tagged({ token: 'x' }, 'W/"t"', { 'Cache-Control': 'no-store' }),
+      tagged({ token: 'x' }, 'W/"t"'),
+      tagged({ name: 'Lisboa' }, 'W/"pt"'),
+      tagged({ name: 'Lisbon' }, 'W/"en"'),
+      tagged({ name: 'Lisbon' }, 'W/"en"'),
+    ];
+    const fetchImpl = jest.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => replies.shift() as Response,
+    );
+    const { client } = setup({
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getLocale: () => locale,
+    });
+    const sent = (index: number) =>
+      (fetchImpl.mock.calls[index]?.[1]?.headers as Record<string, string>)['If-None-Match'];
+
+    await client.get('/v1/trips/1');
+    await client.get('/v1/trips/1');
+    expect(sent(1)).toBeUndefined();
+    await client.get('/v1/rooms/1/ticket');
+    await client.get('/v1/rooms/1/ticket');
+    expect(sent(3)).toBeUndefined();
+    await client.get('/v1/destinations/1');
+    locale = 'en';
+    await client.get('/v1/destinations/1');
+    expect(sent(5)).toBeUndefined();
+    client.forgetResponses();
+    await client.get('/v1/destinations/1');
+    expect(sent(6)).toBeUndefined();
+  });
+});
+
+describe('anonymous requests', () => {
+  it('go without the token and without waiting for the session', async () => {
+    const { client, fetchImpl } = setup({
+      sessionRestored: () => new Promise<void>(() => undefined),
+      getAccessToken: () => 'access-token-123',
+    });
+    await client.get('/v1/destinations/featured', { anonymous: true });
+    const headers = fetchImpl.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(headers.Authorization).toBeUndefined();
+    expect(headers['Accept-Language']).toBe('pt-BR');
+  });
+});

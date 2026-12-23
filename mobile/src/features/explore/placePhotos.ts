@@ -35,16 +35,16 @@ export function useDestinationPhotos(id: string | null) {
  * refuses Android's image loader (it asks clients to name themselves, and the loader can't), and
  * this way the traveller's address never reaches Wikimedia.
  */
-export function placePhotoUrl(placeId: string, index: number, size: 'small' | 'large'): string {
+/** `small` ~330 px (thumbnails), `medium` ≤960 px (cards and headers), `large` the photo viewer.
+ * The API sends WebP when that is smaller. */
+export type PhotoSize = 'small' | 'medium' | 'large';
+
+export function placePhotoUrl(placeId: string, index: number, size: PhotoSize): string {
   return `${getApiBaseUrl()}/v1/places/${encodeURIComponent(placeId)}/photos/${index}?size=${size}`;
 }
 
 /** Where the app loads a destination photo: through the API, like place photos. */
-export function destinationPhotoUrl(
-  destinationId: string,
-  index: number,
-  size: 'small' | 'large',
-): string {
+export function destinationPhotoUrl(destinationId: string, index: number, size: PhotoSize): string {
   const id = encodeURIComponent(destinationId);
   return `${getApiBaseUrl()}/v1/destinations/${id}/photos/${index}?size=${size}`;
 }
