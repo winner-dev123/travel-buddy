@@ -414,9 +414,10 @@ async def pay_prize(
     challenge_id: uuid.UUID,
     shares: Mapping[uuid.UUID, int],
     now: datetime,
+    title: str | None = None,
 ) -> int:
     """Pay the winners their shares; what is left goes back to the funder. Returns the coins
-    paid out (0 when the game had no coin prize)."""
+    paid out (0 when the game had no coin prize). Each winner is told what they won."""
     hold = await _open_hold(session, challenge_id)
     if hold is None:
         return 0
@@ -435,6 +436,20 @@ async def pay_prize(
             counterparty_id=hold.funder_id,
         )
         paid += coins
+        platform.record_event(
+            session,
+            aggregate_type="user",
+            aggregate_id=person,
+            event_type=RECEIVED_EVENT,
+            payload={
+                "user_id": str(person),
+                "sender_id": str(hold.funder_id),
+                "group_id": str(hold.group_id) if hold.group_id else None,
+                "coins": coins,
+                "transfer_id": f"prize:{challenge_id}:{person}",
+                "prize_title": title or "",
+            },
+        )
     await _refund(session, hold, hold.coins - paid, now)
     hold.status = HoldStatus.PAID if paid else HoldStatus.REFUNDED
     hold.settled_at = now

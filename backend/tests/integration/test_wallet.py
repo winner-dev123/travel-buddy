@@ -490,6 +490,17 @@ def test_a_coin_prize_is_held_at_publish_and_paid_to_the_winner(coins: LiveApp) 
     assert (payout["kind"], payout["challenge_id"]) == ("prize_payout", draft.json()["id"])
     assert _balance(coins, owner) == 250  # nothing left over: one winner takes it all
 
+    # The winner is told what they won and where (it opens their coins).
+    _tick(coins)
+    _tick(coins)
+    notes = coins.client.get(
+        "/v1/notifications", headers={**_auth(player), "Accept-Language": "en"}
+    ).json()["data"]
+    won = [n for n in notes if n["type"] == "coins_received"]
+    assert [(n["title"], n["body"]) for n in won] == [
+        ("You won coins", f"You won 300 coins in {draft.json()['title']}.")
+    ], won
+
 
 @pytest.mark.req("COIN-004", "CHAL-003")
 def test_a_cancelled_game_gives_its_prize_back(coins: LiveApp) -> None:

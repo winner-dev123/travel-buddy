@@ -305,6 +305,8 @@ async def notify_from_event(
                 "coins": int(data.get("coins") or 0),
                 "group_id": data.get("group_id"),
                 "group_name": data.get("group_name"),
+                # A game prize (pay_prize) names the game instead of a sender's gift.
+                **({"prize_title": data["prize_title"]} if "prize_title" in data else {}),
             },
             dedupe_key=f"coins_received:{data.get('transfer_id') or event_id}",
         )

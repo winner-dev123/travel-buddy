@@ -1642,7 +1642,9 @@ class ChallengeService:
                 await wallet.held_prize(session, row.id) or 0,
                 [await _winner_people(session, w) for w in final],
             )
-            await wallet.pay_prize(session, challenge_id=row.id, shares=shares, now=now)
+            await wallet.pay_prize(
+                session, challenge_id=row.id, shares=shares, now=now, title=row.title
+            )
             row.status = "completed"
             row.results_published_at = now
             row.version += 1

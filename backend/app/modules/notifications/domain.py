@@ -480,6 +480,31 @@ COINS_RECEIVED_TEXTS: Final[tuple[Text, Text, Text]] = (
     },
 )
 
+# coins_received for a game prize: the winner is told which game paid them.
+COINS_PRIZE_TEXTS: Final[tuple[Text, Text, Text]] = (
+    {
+        "en": "You won coins",
+        "es": "Ganaste monedas",
+        "pt-BR": "Você ganhou moedas",
+        "fr": "Vous avez gagné des pièces",
+        "de": "Du hast Münzen gewonnen",
+    },
+    {
+        "en": "You won 1 coin in {title}.",
+        "es": "Ganaste 1 moneda en {title}.",
+        "pt-BR": "Você ganhou 1 moeda em {title}.",
+        "fr": "Vous avez gagné 1 pièce dans {title}.",
+        "de": "Du hast in {title} 1 Münze gewonnen.",
+    },
+    {
+        "en": "You won {count} coins in {title}.",
+        "es": "Ganaste {count} monedas en {title}.",
+        "pt-BR": "Você ganhou {count} moedas em {title}.",
+        "fr": "Vous avez gagné {count} pièces dans {title}.",
+        "de": "Du hast in {title} {count} Münzen gewonnen.",
+    },
+)
+
 # group_announcement (GCHAT-003): the body names who posted it and, when known, the group.
 GROUP_ANNOUNCEMENT_TEXTS: Final[tuple[Text, Text, Text]] = (
     {
@@ -843,12 +868,14 @@ def render(
             group=payload.get("group_name") or "",
         )
     if kind == "coins_received":
-        title, one, many = COINS_RECEIVED_TEXTS
+        prize = payload.get("prize_title")
+        title, one, many = COINS_PRIZE_TEXTS if prize else COINS_RECEIVED_TEXTS
         count = int(payload.get("coins") or 0)
         return _pick(title, locale), _pick(one if count == 1 else many, locale).format(
             actor=actor or _pick(SOMEONE, locale),
             count=count,
             group=payload.get("group_name") or "",
+            title=prize or "",
         )
     if kind == "group_join_request":
         title, body = GROUP_JOIN_REQUEST_TEXTS.get(
