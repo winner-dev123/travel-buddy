@@ -2093,6 +2093,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/groups/creation-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What creating a group costs me in coins right now
+         * @description Premium includes some groups (`groups.owned`). While coins are on, every new group costs a fee and groups
+         *     past the included ones an extra charge, up to a ceiling (`allowed` false past it). Show `coins`, then send
+         *     it back as `coin_cost` with `POST /v1/groups`. With coins off, `coins` is 0.
+         */
+        get: operations["getGroupCreationCost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock more seats with coins and set the member capacity (behind `coins`)
+         * @description Seats above `capacity_limit` are bought in whole steps (staff prices: `capacity_step` seats for
+         *     `capacity_step_coins`) up to `max_capacity`. Needs `group.edit` and the group's premium; the caller pays
+         *     from their own coins. `coin_cost` must be the price shown (`409 coin_price_changed` with the current one);
+         *     `402 insufficient_coins` when the balance is short. Seats already unlocked cost nothing.
+         */
+        post: operations["buyGroupCapacity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/coin-rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send some of my coins to a member (`coins.reward`; behind `coins`)
+         * @description Owners and admins thank or reward members with their own coins. The recipient must be a current member,
+         *     never the sender, and neither may have blocked the other (`403 blocked_relationship`). Amounts are
+         *     between 1 and the staff `reward_max`; at most `reward_daily_max` per sender in 24 hours
+         *     (`429 rate_limited`). The recipient is notified (`coins_received`). Coins never turn into money.
+         */
+        post: operations["rewardGroupMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups/{groupId}": {
         parameters: {
             query?: never;
@@ -3866,6 +3934,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My coin balance and what things cost in coins (behind `coins`)
+         * @description Coin packs are billing products of kind `consumable` (`GET /v1/billing/products`), bought through the
+         *     stores in the apps and Stripe Checkout on the web. The balance may be negative only after a refunded pack
+         *     whose coins were already spent; nothing can be spent until it is positive again.
+         */
+        get: operations["getWallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/wallet/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My coin history, newest first (behind `coins`) */
+        get: operations["listCoinEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing/transactions": {
         parameters: {
             query?: never;
@@ -4574,6 +4681,64 @@ export interface paths {
          */
         put: operations["adminUpdateBillingPolicy"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/coin-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What groups, seats, rewards and prizes cost in coins, with the defaults */
+        get: operations["adminGetCoinPrices"];
+        /**
+         * Replace the coin prices (audited, effective at once)
+         * @description `version` must be the one last read (`409 conflict` otherwise). The audit entry keeps the values before and after.
+         */
+        put: operations["adminUpdateCoinPrices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A traveller's coin balance and latest 50 history lines (audited) */
+        get: operations["adminGetUserWallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/wallet/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Credit or correct a traveller's coins (support; audited)
+         * @description The note is shown in the traveller's history. A correction can't take the balance below zero (`402 insufficient_coins`).
+         */
+        post: operations["adminAdjustUserWallet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5455,7 +5620,7 @@ export interface components {
          * @description Stable machine-readable error code. Clients switch on this, never on `title`. See docs/05 §6.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "link_limit_exceeded" | "duplicate_post" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "routing_unavailable" | "route_not_found" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
+        ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "method_not_allowed" | "unauthenticated" | "email_unverified" | "mfa_required" | "reauthentication_required" | "justification_required" | "token_expired" | "token_invalid" | "refresh_token_reused" | "session_revoked" | "forbidden" | "not_found" | "conflict" | "precondition_failed" | "precondition_required" | "idempotency_key_reused" | "idempotency_key_in_progress" | "rate_limited" | "entitlement_required" | "quota_exceeded" | "feature_disabled" | "age_restricted" | "consent_required" | "account_suspended" | "account_restricted" | "blocked_relationship" | "connection_required" | "connection_request_cooldown" | "connection_request_not_allowed" | "already_connected" | "discovery_disabled" | "location_unresolvable" | "link_limit_exceeded" | "duplicate_post" | "provider_field_locked" | "provider_incomplete" | "provider_not_approved" | "provider_blocked" | "guide_profile_exists" | "inquiry_already_open" | "inquiry_transition_invalid" | "review_not_allowed" | "offering_limit_reached" | "service_area_limit" | "stale_location" | "group_capacity_reached" | "owner_must_transfer" | "invitation_invalid" | "invitation_not_allowed" | "member_restricted" | "chat_admins_only" | "message_edit_window_expired" | "challenge_not_active" | "challenge_locked" | "attempts_exhausted" | "attempt_cooldown" | "not_team_captain" | "reward_not_permitted" | "purchase_invalid" | "purchase_already_linked" | "insufficient_coins" | "coin_price_changed" | "media_not_ready" | "media_rejected" | "payload_too_large" | "unsupported_media_type" | "upstream_unavailable" | "ai_unavailable" | "ai_output_invalid" | "voice_unavailable" | "routing_unavailable" | "route_not_found" | "voice_room_ended" | "voice_room_limit" | "service_unavailable" | "internal_error";
         FieldError: {
             /** @description JSON Pointer into the body (e.g. `/name`), or `query.<name>` / `header.<name>`. */
             field: string;
@@ -5544,7 +5709,7 @@ export interface components {
         /** @enum {string} */
         GroupMembershipStatus: "active" | "restricted" | "removed" | "left";
         /** @enum {string} */
-        GroupPermission: "group.edit" | "group.delete" | "group.transfer" | "members.invite" | "members.approve" | "members.remove" | "members.restrict" | "roles.assign" | "messages.remove" | "messages.pin" | "announcements.post" | "challenges.manage" | "challenges.judge";
+        GroupPermission: "group.edit" | "group.delete" | "group.transfer" | "members.invite" | "members.approve" | "members.remove" | "members.restrict" | "roles.assign" | "messages.remove" | "messages.pin" | "announcements.post" | "challenges.manage" | "challenges.judge" | "coins.reward";
         /** @enum {string} */
         GroupInvitationStatus: "active" | "exhausted" | "revoked" | "expired" | "accepted" | "declined";
         /** @enum {string} */
@@ -5605,7 +5770,7 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "pending_upload" | "scanning" | "ready" | "rejected" | "deleted";
         /** @enum {string} */
-        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review" | "voice_room_started" | "group_join_request";
+        NotificationType: "connection_request" | "connection_accepted" | "new_message" | "group_invitation" | "group_announcement" | "challenge_started" | "challenge_result" | "post_reaction" | "post_comment" | "new_follower" | "follow_request" | "moderation_notice" | "subscription_notice" | "ai_generation_ready" | "data_export_ready" | "provider_invitation" | "provider_application" | "provider_inquiry" | "provider_inquiry_update" | "provider_review" | "voice_room_started" | "group_join_request" | "coins_received";
         LivenessStatus: {
             /** @constant */
             status: "ok";
@@ -6896,6 +7061,8 @@ export interface components {
             visibility: components["schemas"]["GroupVisibility"];
             join_policy: components["schemas"]["GroupJoinPolicy"];
             member_capacity: number;
+            /** @description Seats the group may have; 50 unless more were bought with coins (ADR-0042). */
+            capacity_limit?: number;
             member_count: number;
             interests: string[];
             /** @description Null only for an archived group nobody was left in after its owner's account was erased. */
@@ -6933,6 +7100,11 @@ export interface components {
             /** @default 20 */
             member_capacity?: number;
             interests?: string[];
+            /**
+             * @description The coin price shown from `GET /v1/groups/creation-cost`; required while groups cost coins
+             *     (otherwise `409 coin_price_changed`, with the current price in `coins`).
+             */
+            coin_cost?: number | null;
         };
         UpdateGroupRequest: {
             name?: string;
@@ -6946,6 +7118,7 @@ export interface components {
             end_date?: components["schemas"]["NullableLocalDate"];
             visibility?: components["schemas"]["GroupVisibility"];
             join_policy?: components["schemas"]["GroupJoinPolicy"];
+            /** @description Up to the group's `capacity_limit`; more seats are bought with `POST /v1/groups/{groupId}/capacity`. */
             member_capacity?: number;
             interests?: string[];
         };
@@ -7159,6 +7332,8 @@ export interface components {
             winner_policy: components["schemas"]["WinnerPolicy"];
             max_winners: number;
             prize_description: string | null;
+            /** @description Coins shared evenly by the winners (a team's share split between its members), set aside from whoever published the game and refunded if it is cancelled (ADR-0042). */
+            coin_prize?: number | null;
             rewards: components["schemas"]["RewardSummary"][];
             participation_rules: string | null;
             starts_at: components["schemas"]["Timestamp"];
@@ -7225,7 +7400,10 @@ export interface components {
             eligibility_rules?: string;
             /** Format: uri */
             terms_url?: string;
-            /** @enum {string} */
+            /**
+             * @description Who hands the reward over. Badges and achievements are awarded in the app (platform); discount codes and promotions are delivered by group_admin or sponsor (platform is refused).
+             * @enum {string}
+             */
             fulfillment_owner: "platform" | "group_admin" | "sponsor";
         };
         ChallengeReward: {
@@ -7283,6 +7461,8 @@ export interface components {
             /** @default 1 */
             max_winners?: number;
             prize_description?: string;
+            /** @description Coins for the winners, taken from the publisher at publish (`402 insufficient_coins` then). Needs the `coins` flag. */
+            coin_prize?: number | null;
             rewards?: components["schemas"]["CreateRewardRequest"][];
             participation_rules?: string;
         };
@@ -7300,6 +7480,8 @@ export interface components {
             winner_policy?: components["schemas"]["WinnerPolicy"];
             max_winners?: number;
             prize_description?: string | null;
+            /** @description Drafts only; null removes it. */
+            coin_prize?: number | null;
             participation_rules?: string | null;
             /** @description Drafts only. Switching to `exact` or `ai_assisted` needs accepted answers (sent now or kept from before). */
             validation_method?: components["schemas"]["ValidationMethod"];
@@ -8210,10 +8392,11 @@ export interface components {
             platform: components["schemas"]["ProductPlatform"];
             provider: components["schemas"]["BillingProvider"];
             /**
-             * @description `non_renewing` is a pass: paid once, Premium for `period`, then it ends.
+             * @description `non_renewing` is a pass: paid once, Premium for `period`, then it ends. `consumable` is a coin
+             *     pack (ADR-0042): bought any number of times, it credits `coins` once per purchase.
              * @enum {string}
              */
-            kind: "auto_renewable" | "non_renewing" | "non_consumable";
+            kind: "auto_renewable" | "non_renewing" | "non_consumable" | "consumable";
             /** @enum {string|null} */
             plan_key: "premium" | null;
             /** @description ISO 8601. The renewal period of a subscription or the validity of a pass. */
@@ -8228,6 +8411,8 @@ export interface components {
                 type: "guide" | "audio_tour" | "offline_package";
                 id: components["schemas"]["Uuid"];
             }[];
+            /** @description Coins a pack credits (consumable only). */
+            coins?: number | null;
         };
         /**
          * @description Computed server-side as the union of active grants across providers. The shape is fixed by
@@ -8291,10 +8476,12 @@ export interface components {
                 provider: components["schemas"]["BillingProvider"];
                 product_sku: string;
                 /** @enum {string} */
-                kind: "non_consumable" | "non_renewing" | "subscription_purchase" | "renewal";
+                kind: "non_consumable" | "non_renewing" | "subscription_purchase" | "renewal" | "consumable";
                 /** @enum {string} */
                 status: "verified" | "refunded" | "revoked";
                 purchased_at: components["schemas"]["Timestamp"];
+                /** @description Coins a pack credited (once per purchase). */
+                coins?: number | null;
             };
             entitlements: components["schemas"]["Entitlements"];
         };
@@ -8502,7 +8689,7 @@ export interface components {
             product: {
                 id: components["schemas"]["Uuid"];
                 /** @enum {string} */
-                kind: "auto_renewable" | "non_renewing" | "non_consumable";
+                kind: "auto_renewable" | "non_renewing" | "non_consumable" | "consumable";
                 period: string | null;
                 title: string | null;
             } | null;
@@ -8593,6 +8780,140 @@ export interface components {
             new_connection_days: number;
             version: number;
         };
+        /** @description What things cost in coins (ADR-0042); staff change them in the console. */
+        CoinPrices: {
+            /** @description Fee for every new group. */
+            group_create: number;
+            /** @description Added for each group past the plan's included ones. */
+            extra_group: number;
+            /** @description The most active groups anyone may own */
+            max_owned_groups: number;
+            /** @description Seats per step above 50. */
+            capacity_step: number;
+            capacity_step_coins: number;
+            max_capacity: number;
+            /** @description The most coins in one reward. */
+            reward_max: number;
+            /** @description The most coins one person sends in 24 hours. */
+            reward_daily_max: number;
+            prize_min: number;
+            prize_max: number;
+        };
+        Wallet: {
+            /** @description Coins I hold; below zero only after a refunded pack whose coins were spent. */
+            balance: number;
+            prices: components["schemas"]["CoinPrices"];
+        };
+        /** @description One line of the coin history. */
+        CoinEntry: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            kind: "purchase" | "purchase_reversal" | "reward_sent" | "reward_received" | "prize_hold" | "prize_payout" | "prize_refund" | "group_create" | "group_capacity" | "staff_adjustment";
+            /** @description Signed; positive when received. */
+            coins: number;
+            balance_after: number;
+            group?: {
+                id: components["schemas"]["Uuid"];
+                name: string;
+            } | null;
+            /** @description Who sent or received a reward, or who funded a prize. */
+            counterparty?: {
+                id: components["schemas"]["Uuid"];
+                handle: string;
+                display_name: string;
+            } | null;
+            /**
+             * Format: uuid
+             * @description The game of a prize line.
+             */
+            challenge_id?: string | null;
+            note?: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        CoinEntryPage: {
+            data: components["schemas"]["CoinEntry"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        GroupCreationCost: {
+            /** @description Send back as `coin_cost`. */
+            coins: number;
+            /** @description Past the groups my plan includes. */
+            extra_group: boolean;
+            /** @description False past the most groups anyone may own. */
+            allowed: boolean;
+            balance: number;
+            owned: number;
+            included: number;
+        };
+        BuyCapacityRequest: {
+            member_capacity: number;
+            /** @description The price shown. */
+            coin_cost: number;
+        };
+        CoinRewardRequest: {
+            recipient_id: components["schemas"]["Uuid"];
+            coins: number;
+            /** @description Shown to the recipient in their history. */
+            note?: string | null;
+        };
+        CoinReward: {
+            transfer_id: components["schemas"]["Uuid"];
+            recipient_id: components["schemas"]["Uuid"];
+            coins: number;
+            /** @description My balance after sending. */
+            balance: number;
+        };
+        AdminCoinPrices: {
+            /** @description Fee for every new group. */
+            group_create: number;
+            /** @description Added for each group past the plan's included ones. */
+            extra_group: number;
+            /** @description The most active groups anyone may own */
+            max_owned_groups: number;
+            /** @description Seats per step above 50. */
+            capacity_step: number;
+            capacity_step_coins: number;
+            max_capacity: number;
+            /** @description The most coins in one reward. */
+            reward_max: number;
+            /** @description The most coins one person sends in 24 hours. */
+            reward_daily_max: number;
+            prize_min: number;
+            prize_max: number;
+            defaults: components["schemas"]["CoinPrices"];
+            version: number;
+            updated_at?: components["schemas"]["NullableTimestamp"];
+            /** Format: uuid */
+            updated_by?: string | null;
+        };
+        UpdateCoinPricesRequest: {
+            /** @description Fee for every new group. */
+            group_create: number;
+            /** @description Added for each group past the plan's included ones. */
+            extra_group: number;
+            /** @description The most active groups anyone may own */
+            max_owned_groups: number;
+            /** @description Seats per step above 50. */
+            capacity_step: number;
+            capacity_step_coins: number;
+            max_capacity: number;
+            /** @description The most coins in one reward. */
+            reward_max: number;
+            /** @description The most coins one person sends in 24 hours. */
+            reward_daily_max: number;
+            prize_min: number;
+            prize_max: number;
+            version: number;
+        };
+        StaffCoinAdjustmentRequest: {
+            coins: number;
+            note: string;
+        };
+        AdminWallet: {
+            user_id: components["schemas"]["Uuid"];
+            balance: number;
+            entries: components["schemas"]["CoinEntry"][];
+        };
         BillingPolicy: {
             quotas: {
                 key: components["schemas"]["QuotaKey"];
@@ -8626,15 +8947,17 @@ export interface components {
         EntitlementGrantList: {
             data: components["schemas"]["EntitlementGrant"][];
         };
+        /** @description Coin packs (`consumable`) need `coins` and no `entitlement_keys`; every other kind the reverse. */
         CreateProductRequest: {
             sku: string;
             platform: components["schemas"]["ProductPlatform"];
             /** @enum {string} */
-            kind: "auto_renewable" | "non_renewing" | "non_consumable";
+            kind: "auto_renewable" | "non_renewing" | "non_consumable" | "consumable";
             /** @enum {string|null} */
             plan_key?: "premium" | null;
             period?: string | null;
-            entitlement_keys: string[];
+            coins?: number | null;
+            entitlement_keys?: string[];
             title?: components["schemas"]["ProductTitles"];
             description?: components["schemas"]["ProductDescriptions"];
             sort_order?: number;
@@ -8652,7 +8975,7 @@ export interface components {
             sku: string;
             platform: components["schemas"]["ProductPlatform"];
             /** @enum {string} */
-            kind: "auto_renewable" | "non_renewing" | "non_consumable";
+            kind: "auto_renewable" | "non_renewing" | "non_consumable" | "consumable";
             /** @enum {string|null} */
             plan_key: "premium" | null;
             period: string | null;
@@ -8661,6 +8984,7 @@ export interface components {
             title?: components["schemas"]["ProductTitles"];
             description?: components["schemas"]["ProductDescriptions"];
             sort_order?: number;
+            coins?: number | null;
         };
         /** @description One payment, refund or dispute of the caller (BILL-011). */
         BillingTransaction: {
@@ -8682,7 +9006,7 @@ export interface components {
             product: {
                 id: components["schemas"]["Uuid"];
                 /** @enum {string} */
-                kind: "auto_renewable" | "non_renewing" | "non_consumable";
+                kind: "auto_renewable" | "non_renewing" | "non_consumable" | "consumable";
                 period: string | null;
                 title: string | null;
             } | null;
@@ -9156,6 +9480,26 @@ export interface components {
         };
         /** @description Error (RFC 9457 problem details). */
         Problem: {
+            headers: {
+                "X-Request-ID": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `insufficient_coins` — the balance doesn't cover it; `balance` and `required` say by how much. */
+        InsufficientCoins: {
+            headers: {
+                "X-Request-ID": components["headers"]["XRequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description `coin_price_changed` — `coin_cost` isn't the current price, which is in `coins`. Show it and ask again. */
+        CoinPriceChanged: {
             headers: {
                 "X-Request-ID": components["headers"]["XRequestId"];
                 [name: string]: unknown;
@@ -13215,6 +13559,101 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getGroupCreationCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current price and my balance. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCreationCost"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    buyGroupCapacity: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID. Replays with the same key and body return the original response (header `Idempotent-Replayed` = `true`). The same key with a different body returns `409 idempotency_key_reused`. A concurrent duplicate returns `409 idempotency_key_in_progress`. Retained for 24 h (billing 72 h). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyCapacityRequest"];
+            };
+        };
+        responses: {
+            /** @description The group with its new capacity and seat limit. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            402: components["responses"]["InsufficientCoins"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["CoinPriceChanged"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rewardGroupMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID. Replays with the same key and body return the original response (header `Idempotent-Replayed` = `true`). The same key with a different body returns `409 idempotency_key_reused`. A concurrent duplicate returns `409 idempotency_key_in_progress`. Retained for 24 h (billing 72 h). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoinRewardRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoinReward"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            402: components["responses"]["InsufficientCoins"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getGroup: {
         parameters: {
             query?: never;
@@ -17052,6 +17491,56 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balance and prices. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wallet"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCoinEntries: {
+        parameters: {
+            query?: {
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of history lines. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoinEntryPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listBillingTransactions: {
         parameters: {
             query?: {
@@ -18430,6 +18919,142 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminGetCoinPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prices in force. `version` is 0 while the defaults apply. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoinPrices"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminUpdateCoinPrices: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCoinPricesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCoinPrices"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description `conflict` — the prices changed since `version` was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminGetUserWallet: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The wallet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWallet"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminAdjustUserWallet: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Why the staff member is performing this action or viewing sensitive data (ADM-009). Stored verbatim
+                 *     in `audit_logs.metadata.justification`. Missing or blank → `400 justification_required`.
+                 */
+                "X-Audit-Justification": components["parameters"]["AuditJustification"];
+            };
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCoinAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description The wallet after the adjustment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWallet"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            402: components["responses"]["InsufficientCoins"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             default: components["responses"]["Problem"];
         };
