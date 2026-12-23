@@ -5,11 +5,11 @@ import { View } from 'react-native';
 import { Button, Notice } from '@/components/Form';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-import { problemNumber } from './api';
+import { formatCoins, problemNumber } from './api';
 
 /** `402 insufficient_coins`: how many coins it needs and a way to the Coins screen. */
 export function NotEnoughCoins({ error, testID }: { error: unknown; testID: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const required = problemNumber(error, 'required');
@@ -18,7 +18,10 @@ export function NotEnoughCoins({ error, testID }: { error: unknown; testID: stri
     <View style={{ gap: theme.spacing[2] }} testID={testID}>
       <Notice tone="error">
         {required !== null && balance !== null
-          ? t('coins.short', { required, balance: Math.max(balance, 0) })
+          ? t('coins.short', {
+              required: formatCoins(required, i18n.language),
+              balance: formatCoins(Math.max(balance, 0), i18n.language),
+            })
           : t('coins.shortGeneric')}
       </Notice>
       <Button

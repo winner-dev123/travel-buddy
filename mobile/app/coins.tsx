@@ -261,7 +261,10 @@ function Coins() {
       {buy.isSuccess ? (
         <Notice tone="success" testID="coins-bought">
           {buy.data.purchase.coins
-            ? t('coins.bought', { count: buy.data.purchase.coins })
+            ? t('coins.bought', {
+                count: buy.data.purchase.coins,
+                n: formatCoins(buy.data.purchase.coins, i18n.language),
+              })
             : t('coins.boughtGeneric')}
         </Notice>
       ) : null}

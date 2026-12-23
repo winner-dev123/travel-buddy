@@ -39,7 +39,7 @@ import {
 } from '@/features/challenges/ContentEditor';
 import { useServerFlags } from '@/features/flags/serverFlags';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
-import { fetchWallet, walletKeys } from '@/features/wallet/api';
+import { fetchWallet, formatCoins, walletKeys } from '@/features/wallet/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const DURATIONS = [1, 3, 7] as const;
@@ -75,7 +75,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * winners (ADR-0042). */
 export default function NewChallengeScreen() {
   const { groupId, edit } = useLocalSearchParams<{ groupId: string; edit?: string }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -619,7 +619,10 @@ export default function NewChallengeScreen() {
                 testID="new-challenge-coin-prize-invalid"
               >
                 {prizeRange
-                  ? t('coins.prize.range', { min: prizeRange.prize_min, max: prizeRange.prize_max })
+                  ? t('coins.prize.range', {
+                      min: formatCoins(prizeRange.prize_min, i18n.language),
+                      max: formatCoins(prizeRange.prize_max, i18n.language),
+                    })
                   : t('coins.prize.whole')}
               </Text>
             )}

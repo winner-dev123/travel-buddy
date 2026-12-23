@@ -95,6 +95,7 @@ export default function NewGroupScreen() {
         <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
           {t('coins.create.cost', {
             count: price.coins,
+            n: formatCoins(price.coins, i18n.language),
             balance: formatCoins(price.balance, i18n.language),
           })}
         </Text>
@@ -135,7 +136,10 @@ export default function NewGroupScreen() {
               ) : null}
               {priceChanged && newPrice !== null && newPrice !== undefined ? (
                 <Notice tone="info" testID="group-coin-price-changed">
-                  {t('coins.create.priceChanged', { count: newPrice })}
+                  {t('coins.create.priceChanged', {
+                    count: newPrice,
+                    n: formatCoins(newPrice, i18n.language),
+                  })}
                 </Notice>
               ) : null}
               {shortOfCoins ? (

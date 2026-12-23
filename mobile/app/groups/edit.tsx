@@ -123,12 +123,16 @@ export default function EditGroupScreen() {
         testID="group-buy-seats"
       >
         <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
-          {t('coins.seats.cost', { count: seats.coins, limit })}
+          {t('coins.seats.cost', {
+            count: seats.coins,
+            n: formatCoins(seats.coins, i18n.language),
+            limit: formatCoins(limit, i18n.language),
+          })}
         </Text>
         <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
           {t('coins.seats.detail', {
-            seats: seats.newLimit,
-            max: prices.max_capacity,
+            seats: formatCoins(seats.newLimit, i18n.language),
+            max: formatCoins(prices.max_capacity, i18n.language),
             balance: formatCoins(wallet.data?.balance ?? 0, i18n.language),
           })}
         </Text>

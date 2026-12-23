@@ -193,7 +193,11 @@ export default function ManageGroupScreen() {
   };
   const confirmReward = (member: GroupMember) =>
     Alert.alert(
-      t('coins.reward.confirmTitle', { count: amount, name: member.user.display_name }),
+      t('coins.reward.confirmTitle', {
+        count: amount,
+        n: formatCoins(amount, i18n.language),
+        name: member.user.display_name,
+      }),
       t('coins.reward.confirmBody'),
       [
         { text: t('common.cancel'), style: 'cancel' },
@@ -285,6 +289,7 @@ export default function ManageGroupScreen() {
           <Notice tone="success" testID="reward-sent">
             {t('coins.reward.sent', {
               count: reward.data.coins,
+              n: formatCoins(reward.data.coins, i18n.language),
               name: reward.variables.member.user.display_name,
             })}
           </Notice>
@@ -476,8 +481,8 @@ export default function ManageGroupScreen() {
                   hint={
                     wallet.data
                       ? t('coins.reward.limits', {
-                          max: wallet.data.prices.reward_max,
-                          daily: wallet.data.prices.reward_daily_max,
+                          max: formatCoins(wallet.data.prices.reward_max, i18n.language),
+                          daily: formatCoins(wallet.data.prices.reward_daily_max, i18n.language),
                           balance: formatCoins(wallet.data.balance, i18n.language),
                         })
                       : undefined

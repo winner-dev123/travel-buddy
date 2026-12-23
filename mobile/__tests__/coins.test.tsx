@@ -661,7 +661,7 @@ describe('coin prizes for games', () => {
     await fireEvent.changeText(screen.getByTestId('new-challenge-answers'), 'Tagus');
     await fireEvent.changeText(screen.getByTestId('new-challenge-coin-prize'), '5');
     expect(await screen.findByTestId('new-challenge-coin-prize-invalid')).toHaveTextContent(
-      'Enter a whole number from 10 to 5000.',
+      'Enter a whole number from 10 to 5,000.',
     );
     expect(screen.getByTestId('new-challenge-save')).toBeDisabled();
     await fireEvent.changeText(screen.getByTestId('new-challenge-coin-prize'), '300');
