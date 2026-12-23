@@ -154,7 +154,10 @@ function Coins() {
         {wallet.isPending ? <ActivityIndicator color={theme.colors.primary} /> : null}
         {balance !== undefined ? (
           <Text
-            accessibilityLabel={t('coins.amount', { count: balance })}
+            accessibilityLabel={t('coins.amount', {
+              count: balance,
+              coins: formatCoins(balance, i18n.language),
+            })}
             style={[
               theme.typography.display,
               { color: balance < 0 ? theme.colors.danger : theme.colors.textPrimary },
@@ -222,7 +225,10 @@ function Coins() {
                 ]}
               >
                 <Text style={[theme.typography.label, { color: theme.colors.onPrimaryMuted }]}>
-                  {t('coins.amount', { count: pack.coins })}
+                  {t('coins.amount', {
+                    count: pack.coins,
+                    coins: formatCoins(pack.coins, i18n.language),
+                  })}
                 </Text>
               </View>
             ) : null}

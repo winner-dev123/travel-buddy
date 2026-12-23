@@ -2661,9 +2661,9 @@
   "coins": {
     "title": "Moedas",
     "balance": "Seu saldo",
-    "amount_one": "{{count}} moeda",
-    "amount_many": "{{count}} moedas",
-    "amount_other": "{{count}} moedas",
+    "amount_one": "{{coins}} moeda",
+    "amount_many": "{{coins}} moedas",
+    "amount_other": "{{coins}} moedas",
     "unit_one": "moeda",
     "unit_many": "moedas",
     "unit_other": "moedas",

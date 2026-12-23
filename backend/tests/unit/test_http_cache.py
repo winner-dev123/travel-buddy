@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.http_cache import (
     EDGE_CACHE_CONTROL,
+    VERSION_TAGGED_CACHE_CONTROL,
     ConditionalGetMiddleware,
     body_etag,
     edge_cached,
@@ -86,6 +87,19 @@ def test_responses_that_must_not_be_tagged_are_left_alone() -> None:
     assert "etag" not in client.get("/text").headers
     assert "etag" not in client.get("/missing").headers
     assert "etag" not in client.post("/inbox").headers
+
+
+def test_a_version_tagged_answer_is_never_kept_by_an_http_cache() -> None:
+    # A version tag doesn't change with the viewer's role or new fields, so a cache that
+    # revalidated with it (the phone's HTTP cache, the CDN) would keep an outdated copy.
+    client = _client()
+    response = client.get("/versioned")
+    assert response.headers["cache-control"] == VERSION_TAGGED_CACHE_CONTROL
+    assert "no-store" in VERSION_TAGGED_CACHE_CONTROL
+    assert "private" in VERSION_TAGGED_CACHE_CONTROL
+    # Body ETags keep their own rules; no-store answers keep theirs.
+    assert "cache-control" not in client.get("/inbox").headers
+    assert client.get("/secret").headers["cache-control"] == "no-store"
 
 
 def test_the_catalogue_may_be_cached_at_the_edge_per_language() -> None:

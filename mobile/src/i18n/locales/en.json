@@ -2594,8 +2594,8 @@
   "coins": {
     "title": "Coins",
     "balance": "Your balance",
-    "amount_one": "{{count}} coin",
-    "amount_other": "{{count}} coins",
+    "amount_one": "{{coins}} coin",
+    "amount_other": "{{coins}} coins",
     "unit_one": "coin",
     "unit_other": "coins",
     "loadError": "Your balance can't load right now.",

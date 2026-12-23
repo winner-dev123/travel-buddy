@@ -7,6 +7,10 @@
 * :class:`ConditionalGetMiddleware`: a successful JSON ``GET`` carries a weak ``ETag`` computed from
   its body; a client that sends it back in ``If-None-Match`` gets ``304 Not Modified`` without the
   body. Polling an unchanged inbox or chat then costs a few hundred bytes instead of the page.
+  A response that already carries an ``ETag`` has a *version* tag (for ``If-Match``), which says
+  nothing about the rest of the body: a group's version stays the same when the viewer's role or
+  the API's fields change. Such responses are marked ``private, no-store`` so no HTTP cache (the
+  phone's, the CDN's) revalidates them with the version and keeps an outdated copy.
 """
 
 from __future__ import annotations
@@ -24,6 +28,8 @@ EDGE_CACHE_CONTROL: Final = "public, max-age=60, s-maxage=300, stale-while-reval
 
 # Bodies larger than this are sent as they are, without an ETag.
 _MAX_BODY: Final = 2 * 1024 * 1024
+# For responses tagged with a version (see the module docstring).
+VERSION_TAGGED_CACHE_CONTROL: Final = "private, no-store"
 # Kept on a 304: what RFC 9110 §15.4.5 asks for, plus this API's own headers.
 _DROPPED_ON_304: Final = frozenset({"content-length", "content-type", "content-encoding"})
 
@@ -51,8 +57,8 @@ def _matches(if_none_match: str, etag: str) -> bool:
 class ConditionalGetMiddleware:
     """Weak ETags and ``304 Not Modified`` for JSON ``GET`` responses (see the module docstring).
 
-    Responses that already carry an ``ETag`` (the version tags used with ``If-Match``) or say
-    ``no-store`` are left alone.
+    Responses that say ``no-store`` are left alone, and so are those that already carry an ``ETag``
+    (the version tags used with ``If-Match``), except that they are marked ``private, no-store``.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -81,6 +87,14 @@ class ConditionalGetMiddleware:
                     or "etag" in headers
                     or "no-store" in headers.get("cache-control", "")
                 ):
+                    if (
+                        message["status"] == 200
+                        and "etag" in headers
+                        and "cache-control" not in headers
+                    ):
+                        MutableHeaders(scope=message)["Cache-Control"] = (
+                            VERSION_TAGGED_CACHE_CONTROL
+                        )
                     passthrough = True
                     await send(message)
                     return

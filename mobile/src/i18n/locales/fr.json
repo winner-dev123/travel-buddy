@@ -2661,9 +2661,9 @@
   "coins": {
     "title": "Pièces",
     "balance": "Votre solde",
-    "amount_one": "{{count}} pièce",
-    "amount_many": "{{count}} pièces",
-    "amount_other": "{{count}} pièces",
+    "amount_one": "{{coins}} pièce",
+    "amount_many": "{{coins}} pièces",
+    "amount_other": "{{coins}} pièces",
     "unit_one": "pièce",
     "unit_many": "pièces",
     "unit_other": "pièces",

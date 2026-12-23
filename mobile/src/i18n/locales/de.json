@@ -2594,8 +2594,8 @@
   "coins": {
     "title": "Münzen",
     "balance": "Dein Guthaben",
-    "amount_one": "{{count}} Münze",
-    "amount_other": "{{count}} Münzen",
+    "amount_one": "{{coins}} Münze",
+    "amount_other": "{{coins}} Münzen",
     "unit_one": "Münze",
     "unit_other": "Münzen",
     "loadError": "Dein Guthaben kann gerade nicht geladen werden.",
