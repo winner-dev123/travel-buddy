@@ -11001,8 +11001,8 @@ export interface operations {
     getDestinationPhotoImage: {
         parameters: {
             query?: {
-                /** @description `small` is `thumb_url` (about 330 px wide), `large` is `url`. */
-                size?: "small" | "large";
+                /** @description `small` is `thumb_url` (about 330 px wide), `medium` is `url` at most 960 px wide (cards), `large` is `url` (about 1280 px). Photos are re-encoded as WebP when that is smaller. */
+                size?: "small" | "medium" | "large";
             };
             header?: never;
             path: {
@@ -11152,8 +11152,8 @@ export interface operations {
     getPlacePhotoImage: {
         parameters: {
             query?: {
-                /** @description `small` is `thumb_url` (about 330 px wide), `large` is `url`. */
-                size?: "small" | "large";
+                /** @description `small` is `thumb_url` (about 330 px wide), `medium` is `url` at most 960 px wide (cards), `large` is `url` (about 1280 px). Photos are re-encoded as WebP when that is smaller. */
+                size?: "small" | "medium" | "large";
             };
             header?: never;
             path: {
