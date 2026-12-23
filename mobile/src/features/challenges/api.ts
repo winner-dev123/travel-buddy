@@ -96,6 +96,8 @@ export interface Challenge {
   winner_policy: WinnerPolicy;
   max_winners: number;
   prize_description: string | null;
+  /** Coins shared by the winners, set aside from the publisher (ADR-0042; behind `coins`). */
+  coin_prize?: number | null;
   rewards: RewardSummary[];
   participation_rules: string | null;
   starts_at: string;
@@ -227,6 +229,8 @@ export interface NewChallenge {
   winner_policy: WinnerPolicy;
   max_winners?: number;
   prize_description?: string;
+  /** Coins for the winners, taken from the publisher at publish (ADR-0042). */
+  coin_prize?: number | null;
   participation_rules?: string;
   rewards: NewReward[];
 }
@@ -461,6 +465,8 @@ export interface ChallengeChanges {
   description?: string;
   media_id?: string | null;
   prize_description?: string | null;
+  /** Drafts only: null removes the coin prize. */
+  coin_prize?: number | null;
   participation_rules?: string | null;
   accepted_answers?: string[];
   /** Drafts only: replaces the questions or items (choice games need every right option). */

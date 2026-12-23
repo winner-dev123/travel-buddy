@@ -18,13 +18,16 @@ export type NotificationRoute =
       params: { id: string };
     }
   | { pathname: '/trips/review'; params: { generation: string } }
-  | { pathname: '/settings/data' | '/settings/subscription' | '/providers/mine' }
+  | { pathname: '/settings/data' | '/settings/subscription' | '/providers/mine' | '/coins' }
   | null;
 
 export function notificationRoute(
   entityType: string | null | undefined,
   entityId: string | null | undefined,
+  type?: string | null,
 ): NotificationRoute {
+  // Coins received (ADR-0042) name the group but open the coin history.
+  if (type === 'coins_received') return { pathname: '/coins' };
   if (!entityType) return null;
   if (entityType === 'data_request') return { pathname: '/settings/data' }; // export ready
   if (entityType === 'subscription') return { pathname: '/settings/subscription' }; // BILL-011

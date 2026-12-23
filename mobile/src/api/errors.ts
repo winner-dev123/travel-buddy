@@ -20,7 +20,20 @@ export interface ProblemDocument {
   code: string;
   request_id?: string;
   errors?: ProblemFieldError[];
+  /** Extension members (RFC 9457 §3.2), kept on `ApiProblem.extensions`. */
+  [extension: string]: unknown;
 }
+
+const STANDARD_MEMBERS: ReadonlySet<string> = new Set([
+  'type',
+  'title',
+  'status',
+  'detail',
+  'instance',
+  'code',
+  'request_id',
+  'errors',
+]);
 
 /** The server answered with an error status. */
 export class ApiProblem extends Error {
@@ -33,6 +46,8 @@ export class ApiProblem extends Error {
   readonly code: string;
   readonly requestId: string;
   readonly errors: readonly ProblemFieldError[];
+  /** Extension members beyond the standard ones (e.g. `balance`, `required`, `coins`). */
+  readonly extensions: Readonly<Record<string, unknown>>;
 
   constructor(problem: ProblemDocument, requestId: string) {
     super(problem.detail ?? problem.title);
@@ -44,6 +59,11 @@ export class ApiProblem extends Error {
     this.code = problem.code;
     this.requestId = problem.request_id ?? requestId;
     this.errors = problem.errors ?? [];
+    const extensions: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(problem)) {
+      if (!STANDARD_MEMBERS.has(key)) extensions[key] = value;
+    }
+    this.extensions = extensions;
   }
 
   /** Field-level validation messages keyed by field path. */

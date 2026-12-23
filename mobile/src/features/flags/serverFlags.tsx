@@ -31,7 +31,8 @@ export type ServerFlag =
   | 'ai_assistant'
   | 'group_challenges'
   | 'provider_marketplace'
-  | 'voice_rooms';
+  | 'voice_rooms'
+  | 'coins';
 
 /**
  * `isOn(flag)`: a flag counts as on until the server says it is off, so a slow or failed config

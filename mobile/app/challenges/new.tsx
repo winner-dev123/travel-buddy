@@ -37,7 +37,9 @@ import {
   KIND_ICONS,
   QuestionsEditor,
 } from '@/features/challenges/ContentEditor';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
+import { fetchWallet, walletKeys } from '@/features/wallet/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const DURATIONS = [1, 3, 7] as const;
@@ -68,7 +70,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * discount code or promotion).
  * It is saved as a draft; organizers publish it from the challenge screen. Cash prizes, raffles
  * and paid entry are refused by the server; discount and promotional rewards are reviewed by the
- * platform first, and their codes are only ever shown to the winner. */
+ * platform first, and their codes are only ever shown to the winner. While coins are on, a draft
+ * may carry a coin prize: taken from the publisher's coins at publish and split between the
+ * winners (ADR-0042). */
 export default function NewChallengeScreen() {
   const { groupId, edit } = useLocalSearchParams<{ groupId: string; edit?: string }>();
   const { t } = useTranslation();
@@ -89,6 +93,9 @@ export default function NewChallengeScreen() {
   const [hints, setHints] = useState<string[]>(['']);
   const [method, setMethod] = useState<ValidationMethod>('exact');
   const [prize, setPrize] = useState('');
+  const [coinPrize, setCoinPrize] = useState('');
+  // Editing a draft sends its coin prize only when it was changed.
+  const [coinPrizeTouched, setCoinPrizeTouched] = useState(false);
   const [rules, setRules] = useState('');
   const [media, setMedia] = useState<{ id: string; uri: string | null } | null>(null);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -112,6 +119,15 @@ export default function NewChallengeScreen() {
     enabled: editing,
   });
   const loaded = draft.data;
+  const isOn = useServerFlags();
+  // The coin prize can only change on a draft; the server takes it at publish.
+  const offerCoinPrize = isOn('coins') && (!editing || loaded?.status === 'draft');
+  const wallet = useQuery({
+    queryKey: walletKeys.wallet,
+    queryFn: () => fetchWallet(getApiClient()),
+    enabled: offerCoinPrize,
+  });
+  const prizeRange = wallet.data?.prices;
   // Fill the form once per loaded draft (adjusting state while rendering, not in an effect).
   const [prefilled, setPrefilled] = useState<string | null>(null);
   if (loaded && prefilled !== loaded.id) {
@@ -127,6 +143,8 @@ export default function NewChallengeScreen() {
     setRiddle(loaded.description);
     setAttempts(String(loaded.max_attempts));
     setPrize(loaded.prize_description ?? '');
+    setCoinPrize(loaded.coin_prize ? String(loaded.coin_prize) : '');
+    setCoinPrizeTouched(false);
     setRules(loaded.participation_rules ?? '');
     setMedia(loaded.media ? { id: loaded.media.id, uri: loaded.media.url ?? null } : null);
     setPolicy(loaded.winner_policy);
@@ -162,6 +180,13 @@ export default function NewChallengeScreen() {
   const riddleKind = kind === 'riddle';
   const judging: ValidationMethod = riddleKind ? method : defaultMethod(kind);
   const content = riddleKind ? null : buildContent(kind, questions, items, passMark);
+  const coinPrizeText = coinPrize.trim();
+  const coinPrizeValue = /^\d+$/.test(coinPrizeText) ? Number.parseInt(coinPrizeText, 10) : null;
+  const coinPrizeValid =
+    coinPrizeText === '' ||
+    (coinPrizeValue !== null &&
+      coinPrizeValue >= (prizeRange?.prize_min ?? 1) &&
+      (prizeRange === undefined || coinPrizeValue <= prizeRange.prize_max));
   const winnerCount = Math.min(50, Math.max(1, Number.parseInt(maxWinners, 10) || 1));
   const counted = COUNTED.includes(policy);
   const chooseKind = (next: ChallengeKind) => {
@@ -240,6 +265,7 @@ export default function NewChallengeScreen() {
         winner_policy: policy,
         ...(counted ? { max_winners: winnerCount } : {}),
         ...(prize.trim() ? { prize_description: prize.trim() } : {}),
+        ...(offerCoinPrize && coinPrizeValue ? { coin_prize: coinPrizeValue } : {}),
         ...(rules.trim() ? { participation_rules: rules.trim() } : {}),
         rewards: prizeReward ? [prizeReward] : [],
       };
@@ -274,6 +300,9 @@ export default function NewChallengeScreen() {
           : {}),
         ...((prize.trim() || null) !== current.prize_description
           ? { prize_description: prize.trim() || null }
+          : {}),
+        ...(offerCoinPrize && coinPrizeTouched && coinPrizeValue !== (current.coin_prize ?? null)
+          ? { coin_prize: coinPrizeValue }
           : {}),
         ...((rules.trim() || null) !== current.participation_rules
           ? { participation_rules: rules.trim() || null }
@@ -321,6 +350,7 @@ export default function NewChallengeScreen() {
     (!needsAnswers || hasAnswers) &&
     contentValid &&
     (!counted || Number.parseInt(maxWinners, 10) >= 1) &&
+    (!offerCoinPrize || coinPrizeValid) &&
     (!rewardsEditable || rewardValid);
 
   const chip = (selected: boolean) => [
@@ -569,6 +599,32 @@ export default function NewChallengeScreen() {
           maxLength={500}
           testID="new-challenge-prize"
         />
+        {offerCoinPrize ? (
+          <>
+            <TextField
+              label={t('coins.prize.label')}
+              hint={t('coins.prize.hint')}
+              value={coinPrize}
+              onChangeText={(text) => {
+                setCoinPrize(text);
+                setCoinPrizeTouched(true);
+              }}
+              keyboardType="number-pad"
+              maxLength={7}
+              testID="new-challenge-coin-prize"
+            />
+            {coinPrizeValid ? null : (
+              <Text
+                style={[theme.typography.caption, { color: theme.colors.danger }]}
+                testID="new-challenge-coin-prize-invalid"
+              >
+                {prizeRange
+                  ? t('coins.prize.range', { min: prizeRange.prize_min, max: prizeRange.prize_max })
+                  : t('coins.prize.whole')}
+              </Text>
+            )}
+          </>
+        ) : null}
         <TextField
           label={t('challenges.form.rules')}
           value={rules}

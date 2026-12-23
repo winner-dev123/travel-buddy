@@ -18,6 +18,7 @@ import { useUnreadCount } from '@/features/account/useUnreadCount';
 import { Avatar } from '@/features/feed/PostCard';
 import type { UserSummary } from '@/features/feed/types';
 import { useServerFlags } from '@/features/flags/serverFlags';
+import { fetchWallet, formatCoins, walletKeys } from '@/features/wallet/api';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-100 Profile (Phase 1 slice): account, display name, privacy summary, sign out. */
@@ -75,6 +76,12 @@ function SignedInProfile({ me }: { me: Me }) {
     enabled: isOn('billing'),
   });
   const offerPremium = isOn('billing') && entitlements.data?.plan === 'free';
+  const wallet = useQuery({
+    queryKey: walletKeys.wallet,
+    queryFn: () => fetchWallet(getApiClient()),
+    enabled: isOn('coins'),
+  });
+  const balance = typeof wallet.data?.balance === 'number' ? wallet.data.balance : undefined;
   const restrictions = me.account.restrictions ?? [];
   const pending = me.account.status === 'pending_deletion';
 
@@ -227,6 +234,16 @@ function SignedInProfile({ me }: { me: Me }) {
             onPress={() => router.push('/settings/subscription')}
             testID="profile-menu-subscription"
           />
+          {isOn('coins') ? (
+            <MenuRow
+              icon="wallet-outline"
+              label={t('coins.title')}
+              description={t('profileMenu.describe.coins')}
+              detail={balance !== undefined ? formatCoins(balance, i18n.language) : undefined}
+              onPress={() => router.push('/coins')}
+              testID="profile-menu-coins"
+            />
+          ) : null}
         </MenuGroup>
         <MenuGroup title={t('profileMenu.travel')}>
           <MenuRow

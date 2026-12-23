@@ -1925,7 +1925,8 @@
       "privacy": "Controle quem vê seu perfil e seus dados",
       "blocked": "Veja e gerencie sua lista de bloqueios",
       "delete": "Exclua sua conta e seus dados para sempre",
-      "badges": "O que você conquistou em desafios e no Travel Buddy"
+      "badges": "O que você conquistou em desafios e no Travel Buddy",
+      "coins": "Seu saldo, pacotes de moedas e histórico"
     }
   },
   "appearance": {
@@ -2655,6 +2656,94 @@
       "reviews_one": "{{count}} avaliação",
       "reviews_many": "{{count}} avaliações",
       "reviews_other": "{{count}} avaliações"
+    }
+  },
+  "coins": {
+    "title": "Moedas",
+    "balance": "Seu saldo",
+    "amount_one": "{{count}} moeda",
+    "amount_many": "{{count}} moedas",
+    "amount_other": "{{count}} moedas",
+    "unit_one": "moeda",
+    "unit_many": "moedas",
+    "unit_other": "moedas",
+    "loadError": "Não foi possível carregar seu saldo agora.",
+    "negative": "Seu saldo está abaixo de zero porque um pacote de moedas foi reembolsado depois que as moedas já tinham sido gastas. Você poderá gastar moedas de novo quando ele voltar a ficar acima de zero.",
+    "purpose": "Organizadores de grupos usam moedas para custos e recompensas do grupo: criar grupos, vagas extras, prêmios para jogos e agradecer aos membros. Moedas não podem ser convertidas de volta em dinheiro.",
+    "packs": "Pacotes de moedas",
+    "packsError": "Não foi possível carregar os pacotes de moedas agora.",
+    "noPacks": "Nenhum pacote de moedas está à venda agora.",
+    "buyTest": "Comprar (teste)",
+    "soon": "Em breve você poderá comprar moedas no app.",
+    "bought_one": "{{count}} moeda adicionada ao seu saldo.",
+    "bought_many": "{{count}} moedas adicionadas ao seu saldo.",
+    "bought_other": "{{count}} moedas adicionadas ao seu saldo.",
+    "boughtGeneric": "Suas moedas foram adicionadas.",
+    "history": "Histórico",
+    "historyError": "Não foi possível carregar seu histórico de moedas agora.",
+    "empty": "Nenhuma movimentação ainda. As moedas que você comprar, enviar e receber aparecem aqui.",
+    "kind": {
+      "purchase": "Pacote de moedas",
+      "purchase_reversal": "Pacote reembolsado",
+      "reward_sent": "Recompensa enviada",
+      "reward_received": "Recompensa recebida",
+      "prize_hold": "Prêmio de jogo reservado",
+      "prize_payout": "Prêmio de jogo ganho",
+      "prize_refund": "Prêmio de jogo devolvido",
+      "group_create": "Novo grupo",
+      "group_capacity": "Vagas extras",
+      "staff_adjustment": "Ajuste da Travel Buddy"
+    },
+    "to": "Para {{name}}",
+    "from": "De {{name}}",
+    "short": "Moedas insuficientes: isso precisa de {{required}} e você tem {{balance}}.",
+    "shortGeneric": "Você não tem moedas suficientes para isso.",
+    "getCoins": "Obter moedas",
+    "create": {
+      "cost_one": "Criar este grupo custa {{count}} moeda. Você tem {{balance}}.",
+      "cost_many": "Criar este grupo custa {{count}} moedas. Você tem {{balance}}.",
+      "cost_other": "Criar este grupo custa {{count}} moedas. Você tem {{balance}}.",
+      "extra_one": "É um grupo extra: o Premium inclui {{count}}, e cada grupo além disso custa mais.",
+      "extra_many": "É um grupo extra: o Premium inclui {{count}}, e cada grupo além disso custa mais.",
+      "extra_other": "É um grupo extra: o Premium inclui {{count}}, e cada grupo além disso custa mais.",
+      "notAllowed": "Você já tem o máximo de grupos permitido. Arquive um grupo ou passe um adiante para criar outro.",
+      "priceChanged_one": "O preço mudou para {{count}} moeda. Confira e crie o grupo de novo.",
+      "priceChanged_many": "O preço mudou para {{count}} moedas. Confira e crie o grupo de novo.",
+      "priceChanged_other": "O preço mudou para {{count}} moedas. Confira e crie o grupo de novo."
+    },
+    "seats": {
+      "cost_one": "Mais de {{limit}} membros custa {{count}} moeda, descontada das suas moedas ao salvar.",
+      "cost_many": "Mais de {{limit}} membros custa {{count}} moedas, descontadas das suas moedas ao salvar.",
+      "cost_other": "Mais de {{limit}} membros custa {{count}} moedas, descontadas das suas moedas ao salvar.",
+      "detail": "Libera até {{seats}} vagas (um grupo pode ter no máximo {{max}}). Você tem {{balance}} moedas.",
+      "priceChanged": "O preço das vagas extras mudou. Confira e salve de novo."
+    },
+    "reward": {
+      "action": "Enviar moedas",
+      "title": "Enviar moedas para {{name}}",
+      "amount": "Moedas",
+      "limits": "Até {{max}} por vez e {{daily}} por dia. Você tem {{balance}}.",
+      "note": "Recado (opcional)",
+      "send": "Enviar",
+      "confirmTitle_one": "Enviar {{count}} moeda para {{name}}?",
+      "confirmTitle_many": "Enviar {{count}} moedas para {{name}}?",
+      "confirmTitle_other": "Enviar {{count}} moedas para {{name}}?",
+      "confirmBody": "Elas saem das suas próprias moedas e não podem ser recuperadas.",
+      "sent_one": "{{count}} moeda enviada para {{name}}.",
+      "sent_many": "{{count}} moedas enviadas para {{name}}.",
+      "sent_other": "{{count}} moedas enviadas para {{name}}.",
+      "blocked": "Você não pode enviar moedas para esta pessoa.",
+      "daily": "Você já enviou o máximo de moedas por hoje. Tente de novo amanhã.",
+      "invalid": "Confira o valor: precisa ser um número inteiro dentro do limite."
+    },
+    "prize": {
+      "label": "Prêmio em moedas (opcional)",
+      "hint": "Descontado das suas moedas ao publicar e dividido igualmente entre os vencedores. Devolvido se o jogo for cancelado.",
+      "range": "Digite um número inteiro de {{min}} a {{max}}.",
+      "whole": "Digite um número inteiro de moedas.",
+      "show_one": "{{amount}} moeda para os vencedores",
+      "show_many": "{{amount}} moedas para os vencedores",
+      "show_other": "{{amount}} moedas para os vencedores"
     }
   }
 }

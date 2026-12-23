@@ -1925,7 +1925,8 @@
       "privacy": "Choisissez qui voit votre profil et vos données",
       "blocked": "Consultez et gérez votre liste de blocage",
       "delete": "Supprimez définitivement votre compte et vos données",
-      "badges": "Ce que vous avez obtenu lors des défis et sur Travel Buddy"
+      "badges": "Ce que vous avez obtenu lors des défis et sur Travel Buddy",
+      "coins": "Votre solde, les packs de pièces et l'historique"
     }
   },
   "appearance": {
@@ -2655,6 +2656,94 @@
       "reviews_one": "{{count}} avis",
       "reviews_many": "{{count}} avis",
       "reviews_other": "{{count}} avis"
+    }
+  },
+  "coins": {
+    "title": "Pièces",
+    "balance": "Votre solde",
+    "amount_one": "{{count}} pièce",
+    "amount_many": "{{count}} pièces",
+    "amount_other": "{{count}} pièces",
+    "unit_one": "pièce",
+    "unit_many": "pièces",
+    "unit_other": "pièces",
+    "loadError": "Votre solde ne peut pas être chargé pour le moment.",
+    "negative": "Votre solde est négatif, car un pack de pièces a été remboursé après que ses pièces ont été dépensées. Vous pourrez de nouveau dépenser des pièces quand il repassera au-dessus de zéro.",
+    "purpose": "Les organisateurs de groupes utilisent les pièces pour les frais et les récompenses du groupe : créer des groupes, ajouter des places, offrir des prix pour les jeux et remercier les membres. Les pièces ne peuvent pas être reconverties en argent.",
+    "packs": "Packs de pièces",
+    "packsError": "Les packs de pièces ne peuvent pas être chargés pour le moment.",
+    "noPacks": "Aucun pack de pièces n'est en vente pour le moment.",
+    "buyTest": "Acheter (test)",
+    "soon": "L'achat de pièces dans l'app ouvre bientôt.",
+    "bought_one": "{{count}} pièce ajoutée à votre solde.",
+    "bought_many": "{{count}} pièces ajoutées à votre solde.",
+    "bought_other": "{{count}} pièces ajoutées à votre solde.",
+    "boughtGeneric": "Vos pièces ont été ajoutées.",
+    "history": "Historique",
+    "historyError": "Votre historique de pièces ne peut pas être chargé pour le moment.",
+    "empty": "Aucune activité pour l'instant. Les pièces que vous achetez, envoyez et recevez apparaîtront ici.",
+    "kind": {
+      "purchase": "Pack de pièces",
+      "purchase_reversal": "Pack remboursé",
+      "reward_sent": "Récompense envoyée",
+      "reward_received": "Récompense reçue",
+      "prize_hold": "Prix de jeu mis de côté",
+      "prize_payout": "Prix de jeu gagné",
+      "prize_refund": "Prix de jeu rendu",
+      "group_create": "Nouveau groupe",
+      "group_capacity": "Places supplémentaires",
+      "staff_adjustment": "Ajustement par Travel Buddy"
+    },
+    "to": "À {{name}}",
+    "from": "De {{name}}",
+    "short": "Pas assez de pièces : il en faut {{required}} et vous en avez {{balance}}.",
+    "shortGeneric": "Vous n'avez pas assez de pièces pour cela.",
+    "getCoins": "Obtenir des pièces",
+    "create": {
+      "cost_one": "Créer ce groupe coûte {{count}} pièce. Vous en avez {{balance}}.",
+      "cost_many": "Créer ce groupe coûte {{count}} pièces. Vous en avez {{balance}}.",
+      "cost_other": "Créer ce groupe coûte {{count}} pièces. Vous en avez {{balance}}.",
+      "extra_one": "C'est un groupe supplémentaire : Premium en inclut {{count}}, et chaque groupe au-delà coûte plus.",
+      "extra_many": "C'est un groupe supplémentaire : Premium en inclut {{count}}, et chaque groupe au-delà coûte plus.",
+      "extra_other": "C'est un groupe supplémentaire : Premium en inclut {{count}}, et chaque groupe au-delà coûte plus.",
+      "notAllowed": "Vous possédez déjà le nombre maximal de groupes. Archivez un groupe ou cédez-en un pour en créer un autre.",
+      "priceChanged_one": "Le prix est passé à {{count}} pièce. Vérifiez-le et créez le groupe à nouveau.",
+      "priceChanged_many": "Le prix est passé à {{count}} pièces. Vérifiez-le et créez le groupe à nouveau.",
+      "priceChanged_other": "Le prix est passé à {{count}} pièces. Vérifiez-le et créez le groupe à nouveau."
+    },
+    "seats": {
+      "cost_one": "Plus de {{limit}} membres coûte {{count}} pièce, prise sur vos pièces à l'enregistrement.",
+      "cost_many": "Plus de {{limit}} membres coûte {{count}} pièces, prises sur vos pièces à l'enregistrement.",
+      "cost_other": "Plus de {{limit}} membres coûte {{count}} pièces, prises sur vos pièces à l'enregistrement.",
+      "detail": "Débloque jusqu'à {{seats}} places (un groupe peut en avoir au plus {{max}}). Vous avez {{balance}} pièces.",
+      "priceChanged": "Le prix des places supplémentaires a changé. Vérifiez-le et enregistrez à nouveau."
+    },
+    "reward": {
+      "action": "Envoyer des pièces",
+      "title": "Envoyer des pièces à {{name}}",
+      "amount": "Pièces",
+      "limits": "Jusqu'à {{max}} à la fois et {{daily}} par jour. Vous en avez {{balance}}.",
+      "note": "Note (facultatif)",
+      "send": "Envoyer",
+      "confirmTitle_one": "Envoyer {{count}} pièce à {{name}} ?",
+      "confirmTitle_many": "Envoyer {{count}} pièces à {{name}} ?",
+      "confirmTitle_other": "Envoyer {{count}} pièces à {{name}} ?",
+      "confirmBody": "Elles sont prises sur vos propres pièces et ne peuvent pas être récupérées.",
+      "sent_one": "{{count}} pièce envoyée à {{name}}.",
+      "sent_many": "{{count}} pièces envoyées à {{name}}.",
+      "sent_other": "{{count}} pièces envoyées à {{name}}.",
+      "blocked": "Vous ne pouvez pas envoyer de pièces à cette personne.",
+      "daily": "Vous avez envoyé autant de pièces que possible aujourd'hui. Réessayez demain.",
+      "invalid": "Vérifiez le montant : il doit s'agir d'un nombre entier dans la limite."
+    },
+    "prize": {
+      "label": "Prix en pièces (facultatif)",
+      "hint": "Pris sur vos pièces à la publication et partagé à parts égales entre les gagnants. Rendu si le jeu est annulé.",
+      "range": "Saisissez un nombre entier entre {{min}} et {{max}}.",
+      "whole": "Saisissez un nombre entier de pièces.",
+      "show_one": "{{amount}} pièce pour les gagnants",
+      "show_many": "{{amount}} pièces pour les gagnants",
+      "show_other": "{{amount}} pièces pour les gagnants"
     }
   }
 }

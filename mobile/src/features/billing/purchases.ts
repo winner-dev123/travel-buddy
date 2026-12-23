@@ -9,15 +9,30 @@ export interface Offer {
   id: string;
   sku: string;
   platform: 'ios' | 'android' | 'web';
-  kind: 'auto_renewable' | 'non_renewing' | 'non_consumable';
+  kind: 'auto_renewable' | 'non_renewing' | 'non_consumable' | 'consumable';
   plan_key: 'premium' | null;
   period: string | null;
   title: string | null;
   description: string | null;
+  /** Coins a pack credits (`consumable` only; ADR-0042). */
+  coins?: number | null;
+}
+
+/** What `POST /v1/billing/purchases/verify` answers (the parts the app uses). */
+export interface VerifiedPurchase {
+  purchase: {
+    id: string;
+    product_sku: string;
+    kind: string;
+    status: string;
+    coins?: number | null;
+  };
+  entitlements: Entitlements;
 }
 
 export const billingKeys = {
   offers: (platform: string) => ['billing', 'offers', platform] as const,
+  coinPacks: (platform: string) => ['billing', 'coin-packs', platform] as const,
 };
 
 /** The store this app sells through. */
@@ -31,6 +46,16 @@ export async function fetchOffers(client: ApiClient): Promise<Offer[]> {
     query: { platform: storePlatform() },
   });
   return page.data.filter((offer) => offer.plan_key === 'premium');
+}
+
+/** Coin packs (`consumable` products; ADR-0042), fewest coins first. */
+export async function fetchCoinPacks(client: ApiClient): Promise<Offer[]> {
+  const page = await client.get<{ data: Offer[] }>('/v1/billing/products', {
+    query: { platform: storePlatform() },
+  });
+  return page.data
+    .filter((offer) => offer.kind === 'consumable')
+    .sort((a, b) => (a.coins ?? 0) - (b.coins ?? 0));
 }
 
 /** Why the paywall opened: the gated feature or quota (docs/07 §3). */
@@ -64,6 +89,15 @@ export async function buyWithTestStore(
   offer: Offer,
   idempotencyKey: string,
 ): Promise<Entitlements> {
+  return (await verifyWithTestStore(client, offer, idempotencyKey)).entitlements;
+}
+
+/** The same test-store purchase, with the purchase itself (a coin pack says what it credited). */
+export function verifyWithTestStore(
+  client: ApiClient,
+  offer: Offer,
+  idempotencyKey: string,
+): Promise<VerifiedPurchase> {
   const transaction = `dev:${offer.sku}:${transactionId()}`;
   const body =
     storePlatform() === 'ios'
@@ -74,9 +108,5 @@ export async function buyWithTestStore(
           purchase_token: transaction,
           package_name: Constants.expoConfig?.android?.package ?? 'com.travelbuddy.app',
         };
-  const result = await client.post<{ entitlements: Entitlements }>('/v1/billing/purchases/verify', {
-    body,
-    idempotencyKey,
-  });
-  return result.entitlements;
+  return client.post<VerifiedPurchase>('/v1/billing/purchases/verify', { body, idempotencyKey });
 }

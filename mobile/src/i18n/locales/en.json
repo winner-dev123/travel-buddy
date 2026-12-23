@@ -1884,7 +1884,8 @@
       "privacy": "Control who sees your profile and data",
       "blocked": "View and manage your blocked list",
       "delete": "Permanently delete your account and data",
-      "badges": "What you've earned in challenges and on Travel Buddy"
+      "badges": "What you've earned in challenges and on Travel Buddy",
+      "coins": "Your balance, coin packs and history"
     }
   },
   "appearance": {
@@ -2588,6 +2589,84 @@
       "removed_other": "{{count}} removed from trips",
       "reviews_one": "{{count}} review",
       "reviews_other": "{{count}} reviews"
+    }
+  },
+  "coins": {
+    "title": "Coins",
+    "balance": "Your balance",
+    "amount_one": "{{count}} coin",
+    "amount_other": "{{count}} coins",
+    "unit_one": "coin",
+    "unit_other": "coins",
+    "loadError": "Your balance can't load right now.",
+    "negative": "Your balance is below zero because a coin pack was refunded after its coins were spent. You can spend coins again once it's back above zero.",
+    "purpose": "Group organizers spend coins on group costs and rewards: creating groups, extra seats, prizes for games and thanking members. Coins can't be turned back into money.",
+    "packs": "Coin packs",
+    "packsError": "The coin packs can't load right now.",
+    "noPacks": "No coin packs are on sale right now.",
+    "buyTest": "Buy (test)",
+    "soon": "Buying coins in the app opens soon.",
+    "bought_one": "{{count}} coin added to your balance.",
+    "bought_other": "{{count}} coins added to your balance.",
+    "boughtGeneric": "Your coins were added.",
+    "history": "History",
+    "historyError": "Your coin history can't load right now.",
+    "empty": "No coin activity yet. Coins you buy, send and receive show up here.",
+    "kind": {
+      "purchase": "Coin pack",
+      "purchase_reversal": "Pack refunded",
+      "reward_sent": "Reward sent",
+      "reward_received": "Reward received",
+      "prize_hold": "Game prize set aside",
+      "prize_payout": "Game prize won",
+      "prize_refund": "Game prize returned",
+      "group_create": "New group",
+      "group_capacity": "Extra seats",
+      "staff_adjustment": "Adjusted by Travel Buddy"
+    },
+    "to": "To {{name}}",
+    "from": "From {{name}}",
+    "short": "Not enough coins: this needs {{required}} and you have {{balance}}.",
+    "shortGeneric": "You don't have enough coins for this.",
+    "getCoins": "Get coins",
+    "create": {
+      "cost_one": "Creating this group costs {{count}} coin. You have {{balance}}.",
+      "cost_other": "Creating this group costs {{count}} coins. You have {{balance}}.",
+      "extra_one": "It's an extra group: Premium includes {{count}}, and each group past that costs more.",
+      "extra_other": "It's an extra group: Premium includes {{count}}, and each group past that costs more.",
+      "notAllowed": "You already own the most groups allowed. Archive a group or hand one over to create another.",
+      "priceChanged_one": "The price changed to {{count}} coin. Check it and create the group again.",
+      "priceChanged_other": "The price changed to {{count}} coins. Check it and create the group again."
+    },
+    "seats": {
+      "cost_one": "More than {{limit}} members costs {{count}} coin, paid from your coins when you save.",
+      "cost_other": "More than {{limit}} members costs {{count}} coins, paid from your coins when you save.",
+      "detail": "Unlocks up to {{seats}} seats (a group can have at most {{max}}). You have {{balance}} coins.",
+      "priceChanged": "The price of extra seats changed. Check it and save again."
+    },
+    "reward": {
+      "action": "Send coins",
+      "title": "Send coins to {{name}}",
+      "amount": "Coins",
+      "limits": "Up to {{max}} at a time and {{daily}} a day. You have {{balance}}.",
+      "note": "Note (optional)",
+      "send": "Send",
+      "confirmTitle_one": "Send {{count}} coin to {{name}}?",
+      "confirmTitle_other": "Send {{count}} coins to {{name}}?",
+      "confirmBody": "They come from your own coins and can't be taken back.",
+      "sent_one": "Sent {{count}} coin to {{name}}.",
+      "sent_other": "Sent {{count}} coins to {{name}}.",
+      "blocked": "You can't send coins to this person.",
+      "daily": "You've sent as many coins as you can today. Try again tomorrow.",
+      "invalid": "Check the amount: it must be a whole number within the limit."
+    },
+    "prize": {
+      "label": "Coin prize (optional)",
+      "hint": "Taken from your coins when you publish and split evenly between the winners. Returned if the game is cancelled.",
+      "range": "Enter a whole number from {{min}} to {{max}}.",
+      "whole": "Enter a whole number of coins.",
+      "show_one": "{{amount}} coin for the winners",
+      "show_other": "{{amount}} coins for the winners"
     }
   }
 }

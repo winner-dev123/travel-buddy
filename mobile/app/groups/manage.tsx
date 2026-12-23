@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -13,9 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { useSessionStore } from '@/auth/sessionStore';
 import { showActions } from '@/components/ActionSheet';
-import { Notice, SwitchRow } from '@/components/Form';
+import { Button, Notice, SwitchRow, TextField } from '@/components/Form';
 import { Avatar } from '@/features/feed/PostCard';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import {
   archiveGroup,
   type AssignableRole,
@@ -35,6 +39,14 @@ import {
   ROLE_RANK,
   updateGroupSettings,
 } from '@/features/groups/api';
+import {
+  fetchWallet,
+  formatCoins,
+  isInsufficientCoins,
+  rewardMember,
+  walletKeys,
+} from '@/features/wallet/api';
+import { NotEnoughCoins } from '@/features/wallet/NotEnoughCoins';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const ROLES: AssignableRole[] = ['admin', 'moderator', 'member'];
@@ -46,7 +58,8 @@ const RESTRICT_FOR = [
 
 /** SCR-072 Manage group: chat and invitation settings, member roles, removal, and offering
  * ownership to another member (GRP-005..009). Each control shows only with its permission;
- * removing members never depends on the owner's subscription. */
+ * removing members never depends on the owner's subscription. Owners and admins with
+ * `coins.reward` can also send members some of their own coins (ADR-0042). */
 export default function ManageGroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
@@ -62,6 +75,37 @@ export default function ManageGroupScreen() {
   });
   const permissions = group.data?.my_membership?.permissions ?? [];
   const canEdit = permissions.includes('group.edit');
+  const isOn = useServerFlags();
+  const myId = useSessionStore((state) => state.me?.account.id);
+  const canReward = isOn('coins') && permissions.includes('coins.reward');
+  const wallet = useQuery({
+    queryKey: walletKeys.wallet,
+    queryFn: () => fetchWallet(getApiClient()),
+    enabled: canReward,
+  });
+  // One open "send coins" form at a time; a new key for every reward sent.
+  const [rewardTo, setRewardTo] = useState<GroupMember | null>(null);
+  const [rewardAmount, setRewardAmount] = useState('');
+  const [rewardNote, setRewardNote] = useState('');
+  const rewardKey = useRef(getApiClient().newIdempotencyKey());
+  const reward = useMutation({
+    mutationFn: (input: { member: GroupMember; coins: number; note: string }) =>
+      rewardMember(getApiClient(), id, rewardKey.current, {
+        recipientId: input.member.user.id,
+        coins: input.coins,
+        note: input.note,
+      }),
+    onSuccess: (sent) => {
+      rewardKey.current = getApiClient().newIdempotencyKey();
+      queryClient.setQueryData(walletKeys.wallet, (old: unknown) =>
+        old && typeof old === 'object' ? { ...old, balance: sent.balance } : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: walletKeys.entries });
+      setRewardTo(null);
+      setRewardAmount('');
+      setRewardNote('');
+    },
+  });
   const settings = useQuery({
     queryKey: groupKeys.settings(id),
     queryFn: () => getGroupSettings(getApiClient(), id),
@@ -135,6 +179,43 @@ export default function ManageGroupScreen() {
         ? t('user.actionFailed')
         : null;
   const below = (member: GroupMember) => ROLE_RANK[member.role] < myRank;
+  const rewardMax = wallet.data?.prices.reward_max;
+  const amount = Number.parseInt(rewardAmount, 10);
+  const amountValid =
+    /^\d+$/.test(rewardAmount.trim()) &&
+    amount >= 1 &&
+    (rewardMax === undefined || amount <= rewardMax);
+  const openReward = (member: GroupMember) => {
+    reward.reset();
+    setRewardTo(member);
+    setRewardAmount('');
+    setRewardNote('');
+  };
+  const confirmReward = (member: GroupMember) =>
+    Alert.alert(
+      t('coins.reward.confirmTitle', { count: amount, name: member.user.display_name }),
+      t('coins.reward.confirmBody'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('coins.reward.send'),
+          onPress: () => reward.mutate({ member, coins: amount, note: rewardNote }),
+        },
+      ],
+    );
+  const rewardCode = reward.error instanceof ApiProblem ? reward.error.code : null;
+  const rewardError =
+    rewardCode === 'insufficient_coins'
+      ? null
+      : rewardCode === 'blocked_relationship'
+        ? t('coins.reward.blocked')
+        : rewardCode === 'rate_limited'
+          ? t('coins.reward.daily')
+          : rewardCode === 'validation_failed'
+            ? t('coins.reward.invalid')
+            : reward.isError
+              ? t('user.actionFailed')
+              : null;
 
   const confirmRemove = (member: GroupMember) =>
     Alert.alert(
@@ -198,6 +279,14 @@ export default function ManageGroupScreen() {
         {transfer.isSuccess ? (
           <Notice tone="success" testID="manage-transfer-sent">
             {t('manageGroup.transferSent', { name: transfer.data.to_user.display_name })}
+          </Notice>
+        ) : null}
+        {reward.isSuccess ? (
+          <Notice tone="success" testID="reward-sent">
+            {t('coins.reward.sent', {
+              count: reward.data.coins,
+              name: reward.variables.member.user.display_name,
+            })}
           </Notice>
         ) : null}
         {canEdit && settings.data ? (
@@ -345,6 +434,91 @@ export default function ManageGroupScreen() {
                 ) : null}
               </View>
             ) : null}
+            {canReward && member.user.id !== myId && rewardTo?.user.id !== member.user.id ? (
+              <View style={styles.actions}>
+                <Pressable
+                  onPress={() => openReward(member)}
+                  accessibilityRole="button"
+                  style={styles.rewardAction}
+                  testID={`member-reward-${member.user.id}`}
+                >
+                  <Ionicons
+                    name="wallet-outline"
+                    size={16}
+                    color={theme.colors.primary}
+                    accessible={false}
+                  />
+                  <Text style={[theme.typography.label, { color: theme.colors.primary }]}>
+                    {t('coins.reward.action')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {canReward && rewardTo?.user.id === member.user.id ? (
+              <View
+                style={[
+                  styles.rewardForm,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.borderAccent,
+                    borderRadius: theme.radii.md,
+                    padding: theme.spacing[3],
+                    gap: theme.spacing[2],
+                  },
+                ]}
+                testID={`reward-form-${member.user.id}`}
+              >
+                <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+                  {t('coins.reward.title', { name: member.user.display_name })}
+                </Text>
+                <TextField
+                  label={t('coins.reward.amount')}
+                  hint={
+                    wallet.data
+                      ? t('coins.reward.limits', {
+                          max: wallet.data.prices.reward_max,
+                          daily: wallet.data.prices.reward_daily_max,
+                          balance: formatCoins(wallet.data.balance, i18n.language),
+                        })
+                      : undefined
+                  }
+                  value={rewardAmount}
+                  onChangeText={setRewardAmount}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  testID="reward-amount"
+                />
+                <TextField
+                  label={t('coins.reward.note')}
+                  value={rewardNote}
+                  onChangeText={setRewardNote}
+                  maxLength={140}
+                  testID="reward-note"
+                />
+                {rewardError ? (
+                  <Notice tone="error" testID="reward-error">
+                    {rewardError}
+                  </Notice>
+                ) : null}
+                {isInsufficientCoins(reward.error) ? (
+                  <NotEnoughCoins error={reward.error} testID="reward-coins-short" />
+                ) : null}
+                <Button
+                  label={t('coins.reward.send')}
+                  icon="send-outline"
+                  onPress={() => confirmReward(member)}
+                  disabled={!amountValid}
+                  busy={reward.isPending}
+                  testID="reward-send"
+                />
+                <Button
+                  label={t('common.cancel')}
+                  variant="ghost"
+                  onPress={() => setRewardTo(null)}
+                  testID="reward-cancel"
+                />
+              </View>
+            ) : null}
           </View>
         ))}
         {canInvite && (invitations.data?.data ?? []).length > 0 ? (
@@ -416,4 +590,6 @@ const styles = StyleSheet.create({
   },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 4 },
   archive: { paddingVertical: 12 },
+  rewardAction: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  rewardForm: { borderWidth: 1, marginLeft: 44 },
 });

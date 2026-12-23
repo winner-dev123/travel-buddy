@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -22,6 +22,8 @@ import {
 } from './api';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Seats every group has without buying more with coins (ADR-0042). */
+const FREE_SEATS = 50;
 const MAX_INTERESTS = 10;
 const VISIBILITIES: readonly GroupVisibility[] = ['private', 'unlisted', 'public'];
 const JOIN_POLICIES: readonly GroupJoinPolicy[] = ['invite_only', 'request_to_join'];
@@ -97,6 +99,10 @@ export function GroupForm({
   busy,
   error,
   submitTestID,
+  maxCapacity = FREE_SEATS,
+  capacityNote,
+  footer,
+  submitDisabled = false,
 }: {
   initial?: Group;
   submitLabel: string;
@@ -104,6 +110,13 @@ export function GroupForm({
   busy: boolean;
   error: string | null;
   submitTestID: string;
+  /** The most members the capacity field allows: 50, or more when seats can be bought. */
+  maxCapacity?: number;
+  /** Shown under the capacity field for the capacity as typed (e.g. what extra seats cost). */
+  capacityNote?: (capacity: number) => ReactNode;
+  /** Shown just above the submit button (e.g. what creating the group costs). */
+  footer?: ReactNode;
+  submitDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -174,7 +187,7 @@ export function GroupForm({
     (start === '' || DATE.test(start)) &&
     (end === '' || DATE.test(end)) &&
     !(start && end && start > end);
-  const capacityValue = Math.min(50, Math.max(2, Number.parseInt(capacity, 10) || 10));
+  const capacityValue = Math.min(maxCapacity, Math.max(2, Number.parseInt(capacity, 10) || 10));
   const valid = name.trim().length >= 3 && place !== null && datesValid && !coverBusy;
   const labelStyle = [theme.typography.label, { color: theme.colors.textSecondary }];
 
@@ -357,6 +370,8 @@ export function GroupForm({
         keyboardType="number-pad"
         testID="group-capacity"
       />
+      {capacityNote?.(capacityValue)}
+      {footer}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button
         label={submitLabel}
@@ -375,7 +390,7 @@ export function GroupForm({
             joinPolicy,
           })
         }
-        disabled={!valid}
+        disabled={!valid || submitDisabled}
         busy={busy}
         testID={submitTestID}
       />

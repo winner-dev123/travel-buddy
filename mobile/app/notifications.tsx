@@ -41,6 +41,7 @@ const TYPE_ICONS: Record<string, IoniconName> = {
   challenge_started: 'trophy-outline',
   challenge_result: 'trophy-outline',
   voice_room_started: 'mic-outline',
+  coins_received: 'wallet-outline',
   post_reaction: 'heart-outline',
   post_comment: 'chatbubble-outline',
   new_follower: 'person-add-outline',
@@ -76,7 +77,7 @@ export default function NotificationsScreen() {
   }, [hasUnread, queryClient]);
 
   const open = (item: AppNotification) => {
-    const route = notificationRoute(item.entity_type, item.entity_id);
+    const route = notificationRoute(item.entity_type, item.entity_id, item.type);
     if (route) router.push(route);
   };
 

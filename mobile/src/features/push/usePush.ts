@@ -34,8 +34,8 @@ export function usePush(): void {
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as
-        { entity_type?: string; entity_id?: string } | undefined;
-      const route = notificationRoute(data?.entity_type, data?.entity_id);
+        { entity_type?: string; entity_id?: string; type?: string } | undefined;
+      const route = notificationRoute(data?.entity_type, data?.entity_id, data?.type);
       if (route) router.push(route);
     });
     return () => subscription.remove();

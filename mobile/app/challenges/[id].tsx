@@ -42,6 +42,8 @@ import {
 import { ChoiceEntry, PhotoEntry, type PickedPhoto } from '@/features/challenges/EntryInputs';
 import { getGroup, groupKeys } from '@/features/groups/api';
 import { pickPhotos, UnsupportedPhotoError, uploadPhoto } from '@/features/media/upload';
+import { formatCoins, isInsufficientCoins, walletKeys } from '@/features/wallet/api';
+import { NotEnoughCoins } from '@/features/wallet/NotEnoughCoins';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function when(iso: string, locale: string): string {
@@ -217,6 +219,7 @@ export default function ChallengeScreen() {
     onSuccess: () => {
       refresh();
       void queryClient.invalidateQueries({ queryKey: challengeKeys.group(groupId) });
+      void queryClient.invalidateQueries({ queryKey: walletKeys.wallet }); // a coin prize was set aside
     },
   });
   const finish = useMutation({
@@ -373,6 +376,22 @@ export default function ChallengeScreen() {
         {data.prize_description ? (
           <Text style={textStyle}>{t('challenges.prize', { prize: data.prize_description })}</Text>
         ) : null}
+        {data.coin_prize ? (
+          <View style={styles.coinPrize} testID="challenge-coin-prize">
+            <Ionicons
+              name="wallet-outline"
+              size={18}
+              color={theme.colors.primary}
+              accessible={false}
+            />
+            <Text style={[theme.typography.bodyStrong, { color: theme.colors.textPrimary }]}>
+              {t('coins.prize.show', {
+                count: data.coin_prize,
+                amount: formatCoins(data.coin_prize, i18n.language),
+              })}
+            </Text>
+          </View>
+        ) : null}
         {data.rewards.map((reward) => (
           <Text key={reward.id} style={mutedStyle} testID={`challenge-reward-${reward.id}`}>
             {t(`challenges.rewardTypes.${reward.reward_type}`)}: {reward.title}
@@ -481,7 +500,9 @@ export default function ChallengeScreen() {
               busy={publish.isPending}
               testID="challenge-publish"
             />
-            {publish.isError ? (
+            {isInsufficientCoins(publish.error) ? (
+              <NotEnoughCoins error={publish.error} testID="challenge-coins-short" />
+            ) : publish.isError ? (
               <Notice tone="error">
                 {publishErrorKey(publish.error) ? t(publishErrorKey(publish.error)!) : null}
               </Notice>
@@ -790,4 +811,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   picture: { width: '100%', aspectRatio: 16 / 9 },
+  coinPrize: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

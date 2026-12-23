@@ -13,6 +13,8 @@ export interface Group {
   start_date: string | null;
   end_date: string | null;
   member_capacity: number;
+  /** Seats the group may have: 50 unless more were bought with coins (ADR-0042). */
+  capacity_limit?: number;
   member_count: number;
   /** GRP-003: interest keys (the onboarding interests) and an optional linked trip. */
   interests?: string[];
@@ -170,6 +172,8 @@ export interface GroupFields {
   /** GRP-004/006: only sent when the server flags allow them. */
   visibility?: GroupVisibility;
   join_policy?: GroupJoinPolicy;
+  /** Create only (ADR-0042): the coin price shown from `GET /v1/groups/creation-cost`. */
+  coin_cost?: number;
 }
 
 /** Link invitations carry the token after `#t=`; people may paste the whole link or the code. */

@@ -1884,7 +1884,8 @@
       "privacy": "Lege fest, wer dein Profil und deine Daten sieht",
       "blocked": "Gesperrte Personen ansehen und verwalten",
       "delete": "Konto und Daten endgültig löschen",
-      "badges": "Was du in Challenges und bei Travel Buddy erreicht hast"
+      "badges": "Was du in Challenges und bei Travel Buddy erreicht hast",
+      "coins": "Dein Guthaben, Münzpakete und Verlauf"
     }
   },
   "appearance": {
@@ -2588,6 +2589,84 @@
       "removed_other": "{{count}}-mal aus Reisen entfernt",
       "reviews_one": "{{count}} Rezension",
       "reviews_other": "{{count}} Rezensionen"
+    }
+  },
+  "coins": {
+    "title": "Münzen",
+    "balance": "Dein Guthaben",
+    "amount_one": "{{count}} Münze",
+    "amount_other": "{{count}} Münzen",
+    "unit_one": "Münze",
+    "unit_other": "Münzen",
+    "loadError": "Dein Guthaben kann gerade nicht geladen werden.",
+    "negative": "Dein Guthaben liegt unter null, weil ein Münzpaket erstattet wurde, nachdem seine Münzen schon ausgegeben waren. Sobald es wieder über null liegt, kannst du Münzen ausgeben.",
+    "purpose": "Gruppenorganisatoren bezahlen mit Münzen Gruppenkosten und Belohnungen: neue Gruppen, zusätzliche Plätze, Preise für Spiele und ein Dankeschön an Mitglieder. Münzen lassen sich nicht in Geld zurücktauschen.",
+    "packs": "Münzpakete",
+    "packsError": "Die Münzpakete können gerade nicht geladen werden.",
+    "noPacks": "Gerade sind keine Münzpakete im Angebot.",
+    "buyTest": "Kaufen (Test)",
+    "soon": "Münzen in der App zu kaufen ist bald möglich.",
+    "bought_one": "{{count}} Münze wurde deinem Guthaben gutgeschrieben.",
+    "bought_other": "{{count}} Münzen wurden deinem Guthaben gutgeschrieben.",
+    "boughtGeneric": "Deine Münzen wurden gutgeschrieben.",
+    "history": "Verlauf",
+    "historyError": "Dein Münzverlauf kann gerade nicht geladen werden.",
+    "empty": "Noch keine Münzaktivität. Münzen, die du kaufst, sendest und bekommst, erscheinen hier.",
+    "kind": {
+      "purchase": "Münzpaket",
+      "purchase_reversal": "Paket erstattet",
+      "reward_sent": "Belohnung gesendet",
+      "reward_received": "Belohnung erhalten",
+      "prize_hold": "Spielpreis zurückgelegt",
+      "prize_payout": "Spielpreis gewonnen",
+      "prize_refund": "Spielpreis zurückerstattet",
+      "group_create": "Neue Gruppe",
+      "group_capacity": "Zusätzliche Plätze",
+      "staff_adjustment": "Korrektur durch Travel Buddy"
+    },
+    "to": "An {{name}}",
+    "from": "Von {{name}}",
+    "short": "Nicht genug Münzen: Dafür brauchst du {{required}}, du hast {{balance}}.",
+    "shortGeneric": "Du hast dafür nicht genug Münzen.",
+    "getCoins": "Münzen holen",
+    "create": {
+      "cost_one": "Diese Gruppe zu erstellen kostet {{count}} Münze. Du hast {{balance}}.",
+      "cost_other": "Diese Gruppe zu erstellen kostet {{count}} Münzen. Du hast {{balance}}.",
+      "extra_one": "Das ist eine zusätzliche Gruppe: Premium enthält {{count}}, jede weitere kostet mehr.",
+      "extra_other": "Das ist eine zusätzliche Gruppe: Premium enthält {{count}}, jede weitere kostet mehr.",
+      "notAllowed": "Du besitzt schon die meisten erlaubten Gruppen. Archiviere eine Gruppe oder gib eine ab, um eine neue zu erstellen.",
+      "priceChanged_one": "Der Preis hat sich auf {{count}} Münze geändert. Prüfe ihn und erstelle die Gruppe erneut.",
+      "priceChanged_other": "Der Preis hat sich auf {{count}} Münzen geändert. Prüfe ihn und erstelle die Gruppe erneut."
+    },
+    "seats": {
+      "cost_one": "Mehr als {{limit}} Mitglieder kosten {{count}} Münze, die beim Speichern von deinen Münzen abgezogen wird.",
+      "cost_other": "Mehr als {{limit}} Mitglieder kosten {{count}} Münzen, die beim Speichern von deinen Münzen abgezogen werden.",
+      "detail": "Schaltet bis zu {{seats}} Plätze frei (höchstens {{max}} pro Gruppe). Du hast {{balance}} Münzen.",
+      "priceChanged": "Der Preis für zusätzliche Plätze hat sich geändert. Prüfe ihn und speichere erneut."
+    },
+    "reward": {
+      "action": "Münzen senden",
+      "title": "Münzen an {{name}} senden",
+      "amount": "Münzen",
+      "limits": "Bis zu {{max}} auf einmal und {{daily}} pro Tag. Du hast {{balance}}.",
+      "note": "Notiz (optional)",
+      "send": "Senden",
+      "confirmTitle_one": "{{count}} Münze an {{name}} senden?",
+      "confirmTitle_other": "{{count}} Münzen an {{name}} senden?",
+      "confirmBody": "Sie stammen aus deinen eigenen Münzen und können nicht zurückgeholt werden.",
+      "sent_one": "{{count}} Münze an {{name}} gesendet.",
+      "sent_other": "{{count}} Münzen an {{name}} gesendet.",
+      "blocked": "Du kannst dieser Person keine Münzen senden.",
+      "daily": "Du hast heute schon so viele Münzen gesendet wie möglich. Versuch es morgen wieder.",
+      "invalid": "Prüfe den Betrag: Er muss eine ganze Zahl innerhalb des Limits sein."
+    },
+    "prize": {
+      "label": "Münzpreis (optional)",
+      "hint": "Wird beim Veröffentlichen von deinen Münzen abgezogen und gleichmäßig unter den Gewinnern aufgeteilt. Wird das Spiel abgesagt, bekommst du ihn zurück.",
+      "range": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
+      "whole": "Gib eine ganze Zahl an Münzen ein.",
+      "show_one": "{{amount}} Münze für die Gewinner",
+      "show_other": "{{amount}} Münzen für die Gewinner"
     }
   }
 }
