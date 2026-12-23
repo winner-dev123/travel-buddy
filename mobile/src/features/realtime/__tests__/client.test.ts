@@ -16,6 +16,8 @@ class FakeSocket implements SocketLike {
   ) {}
 
   send(data: string) {
+    // React Native's WebSocket throws when it isn't open yet.
+    if (this.readyState !== 1) throw new Error('INVALID_STATE_ERR');
     this.sent.push(JSON.parse(data));
   }
   close(code?: number) {
@@ -190,4 +192,46 @@ it('waits without a token instead of opening a socket', async () => {
   await Promise.resolve();
   expect(sockets).toHaveLength(0);
   expect(statuses).toEqual(['waiting']);
+});
+
+it('a replaced socket that opens late never writes to the new one', async () => {
+  const { client, sockets } = setup();
+  client.start();
+  await Promise.resolve();
+  const old = sockets[0]!;
+  const lateOpen = old.onopen!;
+  // Signed in from the cache, then the rotated session restarts the connection.
+  client.stop();
+  client.start();
+  await Promise.resolve();
+  const current = sockets[1]!;
+  expect(old.closedWith).toBe(1000);
+  expect(() => lateOpen({})).not.toThrow();
+  expect(current.sent).toEqual([]);
+  current.open();
+  expect(current.sent[0]).toMatchObject({ type: 'auth' });
+});
+
+it('sends nothing (and never throws) before the socket is open', async () => {
+  const { client, sockets } = setup();
+  client.start();
+  await Promise.resolve();
+  expect(client.send('typing.start', {})).toBe(false);
+  expect(sockets[0]!.sent).toEqual([]);
+});
+
+it('one socket even when started again while waiting for a token', async () => {
+  let finish: (ok: boolean) => void = () => undefined;
+  const { client, sockets } = setup({
+    token: null,
+    refresh: () => new Promise<boolean>((resolve) => (finish = resolve)),
+  });
+  client.start();
+  client.stop();
+  client.start();
+  client.reconnectNow();
+  finish(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(sockets.length).toBeLessThanOrEqual(1);
 });

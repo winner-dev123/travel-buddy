@@ -76,6 +76,9 @@ export class RealtimeClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private healthyTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Bumped by `stop`, so a connect still waiting for a token gives up. */
+  private generation = 0;
+  private connecting = false;
   private readonly pending = new Map<string, Pending>();
 
   constructor(private readonly options: RealtimeOptions) {}
@@ -91,18 +94,22 @@ export class RealtimeClient {
   /** Keep a connection open (until `stop`). */
   start(): void {
     this.wanted = true;
-    if (this.stopped || this.socket || this.retryTimer) return;
+    if (this.stopped || this.socket || this.retryTimer || this.connecting) return;
     void this.connect();
   }
 
   /** Close the connection and stay closed (backgrounded, signed out). */
   stop(): void {
     this.wanted = false;
+    this.generation += 1;
     this.clearRetry();
     const socket = this.socket;
     this.socket = null;
     this.teardown();
     if (socket) {
+      // A socket being replaced may still open or speak; none of it is ours any more.
+      socket.onopen = null;
+      socket.onmessage = null;
       socket.onclose = null;
       socket.close(1000);
     }
@@ -111,7 +118,7 @@ export class RealtimeClient {
 
   /** Reconnect now instead of waiting out the backoff (network back, app foregrounded). */
   reconnectNow(): void {
-    if (!this.wanted || this.stopped || this.socket) return;
+    if (!this.wanted || this.stopped || this.socket || this.connecting) return;
     this.clearRetry();
     void this.connect();
   }
@@ -138,7 +145,15 @@ export class RealtimeClient {
   }
 
   private write(id: string, type: string, data: Record<string, unknown>): void {
-    this.socket?.send(JSON.stringify({ v: 1, type, id, ts: new Date().toISOString(), data }));
+    const socket = this.socket;
+    // Sending on a socket that isn't open throws (INVALID_STATE_ERR), and from an event handler
+    // that would take the app down; a frame that can't go now is simply not sent.
+    if (!socket || socket.readyState !== OPEN) return;
+    try {
+      socket.send(JSON.stringify({ v: 1, type, id, ts: new Date().toISOString(), data }));
+    } catch {
+      // closing under us; onclose decides what happens next
+    }
   }
 
   private setStatus(status: RealtimeStatus): void {
@@ -148,10 +163,18 @@ export class RealtimeClient {
   }
 
   private async connect(): Promise<void> {
-    if (!this.wanted || this.stopped) return;
+    if (!this.wanted || this.stopped || this.connecting) return;
+    const generation = this.generation;
     let token = this.options.getToken();
-    if (!token && (await this.options.refreshToken().catch(() => false))) {
-      token = this.options.getToken();
+    if (!token) {
+      this.connecting = true;
+      try {
+        if (await this.options.refreshToken().catch(() => false)) token = this.options.getToken();
+      } finally {
+        this.connecting = false;
+      }
+      // Stopped (or restarted) while waiting: that later start connects on its own.
+      if (generation !== this.generation || this.socket || !this.wanted || this.stopped) return;
     }
     if (!token) {
       this.setStatus('waiting');
@@ -172,8 +195,12 @@ export class RealtimeClient {
     }
     this.socket = socket;
     this.setStatus('connecting');
-    socket.onopen = () => this.authenticate(token);
-    socket.onmessage = (event) => this.receive(event.data);
+    socket.onopen = () => {
+      if (this.socket === socket) this.authenticate(token);
+    };
+    socket.onmessage = (event) => {
+      if (this.socket === socket) this.receive(event.data);
+    };
     socket.onerror = () => undefined; // onclose follows and decides what to do
     socket.onclose = (event) => this.closed(socket, event.code ?? 1006);
   }
