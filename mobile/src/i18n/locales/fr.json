@@ -1407,7 +1407,8 @@
       "deliveredBy": "Qui la remet",
       "rewardsKept": "Ce brouillon a plusieurs récompenses. Elles restent telles quelles ; modifiez-les sur le web.",
       "kind": "Jeu",
-      "maxWinners": "Nombre de gagnants"
+      "maxWinners": "Nombre de gagnants",
+      "locked": "Une fois publié, seuls le titre, les textes, les dates, les essais et les gagnants changent. L'évaluation, les indices, les questions et les récompenses sont fixés."
     },
     "policies": {
       "first_correct": "La première bonne réponse",
@@ -1610,7 +1611,13 @@
       "photoCount_one": "{{count}} photo",
       "photoCount_many": "{{count}} de photos",
       "photoCount_other": "{{count}} photos"
-    }
+    },
+    "publishErrors": {
+      "ended": "La fin de ce brouillon est passée. Modifie-le avec de nouvelles dates, puis publie-le.",
+      "noAnswers": "Ajoute au moins une réponse acceptée, puis publie.",
+      "incomplete": "Quelque chose est à corriger dans le brouillon. Modifie-le, puis publie-le."
+    },
+    "extendDay": "Ajouter un jour"
   },
   "help": {
     "title": "Aide et mentions légales",

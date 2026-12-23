@@ -63,6 +63,7 @@ from app.modules.challenges.domain import (
     normalize,
     pick_winners,
     prohibited_prize,
+    prohibited_terms,
     reward_problems,
     status_at,
     winner_slots,
@@ -206,9 +207,12 @@ def _check_version(current: int, if_match: str | None) -> None:
         raise AppError(ErrorCode.PRECONDITION_FAILED, "The challenge changed. Reload it first.")
 
 
-def _prize_check(prize: str | None, rewards: Sequence[Any]) -> None:
-    texts = [prize, *[r.title for r in rewards], *[r.description for r in rewards]]
-    if prohibited_prize(*texts):
+def _prize_check(prize: str | None, rewards: Sequence[Any], rules: str | None = None) -> None:
+    """CHAL-013 over everything that describes what is won and how: the prize, the rules, and
+    each reward's title, description, sponsor and eligibility rules (not the riddle itself)."""
+    texts = [prize, *[t for r in rewards for t in (r.title, r.description, r.sponsor_name)]]
+    terms = [rules, *[r.eligibility_rules for r in rewards]]
+    if prohibited_prize(*texts) or prohibited_terms(*terms):
         raise AppError(
             ErrorCode.REWARD_NOT_PERMITTED,
             "Prizes can't be cash or cash equivalents, raffles, wagers or need paid entry.",
@@ -491,8 +495,10 @@ class ChallengeService:
         )
 
     @staticmethod
-    def _check_rewards(prize: str | None, rewards: Sequence[CreateRewardRequest]) -> None:
-        _prize_check(prize, rewards)
+    def _check_rewards(
+        prize: str | None, rewards: Sequence[CreateRewardRequest], rules: str | None = None
+    ) -> None:
+        _prize_check(prize, rewards, rules)
         for position, reward in enumerate(rewards):
             problems = reward_problems(RewardInput(**reward.model_dump()))
             if problems:
@@ -569,7 +575,7 @@ class ChallengeService:
         idempotency_key: uuid.UUID,
     ) -> ChallengeManagerView:
         user_id = principal.user_id
-        self._check_rewards(request.prize_description, request.rewards)
+        self._check_rewards(request.prize_description, request.rewards, request.participation_rules)
         content = _content(request.content)
         pass_mark = _check_kind(
             request.kind,
@@ -667,7 +673,11 @@ class ChallengeService:
                     ErrorCode.CHALLENGE_LOCKED,
                     "Judging, hints and rewards can only change while the challenge is a draft.",
                 )
-            self._check_rewards(changes.get("prize_description"), request.rewards or [])
+            self._check_rewards(
+                changes.get("prize_description"),
+                request.rewards or [],
+                changes.get("participation_rules"),
+            )
             method = changes.get("validation_method", row.validation_method)
             content: kinds.Content | None = None
             if {"content", "validation_method", "accepted_answers"} & set(changes):
@@ -1809,7 +1819,10 @@ class ChallengeService:
         dispute_id: uuid.UUID,
         request: ResolveDisputeRequest,
     ) -> ChallengeDisputeOut:
-        """A judge closes a dispute (audited); never one they raised themselves (CHAL-016)."""
+        """A judge closes a dispute (audited); never one they raised themselves (CHAL-016).
+        Upholding a dispute about an entry before the results are published sends that entry back
+        to the judges (``needs_review``; a winning one leaves the winners until it is decided
+        again). Published results are final, so later the decision is only recorded."""
         async with self._sessionmaker() as session, session.begin():
             row, access = await self._challenge(session, challenge_id, user_id, lock=True)
             self._require_judge(access)
@@ -1820,10 +1833,32 @@ class ChallengeService:
                 raise AppError(ErrorCode.FORBIDDEN, "Another judge has to resolve your dispute.")
             if dispute.status != "open":
                 raise AppError(ErrorCode.CONFLICT, "This dispute is already resolved.")
+            now = self._clock.now()
             dispute.status = request.status
             dispute.resolution_note = request.resolution_note.strip()
             dispute.resolved_by = user_id
-            dispute.resolved_at = self._clock.now()
+            dispute.resolved_at = now
+            reopened = None
+            if (
+                request.status == "upheld"
+                and dispute.submission_id is not None
+                and row.results_published_at is None
+            ):
+                entry = await session.get(
+                    ChallengeSubmission, dispute.submission_id, with_for_update=True
+                )
+                if entry is not None and entry.evaluation_status in (
+                    "correct",
+                    "incorrect",
+                    "void",
+                ):
+                    was_correct = entry.evaluation_status == "correct"
+                    entry.evaluation_status = "needs_review"
+                    entry.evaluated_at = None
+                    reopened = entry.id
+                    await session.flush()
+                    if was_correct:
+                        await _sync_winners(session, row, now)
             observability.audit(
                 session,
                 actor_id=user_id,
@@ -1831,7 +1866,10 @@ class ChallengeService:
                 action=f"challenge.dispute_{request.status}",
                 resource_type="challenge_dispute",
                 resource_id=dispute.id,
-                metadata={"challenge_id": str(row.id)},
+                metadata={
+                    "challenge_id": str(row.id),
+                    **({"reopened_submission_id": str(reopened)} if reopened else {}),
+                },
             )
             await session.flush()
             [out] = await self._disputes_out(session, [dispute])
@@ -2467,6 +2505,12 @@ async def ai_judgement(
             )
         )
         challenge_id, title, description = row.id, row.title, row.description
+        # Only badges at stake: every reward is one, or there are none and no prize is promised.
+        badge_only = (
+            all(t == "badge" for t in reward_types)
+            if reward_types
+            else not (row.prize_description or "").strip()
+        )
         answer, submitter = submission.answer_text, submission.submitted_by
     verdict = (
         await judge(
@@ -2479,7 +2523,7 @@ async def ai_judgement(
         if judge is not None and accepted
         else None
     )
-    outcome = ai_outcome(verdict, badge_only=all(t == "badge" for t in reward_types))
+    outcome = ai_outcome(verdict, badge_only=badge_only)
     async with sessionmaker() as session, session.begin():
         locked = await session.get(GroupChallenge, challenge_id, with_for_update=True)
         current = await session.get(ChallengeSubmission, submission_id, with_for_update=True)

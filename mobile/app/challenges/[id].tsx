@@ -37,6 +37,7 @@ import {
   raiseDispute,
   submitAnswer,
   type SubmissionResult,
+  updateChallenge,
 } from '@/features/challenges/api';
 import { ChoiceEntry, PhotoEntry, type PickedPhoto } from '@/features/challenges/EntryInputs';
 import { getGroup, groupKeys } from '@/features/groups/api';
@@ -57,6 +58,19 @@ const SUBMIT_ERRORS = {
   forbidden: 'challenges.errors.organizer',
   conflict: 'challenges.errors.solved',
 } as const;
+
+/** Why a draft can't go out yet: an organizer can fix each of these by editing it. */
+function publishErrorKey(error: unknown) {
+  if (!(error instanceof ApiProblem)) return error ? ('user.actionFailed' as const) : null;
+  if (error.code === 'conflict') return 'challenges.reviewPending' as const;
+  if (error.code === 'validation_failed') {
+    const fields = error.errors.map((e) => e.field);
+    if (fields.includes('/ends_at')) return 'challenges.publishErrors.ended' as const;
+    if (fields.includes('/accepted_answers')) return 'challenges.publishErrors.noAnswers' as const;
+    return 'challenges.publishErrors.incomplete' as const;
+  }
+  return 'user.actionFailed' as const;
+}
 
 function submitErrorKey(error: unknown) {
   if (error instanceof ApiProblem && error.code in SUBMIT_ERRORS) {
@@ -214,8 +228,26 @@ export default function ChallengeScreen() {
       void queryClient.invalidateQueries({ queryKey: challengeKeys.group(groupId) });
     },
   });
+  // A live challenge can only run longer (CHAL-003): a day at a time, with the version read.
+  const extend = useMutation({
+    mutationFn: async () => {
+      const view = await getManagerView(getApiClient(), id);
+      const ends = new Date(Date.parse(view.ends_at) + 24 * 60 * 60 * 1000).toISOString();
+      return updateChallenge(getApiClient(), id, view.version, { ends_at: ends });
+    },
+    onSuccess: refresh,
+  });
   const dispute = useMutation({
-    mutationFn: () => raiseDispute(getApiClient(), id, reason.trim()),
+    mutationFn: () =>
+      raiseDispute(
+        getApiClient(),
+        id,
+        reason.trim(),
+        // My latest judged entry, if any: the one the dispute is about.
+        [...(entries.data?.data ?? [])]
+          .sort((a, b) => b.attempt_no - a.attempt_no)
+          .find((e) => e.evaluation_status !== 'pending')?.id,
+      ),
     onSuccess: () => setReason(''),
   });
 
@@ -362,7 +394,33 @@ export default function ChallengeScreen() {
           </>
         ) : null}
 
-        {canManage && ['draft', 'scheduled', 'active'].includes(data.status) ? (
+        {canManage && data.status === 'active' ? (
+          <>
+            <Button
+              label={t('challenges.extendDay')}
+              variant="secondary"
+              icon="time-outline"
+              onPress={() => extend.mutate()}
+              busy={extend.isPending}
+              testID="challenge-extend"
+            />
+            {extend.isError ? <Notice tone="error">{t('user.actionFailed')}</Notice> : null}
+          </>
+        ) : null}
+        {canManage && data.status === 'scheduled' ? (
+          <Button
+            label={t('challenges.form.edit')}
+            variant="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/challenges/new',
+                params: { groupId: data.group_id, edit: data.id },
+              })
+            }
+            testID="challenge-edit-scheduled"
+          />
+        ) : null}
+        {canManage && ['draft', 'scheduled', 'active', 'judging'].includes(data.status) ? (
           cancelReason === null ? (
             <Button
               label={t('challenges.cancel')}
@@ -422,9 +480,7 @@ export default function ChallengeScreen() {
             />
             {publish.isError ? (
               <Notice tone="error">
-                {publish.error instanceof ApiProblem && publish.error.code === 'conflict'
-                  ? t('challenges.reviewPending')
-                  : t('user.actionFailed')}
+                {publishErrorKey(publish.error) ? t(publishErrorKey(publish.error)!) : null}
               </Notice>
             ) : null}
           </>

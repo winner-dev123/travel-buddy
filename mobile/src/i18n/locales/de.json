@@ -1373,7 +1373,8 @@
       "deliveredBy": "Wer sie übergibt",
       "rewardsKept": "Dieser Entwurf hat mehr als eine Belohnung. Sie bleiben, wie sie sind; ändere sie im Web.",
       "kind": "Spiel",
-      "maxWinners": "Anzahl der Gewinner"
+      "maxWinners": "Anzahl der Gewinner",
+      "locked": "Nach der Veröffentlichung lassen sich nur Titel, Texte, Daten, Versuche und Gewinner ändern. Bewertung, Tipps, Fragen und Belohnungen stehen fest."
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",
@@ -1571,7 +1572,13 @@
       "entryLine": "Versuch {{number}}: {{status}}",
       "photoCount_one": "{{count}} Foto",
       "photoCount_other": "{{count}} Fotos"
-    }
+    },
+    "publishErrors": {
+      "ended": "Das Ende dieses Entwurfs ist vorbei. Bearbeite ihn mit neuen Daten und veröffentliche ihn dann.",
+      "noAnswers": "Füge mindestens eine akzeptierte Antwort hinzu und veröffentliche dann.",
+      "incomplete": "Im Entwurf muss etwas korrigiert werden. Bearbeite ihn und veröffentliche ihn dann."
+    },
+    "extendDay": "Einen Tag verlängern"
   },
   "help": {
     "title": "Hilfe & Rechtliches",

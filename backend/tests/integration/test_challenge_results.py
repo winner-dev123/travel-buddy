@@ -266,6 +266,49 @@ def test_judges_pick_admin_selects_winners_after_disputes(store: LiveApp) -> Non
     assert statuses == {alice_id: "confirmed", bruno_id: "revoked"}
 
 
+@pytest.mark.req("CHAL-016")
+def test_an_upheld_dispute_sends_the_entry_back_to_the_judges(store: LiveApp) -> None:  # noqa: F811
+    admin, _, group = _setup(store)
+    bruno, bruno_id = _join(store, admin, group)
+    cid = _started(store, admin, group, validation_method="admin_review")
+    entry = _submit(store, bruno, cid, "The tower where the caravels left").json()
+    _judge(store, admin, cid, entry["submission_id"], "incorrect")
+    assert _results(store, admin, cid)["winners"] == []
+
+    url = f"/v1/challenges/{cid}/disputes"
+    raised = store.client.post(
+        url,
+        headers=_auth(bruno),
+        json={
+            "reason": "That is the Belém Tower, just described.",
+            "submission_id": entry["submission_id"],
+        },
+    ).json()
+    upheld = store.client.post(
+        f"{url}/{raised['id']}/resolve",
+        headers=_auth(admin),
+        json={"status": "upheld", "resolution_note": "Fair: it describes the tower."},
+    )
+    assert upheld.status_code == 200, upheld.text
+    queue = store.client.get(
+        f"/v1/challenges/{cid}/submissions",
+        headers=_auth(admin),
+        params={"scope": "all", "evaluation_status": "needs_review"},
+    ).json()["data"]
+    assert [s["id"] for s in queue] == [entry["submission_id"]]
+    assert (
+        db_scalar(
+            store.db_url,
+            "SELECT metadata->>'reopened_submission_id' FROM audit_logs "
+            "WHERE action = 'challenge.dispute_upheld' AND resource_id = :d",
+            d=raised["id"],
+        )
+        == entry["submission_id"]
+    )
+    _judge(store, admin, cid, entry["submission_id"], "correct")
+    assert [w["user"]["id"] for w in _results(store, admin, cid)["winners"]] == [bruno_id]
+
+
 @pytest.mark.req("CHAL-010")
 def test_revoking_a_winner_moves_the_next_answer_up(store: LiveApp) -> None:  # noqa: F811
     admin, _, group = _setup(store)

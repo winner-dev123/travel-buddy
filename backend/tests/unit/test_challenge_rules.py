@@ -21,6 +21,7 @@ from app.modules.challenges.domain import (
     normalize,
     pick_winners,
     prohibited_prize,
+    prohibited_terms,
     reward_problems,
     status_at,
     winner_slots,
@@ -83,6 +84,17 @@ def test_ordinary_prizes_are_allowed() -> None:
     assert not prohibited_prize("10% off your next tour with our partner")
 
 
+@pytest.mark.req("CHAL-013")
+def test_rules_may_say_what_a_prize_is_not() -> None:
+    # Usual legal wording in eligibility and participation rules.
+    assert not prohibited_terms("No cash value. One per person.", "Free to join, no entry fee.")
+    assert not prohibited_terms("Não é convertível em dinheiro.", "Ohne Gutschein-Wert.")
+    # A prize written into the rules is still caught.
+    assert prohibited_terms("Winners also get $50 in cash")
+    assert prohibited_terms("Not just badges: a raffle for a city tour")
+    assert prohibited_terms("Entry fee of 5 euros applies")
+
+
 def test_reviewed_rewards_need_eligibility_and_badges_a_key() -> None:
     base = RewardInput("badge", "Explorer", None, None, None, 1, None, None, "platform")
     assert reward_problems(base) == ["badge rewards need a badge_key"]
@@ -90,6 +102,13 @@ def test_reviewed_rewards_need_eligibility_and_badges_a_key() -> None:
         "discount_code", "10% off", None, None, "Partner", 3, None, None, "sponsor"
     )
     assert reward_problems(discount) == ["discount_code rewards need eligibility_rules"]
+    # Nobody at the platform hands codes over: the admins or the sponsor do (CHAL-015).
+    orphan = RewardInput(
+        "promotional", "Free tasting", None, None, None, 1, "Adults only", None, "platform"
+    )
+    assert reward_problems(orphan) == [
+        "promotional rewards are delivered by group_admin or sponsor"
+    ]
 
 
 @pytest.mark.req("CHAL-003")
@@ -162,7 +181,8 @@ def test_ai_verdicts_settle_only_confident_badge_level_answers() -> None:
     unsure = AIVerdict(matches=True, confidence=0.5, rationale="Could be.")
     assert ai_outcome(sure_yes, badge_only=True) == "correct"
     assert ai_outcome(sure_yes, badge_only=False) == "needs_review"  # real rewards: a human
-    assert ai_outcome(sure_no, badge_only=False) == "incorrect"
+    assert ai_outcome(sure_no, badge_only=True) == "incorrect"
+    assert ai_outcome(sure_no, badge_only=False) == "needs_review"  # nor refuse one alone
     assert ai_outcome(unsure, badge_only=True) == "needs_review"
     assert ai_outcome(None, badge_only=True) == "needs_review"  # no verdict: a human decides
 

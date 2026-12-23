@@ -301,9 +301,11 @@ export default function NewChallengeScreen() {
           ? t('challenges.invalid')
           : code === 'precondition_failed'
             ? t('challenges.form.stale')
-            : failure
-              ? t('user.actionFailed')
-              : null;
+            : code === 'challenge_locked'
+              ? t('challenges.form.locked')
+              : failure
+                ? t('user.actionFailed')
+                : null;
   // Exact and AI-assisted judging compare with the accepted answers; admin review may skip them.
   const needsAnswers = riddleKind && method !== 'admin_review';
   // A reopened draft keeps its questions or items until they are edited.

@@ -1407,7 +1407,8 @@
       "deliveredBy": "Quem entrega",
       "rewardsKept": "Este rascunho tem mais de uma recompensa. Elas ficam como estão; altere-as na web.",
       "kind": "Jogo",
-      "maxWinners": "Número de vencedores"
+      "maxWinners": "Número de vencedores",
+      "locked": "Depois de publicado, só mudam o título, os textos, as datas, as tentativas e os vencedores. A avaliação, as dicas, as perguntas e as recompensas ficam fixas."
     },
     "policies": {
       "first_correct": "A primeira resposta certa",
@@ -1610,7 +1611,13 @@
       "photoCount_one": "{{count}} foto",
       "photoCount_many": "{{count}} fotos",
       "photoCount_other": "{{count}} fotos"
-    }
+    },
+    "publishErrors": {
+      "ended": "O fim deste rascunho já passou. Edite com novas datas e publique.",
+      "noAnswers": "Adicione pelo menos uma resposta aceita e publique.",
+      "incomplete": "Algo no rascunho precisa de ajuste. Edite e publique."
+    },
+    "extendDay": "Mais um dia"
   },
   "help": {
     "title": "Ajuda e informações legais",

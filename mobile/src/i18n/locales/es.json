@@ -1407,7 +1407,8 @@
       "deliveredBy": "Quién la entrega",
       "rewardsKept": "Este borrador tiene más de una recompensa. Se quedan como están; cámbialas en la web.",
       "kind": "Juego",
-      "maxWinners": "Número de ganadores"
+      "maxWinners": "Número de ganadores",
+      "locked": "Una vez publicado, solo cambian el título, los textos, las fechas, los intentos y los ganadores. La evaluación, las pistas, las preguntas y las recompensas quedan fijas."
     },
     "policies": {
       "first_correct": "La primera respuesta correcta",
@@ -1610,7 +1611,13 @@
       "photoCount_one": "{{count}} foto",
       "photoCount_many": "{{count}} fotos",
       "photoCount_other": "{{count}} fotos"
-    }
+    },
+    "publishErrors": {
+      "ended": "El final de este borrador ya pasó. Edítalo con nuevas fechas y publícalo.",
+      "noAnswers": "Añade al menos una respuesta aceptada y publícalo.",
+      "incomplete": "Hay algo que corregir en el borrador. Edítalo y publícalo."
+    },
+    "extendDay": "Añadir un día"
   },
   "help": {
     "title": "Ayuda y legal",

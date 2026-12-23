@@ -12367,7 +12367,7 @@ components:
         quantity: { type: integer, minimum: 1, maximum: 100 }
         eligibility_rules: { type: string, maxLength: 2000 }
         terms_url: { type: string, format: uri }
-        fulfillment_owner: { type: string, enum: [platform, group_admin, sponsor] }
+        fulfillment_owner: { type: string, enum: [platform, group_admin, sponsor], description: 'Who hands the reward over. Badges and achievements are awarded in the app (platform); discount codes and promotions are delivered by group_admin or sponsor (platform is refused).' }
     ChallengeReward:
       type: object
       required: [id, challenge_id, reward_type, title, description, badge, sponsor_name, quantity, eligibility_rules, terms_url, fulfillment_owner, requires_platform_review, review_status, created_at]

@@ -99,8 +99,21 @@ _PROHIBITED: Final = re.compile(
 )
 
 
+# "No cash value", "sem taxa de inscrição", "ohne Gutschein": rules say what a prize is NOT.
+_NEGATED: Final = re.compile(
+    r"\b(no|not|non|without|never|nor|sem|n[aã]o|sin|sans|ohne|kein\w*)\b[^.;:!?\n]{0,24}",
+    re.IGNORECASE,
+)
+
+
 def prohibited_prize(*texts: str | None) -> bool:
     return any(text and _PROHIBITED.search(text) for text in texts)
+
+
+def prohibited_terms(*texts: str | None) -> bool:
+    """:func:`prohibited_prize` for rules text, where short negated phrases are usual legal
+    wording ("no cash value", "no entry fee") rather than a prize."""
+    return prohibited_prize(*(_NEGATED.sub(" ", text) if text else text for text in texts))
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +135,10 @@ def reward_problems(reward: RewardInput) -> list[str]:
         problems.append("badge rewards need a badge_key")
     if reward.reward_type in REVIEWED_REWARDS and not (reward.eligibility_rules or "").strip():
         problems.append(f"{reward.reward_type} rewards need eligibility_rules")
+    # Someone has to hand it over: the group's admins or the sponsor (the platform has no
+    # queue for delivering codes, so a platform-owned one would wait forever; CHAL-015).
+    if reward.reward_type in REVIEWED_REWARDS and reward.fulfillment_owner == "platform":
+        problems.append(f"{reward.reward_type} rewards are delivered by group_admin or sponsor")
     return problems
 
 
@@ -189,14 +206,13 @@ class AIVerdict:
 
 
 def ai_outcome(verdict: AIVerdict | None, *, badge_only: bool) -> str:
-    """The evaluation an AI verdict leads to (CHAL-007). A confident match decides alone only when
-    every reward is a badge; a confident mismatch is incorrect; anything else (no verdict, low
-    confidence, real-world rewards) goes to the judges as ``needs_review``."""
-    if verdict is None or verdict.confidence < AI_SURE:
+    """The evaluation an AI verdict leads to (CHAL-007). The AI decides alone, either way, only
+    when nothing but badges is at stake and it is confident; anything else (no verdict, low
+    confidence, real-world rewards) goes to the judges as ``needs_review``: with a real reward
+    the AI is never the sole authority, for a refusal as much as for a win."""
+    if verdict is None or verdict.confidence < AI_SURE or not badge_only:
         return "needs_review"
-    if verdict.matches:
-        return "correct" if badge_only else "needs_review"
-    return "incorrect"
+    return "correct" if verdict.matches else "incorrect"
 
 
 Recipient = tuple[str, uuid.UUID]  # ("user", id) or ("team", id)

@@ -543,6 +543,115 @@ describe('playing', () => {
   });
 });
 
+it('disputes my latest judged entry, so an upheld dispute can reopen it', async () => {
+  mockParams = { id: 'c1' };
+  serve({
+    '/v1/challenges/c1': game({
+      kind: 'riddle',
+      content: null,
+      status: 'judging',
+      my_participation: {
+        attempts_used: 2,
+        attempts_remaining: 1,
+        next_attempt_at: null,
+        team_id: null,
+        is_captain: false,
+        status: 'active',
+      },
+    }),
+    '/v1/groups/g1': group([]),
+    '/v1/challenges/c1/submissions': {
+      data: [
+        entry({ id: 's1', attempt_no: 1, evaluation_status: 'incorrect' }),
+        entry({ id: 's2', attempt_no: 2, evaluation_status: 'incorrect' }),
+      ],
+      page: { next_cursor: null },
+    },
+  });
+  mockApi.post.mockResolvedValueOnce({ id: 'd1' });
+  await renderUi(<ChallengeScreen />);
+  expect(await screen.findByTestId('challenge-entry-s2')).toBeTruthy();
+  await fireEvent.changeText(
+    screen.getByTestId('challenge-dispute-reason'),
+    'My answer was right but marked wrong.',
+  );
+  await fireEvent.press(screen.getByTestId('challenge-dispute-send'));
+  await waitFor(() =>
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/challenges/c1/disputes', {
+      body: { reason: 'My answer was right but marked wrong.', submission_id: 's2' },
+    }),
+  );
+});
+
+it('tells organizers why an old draft cannot be published', async () => {
+  mockParams = { id: 'c1' };
+  serve({
+    '/v1/challenges/c1': game({ status: 'draft' }),
+    '/v1/challenges/c1/manage': { ...game({ status: 'draft' }), version: 2 },
+    '/v1/groups/g1': group(['challenges.manage', 'challenges.judge']),
+  });
+  mockApi.post.mockRejectedValueOnce(
+    new ApiProblem(
+      {
+        type: 'x',
+        title: 'Unprocessable Entity',
+        status: 422,
+        code: 'validation_failed',
+        errors: [
+          { field: '/ends_at', code: 'invalid', message: 'The challenge would already be over.' },
+        ],
+      },
+      'r',
+    ),
+  );
+  await renderUi(<ChallengeScreen />);
+  await fireEvent.press(await screen.findByTestId('challenge-publish'));
+  expect(
+    await screen.findByText("This draft's end has passed. Edit it to set new dates, then publish."),
+  ).toBeTruthy();
+});
+
+describe('organizers running a game', () => {
+  const organizer = group(['challenges.manage', 'challenges.judge']);
+
+  it('extends a live game by a day with the version read', async () => {
+    mockParams = { id: 'c1' };
+    serve({
+      '/v1/challenges/c1': game(),
+      '/v1/challenges/c1/manage': { ...game(), version: 5 },
+      '/v1/groups/g1': organizer,
+    });
+    mockApi.patch.mockResolvedValueOnce({ id: 'c1' });
+    await renderUi(<ChallengeScreen />);
+    await fireEvent.press(await screen.findByTestId('challenge-extend'));
+    await waitFor(() =>
+      expect(mockApi.patch).toHaveBeenCalledWith('/v1/challenges/c1', {
+        body: { ends_at: '2026-11-12T10:00:00.000Z' },
+        ifMatchVersion: 5,
+      }),
+    );
+  });
+
+  it('can still cancel while judging', async () => {
+    mockParams = { id: 'c1' };
+    serve({ '/v1/challenges/c1': game({ status: 'judging' }), '/v1/groups/g1': organizer });
+    await renderUi(<ChallengeScreen />);
+    expect(await screen.findByTestId('challenge-cancel')).toBeTruthy();
+    expect(screen.queryByTestId('challenge-extend')).toBeNull();
+  });
+
+  it('edits a scheduled game', async () => {
+    mockParams = { id: 'c1' };
+    serve({ '/v1/challenges/c1': game({ status: 'scheduled' }), '/v1/groups/g1': organizer });
+    await renderUi(<ChallengeScreen />);
+    await fireEvent.press(await screen.findByTestId('challenge-edit-scheduled'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/challenges/new',
+      params: { groupId: 'g1', edit: 'c1' },
+    });
+  });
+});
+
 it('shows each game with its kind on the group list', async () => {
   mockParams = { groupId: 'g1' };
   serve({

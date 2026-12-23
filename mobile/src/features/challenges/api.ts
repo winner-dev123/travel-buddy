@@ -407,8 +407,12 @@ export function raiseDispute(
   client: ApiClient,
   challengeId: string,
   reason: string,
+  submissionId?: string,
 ): Promise<unknown> {
-  return client.post(`/v1/challenges/${challengeId}/disputes`, { body: { reason } });
+  // Naming the entry lets an upheld dispute send it back to the judges (CHAL-016).
+  return client.post(`/v1/challenges/${challengeId}/disputes`, {
+    body: { reason, ...(submissionId ? { submission_id: submissionId } : {}) },
+  });
 }
 
 /** Contract `RewardFulfillment` (never the code itself). */
