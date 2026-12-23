@@ -404,7 +404,7 @@ describe('users', () => {
     });
     renderConsole(<ConsoleRoutes />, { api, route: '/users' });
     const user = userEvent.setup();
-    await user.type(screen.getByRole('searchbox'), 'cheap@example.com');
+    await user.type(await screen.findByRole('searchbox'), 'cheap@example.com');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => expect(api.users).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'cheap@example.com' }), null));
     await user.click(await screen.findByRole('row', { name: /Cheap Followers/ }));

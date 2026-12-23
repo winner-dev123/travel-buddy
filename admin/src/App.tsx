@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { ApiError } from './api/http';
@@ -9,28 +9,31 @@ import { Layout } from './components/Layout';
 import { Loading } from './components/ui';
 import type { ConsoleConfig } from './config';
 import { I18nProvider } from './i18n/I18n';
-import { AuditPage } from './pages/AuditPage';
-import { BillingPage } from './pages/BillingPage';
-import { BillingPolicyPage } from './pages/BillingPolicyPage';
-import { DestinationsPage } from './pages/DestinationsPage';
-import { EditorialMediaPage } from './pages/EditorialMediaPage';
-import { ContentPage } from './pages/content/ContentPage';
-import { GuideEditPage } from './pages/content/GuideEditPage';
-import { TourEditPage } from './pages/content/TourEditPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { OpsPage } from './pages/OpsPage';
-import { OverviewPage } from './pages/OverviewPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { ProviderDetailPage } from './pages/ProviderDetailPage';
-import { ProvidersPage } from './pages/ProvidersPage';
-import { ReportDetailPage } from './pages/ReportDetailPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { RewardsPage } from './pages/RewardsPage';
-import { SafetyPage } from './pages/SafetyPage';
 import { SignInPage } from './pages/SignInPage';
-import { StaffPage } from './pages/StaffPage';
-import { UserDetailPage } from './pages/UserDetailPage';
-import { UsersPage } from './pages/UsersPage';
+
+// Each page is its own file, fetched when first opened: sign-in and the first page load less, and
+// a deploy that changes one page leaves the others cached in the browser.
+const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const BillingPage = lazy(() => import('./pages/BillingPage').then((m) => ({ default: m.BillingPage })));
+const BillingPolicyPage = lazy(() => import('./pages/BillingPolicyPage').then((m) => ({ default: m.BillingPolicyPage })));
+const DestinationsPage = lazy(() => import('./pages/DestinationsPage').then((m) => ({ default: m.DestinationsPage })));
+const EditorialMediaPage = lazy(() => import('./pages/EditorialMediaPage').then((m) => ({ default: m.EditorialMediaPage })));
+const ContentPage = lazy(() => import('./pages/content/ContentPage').then((m) => ({ default: m.ContentPage })));
+const GuideEditPage = lazy(() => import('./pages/content/GuideEditPage').then((m) => ({ default: m.GuideEditPage })));
+const TourEditPage = lazy(() => import('./pages/content/TourEditPage').then((m) => ({ default: m.TourEditPage })));
+const OpsPage = lazy(() => import('./pages/OpsPage').then((m) => ({ default: m.OpsPage })));
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const ProviderDetailPage = lazy(() => import('./pages/ProviderDetailPage').then((m) => ({ default: m.ProviderDetailPage })));
+const ProvidersPage = lazy(() => import('./pages/ProvidersPage').then((m) => ({ default: m.ProvidersPage })));
+const ReportDetailPage = lazy(() => import('./pages/ReportDetailPage').then((m) => ({ default: m.ReportDetailPage })));
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const RewardsPage = lazy(() => import('./pages/RewardsPage').then((m) => ({ default: m.RewardsPage })));
+const SafetyPage = lazy(() => import('./pages/SafetyPage').then((m) => ({ default: m.SafetyPage })));
+const StaffPage = lazy(() => import('./pages/StaffPage').then((m) => ({ default: m.StaffPage })));
+const UserDetailPage = lazy(() => import('./pages/UserDetailPage').then((m) => ({ default: m.UserDetailPage })));
+const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 
 export function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -54,6 +57,7 @@ function Allowed({ permission, children }: { permission: Permission; children: R
 
 export function ConsoleRoutes() {
   return (
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="/" element={<Allowed permission="users.read"><OverviewPage /></Allowed>} />
       <Route
@@ -113,6 +117,7 @@ export function ConsoleRoutes() {
       <Route path="/staff" element={<Allowed permission="roles.assign"><StaffPage /></Allowed>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }
 

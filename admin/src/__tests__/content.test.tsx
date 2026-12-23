@@ -209,7 +209,7 @@ describe('editorial images', () => {
     });
     renderConsole(<ConsoleRoutes />, { api, route: '/media' });
     const user = userEvent.setup();
-    expect(api.editorialMedia).toHaveBeenCalledWith('pending', null);
+    await waitFor(() => expect(api.editorialMedia).toHaveBeenCalledWith('pending', null));
     await user.click(await screen.findByRole('button', { name: 'Verify rights' }));
     const dialog = screen.getByRole('dialog', { name: 'Verify the rights' });
     const credit = within(dialog).getByLabelText('Credit (author)');
@@ -236,7 +236,7 @@ describe('editorial images', () => {
     });
     renderConsole(<ConsoleRoutes />, { api, route: '/media?rights=all' });
     const user = userEvent.setup();
-    expect(api.editorialMedia).toHaveBeenCalledWith('all', null);
+    await waitFor(() => expect(api.editorialMedia).toHaveBeenCalledWith('all', null));
     await user.click(await screen.findByRole('button', { name: 'Revoke' }));
     const dialog = screen.getByRole('dialog', { name: 'Revoke the rights' });
     await user.click(within(dialog).getByRole('button', { name: 'Revoke' }));
@@ -252,7 +252,7 @@ describe('challenge rewards', () => {
     });
     renderConsole(<ConsoleRoutes />, { api, role: 'moderator', route: '/rewards' });
     const user = userEvent.setup();
-    expect(api.challengeRewards).toHaveBeenCalledWith('pending', null);
+    await waitFor(() => expect(api.challengeRewards).toHaveBeenCalledWith('pending', null));
     expect(await screen.findByText('Sponsor: Praia Surf School')).toBeInTheDocument();
     expect(screen.getByText('Adults living in Portugal.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sponsor terms' })).toHaveAttribute('href', 'https://example.com/terms');
