@@ -1408,7 +1408,8 @@
       "rewardsKept": "Este borrador tiene más de una recompensa. Se quedan como están; cámbialas en la web.",
       "kind": "Juego",
       "maxWinners": "Número de ganadores",
-      "locked": "Una vez publicado, solo cambian el título, los textos, las fechas, los intentos y los ganadores. La evaluación, las pistas, las preguntas y las recompensas quedan fijas."
+      "locked": "Una vez publicado, solo cambian el título, los textos, las fechas, los intentos y los ganadores. La evaluación, las pistas, las preguntas y las recompensas quedan fijas.",
+      "editPublished": "Editar reto"
     },
     "policies": {
       "first_correct": "La primera respuesta correcta",

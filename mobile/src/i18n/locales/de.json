@@ -1374,7 +1374,8 @@
       "rewardsKept": "Dieser Entwurf hat mehr als eine Belohnung. Sie bleiben, wie sie sind; ändere sie im Web.",
       "kind": "Spiel",
       "maxWinners": "Anzahl der Gewinner",
-      "locked": "Nach der Veröffentlichung lassen sich nur Titel, Texte, Daten, Versuche und Gewinner ändern. Bewertung, Tipps, Fragen und Belohnungen stehen fest."
+      "locked": "Nach der Veröffentlichung lassen sich nur Titel, Texte, Daten, Versuche und Gewinner ändern. Bewertung, Tipps, Fragen und Belohnungen stehen fest.",
+      "editPublished": "Challenge bearbeiten"
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",

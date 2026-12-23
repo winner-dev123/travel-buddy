@@ -343,7 +343,11 @@ export default function NewChallengeScreen() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: editing ? t('challenges.form.edit') : t('challenges.new'),
+          title: editing
+            ? loaded && loaded.status !== 'draft'
+              ? t('challenges.form.editPublished')
+              : t('challenges.form.edit')
+            : t('challenges.new'),
         }}
       />
       <ScrollView contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[3] }}>

@@ -1408,7 +1408,8 @@
       "rewardsKept": "Ce brouillon a plusieurs récompenses. Elles restent telles quelles ; modifiez-les sur le web.",
       "kind": "Jeu",
       "maxWinners": "Nombre de gagnants",
-      "locked": "Une fois publié, seuls le titre, les textes, les dates, les essais et les gagnants changent. L'évaluation, les indices, les questions et les récompenses sont fixés."
+      "locked": "Une fois publié, seuls le titre, les textes, les dates, les essais et les gagnants changent. L'évaluation, les indices, les questions et les récompenses sont fixés.",
+      "editPublished": "Modifier le défi"
     },
     "policies": {
       "first_correct": "La première bonne réponse",

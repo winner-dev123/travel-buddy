@@ -1374,7 +1374,8 @@
       "rewardsKept": "This draft has more than one reward. They stay as they are; change them on the web.",
       "kind": "Game",
       "maxWinners": "Number of winners",
-      "locked": "Once published, only the title, texts, dates, attempts and winners can change. Judging, hints, questions and rewards are fixed."
+      "locked": "Once published, only the title, texts, dates, attempts and winners can change. Judging, hints, questions and rewards are fixed.",
+      "editPublished": "Edit challenge"
     },
     "policies": {
       "first_correct": "First correct answer",

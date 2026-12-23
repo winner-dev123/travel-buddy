@@ -103,6 +103,9 @@ export default function ChallengeScreen() {
   const challenge = useQuery({
     queryKey: challengeKeys.detail(id),
     queryFn: () => getChallenge(getApiClient(), id),
+    // Someone waiting for the start sees it go live without leaving the screen; an unchanged
+    // answer costs a 304.
+    refetchInterval: (query) => (query.state.data?.status === 'scheduled' ? 15_000 : false),
   });
   const groupId = challenge.data?.group_id ?? '';
   const group = useQuery({
@@ -409,7 +412,7 @@ export default function ChallengeScreen() {
         ) : null}
         {canManage && data.status === 'scheduled' ? (
           <Button
-            label={t('challenges.form.edit')}
+            label={t('challenges.form.editPublished')}
             variant="secondary"
             onPress={() =>
               router.push({
