@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { BRIGHT_VEIL_STOPS, brightVeil } from '@/features/explore/brightVeil';
+import { BrightVeil } from '@/features/explore/BrightVeil';
 import { destinationPhotoUrl, useDestinationPhotos } from '@/features/explore/placePhotos';
 import { PhotoCredit } from '@/features/feed/PhotoGallery';
 import type { DestinationSummary, MediaRef } from '@/features/feed/types';
@@ -66,13 +67,14 @@ export function DestinationHeader({
             accessibilityLabel={photo.alt_text ?? destination.name}
             testID={`${testID}-photo`}
           />
-          <LinearGradient
-            colors={bright ? brightVeil(theme.colors.surfaceRaised) : scrims.photo}
-            locations={bright ? BRIGHT_VEIL_STOPS : undefined}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-            testID={`${testID}-scrim`}
-          />
+          {bright ? null : (
+            <LinearGradient
+              colors={scrims.photo}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+              testID={`${testID}-scrim`}
+            />
+          )}
         </>
       ) : (
         <>
@@ -85,7 +87,7 @@ export function DestinationHeader({
           <Image source={EMBLEM} style={styles.watermark} resizeMode="contain" accessible={false} />
         </>
       )}
-      <View style={styles.text}>
+      <TextBlock bright={bright} surface={theme.colors.surfaceRaised} testID={`${testID}-scrim`}>
         <Text
           accessibilityRole="header"
           style={[
@@ -110,8 +112,29 @@ export function DestinationHeader({
         {photo ? (
           <PhotoCredit media={photo} onPhoto={overlay && !bright} testID={`${testID}-credit`} />
         ) : null}
-      </View>
+      </TextBlock>
     </View>
+  );
+}
+
+/** The name and credit: on a BrightVeil in the light theme, straight on the scrim in the dark. */
+function TextBlock({
+  bright,
+  surface,
+  testID,
+  children,
+}: {
+  bright: boolean;
+  surface: string;
+  testID: string;
+  children: ReactNode;
+}) {
+  return bright ? (
+    <BrightVeil surface={surface} style={styles.text} testID={testID}>
+      {children}
+    </BrightVeil>
+  ) : (
+    <View style={styles.text}>{children}</View>
   );
 }
 

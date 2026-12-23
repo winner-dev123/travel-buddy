@@ -1,5 +1,5 @@
 // req: NFR-008
-import { brightVeil } from '@/features/explore/brightVeil';
+import { brightVeil } from '@/features/explore/BrightVeil';
 
 import { contrastRatio, relativeLuminance } from '../contrast';
 import { accentGradient, colors, contrastPairs, scrims, type ColorSchemeName } from '../tokens';

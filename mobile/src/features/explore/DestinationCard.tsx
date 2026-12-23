@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BRIGHT_VEIL_STOPS, brightVeil } from '@/features/explore/brightVeil';
+import { BrightVeil } from '@/features/explore/BrightVeil';
 import { destinationPhotoUrl, useDestinationPhotos } from '@/features/explore/placePhotos';
 import { PhotoCredit } from '@/features/feed/PhotoGallery';
 import type { DestinationSummary, MediaRef } from '@/features/feed/types';
@@ -76,15 +77,7 @@ export function DestinationCard({
             accessible={false}
             testID={testID ? `${testID}-photo` : undefined}
           />
-          {bright ? (
-            <LinearGradient
-              colors={brightVeil(theme.colors.surfaceRaised)}
-              locations={BRIGHT_VEIL_STOPS}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-              testID={testID ? `${testID}-scrim` : undefined}
-            />
-          ) : (
+          {bright ? null : (
             <LinearGradient
               colors={PHOTO_SCRIM}
               start={{ x: 0, y: 0.5 }}
@@ -106,54 +99,85 @@ export function DestinationCard({
           <Image source={EMBLEM} style={styles.watermark} resizeMode="contain" accessible={false} />
         </>
       )}
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={where ? `${destination.name}, ${where}` : destination.name}
-        style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
-        testID={testID}
+      <BrightFoot
+        bright={bright}
+        surface={theme.colors.surfaceRaised}
+        testID={testID ? `${testID}-scrim` : undefined}
       >
-        <View style={styles.text}>
-          <Text
-            style={[
-              theme.typography.title1,
-              { color: overlay && !bright ? scrims.onPhoto : theme.colors.textPrimary },
-            ]}
-            numberOfLines={1}
-          >
-            {destination.name}
-          </Text>
-          {where ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={where ? `${destination.name}, ${where}` : destination.name}
+          style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
+          testID={testID}
+        >
+          <View style={styles.text}>
             <Text
               style={[
-                theme.typography.body,
-                { color: overlay && !bright ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+                theme.typography.title1,
+                { color: overlay && !bright ? scrims.onPhoto : theme.colors.textPrimary },
               ]}
               numberOfLines={1}
             >
-              {where}
+              {destination.name}
             </Text>
-          ) : null}
-        </View>
-        <View
-          style={[
-            styles.go,
-            { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.background },
-          ]}
-        >
-          <Ionicons name="arrow-forward" size={18} color={theme.colors.primary} />
-        </View>
-      </Pressable>
-      {photo ? (
-        <View style={styles.credit}>
-          <PhotoCredit
-            media={photo}
-            onPhoto={overlay && !bright}
-            testID={testID ? `${testID}-credit` : undefined}
-          />
-        </View>
-      ) : null}
+            {where ? (
+              <Text
+                style={[
+                  theme.typography.body,
+                  { color: overlay && !bright ? scrims.onPhotoQuiet : theme.colors.textSecondary },
+                ]}
+                numberOfLines={1}
+              >
+                {where}
+              </Text>
+            ) : null}
+          </View>
+          <View
+            style={[
+              styles.go,
+              { borderColor: theme.colors.borderAccent, backgroundColor: theme.colors.background },
+            ]}
+          >
+            <Ionicons name="arrow-forward" size={18} color={theme.colors.primary} />
+          </View>
+        </Pressable>
+        {photo ? (
+          <View style={styles.credit}>
+            <PhotoCredit
+              media={photo}
+              onPhoto={overlay && !bright}
+              testID={testID ? `${testID}-credit` : undefined}
+            />
+          </View>
+        ) : null}
+      </BrightFoot>
     </View>
+  );
+}
+
+/**
+ * Light theme: the name and credit sit on a fade into the card's surface that starts just above
+ * them, so however tall the text grows (large font sizes) the photo above it stays clear.
+ */
+function BrightFoot({
+  bright,
+  surface,
+  testID,
+  children,
+}: {
+  bright: boolean;
+  surface: string;
+  testID?: string;
+  children: ReactNode;
+}) {
+  if (!bright) {
+    return <>{children}</>;
+  }
+  return (
+    <BrightVeil surface={surface} testID={testID}>
+      {children}
+    </BrightVeil>
   );
 }
 
