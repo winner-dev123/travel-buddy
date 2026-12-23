@@ -15,6 +15,7 @@ import { useSession, type SignedOutNotice } from '../auth/session';
 import { Button, ErrorNotice, Field } from '../components/ui';
 import type { MessageKey } from '../i18n/en';
 import { useI18n } from '../i18n/I18n';
+import { BrandScript } from '../components/BrandScript';
 
 type Step =
   | { kind: 'credentials' }
@@ -209,9 +210,7 @@ export function SignInPage({ notice }: { notice?: SignedOutNotice }) {
     <div className="auth-screen">
       <div className="auth-card">
         <div className="stack">
-          <span className="brand-name">
-            Travel <span>Buddy</span>
-          </span>
+          <BrandScript />
           <span className="overline">
             {t('app.console')} · {config.environmentLabel}
           </span>

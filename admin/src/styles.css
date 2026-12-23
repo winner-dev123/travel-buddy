@@ -201,12 +201,24 @@ p {
   padding: 0 10px;
 }
 
-.brand-name {
-  font: 600 21px/1.1 var(--serif);
+/* The hand-lettered name: the cream-and-camel version on the dark theme, cinnamon on the light. */
+.brand-script {
+  display: inline-flex;
+  align-self: flex-start;
 }
 
-.brand-name span {
-  color: var(--accent);
+.brand-script img {
+  width: auto;
+  display: block;
+}
+
+.brand-script .for-light,
+:root[data-theme='light'] .brand-script .for-dark {
+  display: none;
+}
+
+:root[data-theme='light'] .brand-script .for-light {
+  display: block;
 }
 
 .nav {

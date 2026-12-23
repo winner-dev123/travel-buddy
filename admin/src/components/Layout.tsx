@@ -7,6 +7,7 @@ import { KEYS, readItem, writeItem } from '../auth/storage';
 import type { MessageKey } from '../i18n/en';
 import { LOCALES, useI18n, type Locale } from '../i18n/I18n';
 import { Badge, Button, Dialog, Field } from './ui';
+import { BrandScript } from './BrandScript';
 
 export interface NavItem {
   to: string;
@@ -91,9 +92,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-name">
-            Travel <span>Buddy</span>
-          </span>
+          <BrandScript />
           <span className="overline">{t('app.console')}</span>
         </div>
         <nav className="nav" aria-label={t('nav.main')}>
