@@ -44,8 +44,8 @@ export default async function AdminLayout({ children, params }: { children: Reac
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="border-e border-border bg-[#1c1714] p-4 text-white md:sticky md:top-0 md:h-dvh">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/admin" className="[&_span]:text-white">
-            <Logo />
+          <Link href="/admin">
+            <Logo tone="on-dark" />
           </Link>
           <Badge tone="accent">{t('badge')}</Badge>
         </div>
