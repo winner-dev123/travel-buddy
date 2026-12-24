@@ -17,7 +17,7 @@ import { getApiClient } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import { FeatureGate } from '@/components/FeatureGate';
 import { ServerFeature } from '@/features/flags/serverFlags';
-import { Notice } from '@/components/Form';
+import { Button, Notice } from '@/components/Form';
 import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { Avatar } from '@/features/feed/PostCard';
@@ -33,12 +33,44 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 /** SCR-080 Messages: direct messages now; group chats and activities arrive with groups. */
 export default function MessagesScreen() {
+  const status = useSessionStore((state) => state.status);
   return (
     <FeatureGate feature="messaging">
       <ServerFeature anyOf={['direct_messages', 'travel_groups']}>
-        <Inbox />
+        {status === 'signed_in' ? <Inbox /> : <SignedOut restoring={status === 'restoring'} />}
       </ServerFeature>
     </FeatureGate>
+  );
+}
+
+/** Guests have no inbox: invite them to sign in instead of asking the API and failing. */
+function SignedOut({ restoring }: { restoring: boolean }) {
+  const { t } = useTranslation();
+  const theme = useAppTheme();
+  const router = useRouter();
+  return (
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.fill, { backgroundColor: theme.colors.background }]}
+    >
+      <View style={{ padding: theme.spacing[4], gap: theme.spacing[4] }}>
+        <ScreenTitle brand title={t('messages.title')} />
+        {restoring ? (
+          <ActivityIndicator color={theme.colors.primary} />
+        ) : (
+          <View style={{ gap: theme.spacing[4] }} testID="messages-signed-out">
+            <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
+              {t('messages.signedOutBody')}
+            </Text>
+            <Button
+              label={t('account.goToSignIn')}
+              onPress={() => router.push('/sign-in')}
+              testID="messages-sign-in"
+            />
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 

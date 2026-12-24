@@ -753,6 +753,7 @@
     "title": "Messages",
     "empty": "Aucune conversation pour l'instant. Connectez-vous avec des voyageurs, puis écrivez-leur depuis leur profil.",
     "loadFailed": "Impossible de charger vos messages. Tirez pour réessayer.",
+    "signedOutBody": "Connectez-vous pour écrire aux voyageurs avec qui vous êtes en contact et rejoindre les discussions de vos groupes.",
     "you": "Vous : {{text}}",
     "photo": "Photo",
     "deleted": "Message supprimé",

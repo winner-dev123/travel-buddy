@@ -753,6 +753,7 @@
     "title": "Mensagens",
     "empty": "Nenhuma conversa ainda. Conecte-se com viajantes e envie mensagens pelo perfil deles.",
     "loadFailed": "Não foi possível carregar suas mensagens. Puxe para tentar de novo.",
+    "signedOutBody": "Entre para conversar com os viajantes com quem você se conectar e participar dos chats dos seus grupos.",
     "you": "Você: {{text}}",
     "photo": "Foto",
     "deleted": "Mensagem apagada",

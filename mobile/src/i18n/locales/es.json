@@ -753,6 +753,7 @@
     "title": "Mensajes",
     "empty": "Aún no tienes conversaciones. Conecta con viajeros y escríbeles desde su perfil.",
     "loadFailed": "No pudimos cargar tus mensajes. Desliza para reintentar.",
+    "signedOutBody": "Inicia sesión para escribir a los viajeros con los que conectes y unirte a los chats de tus grupos.",
     "you": "Tú: {{text}}",
     "photo": "Foto",
     "deleted": "Mensaje eliminado",

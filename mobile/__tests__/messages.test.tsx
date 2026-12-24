@@ -171,6 +171,16 @@ describe('inbox', () => {
     await renderUi(<Messages />);
     expect(await screen.findByTestId('messages-empty')).toBeTruthy();
   });
+
+  it('invites guests to sign in instead of loading an inbox', async () => {
+    useSessionStore.getState().setSignedOut();
+    await renderUi(<Messages />);
+    expect(await screen.findByTestId('messages-signed-out')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load your messages. Pull to try again.")).toBeNull();
+    expect(mockApi.get).not.toHaveBeenCalledWith('/v1/conversations', expect.anything());
+    await fireEvent.press(screen.getByTestId('messages-sign-in'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+  });
 });
 
 describe('chat', () => {

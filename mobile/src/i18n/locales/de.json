@@ -733,6 +733,7 @@
     "title": "Nachrichten",
     "empty": "Noch keine Unterhaltungen. Verbinde dich mit Reisenden und schreib ihnen über ihr Profil.",
     "loadFailed": "Deine Nachrichten konnten nicht geladen werden. Zum Aktualisieren ziehen.",
+    "signedOutBody": "Melde dich an, um Reisenden zu schreiben, mit denen du verbunden bist, und an den Chats deiner Gruppen teilzunehmen.",
     "you": "Du: {{text}}",
     "photo": "Foto",
     "deleted": "Nachricht gelöscht",

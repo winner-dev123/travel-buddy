@@ -733,6 +733,7 @@
     "title": "Messages",
     "empty": "No conversations yet. Connect with travelers, then message them from their profile.",
     "loadFailed": "Couldn't load your messages. Pull to try again.",
+    "signedOutBody": "Sign in to message the travelers you connect with and to join your groups' chats.",
     "you": "You: {{text}}",
     "photo": "Photo",
     "deleted": "Message deleted",
