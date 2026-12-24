@@ -12,7 +12,12 @@ from urllib.parse import urlsplit
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.modules.social.editorial_photos import PhotoResult, file_name, load_photos
+from app.modules.social.editorial_photos import (
+    PhotoResult,
+    file_name,
+    load_photos,
+    replace_avatar,
+)
 from app.modules.social.seeding import load_editorial, read_document
 from tests.contract_schemas import assert_matches_contract
 from tests.integration.conftest import LiveApp, db_scalar
@@ -108,4 +113,50 @@ def test_editorial_photos_are_credited_and_attached_once(app: LiveApp, tmp_path:
 
     assert nata["author"]["avatar"]["status"] == "ready"
     assert nata["author"]["avatar"]["attribution"] is None
+    _cleanup(app)
+
+
+def _replace(app: LiveApp, avatar: bytes) -> bool:  # noqa: F811
+    storage = app.client.app.state.media_storage  # type: ignore[attr-defined]
+
+    async def run() -> bool:
+        engine = create_async_engine(app.db_url)
+        try:
+            async with async_sessionmaker(engine)() as session, session.begin():
+                return await replace_avatar(
+                    session, storage, editors_account=uuid.UUID(EDITORS), avatar=avatar
+                )
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def _editors_avatar(app: LiveApp) -> Any:  # noqa: F811
+    return db_scalar(
+        app.db_url,
+        f"SELECT avatar_media_id FROM user_profiles WHERE user_id = '{EDITORS}'",  # noqa: S608
+    )
+
+
+def test_editors_avatar_can_be_replaced(app: LiveApp, tmp_path: Path) -> None:  # noqa: F811
+    _cleanup(app)
+    assert _replace(app, jpeg_with_gps(400, 400, 1)) is False  # no editors account yet
+    (tmp_path / file_name("portugal/lisbon#1")).write_bytes(jpeg_with_gps(1600, 1000, 1))
+    _load(app, tmp_path, jpeg_with_gps(400, 400, 1))
+    old = _editors_avatar(app)
+    assert old is not None
+
+    assert _replace(app, jpeg_with_gps(512, 512, 2)) is True
+    new = _editors_avatar(app)
+    assert new is not None
+    assert new != old
+    # The replaced picture is erased like any member's old avatar.
+    erased = f"SELECT count(*) FROM media_assets WHERE id = '{old}'"  # noqa: S608 - our uuid
+    assert db_scalar(app.db_url, erased) == 0
+    lisbon = app.client.get("/v1/destinations/lookup", params={"path": "portugal/lisbon"}).json()
+    stories = app.client.get("/v1/public/posts", params={"destination_id": lisbon["id"]}).json()
+    author = stories["data"][0]["author"]
+    assert author["avatar"]["status"] == "ready"
+    assert author["avatar"]["id"] == str(new)
     _cleanup(app)

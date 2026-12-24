@@ -7,6 +7,8 @@ the Travel Buddy Editors avatar. Two steps, so the load itself needs no network:
     python -m app.modules.social.editorial_photos fetch DIR   # download with curl (Commons
                                                                # refuses Python's HTTP clients)
     python -m app.modules.social.editorial_photos load DIR    # store and attach (idempotent)
+    python -m app.modules.social.editorial_photos avatar      # replace the editors' picture
+                                                               # with seed/editors_avatar.png
 
 ``load`` runs every photo through the upload pipeline (magic bytes, metadata stripped, WebP
 variants) and keeps the credit on the media, so the apps show it wherever the photo appears.
@@ -108,6 +110,22 @@ async def load_photos(
     )
 
 
+async def replace_avatar(
+    session: AsyncSession,
+    storage: media.ObjectStorage,
+    *,
+    editors_account: uuid.UUID,
+    avatar: bytes,
+) -> bool:
+    """Give the editors a new picture even if they have one (``load`` only fills a gap)."""
+    if not await profiles.has_profile(session, editors_account):
+        return False
+    avatar_id = await media.import_image(
+        session, storage, avatar, purpose="avatar", owner_id=editors_account
+    )
+    return await profiles.replace_system_avatar(session, editors_account, avatar_id)
+
+
 def read_photos(path: Path = DEFAULT_FILE) -> dict[str, Any]:
     document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return document
@@ -137,7 +155,7 @@ def fetch(document: dict[str, Any], images: Path) -> int:
     return fetched
 
 
-async def _load(images: Path, path: Path) -> None:
+async def _load(images: Path | None, path: Path, *, avatar_only: bool = False) -> None:
     import httpx
 
     from app.core.config import get_settings
@@ -159,6 +177,19 @@ async def _load(images: Path, path: Path) -> None:
                 raise SystemExit("media storage is disabled (MEDIA_STORAGE)")
             editors = uuid.UUID(read_document()["account"]["id"])
             async with database.sessionmaker() as session, session.begin():
+                if avatar_only:
+                    replaced = await replace_avatar(
+                        session,
+                        storage,
+                        editors_account=editors,
+                        avatar=EDITORS_AVATAR.read_bytes(),
+                    )
+                    print(  # noqa: T201 - CLI output
+                        "editors avatar "
+                        + ("replaced" if replaced else "unchanged: the editors aren't loaded yet")
+                    )
+                    return
+                assert images is not None
                 result = await load_photos(
                     session,
                     storage,
@@ -182,10 +213,17 @@ async def _load(images: Path, path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Photos for the editorial launch posts")
-    parser.add_argument("command", choices=["fetch", "load"])
-    parser.add_argument("images", type=Path, help="directory holding the downloaded photos")
+    parser.add_argument("command", choices=["fetch", "load", "avatar"])
+    parser.add_argument(
+        "images", type=Path, nargs="?", help="directory holding the downloaded photos"
+    )
     parser.add_argument("--file", type=Path, default=DEFAULT_FILE)
     args = parser.parse_args()
+    if args.command == "avatar":
+        asyncio.run(_load(None, args.file, avatar_only=True))
+        return
+    if args.images is None:
+        parser.error("fetch and load need the images directory")
     if args.command == "fetch":
         count = fetch(read_photos(args.file), args.images)
         print(f"editorial photos: {count} downloaded")  # noqa: T201 - CLI output

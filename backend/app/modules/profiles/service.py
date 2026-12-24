@@ -679,6 +679,25 @@ async def set_system_avatar(session: AsyncSession, user_id: uuid.UUID, media_id:
     return True
 
 
+async def has_profile(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    return await session.get(UserProfile, user_id) is not None
+
+
+async def replace_system_avatar(
+    session: AsyncSession, user_id: uuid.UUID, media_id: uuid.UUID
+) -> bool:
+    """Swap a platform-operated account's picture (a brand refresh); the old one is erased."""
+    profile = await session.get(UserProfile, user_id, with_for_update=True)
+    if profile is None:
+        return False
+    previous = profile.avatar_media_id
+    profile.avatar_media_id = media_id
+    await session.flush()
+    if previous is not None and previous != media_id:
+        await media.erase_assets(session, [previous])
+    return True
+
+
 async def connection_policy(session: AsyncSession, user_id: uuid.UUID) -> str:
     """The user's ``connection_requests_from`` setting (CONN-004); unknown users accept nobody."""
     policy: str | None = await session.scalar(
