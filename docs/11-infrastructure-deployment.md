@@ -410,6 +410,24 @@ Railway's trial project and the first Supabase project are gone. Staging runs on
 * **Seeded on 2026-12-21:** 44 destinations, 2 guides and 42 editorial posts (`python -m app.modules.{destinations,guides,social}.seeding`), then the world gazetteer with the owner's approval (§1.6: 225 countries, 64,273 towns, 53,199 places; database 127 MB of 500 MB).
 * **Done on 2026-12-21:** the staff console was redeployed against this API (`admin/scripts/deploy-hosting.mjs --api https://travel-buddy-api-jet.vercel.app`), Android 1.0.0 was published as GitHub Release `v1.0.0`, and the LiveKit webhook points at `https://travel-buddy-api-jet.vercel.app/v1/voice-rooms/webhooks/livekit`. The staging superadmin is the owner's verified Gmail login (granted with `python -m app.modules.admin.grant_role --apply`); the owner enrolls TOTP at the first console sign-in. **Test accounts (2026-12-22):** creating groups, and so voice rooms, needs Premium, and billing is off on staging. Staff grant it in the console (user page → Premium grants); from a terminal with the staging settings, `python -m app.modules.admin.grant_premium --email <email> --days 30 --reason "<why>" [--apply]` makes the same time-limited, audited grant. The QA account `+qa1` has Premium until 2027-01-21 this way.
 
+### 1.18 Production (2026-12-23)
+
+Production is a separate copy of the staging setup; staging (§1.17) stays as it is for testing, and no data moves between them.
+
+| Part | Production | Staging |
+|---|---|---|
+| API | Vercel project `travel-buddy-api-production`, https://travel-buddy-api-production.vercel.app (`APP_ENV=production`, root `backend`, `iad1`, deploys from `main`) | `travel-buddy-api`, https://travel-buddy-api-jet.vercel.app |
+| Database and media | Supabase project `crjfgbiovysalnupcboa` (organization "Travel Buddy", Free, us-east-1, Data API off), buckets `media-quarantine` (private) and `media-public` | `gbsolbpjnjazhjenynji` |
+| Staff console | https://travel-buddy-console.web.app (site `travel-buddy-console` in `travel-buddy-tb`, label "production") | https://travel-buddy-staff.web.app |
+| Website | https://travel-buddy-web-production.vercel.app (reserved in the API's `PUBLIC_SITE_URL` and CORS; owned by the web workstream) | https://travel-buddy-six-rho.vercel.app |
+| Android | release APK built with `api_base_url=https://travel-buddy-api-production.vercel.app` (same application id, so it replaces a staging build on a phone) | the workflow default |
+
+* **Secrets are production's own:** cursor, refresh-token and cron secrets, the platform JWT key, the offline-manifest key (`OFFLINE_MANIFEST_KEY_ID=offline-prod-1`), the VAPID key and the storage S3 key were generated for production and are never shared with staging. Shared on purpose: the Firebase project (`travel-buddy-tb`, one sign-in for both; each environment has its own accounts table) and the LiveKit project (two webhooks, "Travel Buddy API (staging)" and "(production)"; each API ignores rooms it doesn't know).
+* **Payments are off.** `APP_ENV=production` accepts only a live Stripe key, and the Stripe account isn't activated for live payments yet, so `STRIPE_*` is unset: web checkout and portal answer 503. In-app store products are registered (`stripe_setup --apply --stores-only`) but don't exist in the stores yet. To switch web payments on: set `STRIPE_SECRET_KEY` (live), run `stripe_setup --apply --webhook-url https://travel-buddy-api-production.vercel.app/v1/billing/webhooks/stripe --secret-out <file>`, then set `STRIPE_WEBHOOK_SECRET` and `STRIPE_PORTAL_CONFIGURATION`.
+* **Migrations run on both databases** before code that needs them reaches `main`: both Vercel projects deploy every push. Production was migrated to 0061 on 2026-12-23.
+* **Seeded on 2026-12-23** the same way as staging (44 destinations, 2 guides, 42 editorial posts with their photos, 16 store products) plus the offline packs (Lisbon guide en/pt-BR and the 7 featured map regions). The world gazetteer is **not** loaded in production (it needs the owner's approval, §1.6). There is no test data.
+* **Staff:** an account must exist before it gets a role: the owner signs in once on production (app or website), then `python -m app.modules.admin.grant_role --email <email> --role superadmin --apply` with the production settings; the first console sign-in enrolls TOTP.
+
 ## 2. Runtime topology (production reference)
 
 ```mermaid
