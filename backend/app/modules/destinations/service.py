@@ -36,7 +36,11 @@ from app.modules.destinations.models import (
     DestinationPhoto,
     DestinationStatus,
 )
-from app.modules.destinations.photo_cache import CommonsPhotoCache, PhotoOwner
+from app.modules.destinations.photo_cache import (
+    CommonsPhotoCache,
+    PhotoOwner,
+    commons_attribution,
+)
 from app.modules.destinations.place_photos import PhotoSource, is_wikidata_id
 
 # The places catalog (BL-4.01) belongs to this module; other modules use it through here.
@@ -65,6 +69,19 @@ from app.modules.media.schemas import MediaRef
 from app.modules.platform import service as platform
 
 _ACTIVE = DestinationRow.status == DestinationStatus.ACTIVE
+
+# A destination without an editorial cover shows its first cached Commons photo instead, through
+# this API's photo proxy (Wikimedia refuses some clients' image loaders), so the cover URL needs the
+# API's public address. Set once at startup from PUBLIC_API_URL; unset means no photo covers.
+_photo_cover_base: str | None = None
+_PHOTO_COVER_IDS = uuid.UUID("5d0b8f2e-6a43-4f7c-9a51-3c8e2b7d4f10")
+
+
+def configure_photo_covers(public_api_url: str | None) -> None:
+    global _photo_cover_base
+    _photo_cover_base = public_api_url.rstrip("/") if public_api_url else None
+
+
 _SEARCH_LIMIT_MAX = 20
 
 
@@ -687,9 +704,41 @@ async def _summaries(
 async def _covers(
     session: AsyncSession, rows: Sequence[DestinationRow]
 ) -> dict[uuid.UUID, MediaRef]:
-    """Covers by media id; an asset whose rights were revoked is simply absent (DEST-007)."""
-    return await media.editorial_refs(
+    """Covers by destination id: the editorial cover (DEST-007), whose asset is simply absent once
+    its rights are revoked, or, when none is set, the first Commons photo already cached (no call
+    to Commons here: the photos are read when someone first opens them)."""
+    editorial = await media.editorial_refs(
         session, [row.cover_media_id for row in rows if row.cover_media_id is not None]
+    )
+    covers = {
+        row.id: editorial[row.cover_media_id]
+        for row in rows
+        if row.cover_media_id is not None and row.cover_media_id in editorial
+    }
+    base = _photo_cover_base
+    without = [row.id for row in rows if row.cover_media_id is None]
+    if base and without:
+        photos = await session.scalars(
+            select(DestinationPhoto).where(
+                DestinationPhoto.destination_id.in_(without), DestinationPhoto.position == 0
+            )
+        )
+        for photo in photos:
+            covers[photo.destination_id] = _photo_cover(base, photo)
+    return covers
+
+
+def _photo_cover(base: str, photo: DestinationPhoto) -> MediaRef:
+    return MediaRef(
+        # Stable while the same file stays first; a new first photo is a new cover.
+        id=uuid.uuid5(_PHOTO_COVER_IDS, f"{photo.destination_id}/{photo.file_title}"),
+        kind="image",
+        status="ready",
+        url=f"{base}/v1/destinations/{photo.destination_id}/photos/0?size=medium",
+        width=photo.width,
+        height=photo.height,
+        alt_text=photo.description,
+        attribution=commons_attribution(photo),
     )
 
 
@@ -731,7 +780,7 @@ def _summary(
             "listed": row.in_directory,
             "continent": row.continent,
             "tagline": localized(taglines, preferences),
-            "cover": (covers or {}).get(row.cover_media_id) if row.cover_media_id else None,
+            "cover": (covers or {}).get(row.id),
         }
     )
 

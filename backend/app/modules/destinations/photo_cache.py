@@ -48,6 +48,15 @@ class PhotoOwner:
     category: bool  # also the files of the item's Commons category
 
 
+def commons_attribution(row: CommonsPhoto) -> MediaAttribution:
+    """The credit Commons' licences ask for: author, source and licence."""
+    return MediaAttribution(
+        text=f"{credit_name(row.author)} / Wikimedia Commons",
+        license=row.license,
+        url=row.page_url,
+    )
+
+
 class CommonsPhotoCache:
     def __init__(
         self,
@@ -155,11 +164,7 @@ class CommonsPhotoCache:
                     width=row.width,
                     height=row.height,
                     description=row.description,
-                    attribution=MediaAttribution(
-                        text=f"{credit_name(row.author)} / Wikimedia Commons",
-                        license=row.license,
-                        url=row.page_url,
-                    ),
+                    attribution=commons_attribution(row),
                 )
                 for row in rows
             ]

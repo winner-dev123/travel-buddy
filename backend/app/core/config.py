@@ -79,6 +79,9 @@ class Settings(BaseSettings):
 
     # Client bootstrap (GET /v1/client-config).
     public_site_url: str = Field(default="http://localhost:3000", pattern=r"^https?://[^\s/]+")
+    # This API's own public address, e.g. https://travel-buddy-api-production.vercel.app. Lets
+    # destinations without an editorial cover use a Commons photo through the photo proxy.
+    public_api_url: str | None = Field(default=None, pattern=r"^https?://[^\s/]+/?$")
     min_supported_app_version: str = Field(default="0.1.0", pattern=r"^\d+\.\d+\.\d+$")
     latest_app_version: str = Field(default="0.1.0", pattern=r"^\d+\.\d+\.\d+$")
     # Shown in the apps' Help screen and the store listings (App Store 1.5).

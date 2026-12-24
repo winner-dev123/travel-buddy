@@ -75,7 +75,11 @@ from app.modules.connections.api import router as connections_router
 from app.modules.destinations.api import places_router
 from app.modules.destinations.api import router as destinations_router
 from app.modules.destinations.place_photos import WikimediaPhotoSource
-from app.modules.destinations.service import DestinationService, PlaceService
+from app.modules.destinations.service import (
+    DestinationService,
+    PlaceService,
+    configure_photo_covers,
+)
 from app.modules.discovery import signals as abuse_signals
 from app.modules.discovery.api import router as discovery_router
 from app.modules.discovery.service import DiscoveryService
@@ -310,6 +314,7 @@ def create_app(
         if settings.wikimedia_contact
         else None
     )
+    configure_photo_covers(settings.public_api_url)
     app.state.destination_service = DestinationService(
         sessionmaker=database.sessionmaker,
         cursors=cursor_codec,

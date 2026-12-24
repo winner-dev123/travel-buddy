@@ -11197,6 +11197,11 @@ components:
         continent: { $ref: '#/components/schemas/Continent' }
         tagline: { type: [string, 'null'], maxLength: 140, description: Localized editorial one-liner for directory cards. }
         cover:
+          description: >-
+            The editorial cover with verified rights (DEST-007). When none is set, the first Commons photo
+            already cached for the destination (ADR-0038), served through this API's
+            `/v1/destinations/{id}/photos/0?size=medium` proxy with its credit in `attribution`. Null
+            when neither exists, or when the editorial cover's rights were revoked.
           anyOf:
             - { $ref: '#/components/schemas/MediaRef' }
             - { type: 'null' }

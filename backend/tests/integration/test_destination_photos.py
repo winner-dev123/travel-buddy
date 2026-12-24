@@ -99,6 +99,7 @@ def app(catalog: str, wikimedia: FakeWikimedia) -> Iterator[LiveApp]:  # noqa: F
             dev_idp_enabled=True,
             cron_secret=SecretStr("c" * 32),
             wikimedia_contact="https://example.org/travel-buddy",
+            public_api_url="https://api.example.org",
         ),
         identity_settings=make_identity_settings(),
         readiness_checks={"db": ok},
@@ -194,3 +195,59 @@ def test_destinations_without_a_wikidata_item_or_hidden_have_no_photos(
     missing = "01a28b44-0000-7000-8000-000000000000"
     assert app.client.get(f"/v1/destinations/{missing}/photos").status_code == 404
     assert app.client.get(f"/v1/destinations/{missing}/photos/0").status_code == 404
+
+
+def test_a_destination_without_an_editorial_cover_shows_its_first_cached_photo(
+    app: LiveApp, wikimedia: FakeWikimedia
+) -> None:
+    lisbon = _id(app, "lisbon-pt")
+
+    def lookup() -> dict[str, Any]:
+        response = app.client.get("/v1/destinations/lookup", params={"path": "portugal/lisbon"})
+        assert response.status_code == 200, response.text
+        body: dict[str, Any] = response.json()
+        assert_matches_contract(body, "Destination")
+        return body
+
+    # Photos are read from Commons when someone first opens them, never by a list or lookup.
+    assert lookup()["cover"] is None
+    assert wikimedia.calls == []
+    assert app.client.get(f"/v1/destinations/{lisbon}/photos").status_code == 200
+
+    cover = lookup()["cover"]
+    assert cover["url"] == f"https://api.example.org/v1/destinations/{lisbon}/photos/0?size=medium"
+    assert (cover["kind"], cover["status"], cover["width"], cover["height"]) == (
+        "image",
+        "ready",
+        1280,
+        768,
+    )
+    assert cover["attribution"] == {
+        "text": "Lacobrigo / Wikimedia Commons",
+        "license": "CC BY-SA 4.0",
+        "url": "https://commons.wikimedia.org/wiki/File:Lisboa837.png",
+    }
+    assert lookup()["cover"]["id"] == cover["id"]  # stable while the same file comes first
+    calls = len(wikimedia.calls)
+
+    page = app.client.get(
+        "/v1/destinations", params={"kind": "city", "continent": "europe", "limit": 50}
+    ).json()
+    assert {d["path"]: d["cover"] for d in page["data"]}["portugal/lisbon"] == cover
+    alfama = app.client.get(
+        "/v1/destinations/lookup", params={"path": "portugal/lisbon/alfama"}
+    ).json()
+    assert alfama["cover"] is None  # its own photos were never opened
+    assert {a["path"]: a["cover"] for a in alfama["ancestors"]}["portugal/lisbon"] == cover
+    assert len(wikimedia.calls) == calls
+
+    # An editorial cover that is set wins, and once its rights are revoked shows nothing (DEST-007).
+    set_cover = (
+        "WITH u AS (UPDATE destinations SET cover_media_id = :media WHERE slug = 'lisbon-pt' "
+        "RETURNING 1) SELECT count(*) FROM u"
+    )
+    db_scalar(app.db_url, set_cover, media="01a28b44-0000-7000-8000-0000000000c0")
+    try:
+        assert lookup()["cover"] is None
+    finally:
+        db_scalar(app.db_url, set_cover, media=None)
