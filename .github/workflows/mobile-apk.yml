@@ -1,7 +1,9 @@
 name: mobile-apk
 
-# Manually triggered Android APK build for testers and emulators (debug-signed: NOT for store
-# distribution). `variant: release` embeds the JavaScript and the client configuration below.
+# Manually triggered Android build for testers and emulators. `variant: release` embeds the
+# JavaScript and the client configuration below and is signed with the release key.
+# `variant: bundle` is the same release build as an Android App Bundle (.aab) for Google Play,
+# for every ABI phones use, signed with the same key (the upload key for Play App Signing).
 # `variant: debug` loads the JavaScript from a Metro server on the tester's machine (through
 # `adb reverse tcp:8081 tcp:<metro port>`), which allows the dev sign-in and is how native
 # modules that Expo Go lacks (LiveKit voice rooms, ADR-0039) are tried against a local API. Runs on Linux because Windows builds hit MAX_PATH in the native
@@ -44,11 +46,11 @@ on:
         required: true
         default: x86_64,arm64-v8a
       variant:
-        description: release (self-contained) or debug (JavaScript from a local Metro server)
+        description: release APK (self-contained), bundle (release AAB for Google Play) or debug (JavaScript from a local Metro server)
         required: true
         default: release
         type: choice
-        options: [release, debug]
+        options: [release, bundle, debug]
 
 permissions:
   contents: read
@@ -63,7 +65,7 @@ defaults:
 
 jobs:
   apk:
-    name: ${{ inputs.variant }} APK
+    name: ${{ inputs.variant }} build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -121,7 +123,7 @@ jobs:
       # injected-signing properties override the debug signing that `expo prebuild` sets up).
       # Without the secrets (forks), the public template debug key is used, with a warning.
       - name: Release signing key
-        if: inputs.variant == 'release'
+        if: inputs.variant != 'debug'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
@@ -146,7 +148,13 @@ jobs:
           ABIS: ${{ inputs.architectures }}
           VARIANT: ${{ inputs.variant }}
         run: |
-          task="assemble$(printf '%s' "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
+          if [ "$VARIANT" = bundle ]; then
+            # Play serves each phone its own ABI from the bundle, so it carries all of them.
+            task=bundleRelease
+            ABIS=armeabi-v7a,arm64-v8a,x86,x86_64
+          else
+            task="assemble$(printf '%s' "${VARIANT:0:1}" | tr '[:lower:]' '[:upper:]')${VARIANT:1}"
+          fi
           # The Gradle plugin portal sometimes refuses runners for a while ("plugin was not
           # found"). Resolve the settings plugins first, with retries, so a blip doesn't fail
           # the build; the build itself then runs once.
@@ -162,13 +170,19 @@ jobs:
         env:
           VARIANT: ${{ inputs.variant }}
         run: |
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
-          "$apksigner" verify --print-certs \
-            "android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" | grep -E "SHA-256|DN"
+          if [ "$VARIANT" = bundle ]; then
+            out=android/app/build/outputs/bundle/release/app-release.aab
+            keytool -printcert -jarfile "$out" | grep -E "Owner|SHA1|SHA256"
+          else
+            out="android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
+            apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+            "$apksigner" verify --print-certs "$out" | grep -E "SHA-256|DN"
+          fi
+          mkdir -p "$RUNNER_TEMP/out" && cp "$out" "$RUNNER_TEMP/out/"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: travel-buddy-${{ inputs.variant }}-apk
-          path: mobile/android/app/build/outputs/apk/${{ inputs.variant }}/app-${{ inputs.variant }}.apk
+          name: travel-buddy-${{ inputs.variant }}-${{ inputs.variant == 'bundle' && 'aab' || 'apk' }}
+          path: ${{ runner.temp }}/out/*
           retention-days: 14
           if-no-files-found: error
