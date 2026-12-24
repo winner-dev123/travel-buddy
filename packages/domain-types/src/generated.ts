@@ -8385,6 +8385,11 @@ export interface components {
             amount_minor: number;
             currency: string;
             recurring: boolean;
+            /** @description The same price in other currencies (Stripe `currency_options`), sorted by currency. Stripe Checkout charges the visitor's local currency when it is listed here, so a pricing page can show the price in it; otherwise `currency`. */
+            currency_options?: {
+                currency: string;
+                amount_minor: number;
+            }[];
         };
         Product: {
             id: components["schemas"]["Uuid"];
