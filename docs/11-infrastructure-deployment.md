@@ -259,6 +259,12 @@ build and device support it, so Expo Go never shows them. Setup:
    uses a password then answers "This email already signs in another way".
 5. Set `AUTH_SOCIAL_PROVIDERS=["apple", "google"]` on the API.
 
+Done for Android on 2026-12-24 (project `travel-buddy-tb`): Google enabled, the release key's SHA-1 and
+SHA-256 added to the Android app (Firebase then created the Android OAuth client itself, so step 2 needs no
+manual client), `mobile/google-services.json` re-downloaded with both clients, the APK workflow embeds the Web
+client ID (`google_web_client_id` input), and both APIs list `AUTH_SOCIAL_PROVIDERS=["google"]`. Apple and the
+iOS client are still to do before an iOS release (guideline 4.8).
+
 ### 1.13 Demo content on staging
 
 Staging carries **demo content** so the feed is not empty during reviews: six demo travellers and twelve photo

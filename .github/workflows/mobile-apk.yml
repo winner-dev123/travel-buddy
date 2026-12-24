@@ -27,6 +27,11 @@ on:
         required: false
         # travel-buddy-tb's public Web API key (it only identifies the project; ADR-0028)
         default: AIzaSyCZvEdF4YFoKIWs2QPz1P7RI6kINcQ7G2s
+      google_web_client_id:
+        description: Firebase project's OAuth "Web client" ID (public), for "Continue with Google". Empty hides the button.
+        required: false
+        # travel-buddy-tb's Web client (created when the Google provider was enabled)
+        default: 319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com
       supabase_url:
         description: Supabase project URL, for identity_provider=supabase
         required: false
@@ -79,6 +84,7 @@ jobs:
           API_BASE_URL: ${{ inputs.api_base_url }}
           PROVIDER: ${{ inputs.identity_provider }}
           FIREBASE_KEY: ${{ inputs.firebase_api_key }}
+          GOOGLE_CLIENT: ${{ inputs.google_web_client_id }}
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_KEY: ${{ inputs.supabase_publishable_key }}
         run: |
@@ -91,6 +97,12 @@ jobs:
               echo "::error::Only a Firebase Web API key (AIza...) may be embedded."; exit 1
             fi
             echo "EXPO_PUBLIC_FIREBASE_API_KEY=$FIREBASE_KEY" >> .env.production.local
+            if [ -n "$GOOGLE_CLIENT" ]; then
+              if ! printf '%s' "$GOOGLE_CLIENT" | grep -Eq '^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'; then
+                echo "::error::google_web_client_id must be an OAuth client ID (...apps.googleusercontent.com)."; exit 1
+              fi
+              echo "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=$GOOGLE_CLIENT" >> .env.production.local
+            fi
           else
             case "$SUPABASE_KEY" in
               sb_publishable_*) ;;

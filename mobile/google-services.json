@@ -12,7 +12,20 @@
           "package_name": "com.travelbuddy.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "319973435011-6kaitul4tm7spu0uksp0ganqkgg2kr0p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.travelbuddy.app",
+            "certificate_hash": "75fa94eaa376a3b5209805301040280525ca7e56"
+          }
+        },
+        {
+          "client_id": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCD21AP_x1N7ob3M5OSVVmEsa6Pvf-rJwM"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
