@@ -19,7 +19,8 @@ import {
 import { getLegalVersions } from './legal';
 import { serverApi } from './platform';
 import { safeNextPath } from './safe-redirect';
-import { createSupabaseAuth, SupabaseAuthError, type SupabaseAuth, type SupabaseSession } from './supabase-auth';
+import { getPlatformConfig } from './client-config';
+import { createSupabaseAuth, SupabaseAuthError, type SupabaseAuth } from './supabase-auth';
 
 const LOCALES = ['en', 'es', 'pt-BR', 'fr', 'de'] as const;
 export type WebLocale = (typeof LOCALES)[number];
@@ -29,6 +30,12 @@ export interface Registration {
   birth_date: string;
   terms: string;
   privacy: string;
+}
+
+/** A token from the identity provider, with its expiry (epoch ms). */
+export interface IdpSession {
+  accessToken: string;
+  expiresAt: number;
 }
 
 export type SignInOutcome = { kind: 'session'; result: AuthResult; redirect: string } | { kind: 'needs_registration' };
@@ -106,7 +113,7 @@ export function clearPendingCookie(response: NextResponse): void {
 }
 
 /** Keeps the IdP token for one follow-up step, never longer than the token itself is valid. */
-export async function writePendingCookie(response: NextResponse, session: SupabaseSession, pending: Omit<PendingIdp, 't' | 'e'>): Promise<void> {
+export async function writePendingCookie(response: NextResponse, session: IdpSession, pending: Omit<PendingIdp, 't' | 'e'>): Promise<void> {
   const e = env();
   const ttl = Math.min(PENDING_TTL_SECONDS, Math.floor((session.expiresAt - Date.now()) / 1000) - 30);
   if (ttl <= 0) return;
@@ -114,13 +121,14 @@ export async function writePendingCookie(response: NextResponse, session: Supaba
 }
 
 /**
- * Turns a fresh Supabase session into the response for the browser: a platform session cookie (and
- * the Supabase session signed out), or a hand-off to the finish-registration step.
+ * Turns a fresh IdP session into the response for the browser: a platform session cookie (and the
+ * Supabase session signed out, when there is one), or a hand-off to the finish-registration step.
+ * Firebase passes `auth = null`: the browser already signed out of Firebase.
  */
 export async function completeIdpSignIn(
   request: NextRequest,
-  auth: SupabaseAuth,
-  session: SupabaseSession,
+  auth: SupabaseAuth | null,
+  session: IdpSession,
   opts: { next: string; locale: string; registration?: Registration },
   respond: (target: string) => NextResponse,
 ): Promise<NextResponse> {
@@ -140,8 +148,26 @@ export async function completeIdpSignIn(
   const response = respond(outcome.redirect);
   await writeLoginCookies(response, outcome.result);
   clearPendingCookie(response);
-  await auth.signOut(session.accessToken);
+  await auth?.signOut(session.accessToken);
   return noStore(response);
+}
+
+/**
+ * Cheap shape check of a Firebase ID token before it is sent on: issuer and audience of this
+ * project and not expired. Not a verification — the platform verifies the signature. Returns the
+ * expiry (epoch ms), or null when the token is not a usable ID token of this project.
+ */
+export function firebaseTokenExpiry(idToken: string, projectId: string, now = Date.now()): number | null {
+  const parts = idToken.split('.');
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as Record<string, unknown>;
+    if (claims.iss !== `https://securetoken.google.com/${projectId}` || claims.aud !== projectId) return null;
+    if (typeof claims.exp !== 'number' || claims.exp * 1000 <= now) return null;
+    return claims.exp * 1000;
+  } catch {
+    return null;
+  }
 }
 
 /** Maps platform refusals to a stable error code the login page can explain. */
@@ -166,16 +192,11 @@ export function supabaseProblem(error: unknown): NextResponse {
   return problem(502, 'provider_unavailable');
 }
 
-/**
- * Common guard for the Supabase form endpoints: adapter active (404 otherwise), double-submit CSRF
- * and a validated JSON body.
- */
-export async function guardIdpPost<S extends z.ZodType>(
+/** Double-submit CSRF and a validated JSON body. */
+export async function guardPost<S extends z.ZodType>(
   request: NextRequest,
   schema: S,
-): Promise<{ auth: SupabaseAuth; body: z.infer<S> } | { response: NextResponse }> {
-  const auth = supabaseAuth();
-  if (!auth) return { response: noStore(new NextResponse(null, { status: 404 })) };
+): Promise<{ body: z.infer<S> } | { response: NextResponse }> {
   if (!verifyCsrf(request)) return { response: problem(403, 'csrf_failed') };
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -194,7 +215,18 @@ export async function guardIdpPost<S extends z.ZodType>(
       ),
     };
   }
-  return { auth, body: parsed.data };
+  return { body: parsed.data };
+}
+
+/** Guard for the Supabase form endpoints: adapter active (404 otherwise), then `guardPost`. */
+export async function guardIdpPost<S extends z.ZodType>(
+  request: NextRequest,
+  schema: S,
+): Promise<{ auth: SupabaseAuth; body: z.infer<S> } | { response: NextResponse }> {
+  const auth = supabaseAuth();
+  if (!auth) return { response: noStore(new NextResponse(null, { status: 404 })) };
+  const guard = await guardPost(request, schema);
+  return 'response' in guard ? guard : { auth, body: guard.body };
 }
 
 export const jsonRedirect = (target: string) => NextResponse.json({ redirect: target });
@@ -208,9 +240,11 @@ export function platformProblem(error: unknown): NextResponse {
 
 /**
  * Social sign-in buttons to offer: with Supabase, only providers enabled in the project (so a
- * button never leads to a provider error page); other adapters show all of them.
+ * button never leads to a provider error page); with Firebase, the platform's `auth_providers`;
+ * other adapters show all of them.
  */
-export async function enabledSocialProviders(): Promise<('google' | 'apple')[]> {
+export async function enabledSocialProviders(locale = 'en'): Promise<('google' | 'apple')[]> {
+  if (env().identityProvider === 'firebase') return (await getPlatformConfig(locale)).authProviders;
   const auth = supabaseAuth();
   if (!auth) return ['google', 'apple'];
   try {

@@ -9,13 +9,15 @@ import { z } from 'zod';
  *  - staging/production require a real platform URL, identity-provider settings and a licensed map
  *    style;
  *  - the Supabase Auth adapter (ADR-0020) takes only the publishable key and refuses secret or
- *    service-role keys.
+ *    service-role keys;
+ *  - the Firebase Auth adapter (ADR-0028) takes only the public web config (browser API key,
+ *    auth domain, project id); the platform verifies every Firebase ID token itself.
  * A violation throws at startup instead of silently degrading.
  */
 const schema = z.object({
   APP_ENV: z.enum(['development', 'test', 'demo', 'staging', 'production']).default('development'),
   TB_API_MODE: z.enum(['mock', 'live']).optional(),
-  TB_IDENTITY_PROVIDER: z.enum(['dev', 'oidc', 'supabase']).optional(),
+  TB_IDENTITY_PROVIDER: z.enum(['dev', 'oidc', 'supabase', 'firebase']).optional(),
   API_BASE_URL: z.string().url().optional(),
   REALTIME_URL: z.string().url().optional(),
   SESSION_SECRET: z.string().optional(),
@@ -31,6 +33,10 @@ const schema = z.object({
   /** Supabase Auth (ADR-0020): project URL and the publishable key, used server-side for Auth only. */
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+  /** Firebase Auth (ADR-0028): the public web config. The API key is a browser key, not a secret. */
+  FIREBASE_API_KEY: z.string().optional(),
+  FIREBASE_AUTH_DOMAIN: z.string().optional(),
+  FIREBASE_PROJECT_ID: z.string().optional(),
   ADMIN_ALLOWED_HOSTS: z.string().optional(),
   /** Comma-separated (current,previous) HMAC secrets for the platform's cache-revalidation webhook. */
   WEB_REVALIDATE_SECRETS: z.string().optional(),
@@ -44,7 +50,7 @@ export type AppEnv = 'development' | 'test' | 'demo' | 'staging' | 'production';
 export interface ServerEnv {
   appEnv: AppEnv;
   apiMode: 'mock' | 'live';
-  identityProvider: 'dev' | 'oidc' | 'supabase';
+  identityProvider: 'dev' | 'oidc' | 'supabase' | 'firebase';
   apiBaseUrl: string | null;
   realtimeUrl: string | null;
   sessionSecret: string;
@@ -53,6 +59,8 @@ export interface ServerEnv {
   oidc: { issuer: string; clientId: string; clientSecret: string; redirectUri: string } | null;
   /** Supabase Auth adapter settings; `redirectUri` is `${siteUrl}/api/auth/callback`. */
   supabase: { url: string; publishableKey: string; redirectUri: string } | null;
+  /** Firebase Auth public web config (sent to the browser on the sign-in pages). */
+  firebase: FirebaseWebConfig | null;
   adminAllowedHosts: string[];
   revalidateSecrets: string[];
   /** Development tooling (mock adapter, dev identity, demo map tiles) is permitted: development, test, demo. */
@@ -61,6 +69,16 @@ export interface ServerEnv {
   isLocal: boolean;
   secureCookies: boolean;
 }
+
+export interface FirebaseWebConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+}
+
+const FIREBASE_API_KEY = /^AIza[0-9A-Za-z_-]{35}$/;
+const FIREBASE_PROJECT_ID = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
+const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /**
  * A Supabase key that grants more than the publishable/anon role must never reach the web tier:
@@ -119,6 +137,22 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       if (!isLocal && !raw.SUPABASE_URL.startsWith('https://')) problems.push('SUPABASE_URL must use https outside development/test.');
     }
   }
+  let firebase: FirebaseWebConfig | null = null;
+  if (identityProvider === 'firebase') {
+    const projectId = raw.FIREBASE_PROJECT_ID ?? '';
+    const authDomain = (raw.FIREBASE_AUTH_DOMAIN ?? (projectId ? `${projectId}.firebaseapp.com` : '')).toLowerCase();
+    if (!raw.FIREBASE_API_KEY || !projectId) {
+      problems.push('FIREBASE_API_KEY and FIREBASE_PROJECT_ID are required for TB_IDENTITY_PROVIDER=firebase.');
+    } else if (!FIREBASE_API_KEY.test(raw.FIREBASE_API_KEY)) {
+      problems.push('FIREBASE_API_KEY must be the public Firebase web API key ("AIza…"), never a service-account credential.');
+    } else if (!FIREBASE_PROJECT_ID.test(projectId)) {
+      problems.push('FIREBASE_PROJECT_ID is not a valid Firebase project id.');
+    } else if (!HOSTNAME.test(authDomain)) {
+      problems.push('FIREBASE_AUTH_DOMAIN must be a bare host name (for example my-project.firebaseapp.com).');
+    } else {
+      firebase = { apiKey: raw.FIREBASE_API_KEY, authDomain, projectId };
+    }
+  }
   if (isHostedProduct && !raw.NEXT_PUBLIC_MAP_STYLE_URL) problems.push('NEXT_PUBLIC_MAP_STYLE_URL is required in staging/production (ADR-0014).');
   const revalidateSecrets = (raw.WEB_REVALIDATE_SECRETS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   if (revalidateSecrets.length > 2) problems.push('WEB_REVALIDATE_SECRETS accepts at most two secrets (current,previous).');
@@ -142,6 +176,7 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
       identityProvider === 'supabase' && raw.SUPABASE_URL && raw.SUPABASE_PUBLISHABLE_KEY
         ? { url: raw.SUPABASE_URL.replace(/\/+$/, ''), publishableKey: raw.SUPABASE_PUBLISHABLE_KEY, redirectUri: `${siteUrl}/api/auth/callback` }
         : null,
+    firebase,
     revalidateSecrets,
     adminAllowedHosts: (raw.ADMIN_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
     isDevLike,

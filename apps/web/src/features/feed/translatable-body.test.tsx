@@ -22,7 +22,7 @@ const post = { id: '0193f1c2-0000-7000-8000-0000000000aa', body: 'Chegue cedo ao
 
 function renderBody(postTranslation = true, p = post) {
   return render(
-    <PlatformProvider config={{ webPushKey: null, postTranslation }}>
+    <PlatformProvider config={{ webPushKey: null, postTranslation, authProviders: [] }}>
       <TranslatableBody post={p} />
     </PlatformProvider>,
   );

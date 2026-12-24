@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { LocaleCode } from '@travelbuddy/i18n';
 import { Alert } from '@travelbuddy/ui';
+import { FirebaseSignIn } from '@/features/auth/firebase-sign-in';
 import { OrDivider } from '@/features/auth/or-divider';
 import { ProviderButtons } from '@/features/auth/provider-buttons';
 import { RegisterForm } from '@/features/auth/register-form';
@@ -21,8 +22,8 @@ export default async function RegisterPage({
   const sp = await searchParams;
   const t = await getTranslations('auth');
   const next = safeNextPath(sp.next);
-  const provider = env().identityProvider;
-  const social = provider === 'supabase' ? await enabledSocialProviders() : [];
+  const { identityProvider: provider, firebase } = env();
+  const social = provider === 'supabase' || provider === 'firebase' ? await enabledSocialProviders(locale) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -37,6 +38,8 @@ export default async function RegisterPage({
           </Alert>
           <RegisterForm next={next} />
         </>
+      ) : provider === 'firebase' && firebase ? (
+        <FirebaseSignIn config={firebase} providers={social} next={next} />
       ) : provider === 'supabase' ? (
         <>
           <ProviderButtons intent="signup" next={next} providers={social} />

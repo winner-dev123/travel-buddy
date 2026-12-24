@@ -428,6 +428,7 @@
     "errors": {
       "expired": "Votre session a pris fin. Veuillez vous reconnecter.",
       "providerUnavailable": "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
+      "popupBlocked": "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site et réessayez.",
       "reauth": "Pour des raisons de sécurité, reconnectez-vous pour accéder à l’espace d’administration.",
       "mfa": "L’espace d’administration exige une connexion avec authentification multifacteur. Reconnectez-vous avec votre second facteur.",
       "invalidCredentials": "E-mail ou mot de passe incorrect.",

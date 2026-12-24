@@ -7,12 +7,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const isProd = process.env.APP_ENV === 'production' || process.env.APP_ENV === 'staging';
 
-/** Headers for every response. The CSP is set per request in src/proxy.ts. */
+/**
+ * Headers for every response. The CSP and Cross-Origin-Opener-Policy are set per page request in
+ * src/proxy.ts (the Firebase login popup needs `same-origin-allow-popups` there).
+ */
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)' },
   ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
 ];

@@ -428,6 +428,7 @@
     "errors": {
       "expired": "Sua sessão terminou. Entre novamente.",
       "providerUnavailable": "O login está temporariamente indisponível. Tente novamente mais tarde.",
+      "popupBlocked": "Seu navegador bloqueou a janela de login. Permita pop-ups para este site e tente novamente.",
       "reauth": "Por segurança, entre novamente para continuar na área de administração.",
       "mfa": "A área de administração exige login com autenticação multifator. Entre novamente usando seu segundo fator.",
       "invalidCredentials": "E-mail ou senha incorretos.",

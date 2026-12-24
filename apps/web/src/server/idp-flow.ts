@@ -29,7 +29,7 @@ export interface IdpFlow {
 }
 
 export interface PendingIdp {
-  /** Supabase access token. */
+  /** IdP token: a Supabase access token or a Firebase ID token. */
   t: string;
   /** Token expiry, epoch ms. */
   e: number;

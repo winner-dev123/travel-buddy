@@ -428,6 +428,7 @@
     "errors": {
       "expired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
       "providerUnavailable": "Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuche es später noch einmal.",
+      "popupBlocked": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Website und versuche es erneut.",
       "reauth": "Bitte melde dich aus Sicherheitsgründen erneut an, um den Admin-Bereich zu nutzen.",
       "mfa": "Der Admin-Bereich erfordert eine Anmeldung mit Multi-Faktor-Authentifizierung. Bitte melde dich mit deinem zweiten Faktor erneut an.",
       "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch.",

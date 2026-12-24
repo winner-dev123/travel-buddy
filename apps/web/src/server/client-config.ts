@@ -8,9 +8,11 @@ export interface PlatformConfig {
   webPushKey: string | null;
   /** Machine translation of posts (POST-010, flag `post_translation`). */
   postTranslation: boolean;
+  /** Social sign-in methods enabled on the platform (`auth_providers`); empty when unreachable. */
+  authProviders: ('google' | 'apple')[];
 }
 
-const OFF: PlatformConfig = { webPushKey: null, postTranslation: false };
+const OFF: PlatformConfig = { webPushKey: null, postTranslation: false, authProviders: [] };
 
 /** Unreachable platform → everything optional is off; the UI then says so instead of failing. */
 export async function getPlatformConfig(locale = 'en'): Promise<PlatformConfig> {
@@ -20,6 +22,7 @@ export async function getPlatformConfig(locale = 'en'): Promise<PlatformConfig> 
     return {
       webPushKey: config.web_push_vapid_public_key ?? null,
       postTranslation: config.feature_flags.post_translation === true,
+      authProviders: (config.auth_providers ?? []).filter((p) => p === 'google' || p === 'apple'),
     };
   } catch {
     return OFF;

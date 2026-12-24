@@ -24,6 +24,7 @@
     "@travelbuddy/i18n": "*",
     "@travelbuddy/ui": "*",
     "@travelbuddy/validation": "*",
+    "firebase": "^13.5.1",
     "jose": "6.2.16",
     "lucide-react": "1.70.0",
     "maplibre-gl": "6.17.0",

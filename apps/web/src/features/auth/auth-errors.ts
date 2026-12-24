@@ -21,6 +21,7 @@ const KEYS = {
   mfa_required: 'mfa',
   identity_rejected: 'identityRejected',
   provider_unavailable: 'providerUnavailable',
+  popup_blocked: 'popupBlocked',
 } as const;
 
 export type AuthErrorKey = (typeof KEYS)[keyof typeof KEYS] | 'generic';

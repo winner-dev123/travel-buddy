@@ -2,6 +2,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
 import { LOCALES } from '@travelbuddy/i18n';
 import { routing } from './i18n/routing';
+import { buildCsp, firebaseCspExtra } from './lib/csp';
 import { env } from './server/env-core';
 
 /**
@@ -12,7 +13,11 @@ import { env } from './server/env-core';
  *     for statically generated public pages, where a per-request nonce is impossible
  *     (docs/web/08 §7);
  *  4. seeding the CSRF double-submit cookie (dynamic routes only — public pages stay cookie-free
- *     so the CDN can cache them).
+ *     so the CDN can cache them);
+ *  5. Cross-Origin-Opener-Policy: `same-origin` everywhere, except the login/register pages with
+ *     the Firebase adapter, whose provider popup must be able to report back
+ *     (`same-origin-allow-popups`). Those pages alone also allow Firebase's auth frame, Google's
+ *     script loader and the Firebase Auth endpoints in their CSP.
  */
 const handleI18nRouting = createMiddleware(routing);
 
@@ -38,28 +43,6 @@ function originOf(url: string | null | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-function buildCsp(nonce: string | null, isDevLike: boolean, connectExtra: string[]): string {
-  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
-  const scriptSrc = nonce ? `'self' 'nonce-${nonce}'${devEval}` : `'self' 'unsafe-inline'${devEval}`;
-  const connect = ["'self'", ...connectExtra, ...(process.env.NODE_ENV === 'development' ? ['ws://localhost:*', 'ws://127.0.0.1:*'] : [])];
-  return [
-    `default-src 'self'`,
-    `script-src ${scriptSrc}`,
-    `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: https:`,
-    `font-src 'self' data:`,
-    `connect-src ${connect.join(' ')}`,
-    `worker-src 'self' blob:`,
-    `media-src 'self' blob: https:`,
-    `frame-src 'none'`,
-    `frame-ancestors 'none'`,
-    `object-src 'none'`,
-    `base-uri 'self'`,
-    `form-action 'self'`,
-    ...(isDevLike ? [] : ['upgrade-insecure-requests']),
-  ].join('; ');
 }
 
 function randomToken(): string {
@@ -91,7 +74,10 @@ export function proxy(request: NextRequest) {
   const dynamicRoute = PROTECTED.test(rest) || AUTH_ONLY_FOR_GUESTS.test(rest) || OTHER_DYNAMIC.test(rest);
   const nonce = dynamicRoute ? Buffer.from(crypto.randomUUID()).toString('base64') : null;
   const mapOrigin = originOf(e.mapStyleUrl) ?? (e.isDevLike ? 'https://demotiles.maplibre.org' : null);
-  const csp = buildCsp(nonce, e.isDevLike, [originOf(e.realtimeUrl), mapOrigin].filter((v): v is string => Boolean(v)));
+  const connect = [originOf(e.realtimeUrl), mapOrigin].filter((v): v is string => Boolean(v));
+  const firebasePopup = e.identityProvider === 'firebase' && e.firebase !== null && AUTH_ONLY_FOR_GUESTS.test(rest);
+  const fb = firebasePopup && e.firebase ? firebaseCspExtra(e.firebase.authDomain) : null;
+  const csp = buildCsp(nonce, e.isDevLike, fb ? { ...fb, connect: [...connect, ...fb.connect] } : { connect });
 
   const forwarded = new Headers(request.headers);
   forwarded.set('x-tb-pathname', `${pathname}${search}`);
@@ -102,6 +88,7 @@ export function proxy(request: NextRequest) {
   const response = handleI18nRouting(new NextRequest(request, { headers: forwarded }));
 
   response.headers.set('content-security-policy', csp);
+  response.headers.set('cross-origin-opener-policy', firebasePopup ? 'same-origin-allow-popups' : 'same-origin');
   if (dynamicRoute) response.headers.set('x-robots-tag', 'noindex, nofollow');
   // Only dynamic (never CDN-cached) responses may carry Set-Cookie; they are also the only pages
   // that perform mutations, so they are where the CSRF double-submit token is needed.

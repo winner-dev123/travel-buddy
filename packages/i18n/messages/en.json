@@ -428,6 +428,7 @@
     "errors": {
       "expired": "Your session ended. Please log in again.",
       "providerUnavailable": "Sign-in is temporarily unavailable. Please try again later.",
+      "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
       "reauth": "For security, please sign in again to continue to the admin area.",
       "mfa": "The admin area requires a sign-in with multi-factor authentication. Please sign in again with your second factor.",
       "invalidCredentials": "Incorrect email or password.",

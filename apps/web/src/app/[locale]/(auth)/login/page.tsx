@@ -3,6 +3,7 @@ import type { LocaleCode } from '@travelbuddy/i18n';
 import { Alert } from '@travelbuddy/ui';
 import { authErrorKey } from '@/features/auth/auth-errors';
 import { EmailSignInForm } from '@/features/auth/email-sign-in-form';
+import { FirebaseSignIn } from '@/features/auth/firebase-sign-in';
 import { OrDivider } from '@/features/auth/or-divider';
 import { ProviderButtons } from '@/features/auth/provider-buttons';
 import { Link } from '@/i18n/navigation';
@@ -22,8 +23,8 @@ export default async function LoginPage({
   const sp = await searchParams;
   const t = await getTranslations('auth');
   const next = safeNextPath(sp.next);
-  const provider = env().identityProvider;
-  const social = provider === 'supabase' ? await enabledSocialProviders() : [];
+  const { identityProvider: provider, firebase } = env();
+  const social = provider === 'supabase' || provider === 'firebase' ? await enabledSocialProviders(locale) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,7 +37,9 @@ export default async function LoginPage({
       {sp.reason === 'mfa' ? <Alert tone="warning">{t('errors.mfa')}</Alert> : null}
       {sp.error ? <Alert tone="danger">{t(`errors.${authErrorKey(sp.error)}`)}</Alert> : null}
       {provider === 'dev' ? <Alert tone="warning" title={t('dev.noticeTitle')}>{t('dev.noticeBody')}</Alert> : null}
-      {provider === 'supabase' ? (
+      {provider === 'firebase' && firebase ? (
+        <FirebaseSignIn config={firebase} providers={social} next={next} />
+      ) : provider === 'supabase' ? (
         <>
           <ProviderButtons intent="login" next={next} providers={social} />
           {social.length > 0 ? <OrDivider label={t('or')} /> : null}
@@ -46,9 +49,11 @@ export default async function LoginPage({
         <ProviderButtons intent="login" next={next} />
       )}
       <div className="flex flex-col gap-2 text-sm">
-        <a href={`/api/auth/login?${new URLSearchParams({ intent: 'reset', next, locale }).toString()}`} className="text-primary hover:underline">
-          {t('login.forgot')}
-        </a>
+        {provider === 'firebase' ? null : (
+          <a href={`/api/auth/login?${new URLSearchParams({ intent: 'reset', next, locale }).toString()}`} className="text-primary hover:underline">
+            {t('login.forgot')}
+          </a>
+        )}
         <p className="text-muted-foreground">
           {t('login.noAccount')}{' '}
           <Link href={`/register?next=${encodeURIComponent(next)}`} className="font-semibold text-primary hover:underline">

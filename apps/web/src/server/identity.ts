@@ -26,7 +26,7 @@ export interface AuthorizationStart {
  * by the IdP; the web only starts flows and completes the platform session.
  */
 export interface IdentityProvider {
-  readonly kind: 'dev' | 'oidc' | 'supabase';
+  readonly kind: 'dev' | 'oidc' | 'supabase' | 'firebase';
   start(start: LoginStart): Promise<AuthorizationStart>;
 }
 
@@ -78,9 +78,24 @@ class SupabaseIdentityProvider implements IdentityProvider {
   }
 }
 
+/**
+ * Firebase Auth (ADR-0028). The provider popup runs in the browser on the login and register pages
+ * (`FirebaseSignIn`), which hand the Firebase ID token to `POST /api/auth/firebase`; the platform
+ * verifies it. Starting a flow therefore only means opening the right page. Password reset has no
+ * page of its own: Google and Apple own those credentials.
+ */
+class FirebaseIdentityProvider implements IdentityProvider {
+  readonly kind = 'firebase' as const;
+  async start(start: LoginStart): Promise<AuthorizationStart> {
+    const query = new URLSearchParams({ next: start.next }).toString();
+    return { url: `${localizedPath(start.locale, start.intent === 'signup' ? '/register' : '/login')}?${query}` };
+  }
+}
+
 export function identityProvider(): IdentityProvider {
   const e = env();
   if (e.identityProvider === 'dev') return new DevIdentityProvider();
   if (e.identityProvider === 'supabase' && e.supabase) return new SupabaseIdentityProvider(e.supabase);
+  if (e.identityProvider === 'firebase' && e.firebase) return new FirebaseIdentityProvider();
   return new OidcIdentityProvider();
 }

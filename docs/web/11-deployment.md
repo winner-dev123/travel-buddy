@@ -29,7 +29,7 @@ Aligned with doc 11 §1. Web-specific settings:
 | `staging` | `staging` | `live` | Staging API/realtime | IdP test tenant | Stripe test mode | **Off** | Team + testers (SSO/IP allow-list) |
 | `production` | `production` | `live` | Production | Production IdP | Stripe live | **On** | Public |
 
-The boot guard (`src/server/env-core.ts`) refuses: `TB_API_MODE=mock` or the dev IdP with `APP_ENV ∈ {staging, production}`; a missing or short `SESSION_SECRET`; a missing `NEXT_PUBLIC_MAP_STYLE_URL` in staging/production; missing `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY`, or a secret/service-role key, when the Supabase identity provider is active (08 T-WEB-08).
+The boot guard (`src/server/env-core.ts`) refuses: `TB_API_MODE=mock` or the dev IdP with `APP_ENV ∈ {staging, production}`; a missing or short `SESSION_SECRET`; a missing `NEXT_PUBLIC_MAP_STYLE_URL` in staging/production; missing `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY`, or a secret/service-role key, when the Supabase identity provider is active (08 T-WEB-08); a missing or non-browser `FIREBASE_API_KEY`, or a missing `FIREBASE_PROJECT_ID`, when the Firebase identity provider is active.
 
 ## 3. Configuration
 
@@ -44,7 +44,8 @@ The boot guard (`src/server/env-core.ts`) refuses: `TB_API_MODE=mock` or the dev
 | `SESSION_SECRET` | **secret** | runtime | all except mock-only local | ≥ 32 bytes random. JWE sealing key (ADR-0011) |
 | `SESSION_SECRET_PREVIOUS` | **secret** | runtime | during rotation | Accepted for unsealing only |
 | `COOKIE_HOST_PREFIX` | config | runtime | staging, prod = `true` | Enables `__Host-` cookie names (08 §4) |
-| `TB_IDENTITY_PROVIDER` | config | runtime | all | `supabase` (default outside dev/test), `dev` (dev/test/demo only) |
+| `TB_IDENTITY_PROVIDER` | config | runtime | all | `supabase` (default outside dev/test), `firebase` (production, ADR-0028), `dev` (dev/test/demo only) |
+| `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN` | config | runtime | prod | Public Firebase web config for `TB_IDENTITY_PROVIDER=firebase`; the browser key only (the guard refuses anything else). The site's domain must be in Firebase Auth's authorized domains |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | config | runtime | staging, prod | Publishable key only (public by design, ADR-0020); the redirect URI `<site>/api/auth/callback` must be in Supabase's allow-list |
 | `NEXT_PUBLIC_SITE_URL` | public | **build** (inlined) | all | Canonical origin for metadata, sitemaps and CSRF `Origin` checks |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | public | **build** (inlined) | prod (dev falls back to the demo style) | ADR-0014. The tile provider key must be a **public, domain-restricted** key |
