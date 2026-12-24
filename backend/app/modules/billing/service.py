@@ -89,6 +89,7 @@ from app.modules.billing.schemas import (
     AdminTransactionOut,
     BillingPolicyOut,
     CreateProductRequest,
+    CurrencyAmount,
     EntitlementFeatures,
     EntitlementGrantOut,
     EntitlementQuotas,
@@ -452,7 +453,15 @@ class BillingService:
         if platform_name == "web" and stripe is not None and stripe.configured:
             found = await asyncio.gather(*(stripe.price(row.sku) for row in rows))
             prices = [
-                ProductPrice(amount_minor=p.unit_amount, currency=p.currency, recurring=p.recurring)
+                ProductPrice(
+                    amount_minor=p.unit_amount,
+                    currency=p.currency,
+                    recurring=p.recurring,
+                    currency_options=[
+                        CurrencyAmount(currency=code, amount_minor=amount)
+                        for code, amount in p.options
+                    ],
+                )
                 if p is not None and p.unit_amount is not None and p.currency
                 else None
                 for p in found

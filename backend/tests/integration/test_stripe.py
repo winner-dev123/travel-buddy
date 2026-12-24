@@ -134,6 +134,12 @@ class FakeStripe:
                     "unit_amount": AMOUNTS[tail],
                     "currency": "brl",
                     "recurring": recurring,
+                    # Asked for with expand[]=currency_options; the base currency repeats here.
+                    "currency_options": (
+                        {"brl": {"unit_amount": AMOUNTS[tail]}, "usd": {"unit_amount": 199}}
+                        if tail == PRICE and "currency_options" in str(request.url)
+                        else None
+                    ),
                 },
             )
         if path == "/v1/refunds":
@@ -473,11 +479,17 @@ def test_offers_come_in_order_with_titles_and_web_prices(
     assert offers[PASS_PRICE]["kind"] == "non_renewing"
     assert offers[PASS_PRICE]["period"] == "P1M"
     assert offers[PASS_PRICE]["title"] == "Passe de 1 mês"
-    assert offers[PRICE]["price"] == {"amount_minor": 990, "currency": "BRL", "recurring": True}
+    assert offers[PRICE]["price"] == {
+        "amount_minor": 990,
+        "currency": "BRL",
+        "recurring": True,
+        "currency_options": [{"currency": "USD", "amount_minor": 199}],
+    }
     assert offers[PASS_PRICE]["price"] == {
         "amount_minor": 1490,
         "currency": "BRL",
         "recurring": False,
+        "currency_options": [],
     }
     reads = fake.price_reads
     live.client.get("/v1/billing/products", params={"platform": "web"})

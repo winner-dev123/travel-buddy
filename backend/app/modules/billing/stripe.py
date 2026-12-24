@@ -306,6 +306,9 @@ class StripePrice:
     unit_amount: int | None
     currency: str | None
     recurring: bool
+    # The price in other currencies (Stripe `currency_options`): Checkout charges the visitor's
+    # local one, so a pricing page can show it too.
+    options: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -481,12 +484,26 @@ class StripeClient:
         if cached is not None and cached[0] > time.monotonic():
             return cached[1]
         try:
-            data = await self._call("GET", f"/v1/prices/{price_id}")
+            data = await self._call(
+                "GET", f"/v1/prices/{price_id}", params=[("expand[]", "currency_options")]
+            )
+            currency = _currency(data.get("currency"))
+            options = data.get("currency_options")
             found: StripePrice | None = StripePrice(
                 id=str(data["id"]),
                 unit_amount=_amount(data.get("unit_amount")),
-                currency=_currency(data.get("currency")),
+                currency=currency,
                 recurring=bool(data.get("recurring")),
+                options=tuple(
+                    sorted(
+                        (code, amount)
+                        for code, amount in (
+                            (_currency(key), _amount((value or {}).get("unit_amount")))
+                            for key, value in (options.items() if isinstance(options, dict) else ())
+                        )
+                        if code and code != currency and amount is not None
+                    )
+                ),
             )
         except AppError:
             found = None

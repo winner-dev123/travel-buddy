@@ -112,16 +112,18 @@ store or wider distribution:
 * **Signing:** release APKs are signed with a private keystore kept in the repository secrets
   `ANDROID_RELEASE_KEYSTORE_BASE64` / `ANDROID_RELEASE_KEYSTORE_PASSWORD` (c38d85d); each build
   prints its certificate. Owner: keep an offline backup of the keystore, since losing it means
-  no more updates over installed apps ✅. For Play: use this key as the upload key and build an
-  AAB for Play App Signing ⬜
+  no more updates over installed apps ✅. For Play: use this key as the upload key; `mobile-apk.yml`
+  with `variant=bundle` builds the release AAB for Play App Signing (all four ABIs) ✅
 * **Voice needs a native build:** LiveKit and `expo-audio` are native modules; Expo Go shows that
   voice rooms aren't available. The release APKs include them ✅.
 * **Permissions to check in the built APK:** the app declares `RECORD_AUDIO`,
   `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `CAMERA`,
   location (background location removed); plugins add
-  `BLUETOOTH`, `WAKE_LOCK` and `SYSTEM_ALERT_WINDOW` (the last from the Expo template). Check the
-  merged manifest of the release build (`aapt dump permissions`) before the Play declarations, and
-  drop `SYSTEM_ALERT_WINDOW` from release builds if nothing needs it. ⬜
+  `BLUETOOTH`, `WAKE_LOCK` and `SYSTEM_ALERT_WINDOW`. Checked in the 1.0.23 release APK on 2026-12-24:
+  `SYSTEM_ALERT_WINDOW` came from the WebRTC config plugin (for screen sharing, which the app doesn't do)
+  and is now in `android.blockedPermissions`. `USE_BIOMETRIC` / `USE_FINGERPRINT` come from the AndroidX
+  biometric library behind secure storage (normal permissions, no declaration), and storage permissions
+  stop at API 32 ✅
 * **iOS usage strings:** the microphone string (`NSMicrophoneUsageDescription`) comes from the config
   plugins in English only; add it to `mobile/native-locales/*.json` for the other four languages.
   The introspected iOS config also carries generic default strings from modules
@@ -133,7 +135,7 @@ store or wider distribution:
 * **Developer account:** register an **organization** account for the company (needs a D-U-N-S number, which can take up to 30 days). A personal account created after 13 Nov 2023 must first run a closed test with at least 12 opted-in testers for 14 days before production access. ⬜ Owner decision: organization or personal account, and when.
 * **Target API level:** new apps and updates must target Android 16 (API 36) since 31 Aug 2026. The app targets 36 (React Native 0.88 defaults) ✅.
 * **Child Safety Standards policy (social apps):** publish a public web page with standards that explicitly prohibit child sexual abuse and exploitation (CSAE). It must also explain how to report it in the app and how we act, including reporting CSAM to the authorities. Name a child-safety point of contact in Play Console. In-app reporting exists, and the staff console puts `minor_safety` reports first with a warning ✅. CSAM hash matching of uploads is not built ⬜ (docs/08 T-MED-03). Owner decision: the child-safety point of contact.
-* **Release build:** an Android App Bundle (AAB) signed with an upload key and Play App Signing. The current APK workflow builds debug-signed test APKs only (see *Signing* above). ⬜
+* **Release build:** an Android App Bundle (AAB) signed with an upload key and Play App Signing: `gh workflow run mobile-apk.yml -f variant=bundle -f api_base_url=https://travel-buddy-api-production.vercel.app` (see *Signing* above) ✅
 * **Play Console declarations:**
   * Data safety (§5);
   * content rating questionnaire, declaring user-generated content and messaging between users;
@@ -175,7 +177,8 @@ store or wider distribution:
 5. **Review account:** a demo account with sample trips, a group and a challenge, given to App
    Review and Play review in the submission notes. It also needs Premium (granted by staff) and a
    group with a voice room, since creating groups needs Premium. ⬜
-6. **Store listings:** screenshots in five locales, age rating questionnaires (user-generated
+6. **Store listings:** Play listing text in five languages is drafted in
+   `mobile/store/google-play/listing.md` (2026-12-24, production features only); still needed: screenshots in five locales, age rating questionnaires (user-generated
    content, unrestricted messaging between users, **voice chat between users**), privacy policy URL.
    The privacy policy must name the processors in docs/15 §2, including LiveKit, and describe
    voice messages and voice rooms. Owner decision: privacy policy text and URL. ⬜

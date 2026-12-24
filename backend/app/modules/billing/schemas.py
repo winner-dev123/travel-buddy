@@ -70,6 +70,11 @@ class GrantedContent(_Model):
     id: uuid.UUID
 
 
+class CurrencyAmount(_Model):
+    currency: str
+    amount_minor: int
+
+
 class ProductPrice(_Model):
     """Contract ``ProductPrice``: what Stripe charges for a web offer. Store apps show the store's
     own localized price instead (never this one)."""
@@ -77,6 +82,8 @@ class ProductPrice(_Model):
     amount_minor: int
     currency: str
     recurring: bool
+    # The same price in other currencies; Stripe Checkout charges the visitor's local one.
+    currency_options: list[CurrencyAmount] = Field(default_factory=list)
 
 
 class ProductOut(_Model):

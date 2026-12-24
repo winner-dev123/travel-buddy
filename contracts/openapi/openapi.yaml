@@ -13857,6 +13857,19 @@ components:
         amount_minor: { type: integer, minimum: 0, description: 'Minor units (cents).' }
         currency: { type: string, pattern: '^[A-Z]{3}$' }
         recurring: { type: boolean }
+        currency_options:
+          type: array
+          description: >-
+            The same price in other currencies (Stripe `currency_options`), sorted by currency. Stripe
+            Checkout charges the visitor's local currency when it is listed here, so a pricing page can
+            show the price in it; otherwise `currency`.
+          items:
+            type: object
+            required: [currency, amount_minor]
+            additionalProperties: false
+            properties:
+              currency: { type: string, pattern: '^[A-Z]{3}$' }
+              amount_minor: { type: integer, minimum: 0 }
     Product:
       type: object
       required: [id, sku, platform, provider, kind, plan_key, period, entitlement_keys]
