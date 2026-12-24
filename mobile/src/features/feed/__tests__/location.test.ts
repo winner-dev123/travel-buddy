@@ -1,5 +1,6 @@
 // req: LOC-003, LOC-007, LOC-008
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 import {
   fixParams,
@@ -14,11 +15,19 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  enableNetworkProviderAsync: jest.fn(async () => undefined),
   Accuracy: { Low: 2, Balanced: 3 },
 }));
 
 const current = Location.getCurrentPositionAsync as jest.Mock;
 const lastKnown = Location.getLastKnownPositionAsync as jest.Mock;
+const servicesOn = Location.hasServicesEnabledAsync as jest.Mock;
+const turnOn = Location.enableNetworkProviderAsync as jest.Mock;
+const LISBON = {
+  coords: { latitude: 38.72231, longitude: -9.13934, accuracy: 20 },
+  timestamp: Date.parse('2026-11-10T12:00:00Z'),
+};
 
 afterEach(() => {
   jest.useRealTimers();
@@ -74,6 +83,45 @@ it('falls back to a recent rough position when the device cannot locate again', 
   expect(position).toMatchObject({ status: 'granted', near: '-22.907,-43.173' });
   if (position.status !== 'granted') throw new Error('expected a fix');
   expect(isApproximate(position.fix)).toBe(true);
+});
+
+describe('when the phone cannot locate', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('offers to turn the phone location on (Android), then locates', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    servicesOn.mockResolvedValueOnce(false);
+    current.mockResolvedValueOnce(LISBON);
+    const position = await getCoarsePosition();
+    expect(turnOn).toHaveBeenCalledTimes(1);
+    expect(position).toMatchObject({ status: 'granted', near: '38.722,-9.139' });
+  });
+
+  it('keeps trying when the traveller says no to turning it on', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    servicesOn.mockResolvedValueOnce(false);
+    turnOn.mockRejectedValueOnce(new Error('denied'));
+    current.mockRejectedValueOnce(new Error('Location services are disabled'));
+    expect(await getCoarsePosition()).toEqual({ status: 'unavailable' });
+  });
+
+  it('does not ask when location is already on', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    current.mockResolvedValueOnce(LISBON);
+    await getCoarsePosition();
+    expect(turnOn).not.toHaveBeenCalled();
+  });
+
+  it('still uses a recent rough position when locating again fails with an error', async () => {
+    current.mockRejectedValueOnce(new Error('provider unavailable'));
+    lastKnown.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      coords: { latitude: -22.9068, longitude: -43.1729, accuracy: 2400 },
+      timestamp: Date.parse('2026-11-10T12:00:00Z'),
+    });
+    expect(await getCoarsePosition()).toMatchObject({ status: 'granted', near: '-22.907,-43.173' });
+  });
 });
 
 it('tells an approximate position from a precise one', () => {

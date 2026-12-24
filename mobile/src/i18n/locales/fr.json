@@ -1154,7 +1154,7 @@
     "currentLocation": "Utiliser ma position actuelle",
     "locating": "Recherche de votre position…",
     "locationDenied": "Autorisez la localisation pour utiliser votre position, ou faites une recherche.",
-    "locationUnavailable": "Impossible de trouver votre position. Réessayez ou faites une recherche.",
+    "locationUnavailable": "Impossible de trouver où vous êtes. Vérifiez que la localisation de votre téléphone est activée, puis réessayez, ou recherchez.",
     "uncovered": "Nous ne couvrons pas encore votre position. Recherchez une ville.",
     "failed": "La recherche a échoué. Vérifiez votre connexion.",
     "retry": "Réessayer",

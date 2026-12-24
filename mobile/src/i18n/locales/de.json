@@ -1127,7 +1127,7 @@
     "currentLocation": "Meinen aktuellen Standort verwenden",
     "locating": "Standort wird gesucht…",
     "locationDenied": "Erlaube den Standortzugriff, um deinen Standort zu verwenden, oder suche.",
-    "locationUnavailable": "Dein Standort wurde nicht gefunden. Versuche es erneut oder suche.",
+    "locationUnavailable": "Wir konnten deinen Standort nicht finden. Prüfe, ob die Standortfunktion deines Handys an ist, und versuch es noch einmal, oder suche.",
     "uncovered": "Deinen Standort decken wir noch nicht ab. Suche eine Stadt.",
     "failed": "Die Suche ist fehlgeschlagen. Prüfe deine Verbindung.",
     "retry": "Erneut versuchen",

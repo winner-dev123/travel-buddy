@@ -271,8 +271,15 @@ describe('nearby and filters', () => {
   });
 
   it('offers to try again or read For you when the device cannot be located', async () => {
-    const located = jest.requireMock<{ getLastKnownPositionAsync: jest.Mock }>('expo-location');
-    located.getLastKnownPositionAsync.mockRejectedValueOnce(new Error('no fix'));
+    const located = jest.requireMock<{
+      getLastKnownPositionAsync: jest.Mock;
+      getCurrentPositionAsync: jest.Mock;
+    }>('expo-location');
+    // Every way of locating fails: no remembered position and no new fix.
+    located.getLastKnownPositionAsync
+      .mockRejectedValueOnce(new Error('no fix'))
+      .mockRejectedValueOnce(new Error('no fix'));
+    located.getCurrentPositionAsync.mockRejectedValueOnce(new Error('no fix'));
     await renderScreen(<Home />);
     await screen.findByText('Story n1');
     await fireEvent.press(screen.getByTestId('feed-tab-nearby'));

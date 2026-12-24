@@ -1127,7 +1127,7 @@
     "currentLocation": "Use my current location",
     "locating": "Finding where you are…",
     "locationDenied": "Allow location access to use where you are, or search instead.",
-    "locationUnavailable": "Couldn't find where you are. Try again or search.",
+    "locationUnavailable": "Couldn't find where you are. Check that your phone's location is on, then try again, or search.",
     "uncovered": "We don't cover where you are yet. Search for a city instead.",
     "failed": "Search failed. Check your connection.",
     "retry": "Try again",

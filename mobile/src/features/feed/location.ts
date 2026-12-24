@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 import { askLocationPrimer, primerAvailable } from './primerStore';
 
@@ -35,6 +36,26 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null
     clearTimeout(timer);
   }
 }
+/** One step of locating: an error (provider off, no Play services, emulator) counts as no answer. */
+async function attempt<T>(step: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return await step();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The phone's location switched off entirely is the most common reason for no fix. Android can
+ * turn it on from a system dialog without leaving the app; elsewhere, or when the traveller says
+ * no, locating carries on and the caller explains what to check.
+ */
+async function offerToTurnOnLocation(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  if ((await attempt(() => Location.hasServicesEnabledAsync())) !== false) return;
+  await attempt(() => Location.enableNetworkProviderAsync().then(() => true));
+}
+
 /**
  * Foreground location permission. The first time (the OS hasn't asked yet), the primer explains
  * why before the OS prompt, and "Not now" leaves the OS question for later (SCR-015).
@@ -65,35 +86,34 @@ export async function getCoarsePosition(): Promise<CoarsePosition> {
   if (!(await requestLocationPermission())) {
     return { status: 'denied' };
   }
-  try {
-    const position =
-      (await Location.getLastKnownPositionAsync({
-        maxAge: RECENT_MS,
-        requiredAccuracy: GOOD_ENOUGH_M,
-      })) ??
-      (await withTimeout(
+  await offerToTurnOnLocation();
+  // Each step on its own: a provider error must not skip the fallbacks after it.
+  const position =
+    (await attempt(() =>
+      Location.getLastKnownPositionAsync({ maxAge: RECENT_MS, requiredAccuracy: GOOD_ENOUGH_M }),
+    )) ??
+    (await attempt(() =>
+      withTimeout(
         Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
         LOCATE_TIMEOUT_MS,
-      )) ??
-      (await Location.getLastKnownPositionAsync({ maxAge: RECENT_MS }));
-    if (!position) {
-      return { status: 'unavailable' };
-    }
-    const { latitude, longitude, accuracy } = position.coords;
-    const near = `${latitude.toFixed(POSITION_DECIMALS)},${longitude.toFixed(POSITION_DECIMALS)}`;
-    const taken = typeof position.timestamp === 'number' ? position.timestamp : Date.now();
-    return {
-      status: 'granted',
-      near,
-      fix: {
-        near,
-        capturedAt: new Date(taken).toISOString(),
-        accuracyM: typeof accuracy === 'number' ? accuracy : null,
-      },
-    };
-  } catch {
+      ),
+    )) ??
+    (await attempt(() => Location.getLastKnownPositionAsync({ maxAge: RECENT_MS })));
+  if (!position) {
     return { status: 'unavailable' };
   }
+  const { latitude, longitude, accuracy } = position.coords;
+  const near = `${latitude.toFixed(POSITION_DECIMALS)},${longitude.toFixed(POSITION_DECIMALS)}`;
+  const taken = typeof position.timestamp === 'number' ? position.timestamp : Date.now();
+  return {
+    status: 'granted',
+    near,
+    fix: {
+      near,
+      capturedAt: new Date(taken).toISOString(),
+      accuracyM: typeof accuracy === 'number' ? accuracy : null,
+    },
+  };
 }
 
 export function isFresh(fix: DeviceFix, now: number = Date.now()): boolean {
