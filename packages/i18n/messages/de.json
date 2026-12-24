@@ -389,6 +389,15 @@
     "guidelines": {
       "title": "Community-Richtlinien",
       "summary": "Sei respektvoll, sei ehrlich und achte darauf, dass andere sicher sind. Belästigung, Hass, Betrug und das Weitergeben privater Informationen anderer sind nicht erlaubt und können gemeldet werden."
+    },
+    "englishOnly": "Dieses Dokument ist vorerst nur auf Englisch verfügbar. Eine Übersetzung folgt.",
+    "accountDeletion": {
+      "title": "Konto löschen",
+      "summary": "So löschst du dein Travel-Buddy-Konto und seine Daten – in der App, auf der Website oder per E-Mail – und was wir danach aufbewahren."
+    },
+    "childSafety": {
+      "title": "Standards zum Kinderschutz",
+      "summary": "Travel Buddy ist für Erwachsene und duldet keinerlei sexuellen Missbrauch oder Ausbeutung von Kindern. So meldest du es und das tun wir."
     }
   },
   "errors": {
@@ -909,6 +918,19 @@
       "toggle": "Beiträge mit KI übersetzen",
       "hint": "Bietet eine maschinelle Übersetzung von Beiträgen in anderen Sprachen an. Übersetzungen sind immer gekennzeichnet, das Original ist nur einen Klick entfernt.",
       "error": "Diese Einstellung konnte nicht gespeichert werden. Versuche es erneut."
+    },
+    "deleteAccount": {
+      "heading": "Konto löschen",
+      "explain": "Wenn du dein Konto löschst, werden dein Profil, deine Geschichten, Kommentare, Fotos und Nachrichten entfernt.",
+      "grace": "Du hast 30 Tage Bedenkzeit: Meldest du dich in dieser Zeit wieder an, wird die Löschung abgebrochen. Danach ist sie endgültig. Deine anderen Geräte werden abgemeldet, sobald du bestätigst.",
+      "reason": "Warum gehst du? (optional)",
+      "confirm": "Ich verstehe, dass mein Konto nach 30 Tagen gelöscht wird",
+      "submit": "Mein Konto löschen",
+      "pendingTitle": "Löschung geplant",
+      "pending": "Dein Konto wird am {date} gelöscht. Du behältst es, wenn du jetzt abbrichst oder dich vorher wieder anmeldest.",
+      "keep": "Konto behalten",
+      "error": "Das hat nicht geklappt. Versuche es noch einmal.",
+      "errorRef": "Das hat nicht geklappt. Versuche es noch einmal. Referenz: {id}"
     }
   },
   "admin": {

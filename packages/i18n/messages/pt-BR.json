@@ -389,6 +389,15 @@
     "guidelines": {
       "title": "Diretrizes da comunidade",
       "summary": "Seja respeitoso, seja honesto e mantenha os outros em segurança. Assédio, ódio, golpes e o compartilhamento de informações privadas de outras pessoas não são permitidos e podem ser denunciados."
+    },
+    "englishOnly": "Por enquanto este documento está disponível apenas em inglês. A tradução virá em breve.",
+    "accountDeletion": {
+      "title": "Excluir sua conta",
+      "summary": "Como excluir sua conta do Travel Buddy e seus dados, no app, no site ou por e-mail, e o que mantemos depois."
+    },
+    "childSafety": {
+      "title": "Padrões de segurança infantil",
+      "summary": "O Travel Buddy é para adultos e tem tolerância zero com abuso e exploração sexual infantil. Como denunciar e o que fazemos."
     }
   },
   "errors": {
@@ -909,6 +918,19 @@
       "toggle": "Traduzir publicações com IA",
       "hint": "Oferece uma tradução automática de publicações em outros idiomas. As traduções são sempre identificadas, e o original fica a um clique.",
       "error": "Não foi possível atualizar esta configuração. Tente novamente."
+    },
+    "deleteAccount": {
+      "heading": "Excluir conta",
+      "explain": "Excluir sua conta remove seu perfil, histórias, comentários, fotos e mensagens.",
+      "grace": "Você tem 30 dias para mudar de ideia: entrar novamente nesse período cancela a exclusão. Depois disso não é possível desfazer. Seus outros dispositivos são desconectados assim que você confirmar.",
+      "reason": "Por que você está saindo? (opcional)",
+      "confirm": "Entendo que minha conta será excluída após 30 dias",
+      "submit": "Excluir minha conta",
+      "pendingTitle": "Exclusão agendada",
+      "pending": "Sua conta será excluída em {date}. Para mantê-la, cancele agora ou entre novamente antes dessa data.",
+      "keep": "Manter minha conta",
+      "error": "Não foi possível concluir. Tente novamente.",
+      "errorRef": "Não foi possível concluir. Tente novamente. Referência: {id}"
     }
   },
   "admin": {

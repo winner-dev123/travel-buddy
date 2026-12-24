@@ -118,6 +118,24 @@ describe('mock platform — identity', () => {
     await api.auth.logout();
     await expectApiError(api.me.get(), 401, 'session_revoked');
   });
+
+  it('schedules account deletion with a 30-day grace period that cancelling or signing in again ends (AUTH-010)', async () => {
+    const { api } = await signIn(platform, 'yuki');
+    await expectApiError(api.me.requestDeletion({ confirm: false as true }), 422, 'validation_failed');
+    const request = await api.me.requestDeletion({ confirm: true, reason: 'Testing' });
+    expect(request.kind).toBe('deletion');
+    expect(request.scheduled_for).toBe('2026-12-09T12:00:00Z');
+    expect((await api.me.get()).account).toMatchObject({ status: 'pending_deletion', deletion_scheduled_for: '2026-12-09T12:00:00Z' });
+    await expectApiError(api.me.requestDeletion({ confirm: true }), 409, 'conflict');
+
+    await api.me.cancelDeletion();
+    expect((await api.me.get()).account).toMatchObject({ status: 'active', deletion_scheduled_for: null });
+    await expectApiError(api.me.cancelDeletion(), 404, 'not_found');
+
+    await api.me.requestDeletion({ confirm: true });
+    const again = await signIn(platform, 'yuki');
+    expect(again.result.user.account.status).toBe('active');
+  });
 });
 
 describe('mock platform — destinations and guides', () => {

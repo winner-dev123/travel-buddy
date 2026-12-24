@@ -312,6 +312,11 @@ export function buildRouter(): Router<Handler> {
     const user = userId ? ctx.db.users.get(userId) : undefined;
     if (!user) throw notFound('No account exists for this identity. Register first.');
     if (user.status === 'suspended') throw problem(403, 'account_suspended', 'This account is suspended.');
+    if (user.status === 'pending_deletion') {
+      // Signing in during the grace period cancels the deletion (AUTH-010).
+      user.status = 'active';
+      user.deletion_scheduled_at = null;
+    }
     const session = startSession(ctx, user);
     return ok({ tokens: sessionTokens(ctx.db, session, session.current), user: ctx.db.me(user, ctx.locale), is_new_user: false } satisfies AuthResult);
   });
@@ -446,6 +451,29 @@ export function buildRouter(): Router<Handler> {
     }
     user.updated_at = ctx.now;
     return ok(ctx.db.me(user, ctx.locale));
+  });
+
+  // AUTH-010: 30-day reversible grace period. The mock keeps this session signed in, like the platform.
+  r.add('POST', '/v1/users/me/deletion', (ctx) => {
+    const { user } = ctx.auth();
+    if (ctx.body.confirm !== true) throw validation('confirm', 'required', 'Confirm the deletion.');
+    const reason = ctx.body.reason;
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 500)) throw validation('reason', 'too_long', 'At most 500 characters.');
+    if (user.status === 'pending_deletion') throw problem(409, 'conflict', 'Account deletion is already scheduled.');
+    const scheduled = ctx.now + 30 * 24 * 3600 * 1000;
+    user.status = 'pending_deletion';
+    user.deletion_scheduled_at = scheduled;
+    return {
+      status: 202,
+      body: { id: uuidv7(ctx.now), kind: 'deletion', status: 'received', requested_at: ctx.db.iso(ctx.now), completed_at: null, scheduled_for: ctx.db.iso(scheduled) },
+    };
+  });
+  r.add('DELETE', '/v1/users/me/deletion', (ctx) => {
+    const { user } = ctx.auth();
+    if (user.status !== 'pending_deletion') throw notFound('No account deletion is scheduled.');
+    user.status = 'active';
+    user.deletion_scheduled_at = null;
+    return noContent();
   });
 
   r.add('GET', '/v1/users/me/preferences', (ctx) => ok({ ...ctx.auth().user.preferences }));

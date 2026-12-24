@@ -389,6 +389,15 @@
     "guidelines": {
       "title": "Règles de la communauté",
       "summary": "Soyez respectueux, soyez honnête et veillez à la sécurité des autres. Le harcèlement, la haine, les arnaques et la divulgation d’informations privées d’autrui sont interdits et peuvent être signalés."
+    },
+    "englishOnly": "Ce document n’est disponible qu’en anglais pour le moment. Une traduction suivra.",
+    "accountDeletion": {
+      "title": "Supprimer votre compte",
+      "summary": "Comment supprimer votre compte Travel Buddy et ses données, dans l’app, sur le site ou par e-mail, et ce que nous conservons ensuite."
+    },
+    "childSafety": {
+      "title": "Normes de sécurité des enfants",
+      "summary": "Travel Buddy est réservé aux adultes et applique une tolérance zéro envers les abus et l’exploitation sexuels d’enfants. Comment signaler et ce que nous faisons."
     }
   },
   "errors": {
@@ -909,6 +918,19 @@
       "toggle": "Traduire les publications avec l’IA",
       "hint": "Propose une traduction automatique des publications dans d’autres langues. Elle est toujours signalée, et l’original reste à un clic.",
       "error": "Impossible de mettre à jour ce paramètre. Réessayez."
+    },
+    "deleteAccount": {
+      "heading": "Supprimer le compte",
+      "explain": "Supprimer votre compte efface votre profil, vos récits, commentaires, photos et messages.",
+      "grace": "Vous avez 30 jours pour changer d’avis : vous reconnecter pendant cette période annule la suppression. Ensuite, c’est définitif. Vos autres appareils sont déconnectés dès que vous confirmez.",
+      "reason": "Pourquoi partez-vous ? (facultatif)",
+      "confirm": "Je comprends que mon compte sera supprimé dans 30 jours",
+      "submit": "Supprimer mon compte",
+      "pendingTitle": "Suppression programmée",
+      "pending": "Votre compte sera supprimé le {date}. Pour le garder, annulez maintenant ou reconnectez-vous avant cette date.",
+      "keep": "Garder mon compte",
+      "error": "Impossible de terminer l’opération. Réessayez.",
+      "errorRef": "Impossible de terminer l’opération. Réessayez. Référence : {id}"
     }
   },
   "admin": {

@@ -1,4 +1,5 @@
 import type {
+  AccountDeletionRequest,
   AuthResult,
   BrowseDestination,
   ClientConfig,
@@ -7,6 +8,7 @@ import type {
   CreatePostRequest,
   CreateReportRequest,
   CursorQuery,
+  DataSubjectRequest,
   Destination,
   DestinationListQuery,
   DestinationSummary,
@@ -116,6 +118,11 @@ export function createApi(c: ApiClient) {
       /** Latest record per consent type (AUTH-009). */
       consents: () => c.request<{ data: ConsentRecord[] }>({ method: 'GET', path: '/v1/users/me/consents', cache: 'no-store' }),
       recordConsent: (body: ConsentRequest) => c.request<ConsentRecord>({ method: 'POST', path: '/v1/users/me/consents', body, cache: 'no-store' }),
+      /** AUTH-010: schedules deletion after a 30-day grace period; other sessions are signed out. */
+      requestDeletion: (body: AccountDeletionRequest, idempotencyKey: string = newIdempotencyKey()) =>
+        c.request<DataSubjectRequest>({ method: 'POST', path: '/v1/users/me/deletion', body, idempotencyKey, cache: 'no-store' }),
+      /** Cancels a pending deletion during the grace period (404 if none is scheduled). */
+      cancelDeletion: () => c.request<void>({ method: 'DELETE', path: '/v1/users/me/deletion', cache: 'no-store' }),
       unregisterDevice: (deviceTokenId: UUID) =>
         c.request<void>({ method: 'DELETE', path: `/v1/users/me/devices/${encodeURIComponent(deviceTokenId)}`, cache: 'no-store' }),
       updatePreferences: (body: UpdatePreferencesRequest) =>

@@ -389,6 +389,15 @@
     "guidelines": {
       "title": "Community guidelines",
       "summary": "Be respectful, be honest and keep others safe. Harassment, hate, scams and sharing other people’s private information are not allowed and can be reported."
+    },
+    "englishOnly": "This document is available in English only for now. A translation will follow.",
+    "accountDeletion": {
+      "title": "Delete your account",
+      "summary": "How to delete your Travel Buddy account and its data, in the app, on the website or by email, and what we keep afterwards."
+    },
+    "childSafety": {
+      "title": "Child safety standards",
+      "summary": "Travel Buddy is for adults and has zero tolerance for child sexual abuse and exploitation. How to report it and what we do."
     }
   },
   "errors": {
@@ -909,6 +918,19 @@
       "toggle": "Translate posts with AI",
       "hint": "Offer a machine translation of posts in other languages. Translations are always labelled, and the original stays one click away.",
       "error": "We couldn’t update this setting. Try again."
+    },
+    "deleteAccount": {
+      "heading": "Delete account",
+      "explain": "Deleting your account removes your profile, stories, comments, photos and messages.",
+      "grace": "You have 30 days to change your mind: signing in again during that time cancels the deletion. After that it can’t be undone. Your other devices are signed out as soon as you confirm.",
+      "reason": "Why are you leaving? (optional)",
+      "confirm": "I understand my account will be deleted after 30 days",
+      "submit": "Delete my account",
+      "pendingTitle": "Deletion scheduled",
+      "pending": "Your account is scheduled for deletion on {date}. Keep it by cancelling now or by signing in again before then.",
+      "keep": "Keep my account",
+      "error": "We couldn’t complete that. Try again.",
+      "errorRef": "We couldn’t complete that. Try again. Reference: {id}"
     }
   },
   "admin": {

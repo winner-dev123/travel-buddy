@@ -63,6 +63,8 @@ export interface UserRecord {
   updated_at: number;
   roles: PlatformRole[];
   status: 'active' | 'suspended' | 'pending_deletion';
+  /** Epoch ms when a pending deletion takes effect (AUTH-010), else null. */
+  deletion_scheduled_at?: number | null;
   onboarding_completed: boolean;
   preferences: Preferences;
   privacy: PrivacySettings;
@@ -630,7 +632,7 @@ export class MockDb {
         status: u.status === 'pending_deletion' ? 'pending_deletion' : 'active',
         primary_locale: u.preferences.ui_locale,
         age_assured: true,
-        deletion_scheduled_for: null,
+        deletion_scheduled_for: u.status === 'pending_deletion' && u.deletion_scheduled_at ? iso(u.deletion_scheduled_at) : null,
         created_at: iso(u.created_at),
         restrictions: [],
       },
