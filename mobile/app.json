@@ -81,11 +81,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#E4E0DB",
-          "dark": {
-            "image": "./assets/splash-icon.png",
-            "backgroundColor": "#14110F"
-          }
+          "backgroundColor": "#E4E0DB"
         }
       ],
       "expo-status-bar",

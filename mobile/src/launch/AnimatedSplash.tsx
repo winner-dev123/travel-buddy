@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 
-import { useAppTheme } from '@/theme/useAppTheme';
+import { buildTheme } from '@/theme/tokens';
 import { useReduceMotion } from '@/theme/useReduceMotion';
 
 // The same artwork and size as the native launch screen (app.json, expo-splash-screen), so the
 // first frame of this intro is pixel-identical to it and the hand-over can't be seen.
 const PIN = require('../../assets/splash-icon.png') as number;
-const SCRIPT = {
-  light: require('../../assets/brand/script-light.png') as number,
-  dark: require('../../assets/brand/script-dark.png') as number,
-};
+const SCRIPT = require('../../assets/brand/script-light.png') as number;
+// Always the light brand palette, whatever the theme: the native launch screen can't know the
+// in-app theme choice (light by default), so one brand look keeps the hand-over invisible, and a
+// dark-theme user sees the intro cross-fade into the dark app rather than a hard cut.
+const BRAND = buildTheme('light').colors;
 export const PIN_SIZE = 220;
 const SCRIPT_WIDTH = 210;
 const SCRIPT_HEIGHT = Math.round((SCRIPT_WIDTH * 150) / 614);
@@ -44,9 +45,7 @@ function timing(value: Animated.Value, duration: number, delay = 0, easing = SOF
  * once it starts leaving; screen readers skip it (the app below is already announced).
  */
 export function AnimatedSplash({ onDone }: { onDone: () => void }) {
-  const theme = useAppTheme();
   const reduceMotion = useReduceMotion();
-  const dark = theme.scheme === 'dark';
 
   const [glow] = useState(() => new Animated.Value(0));
   const [ping] = useState(() => new Animated.Value(0));
@@ -92,7 +91,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
     };
   }, [bar, exit, glow, letters, ping, reduceMotion, settle]);
 
-  const ink = theme.colors.primary;
+  const ink = BRAND.primary;
   const lift = exit.interpolate({ inputRange: [0, 1], outputRange: [0, -18] });
   const grow = exit.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
 
@@ -105,7 +104,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         StyleSheet.absoluteFill,
         styles.center,
         {
-          backgroundColor: theme.colors.background,
+          backgroundColor: BRAND.background,
           opacity: exit.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
         },
       ]}
@@ -119,11 +118,8 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
           style={[
             styles.glow,
             {
-              backgroundColor: theme.colors.primaryMuted,
-              opacity: glow.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, dark ? 0.9 : 0.75],
-              }),
+              backgroundColor: BRAND.primaryMuted,
+              opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.75] }),
               transform: [
                 { translateY: HALO_Y },
                 { scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) },
@@ -173,7 +169,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
             }}
           >
             <Image
-              source={SCRIPT[dark ? 'dark' : 'light']}
+              source={SCRIPT}
               resizeMode="contain"
               style={{ width: SCRIPT_WIDTH, height: SCRIPT_HEIGHT }}
               testID="animated-splash-script"
@@ -181,7 +177,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
           </Animated.View>
           {/* A fine loading line that draws from the centre out. */}
           <Animated.View
-            style={[styles.track, { backgroundColor: theme.colors.divider, opacity: letters }]}
+            style={[styles.track, { backgroundColor: BRAND.divider, opacity: letters }]}
             testID="animated-splash-bar"
           >
             <Animated.View
