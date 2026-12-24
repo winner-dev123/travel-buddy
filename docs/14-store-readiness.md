@@ -178,7 +178,13 @@ store or wider distribution:
    Review and Play review in the submission notes. It also needs Premium (granted by staff) and a
    group with a voice room, since creating groups needs Premium. ⬜
 6. **Store listings:** Play listing text in five languages is drafted in
-   `mobile/store/google-play/listing.md` (2026-12-24, production features only); still needed: screenshots in five locales, age rating questionnaires (user-generated
+   `mobile/store/google-play/listing.md` (2026-12-24, production features only). Also ready on
+   2026-12-24: six English phone screenshots from the production app in guest mode
+   (`screenshots/phone-en-US`), feature graphics in five languages (`graphics/`), the Play Console
+   answers in form order (`play-console.md`), and drafts of the three public pages Play checks:
+   privacy policy, account deletion, child safety standards (`web-pages.md`, for the web session
+   once the owner fills in the company details). The website has no Delete account action yet;
+   the deletion page offers the app path and an email request. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
    content, unrestricted messaging between users, **voice chat between users**), privacy policy URL.
    The privacy policy must name the processors in docs/15 §2, including LiveKit, and describe
    voice messages and voice rooms. Owner decision: privacy policy text and URL. ⬜
