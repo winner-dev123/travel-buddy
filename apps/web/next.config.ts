@@ -21,6 +21,21 @@ const securityHeaders = [
 
 const mediaHost = process.env.NEXT_PUBLIC_MEDIA_HOST;
 
+/**
+ * Catalogue photos the platform proxies from Wikimedia Commons (destination covers fall back to
+ * `GET /v1/destinations/{id}/photos/0?size=medium`, WebP, attribution in the MediaRef). Only that
+ * path and that exact query are allowed, so the optimizer cannot be pointed at other API URLs.
+ */
+function apiPhotoPattern(): { protocol: 'https'; hostname: string; pathname: string; search: string } | null {
+  try {
+    const url = new URL(process.env.API_BASE_URL ?? '');
+    return url.protocol === 'https:' ? { protocol: 'https', hostname: url.hostname, pathname: '/v1/destinations/**', search: '?size=medium' } : null;
+  } catch {
+    return null;
+  }
+}
+const apiPhotos = apiPhotoPattern();
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(here, '../..'),
@@ -35,7 +50,7 @@ const nextConfig: NextConfig = {
   ],
   images: {
     formats: ['image/avif', 'image/webp'],
-    remotePatterns: mediaHost ? [{ protocol: 'https', hostname: mediaHost }] : [],
+    remotePatterns: [...(mediaHost ? [{ protocol: 'https' as const, hostname: mediaHost }] : []), ...(apiPhotos ? [apiPhotos] : [])],
   },
   experimental: {
     optimizePackageImports: ['lucide-react'],
