@@ -143,31 +143,44 @@ export function PhotoGallery({
           accessibilityLabel={compact ? undefined : t('post.openPhoto', { number: index + 1 })}
           testID={`post-photo-${index}`}
         >
-          <MediaPreview media={photo} bleed={compact} />
-          {compact && coverReady && place && theme.scheme === 'dark' ? (
-            <LinearGradient
-              colors={scrims.photo}
-              style={styles.scrim}
-              pointerEvents="none"
-              testID="post-photo-scrim"
-            />
-          ) : null}
-          {compact && place ? (
-            <View style={[styles.badge, styles.place]} testID="post-photo-place">
-              <Ionicons name="location-sharp" size={13} color={scrims.onPhoto} accessible={false} />
-              <Text style={[theme.typography.caption, styles.onPhoto]} numberOfLines={1}>
-                {place}
-              </Text>
-            </View>
-          ) : null}
-          {compact && photos.length > 1 ? (
-            <View style={[styles.badge, styles.more]} testID="post-more-photos">
-              <Ionicons name="images-outline" size={13} color={scrims.onPhoto} accessible={false} />
-              <Text style={[theme.typography.caption, styles.onPhoto]}>
-                {`+${photos.length - 1}`}
-              </Text>
-            </View>
-          ) : null}
+          {/* The badges sit on the photo itself, not on the credit line under it. */}
+          <View>
+            <MediaPreview media={photo} bleed={compact} />
+            {compact && coverReady && place && theme.scheme === 'dark' ? (
+              <LinearGradient
+                colors={scrims.photo}
+                style={styles.scrim}
+                pointerEvents="none"
+                testID="post-photo-scrim"
+              />
+            ) : null}
+            {compact && place ? (
+              <View style={[styles.badge, styles.place]} testID="post-photo-place">
+                <Ionicons
+                  name="location-sharp"
+                  size={13}
+                  color={scrims.onPhoto}
+                  accessible={false}
+                />
+                <Text style={[theme.typography.caption, styles.onPhoto]} numberOfLines={1}>
+                  {place}
+                </Text>
+              </View>
+            ) : null}
+            {compact && photos.length > 1 ? (
+              <View style={[styles.badge, styles.more]} testID="post-more-photos">
+                <Ionicons
+                  name="images-outline"
+                  size={13}
+                  color={scrims.onPhoto}
+                  accessible={false}
+                />
+                <Text style={[theme.typography.caption, styles.onPhoto]}>
+                  {`+${photos.length - 1}`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           {photo.status === 'ready' && photo.url ? (
             <View style={compact ? styles.creditBleed : null}>
               <PhotoCredit media={photo} testID={`post-photo-credit-${index}`} />
