@@ -83,7 +83,7 @@ clauses.]
 
 * download a copy of your data: in the app, Settings → Your data;
 * correct your profile at any time;
-* delete your account: in the app, Settings → Delete account, or see
+* delete your account: Settings → Delete account (in the app or on the website), or see
   [Delete your account](/legal/account-deletion);
 * withdraw a consent (location permission, traveler discovery) at any time;
 * object to or ask us to restrict processing, by writing to the contact above.
@@ -108,13 +108,12 @@ You can delete your account and its data at any time.
 
 **In the app:** Profile → Settings → Delete account.
 
+**On the website:** [sign in](/login), open Settings and choose Delete account.
+
 **Without the app, or if you can't sign in:** write to [OWNER: support address] from the
 email address of your account, with the subject "Delete my account". We confirm and delete it
 within 30 days.
 
-<!-- Web session: once the website's Settings page offers Delete account
-(POST /v1/users/me/deletion, the same flow as the app), add "On the website: sign in,
-open Settings and choose Delete account." -->
 
 **What happens next**
 

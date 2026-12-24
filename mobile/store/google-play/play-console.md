@@ -85,7 +85,7 @@ General questions:
 |---|---|
 | Does the app collect or share any of the required user data types? | Yes |
 | Is all collected data encrypted in transit? | Yes (HTTPS, TLS 1.2+) |
-| Do you provide a way for users to request that their data be deleted? | Yes: in the app (Profile → Settings → Delete account) and by email from the account deletion page (§2 *Account deletion*) |
+| Do you provide a way for users to request that their data be deleted? | Yes: in the app and on the website (Settings → Delete account), and by email from the account deletion page (§2 *Account deletion*) |
 | Data shared with third parties | **None.** Hosting, database, sign-in, voice relay and store billing are service providers acting for us, which Play does not count as sharing |
 
 Data types (collected, not shared, not sold; "Ephemeral" means processed in memory only, never
@@ -119,8 +119,10 @@ ethnicity, Political or religious beliefs, Sexual orientation.
   full deletion).
 * Web URL: **Owner / web session:** a public page that explains how to delete the account.
   Draft text in [web-pages.md](web-pages.md) §2; the suggested path is
-  `/legal/account-deletion`. The website has no Delete account action yet, so the page offers
-  the app path and an email request, which Play accepts.
+  `/legal/account-deletion`. Since 4c05aaa the website's Settings also has Delete account
+  (same flow as the app), and the page also offers an email request. The web session has the
+  three pages built; they go live once `apps/web/src/features/legal/entity.ts` has the
+  owner's real company details.
 * What is deleted: the account and everything linked to it (profile, stories, comments,
   messages, photos, voice messages, trips, group memberships). What is kept: purchase records
   for 7 years for tax law, pseudonymized; moderation records for the periods in docs/15.

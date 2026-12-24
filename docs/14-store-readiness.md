@@ -41,7 +41,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Requirement | Where it lives | Status |
 |---|---|---|
 | Account deletion inside the app (App Store 5.1.1(v)) | Settings → Delete account (SCR-113): 30-day grace, cancellable, then full deletion (AUTH-010) | ✅ |
-| Deletion outside the app (Google Play data deletion URL) | Web route for deletion requests (web session) pointing to the same API | ⚠️ confirm the public URL with the web session |
+| Deletion outside the app (Google Play data deletion URL) | Website Settings → Delete account (same API, 4c05aaa) and the public page `/legal/account-deletion` | ✅ built · ⚠️ page publishes once the owner's company details are in |
 | Data access (GDPR Art. 15/20) | Settings → Your data: archive within minutes, 7-day link (AUTH-011, BL-6.03) | ✅ |
 | Sign in with Apple (App Store 4.8) | Required when the app offers other third-party sign-in. The apps show "Continue with Apple / Google" only for providers listed in `AUTH_SOCIAL_PROVIDERS`, with Apple first on iOS; enable Apple together with Google (docs/11 §1.12). With Firebase, the native Google Sign-In and Sign in with Apple modules return the provider's token to Firebase (BL-6.12) | ✅ built · ⬜ providers to enable in Firebase Authentication and in `AUTH_SOCIAL_PROVIDERS` |
 | Minimum age | 18 by default (`MINIMUM_AGE`), birth date at sign-up, under-age sign-ups refused | ✅ |
@@ -183,8 +183,9 @@ store or wider distribution:
    (`screenshots/phone-en-US`), feature graphics in five languages (`graphics/`), the Play Console
    answers in form order (`play-console.md`), and drafts of the three public pages Play checks:
    privacy policy, account deletion, child safety standards (`web-pages.md`, for the web session
-   once the owner fills in the company details). The website has no Delete account action yet;
-   the deletion page offers the app path and an email request. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
+   once the owner fills in the company details). The web session built the three pages and
+   website Settings → Delete account (4c05aaa); the pages publish once
+   `apps/web/src/features/legal/entity.ts` has the owner's company details. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
    content, unrestricted messaging between users, **voice chat between users**), privacy policy URL.
    The privacy policy must name the processors in docs/15 §2, including LiveKit, and describe
    voice messages and voice rooms. Owner decision: privacy policy text and URL. ⬜
