@@ -52,3 +52,13 @@ export function publicApi(locale: string): Promise<Api> {
 export function isMockMode(): boolean {
   return env().apiMode === 'mock';
 }
+
+/**
+ * Whether catalogue pages are pre-rendered at build time. Only against the in-memory mock: against
+ * the live platform, a build would fire every destination × locale at the API at once (and fail on
+ * its rate limit, or whenever the API is down). Live pages render on first visit instead and are
+ * then cached and revalidated like any other ISR page.
+ */
+export function prerenderCatalogue(): boolean {
+  return isMockMode();
+}

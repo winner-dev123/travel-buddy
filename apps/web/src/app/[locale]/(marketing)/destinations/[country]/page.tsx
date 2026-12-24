@@ -14,8 +14,11 @@ type Params = { locale: LocaleCode; country: string };
 
 /** Pre-render countries; unknown slugs render on demand (404 if missing) and are then cached. */
 export async function generateStaticParams({ params }: { params: { locale: string } }) {
+  const platform = await import('@/server/platform');
+  // Live platform: render on first visit (see prerenderCatalogue).
+  if (!platform.prerenderCatalogue()) return [];
   try {
-    const api = await (await import('@/server/platform')).publicApi(params.locale);
+    const api = await platform.publicApi(params.locale);
     const page = await api.destinations.list({ kind: ['country'], sort: 'slug', limit: 100 });
     return page.data.map((d) => ({ country: d.slug }));
   } catch {

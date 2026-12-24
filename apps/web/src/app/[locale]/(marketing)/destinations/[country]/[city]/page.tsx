@@ -7,7 +7,7 @@ import { getChildren, getDestination, getDestinationAudioTours, getDestinationGr
 import { destinationHref } from '@/lib/paths';
 import { destinationRobots, publicPageMetadata } from '@/lib/seo';
 import { env } from '@/server/env';
-import { publicApi } from '@/server/platform';
+import { prerenderCatalogue, publicApi } from '@/server/platform';
 
 export const revalidate = 3600;
 
@@ -15,6 +15,8 @@ type Params = { locale: LocaleCode; country: string; city: string };
 
 /** Pre-render the most popular cities; the long tail renders on first request and is cached. */
 export async function generateStaticParams({ params }: { params: { locale: string } }) {
+  // Live platform: render on first visit (see prerenderCatalogue).
+  if (!prerenderCatalogue()) return [];
   try {
     const api = await publicApi(params.locale);
     const page = await api.destinations.list({ kind: ['city'], sort: 'popularity', limit: 50 });
