@@ -19,6 +19,7 @@ import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
 import { hydrateTripCache, persistTripCache } from '@/features/trips/tripCache';
 import { UpdateGate } from '@/features/update/UpdateGate';
 import { useAppLanguage } from '@/i18n/appLanguage';
+import { AnimatedSplash } from '@/launch/AnimatedSplash';
 import { useLaunchScreen } from '@/launch/launchScreen';
 import { bindQueryFocusManager, bindQueryOnlineManager } from '@/offline/connectivity';
 import { createQueryClient, refetchWhenForegrounded } from '@/query/queryClient';
@@ -50,6 +51,8 @@ export default function RootLayout() {
   const theme = useAppTheme();
   const fontsReady = useAppFonts();
   useLaunchScreen(fontsReady);
+  // The animated intro plays once per cold start, over the app as it loads underneath.
+  const [introDone, setIntroDone] = useState(false);
   const themePreference = useSettingsStore((state) => state.themePreference);
   // The picked language, else the phone's; re-renders when the phone's language changes.
   useAppLanguage(queryClient);
@@ -148,6 +151,7 @@ export default function RootLayout() {
         <ActionSheetHost />
         <LocationPrimerHost />
         <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+        {introDone ? null : <AnimatedSplash onDone={() => setIntroDone(true)} />}
       </QueryClientProvider>
     </SafeAreaProvider>
   );

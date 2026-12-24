@@ -4,7 +4,7 @@
     "slug": "travel-buddy",
     "owner": "travel-buddy-app",
     "scheme": "travelbuddy",
-    "version": "1.0.20",
+    "version": "1.0.21",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.travelbuddy.app",
-      "versionCode": 21,
+      "versionCode": 22,
       "adaptiveIcon": {
         "backgroundColor": "#E4E0DB",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -81,7 +81,11 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#E4E0DB"
+          "backgroundColor": "#E4E0DB",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#14110F"
+          }
         }
       ],
       "expo-status-bar",
