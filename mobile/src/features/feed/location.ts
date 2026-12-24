@@ -46,13 +46,17 @@ async function attempt<T>(step: () => Promise<T | null>): Promise<T | null> {
 }
 
 /**
- * The phone's location switched off entirely is the most common reason for no fix. Android can
- * turn it on from a system dialog without leaving the app; elsewhere, or when the traveller says
- * no, locating carries on and the caller explains what to check.
+ * The phone's location switched off (or GPS-only, which rarely gets a fix indoors) is the most
+ * common reason for no fix. Android can turn it on from a system dialog without leaving the app.
+ * It is asked here, once, before the locate timeout starts, so reading it costs no time;
+ * `getCurrentPositionAsync` is told not to ask again. When the traveller says no, locating carries
+ * on and the caller explains what to check.
  */
 async function offerToTurnOnLocation(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  if ((await attempt(() => Location.hasServicesEnabledAsync())) !== false) return;
+  const providers = await attempt(() => Location.getProviderStatusAsync());
+  if (!providers) return;
+  if (providers.locationServicesEnabled && providers.networkAvailable !== false) return;
   await attempt(() => Location.enableNetworkProviderAsync().then(() => true));
 }
 
@@ -94,7 +98,10 @@ export async function getCoarsePosition(): Promise<CoarsePosition> {
     )) ??
     (await attempt(() =>
       withTimeout(
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: false,
+        }),
         LOCATE_TIMEOUT_MS,
       ),
     )) ??

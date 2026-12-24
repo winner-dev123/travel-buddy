@@ -15,14 +15,18 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(),
-  hasServicesEnabledAsync: jest.fn(async () => true),
+  getProviderStatusAsync: jest.fn(async () => ({
+    locationServicesEnabled: true,
+    networkAvailable: true,
+  })),
   enableNetworkProviderAsync: jest.fn(async () => undefined),
   Accuracy: { Low: 2, Balanced: 3 },
 }));
 
 const current = Location.getCurrentPositionAsync as jest.Mock;
 const lastKnown = Location.getLastKnownPositionAsync as jest.Mock;
-const servicesOn = Location.hasServicesEnabledAsync as jest.Mock;
+const providers = Location.getProviderStatusAsync as jest.Mock;
+const OFF = { locationServicesEnabled: false, networkAvailable: false };
 const turnOn = Location.enableNetworkProviderAsync as jest.Mock;
 const LISBON = {
   coords: { latitude: 38.72231, longitude: -9.13934, accuracy: 20 },
@@ -52,7 +56,10 @@ it('rounds the position to about 110 m and keeps when and how precisely it was t
   });
   expect(isFresh(position.fix, Date.parse('2026-11-10T12:13:00Z'))).toBe(true);
   expect(isFresh(position.fix, Date.parse('2026-11-10T12:15:00Z'))).toBe(false);
-  expect(current).toHaveBeenCalledWith({ accuracy: Location.Accuracy.Balanced });
+  expect(current).toHaveBeenCalledWith({
+    accuracy: Location.Accuracy.Balanced,
+    mayShowUserSettingsDialog: false,
+  });
 });
 
 it('reuses a recent position only when it was precise', async () => {
@@ -92,19 +99,31 @@ describe('when the phone cannot locate', () => {
 
   it('offers to turn the phone location on (Android), then locates', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
-    servicesOn.mockResolvedValueOnce(false);
+    providers.mockResolvedValueOnce(OFF);
     current.mockResolvedValueOnce(LISBON);
     const position = await getCoarsePosition();
     expect(turnOn).toHaveBeenCalledTimes(1);
+    // Asked once: the locate call must not show the same dialog a second time.
+    expect(current).toHaveBeenCalledWith(
+      expect.objectContaining({ mayShowUserSettingsDialog: false }),
+    );
     expect(position).toMatchObject({ status: 'granted', near: '38.722,-9.139' });
   });
 
   it('keeps trying when the traveller says no to turning it on', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
-    servicesOn.mockResolvedValueOnce(false);
+    providers.mockResolvedValueOnce(OFF);
     turnOn.mockRejectedValueOnce(new Error('denied'));
     current.mockRejectedValueOnce(new Error('Location services are disabled'));
     expect(await getCoarsePosition()).toEqual({ status: 'unavailable' });
+  });
+
+  it('offers it when only GPS is on (no Wi-Fi or cell positioning)', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    providers.mockResolvedValueOnce({ locationServicesEnabled: true, networkAvailable: false });
+    current.mockResolvedValueOnce(LISBON);
+    await getCoarsePosition();
+    expect(turnOn).toHaveBeenCalledTimes(1);
   });
 
   it('does not ask when location is already on', async () => {
