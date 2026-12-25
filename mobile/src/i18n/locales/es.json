@@ -1156,7 +1156,7 @@
       "closed": "Cerrado",
       "allDay": "Abierto las 24 horas",
       "today": "Hoy",
-      "holidays": "El horario puede cambiar en días festivos.",
+      "holidays": "El horario puede cambiar en festivos y algunas fechas.",
       "source": "Fuente: {{source}} · revisado el {{date}}",
       "checkFirst": "Los horarios pueden cambiar. Confírmalo con el lugar antes de ir.",
       "website": "Sitio web",

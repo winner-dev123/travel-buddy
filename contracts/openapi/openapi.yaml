@@ -11493,7 +11493,7 @@ components:
           maxItems: 7
           description: Monday first. Null when the published text uses rules beyond the common forms.
           items: { $ref: '#/components/schemas/OpeningDay' }
-        holidays_vary: { type: boolean, description: The text has public or school holiday rules, which the week doesn't show. }
+        holidays_vary: { type: boolean, description: "The text has holiday rules or closures on dates of the year (\"Dec 25 off\"), which the week doesn't show." }
         time_zone: { type: string, maxLength: 64, description: The place's IANA time zone, to compare the week with the current time. }
         website: { type: [string, 'null'], format: uri, maxLength: 500 }
         phone: { type: [string, 'null'], maxLength: 60 }

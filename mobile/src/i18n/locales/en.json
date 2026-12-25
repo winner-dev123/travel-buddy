@@ -1129,7 +1129,7 @@
       "closed": "Closed",
       "allDay": "Open 24 hours",
       "today": "Today",
-      "holidays": "Hours may differ on public holidays.",
+      "holidays": "Hours may differ on holidays and some dates.",
       "source": "Source: {{source}} · checked {{date}}",
       "checkFirst": "Opening hours can change. Check with the place before you go.",
       "website": "Website",

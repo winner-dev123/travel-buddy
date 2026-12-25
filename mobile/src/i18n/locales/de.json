@@ -1129,7 +1129,7 @@
       "closed": "Geschlossen",
       "allDay": "24 Stunden geöffnet",
       "today": "Heute",
-      "holidays": "An Feiertagen können die Zeiten abweichen.",
+      "holidays": "An Feiertagen und einigen Tagen können die Zeiten abweichen.",
       "source": "Quelle: {{source}} · geprüft am {{date}}",
       "checkFirst": "Öffnungszeiten können sich ändern. Frag vor dem Besuch beim Ort nach.",
       "website": "Website",

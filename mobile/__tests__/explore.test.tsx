@@ -487,7 +487,7 @@ describe('place detail', () => {
     expect(screen.getByTestId('place-hours-mo')).toHaveTextContent('MondayClosed');
     expect(screen.getByTestId('place-hours-tu')).toHaveTextContent(/Tuesday10:00\sAM–5:30\sPM/);
     expect(screen.getByTestId('place-hours-status')).toHaveTextContent(/^(Open now|Closed now)/);
-    expect(screen.getByText('Hours may differ on public holidays.')).toBeTruthy();
+    expect(screen.getByText('Hours may differ on holidays and some dates.')).toBeTruthy();
     expect(screen.getByTestId('place-hours-source')).toHaveTextContent(
       /^Source: © OpenStreetMap contributors · checked /,
     );

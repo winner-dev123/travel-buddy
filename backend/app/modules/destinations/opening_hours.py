@@ -29,6 +29,10 @@ _SPAN: Final = re.compile(r"^(\d{1,2}):([0-5]\d)\s*-\s*(\d{1,2}):([0-5]\d)$")
 # A comma after a time or "off" starts an additional rule when a day selector follows it
 # ("Mo-Fr 09:00-18:00, Sa 10:00-14:00"); inside a selector ("Mo,We") it only lists days.
 _ADDITIONAL: Final = re.compile(r"(?<=[0-9fd]),\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)\b)")
+# A closure on dates of the year ("Jan 1 off", "Dec 24,31 off", "Nov Th[4] off"): like holidays,
+# the week shows the usual days and says that some dates differ.
+_MONTH: Final = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+_DATE_CLOSURE: Final = re.compile(rf"^{_MONTH}\s+[A-Za-z0-9,\-\[\] ]+\s+(?:off|closed)$")
 MAX_TEXT: Final = 255
 
 Interval = tuple[str, str]  # ("10:00", "18:00"); closes before opens = past midnight
@@ -37,7 +41,7 @@ Interval = tuple[str, str]  # ("10:00", "18:00"); closes before opens = past mid
 @dataclass(frozen=True, slots=True)
 class ParsedHours:
     week: tuple[tuple[Interval, ...], ...]  # seven days, Monday first
-    holidays_vary: bool  # public or school holiday rules the week can't show
+    holidays_vary: bool  # holiday or date rules (closed on Dec 25) the week can't show
 
 
 def _days(selector: str) -> tuple[list[int], bool]:
@@ -91,6 +95,9 @@ def parse_week(text: str | None) -> ParsedHours | None:
     if not rules:
         return None
     for rule in rules:
+        if _DATE_CLOSURE.match(rule):
+            holidays = True
+            continue
         if rule == "24/7":
             week = [(("00:00", "24:00"),)] * 7
             continue

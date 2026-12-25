@@ -53,6 +53,20 @@ def test_holiday_days_in_a_selector_keep_the_week_days() -> None:
     assert parsed.holidays_vary is True
 
 
+def test_closures_on_dates_count_like_holidays() -> None:
+    parsed = parse_week("Tu-Su 08:15-18:30; Mo off; Jan 1 off; Dec 25 off")
+    assert parsed is not None
+    assert parsed.week[0] == ()
+    assert parsed.week[1] == (("08:15", "18:30"),)
+    assert parsed.holidays_vary is True
+    parsed = parse_week("Mo-Su 10:30-17:30; Sa 10:30-19:00; Dec 25 off; Nov Th[4] off")
+    assert parsed is not None
+    assert parsed.week[5] == (("10:30", "19:00"),)
+    assert parsed.holidays_vary is True
+    # Opening on dates (seasons) still needs reading as published.
+    assert parse_week("Tu-Su 10:00-18:00; Jul-Aug Th 10:00-20:00") is None
+
+
 @pytest.mark.parametrize(
     "text",
     [
