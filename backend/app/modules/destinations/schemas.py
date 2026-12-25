@@ -127,6 +127,33 @@ class PlacePhotoList(_Model):
     items: list[PlacePhoto]
 
 
+OpeningDayName = Literal["mo", "tu", "we", "th", "fr", "sa", "su"]
+
+
+class OpeningInterval(_Model):
+    opens: str  # "10:00", the place's local time
+    closes: str  # "18:00"; "24:00" is midnight, earlier than ``opens`` means past midnight
+
+
+class OpeningDay(_Model):
+    day: OpeningDayName
+    intervals: list[OpeningInterval]  # empty: closed that day
+
+
+class PlaceOpeningHours(_Model):
+    """Opening hours, website and phone as published on OpenStreetMap (DEST-003): shown with
+    their source and the date they were read, never generated. All empty when OSM has none."""
+
+    opening_hours: str | None  # the published text, e.g. "Mo off; Tu-Su 10:00-18:00"
+    week: list[OpeningDay] | None  # Monday first; None when the text needs reading as is
+    holidays_vary: bool  # the text has public or school holiday rules the week doesn't show
+    time_zone: str  # the place's IANA time zone, for "open now"
+    website: str | None
+    phone: str | None
+    checked_at: datetime | None  # when OpenStreetMap was read; None: not yet
+    attribution: PlaceAttribution | None  # the source's credit, when something was found
+
+
 class Suggestion(_Model):
     """One search-as-you-type result (ADR-0035): a destination, or a tourist place together
     with the destination it is in."""

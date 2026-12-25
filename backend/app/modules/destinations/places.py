@@ -27,10 +27,12 @@ from app.core.ids import uuid7
 from app.core.pagination import CursorCodec, Page, PageInfo
 from app.core.time import Clock
 from app.modules.destinations.domain import localized, parse_near
+from app.modules.destinations.hours_cache import OpeningHoursCache
 from app.modules.destinations.models import Destination as DestinationRow
 from app.modules.destinations.models import Place as PlaceRow
 from app.modules.destinations.models import PlaceLocalization
 from app.modules.destinations.models import PlacePhoto as PlacePhotoRow
+from app.modules.destinations.opening_hours import HoursSource
 from app.modules.destinations.photo_cache import CommonsPhotoCache, PhotoOwner
 from app.modules.destinations.place_photos import PhotoSource, wikidata_id
 from app.modules.destinations.place_sources import SourceBatch
@@ -38,6 +40,7 @@ from app.modules.destinations.schemas import (
     GeoPoint,
     Place,
     PlaceAttribution,
+    PlaceOpeningHours,
     PlacePhotoList,
     PlaceSummary,
 )
@@ -356,6 +359,7 @@ class PlaceService:
         cursors: CursorCodec,
         clock: Clock,
         photo_source: PhotoSource | None = None,
+        hours_source: HoursSource | None = None,
     ) -> None:
         self._sessionmaker = sessionmaker
         self._cursors = cursors
@@ -374,6 +378,13 @@ class PlaceService:
                 ),
                 category=True,
             ),
+            not_found=_not_found,
+        )
+        self._hours = OpeningHoursCache(
+            sessionmaker=sessionmaker,
+            clock=clock,
+            source=hours_source,
+            readable=lambda row: row.status in _READABLE,
             not_found=_not_found,
         )
 
@@ -401,6 +412,10 @@ class PlaceService:
     async def photos(self, place_id: uuid.UUID) -> PlacePhotoList:
         """The place's photos from Wikimedia Commons, read on first view and cached."""
         return await self._photos.photos(place_id)
+
+    async def opening_hours(self, place_id: uuid.UUID) -> PlaceOpeningHours:
+        """The place's opening hours from OpenStreetMap, read on first view and cached."""
+        return await self._hours.get(place_id)
 
     async def photo_image(
         self, place_id: uuid.UUID, position: int, *, small: bool

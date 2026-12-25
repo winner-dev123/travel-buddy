@@ -289,6 +289,22 @@ class DestinationPhoto(CommonsPhoto, Base):
     )
 
 
+class PlaceOpeningHours(Base):
+    """A place's opening hours, website and phone as published on OpenStreetMap, found by the
+    place's Wikidata item and cached for two weeks (DEST-003). Empty columns: OSM had none."""
+
+    __tablename__ = "place_opening_hours"
+
+    place_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
+    )
+    opening_hours: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    osm_element: Mapped[str | None] = mapped_column(Text)  # "node/3856298289"
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class PlaceLocalization(Base):
     __tablename__ = "place_localizations"
 

@@ -158,6 +158,7 @@ export const exploreKeys = {
   search: (destinationId: string, q: string) => ['places', 'search', destinationId, q] as const,
   place: (id: string) => ['places', id] as const,
   placePhotos: (id: string) => ['places', id, 'photos'] as const,
+  placeHours: (id: string) => ['places', id, 'opening-hours'] as const,
   destinationPhotos: (id: string) => ['destinations', id, 'photos'] as const,
   saved: ['places', 'saved'] as const,
   generation: (id: string) => ['ai', 'generations', id] as const,
@@ -216,6 +217,31 @@ export async function searchPlaces(
 
 export function getPlace(client: ApiClient, id: string): Promise<Place> {
   return client.get<Place>(`/v1/places/${id}`, { anonymous: true });
+}
+
+export type OpeningDayName = 'mo' | 'tu' | 'we' | 'th' | 'fr' | 'sa' | 'su';
+
+export interface OpeningDay {
+  day: OpeningDayName;
+  /** Local times of the place; `closes` earlier than `opens` means past midnight. Empty: closed. */
+  intervals: { opens: string; closes: string }[];
+}
+
+/** Opening hours, website and phone as published on OpenStreetMap (DEST-003), never generated. */
+export interface PlaceOpeningHours {
+  opening_hours: string | null;
+  /** Monday first; null when the published text needs reading as it is. */
+  week: OpeningDay[] | null;
+  holidays_vary: boolean;
+  time_zone: string;
+  website: string | null;
+  phone: string | null;
+  checked_at: string | null;
+  attribution: { provider: string; license: string; text: string; url: string | null } | null;
+}
+
+export function getPlaceOpeningHours(client: ApiClient, id: string): Promise<PlaceOpeningHours> {
+  return client.get<PlaceOpeningHours>(`/v1/places/${id}/opening-hours`, { anonymous: true });
 }
 
 /** A freely licensed photo of a place, hosted by Wikimedia Commons, with its credit. */

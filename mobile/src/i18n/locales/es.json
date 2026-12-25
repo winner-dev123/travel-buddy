@@ -1144,7 +1144,25 @@
     "freshnessLabel": "Actualidad",
     "checkedOn": "Revisado el {{date}}",
     "upToDate": "Al día",
-    "mayBeStale": "Puede estar desactualizado"
+    "mayBeStale": "Puede estar desactualizado",
+    "hours": {
+      "title": "Horario",
+      "openNow": "Abierto ahora · cierra a las {{time}}",
+      "open24": "Abierto las 24 horas",
+      "closedNow": "Cerrado ahora",
+      "opensToday": "Cerrado ahora · abre hoy a las {{time}}",
+      "opensTomorrow": "Cerrado ahora · abre mañana a las {{time}}",
+      "opensOn": "Cerrado ahora · abre el {{day}} a las {{time}}",
+      "closed": "Cerrado",
+      "allDay": "Abierto las 24 horas",
+      "today": "Hoy",
+      "holidays": "El horario puede cambiar en días festivos.",
+      "source": "Fuente: {{source}} · revisado el {{date}}",
+      "checkFirst": "Los horarios pueden cambiar. Confírmalo con el lugar antes de ir.",
+      "website": "Sitio web",
+      "call": "Llamar",
+      "dayA11y": "{{day}}: {{hours}}"
+    }
   },
   "search": {
     "where": "¿Adónde?",

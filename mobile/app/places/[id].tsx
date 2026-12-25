@@ -17,6 +17,7 @@ import {
   savePlace,
   unsavePlace,
 } from '@/features/explore/api';
+import { OpeningHoursCard } from '@/features/explore/OpeningHoursCard';
 import { placePhotoMedia, usePlacePhotos } from '@/features/explore/placePhotos';
 import { SavePlaceSheet } from '@/features/explore/SavePlaceSheet';
 import { PhotoViewer } from '@/features/feed/PhotoGallery';
@@ -27,7 +28,8 @@ import { stopsParam, useWalkingRoutesAvailable } from '@/features/map/walkingRou
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-const SHOWN_ATTRIBUTES = ['opening_hours', 'website', 'phone', 'cuisine', 'wheelchair'] as const;
+// Opening hours, website and phone are in the opening hours card (from OpenStreetMap).
+const SHOWN_ATTRIBUTES = ['cuisine', 'wheelchair'] as const;
 
 /** SCR-041 Place detail: licensed data with its source and freshness (DEST-003), save. */
 export default function PlaceScreen() {
@@ -201,6 +203,7 @@ export default function PlaceScreen() {
                     .join(', '),
                 )
               : null}
+            <OpeningHoursCard placeId={data.id} active={data.status === 'active'} />
             <View style={{ gap: theme.spacing[1] }} testID="place-attributes">
               {SHOWN_ATTRIBUTES.filter((key) => typeof data.attributes[key] === 'string').map(
                 (key) => (

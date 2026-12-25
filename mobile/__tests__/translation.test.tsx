@@ -77,20 +77,25 @@ it('offers a labelled machine translation and the original stays one tap away', 
 });
 
 it('asks for consent once, then translates', async () => {
-  mockApi.get
-    .mockRejectedValueOnce(
-      new ApiProblem(
-        { status: 403, code: 'consent_required', title: 'Forbidden', type: 'x' },
-        'req-1',
-      ),
-    )
-    .mockResolvedValueOnce({
+  const consentRequired = new ApiProblem(
+    { status: 403, code: 'consent_required', title: 'Forbidden', type: 'x' },
+    'req-1',
+  );
+  let asked = false;
+  mockApi.get.mockImplementation(async (path: string) => {
+    if (path !== '/v1/posts/p1/translation') return {};
+    if (!asked) {
+      asked = true;
+      throw consentRequired;
+    }
+    return {
       post_id: 'p1',
       source_language: 'pt-BR',
       target_language: 'en',
       text: 'Translated.',
       machine_translated: true,
-    });
+    };
+  });
   mockApi.post.mockResolvedValue({});
   await render(<PostCard post={post()} />);
   await fireEvent.press(screen.getByTestId('post-translate-p1'));
@@ -113,4 +118,16 @@ it('does not offer translation for posts in my language or to guests', async () 
   expect(screen.queryByTestId('post-translate-p1')).toBeNull();
   await render(<PostCard post={post()} interactive={false} />);
   expect(screen.queryByTestId('post-translate-p1')).toBeNull();
+});
+
+it('does not offer translation while the server has it switched off', async () => {
+  mockApi.get.mockImplementation(async (path: string) =>
+    path === '/v1/client-config' ? { feature_flags: { post_translation: false } } : {},
+  );
+  await render(<PostCard post={post()} />);
+  await waitFor(() =>
+    expect(mockApi.get).toHaveBeenCalledWith('/v1/client-config', expect.anything()),
+  );
+  await waitFor(() => expect(screen.queryByTestId('post-translate-p1')).toBeNull());
+  expect(screen.getByText(TEXT)).toBeTruthy();
 });

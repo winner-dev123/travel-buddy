@@ -1117,7 +1117,25 @@
     "freshnessLabel": "Freshness",
     "checkedOn": "Checked {{date}}",
     "upToDate": "Up to date",
-    "mayBeStale": "May be out of date"
+    "mayBeStale": "May be out of date",
+    "hours": {
+      "title": "Opening hours",
+      "openNow": "Open now · closes at {{time}}",
+      "open24": "Open 24 hours",
+      "closedNow": "Closed now",
+      "opensToday": "Closed now · opens today at {{time}}",
+      "opensTomorrow": "Closed now · opens tomorrow at {{time}}",
+      "opensOn": "Closed now · opens {{day}} at {{time}}",
+      "closed": "Closed",
+      "allDay": "Open 24 hours",
+      "today": "Today",
+      "holidays": "Hours may differ on public holidays.",
+      "source": "Source: {{source}} · checked {{date}}",
+      "checkFirst": "Opening hours can change. Check with the place before you go.",
+      "website": "Website",
+      "call": "Call",
+      "dayA11y": "{{day}}: {{hours}}"
+    }
   },
   "search": {
     "where": "Where to?",

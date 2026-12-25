@@ -1144,7 +1144,25 @@
     "freshnessLabel": "Fraîcheur",
     "checkedOn": "Vérifié le {{date}}",
     "upToDate": "À jour",
-    "mayBeStale": "Peut-être obsolète"
+    "mayBeStale": "Peut-être obsolète",
+    "hours": {
+      "title": "Horaires",
+      "openNow": "Ouvert · ferme à {{time}}",
+      "open24": "Ouvert 24 h/24",
+      "closedNow": "Fermé",
+      "opensToday": "Fermé · ouvre aujourd’hui à {{time}}",
+      "opensTomorrow": "Fermé · ouvre demain à {{time}}",
+      "opensOn": "Fermé · ouvre {{day}} à {{time}}",
+      "closed": "Fermé",
+      "allDay": "Ouvert 24 h/24",
+      "today": "Aujourd’hui",
+      "holidays": "Les horaires peuvent changer les jours fériés.",
+      "source": "Source : {{source}} · vérifié le {{date}}",
+      "checkFirst": "Les horaires peuvent changer. Vérifiez auprès du lieu avant d’y aller.",
+      "website": "Site web",
+      "call": "Appeler",
+      "dayA11y": "{{day}} : {{hours}}"
+    }
   },
   "search": {
     "where": "Où allez-vous ?",

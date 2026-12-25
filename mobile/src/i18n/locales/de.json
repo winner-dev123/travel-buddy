@@ -1117,7 +1117,25 @@
     "freshnessLabel": "Aktualität",
     "checkedOn": "Geprüft am {{date}}",
     "upToDate": "Aktuell",
-    "mayBeStale": "Möglicherweise veraltet"
+    "mayBeStale": "Möglicherweise veraltet",
+    "hours": {
+      "title": "Öffnungszeiten",
+      "openNow": "Jetzt geöffnet · schließt um {{time}}",
+      "open24": "24 Stunden geöffnet",
+      "closedNow": "Jetzt geschlossen",
+      "opensToday": "Jetzt geschlossen · öffnet heute um {{time}}",
+      "opensTomorrow": "Jetzt geschlossen · öffnet morgen um {{time}}",
+      "opensOn": "Jetzt geschlossen · öffnet {{day}} um {{time}}",
+      "closed": "Geschlossen",
+      "allDay": "24 Stunden geöffnet",
+      "today": "Heute",
+      "holidays": "An Feiertagen können die Zeiten abweichen.",
+      "source": "Quelle: {{source}} · geprüft am {{date}}",
+      "checkFirst": "Öffnungszeiten können sich ändern. Frag vor dem Besuch beim Ort nach.",
+      "website": "Website",
+      "call": "Anrufen",
+      "dayA11y": "{{day}}: {{hours}}"
+    }
   },
   "search": {
     "where": "Wohin?",

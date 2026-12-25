@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ApiProblem, getApiClient } from '@/api';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import { scrims } from '@/theme/tokens';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -48,8 +49,13 @@ export function TranslatableBody({
   const [state, setState] = useState<State>({ kind: 'original' });
   const target = i18n.language;
   const quiet = onPhoto ? scrims.onPhotoQuiet : theme.colors.textSecondary;
+  const isOn = useServerFlags();
+  // Offered only while the server translates posts (the `post_translation` flag).
   const offer =
-    enabled && post.body.trim().length > 0 && primary(post.language) !== primary(target);
+    enabled &&
+    isOn('post_translation') &&
+    post.body.trim().length > 0 &&
+    primary(post.language) !== primary(target);
 
   const translate = async () => {
     setState({ kind: 'loading' });

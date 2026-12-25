@@ -429,17 +429,50 @@ describe('explore', () => {
 });
 
 describe('place detail', () => {
+  const towerHours = {
+    opening_hours: 'Mo off; Tu-Su 10:00-17:30; PH off',
+    week: ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'].map((day) => ({
+      day,
+      intervals: day === 'mo' ? [] : [{ opens: '10:00', closes: '17:30' }],
+    })),
+    holidays_vary: true,
+    time_zone: 'Europe/Lisbon',
+    website: 'https://example.org/tower',
+    phone: '+351 21 000 0000',
+    checked_at: '2026-12-20T10:00:00Z',
+    attribution: {
+      provider: 'osm',
+      license: 'ODbL-1.0',
+      text: '© OpenStreetMap contributors',
+      url: 'https://www.openstreetmap.org/copyright',
+    },
+  };
+  let openUrl: jest.SpyInstance;
+  beforeEach(() => {
+    openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  });
+  afterEach(() => openUrl.mockRestore());
+
   it('shows licensed details with source and freshness, and saves the place', async () => {
     mockParams = { id: 'p-tower' };
     let saved = false;
     mockApi.get.mockImplementation(async (path: string) =>
       path === '/v1/places/p-tower'
         ? place({ data_stale: true })
-        : page(
-            saved
-              ? [{ place: tower, collection: 'Rainy day', note: 'Go at opening', created_at: 'x' }]
-              : [{ place: other, collection: 'Lisbon', note: null, created_at: 'x' }],
-          ),
+        : path === '/v1/places/p-tower/opening-hours'
+          ? towerHours
+          : page(
+              saved
+                ? [
+                    {
+                      place: tower,
+                      collection: 'Rainy day',
+                      note: 'Go at opening',
+                      created_at: 'x',
+                    },
+                  ]
+                : [{ place: other, collection: 'Lisbon', note: null, created_at: 'x' }],
+            ),
     );
     mockApi.put.mockImplementation(async () => {
       saved = true;
@@ -449,7 +482,19 @@ describe('place detail', () => {
       saved = false;
     });
     await renderUi(<PlaceScreen />);
-    expect(await screen.findByText('Opening hours: Tu-Su 10:00-17:30')).toBeTruthy();
+    // DEST-003: the week from OpenStreetMap in the place's time zone, with its source.
+    expect(await screen.findByTestId('place-hours-week')).toBeTruthy();
+    expect(screen.getByTestId('place-hours-mo')).toHaveTextContent('MondayClosed');
+    expect(screen.getByTestId('place-hours-tu')).toHaveTextContent(/Tuesday10:00\sAM–5:30\sPM/);
+    expect(screen.getByTestId('place-hours-status')).toHaveTextContent(/^(Open now|Closed now)/);
+    expect(screen.getByText('Hours may differ on public holidays.')).toBeTruthy();
+    expect(screen.getByTestId('place-hours-source')).toHaveTextContent(
+      /^Source: © OpenStreetMap contributors · checked /,
+    );
+    await fireEvent.press(screen.getByTestId('place-website'));
+    expect(openUrl).toHaveBeenCalledWith('https://example.org/tower');
+    await fireEvent.press(screen.getByTestId('place-call'));
+    expect(openUrl).toHaveBeenCalledWith('tel:+351210000000');
     expect(screen.queryByText(/secret/)).toBeNull(); // only known attributes are shown
     expect(screen.getByText('© OpenStreetMap contributors')).toBeTruthy();
     expect(screen.getByLabelText('Data source: © OpenStreetMap contributors')).toBeTruthy();

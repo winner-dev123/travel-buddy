@@ -1144,7 +1144,25 @@
     "freshnessLabel": "Atualização",
     "checkedOn": "Verificado em {{date}}",
     "upToDate": "Atualizado",
-    "mayBeStale": "Pode estar desatualizado"
+    "mayBeStale": "Pode estar desatualizado",
+    "hours": {
+      "title": "Horário de funcionamento",
+      "openNow": "Aberto agora · fecha às {{time}}",
+      "open24": "Aberto 24 horas",
+      "closedNow": "Fechado agora",
+      "opensToday": "Fechado agora · abre hoje às {{time}}",
+      "opensTomorrow": "Fechado agora · abre amanhã às {{time}}",
+      "opensOn": "Fechado agora · abre {{day}} às {{time}}",
+      "closed": "Fechado",
+      "allDay": "Aberto 24 horas",
+      "today": "Hoje",
+      "holidays": "O horário pode mudar em feriados.",
+      "source": "Fonte: {{source}} · verificado em {{date}}",
+      "checkFirst": "Os horários podem mudar. Confirme com o local antes de ir.",
+      "website": "Site",
+      "call": "Ligar",
+      "dayA11y": "{{day}}: {{hours}}"
+    }
   },
   "search": {
     "where": "Para onde?",

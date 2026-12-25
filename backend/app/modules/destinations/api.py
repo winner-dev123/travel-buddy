@@ -22,6 +22,7 @@ from app.modules.destinations.schemas import (
     Destination,
     DestinationSummary,
     Place,
+    PlaceOpeningHours,
     PlacePhotoList,
     PlaceSummary,
     Suggestion,
@@ -321,6 +322,15 @@ async def search_places(
 )
 async def get_place_photos(place_id: uuid.UUID, request: Request) -> PlacePhotoList:
     return await _places(request).photos(place_id)
+
+
+@places_router.get(
+    "/{place_id}/opening-hours",
+    response_model=PlaceOpeningHours,
+    dependencies=[Depends(edge_cached)],
+)
+async def get_place_opening_hours(place_id: uuid.UUID, request: Request) -> PlaceOpeningHours:
+    return await _places(request).opening_hours(place_id)
 
 
 @places_router.get(
