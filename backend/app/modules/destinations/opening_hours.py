@@ -211,3 +211,81 @@ class OverpassHoursSource:
         except ValueError as exc:
             raise HoursSourceError("Overpass sent malformed JSON") from exc
         return pick_element(elements if isinstance(elements, list) else [])
+
+
+_QLEVER_QUERY: Final = """PREFIX osmkey: <https://www.openstreetmap.org/wiki/Key:>
+SELECT ?osm ?opening_hours ?website ?contact_website ?phone ?contact_phone WHERE {{
+  ?osm osmkey:wikidata "{qid}" .
+  OPTIONAL {{ ?osm osmkey:opening_hours ?opening_hours }}
+  OPTIONAL {{ ?osm osmkey:website ?website }}
+  OPTIONAL {{ ?osm osmkey:contact:website ?contact_website }}
+  OPTIONAL {{ ?osm osmkey:phone ?phone }}
+  OPTIONAL {{ ?osm osmkey:contact:phone ?contact_phone }}
+}} LIMIT 10"""
+_OSM_URI: Final = re.compile(r"^https://www\.openstreetmap\.org/(node|way|relation)/(\d+)$")
+
+
+class QleverHoursSource:
+    """OpenStreetMap's tags through QLever's SPARQL endpoint over the OSM planet, found by the
+    ``wikidata`` tag directly (no position or name matching)."""
+
+    def __init__(
+        self,
+        http_client: httpx.AsyncClient,
+        *,
+        endpoint: str = "https://qlever.dev/api/osm-planet",
+        user_agent: str = "TravelBuddy/1.0 (place opening hours)",
+    ) -> None:
+        self._http = http_client
+        self._endpoint = endpoint
+        self._user_agent = user_agent
+
+    async def fetch(self, *, wikidata_id: str, lat: float, lng: float) -> FetchedHours | None:
+        if not _QID.match(wikidata_id):
+            return None
+        try:
+            response = await self._http.get(
+                self._endpoint,
+                params={"query": _QLEVER_QUERY.format(qid=wikidata_id)},
+                headers={
+                    "User-Agent": self._user_agent,
+                    "Accept": "application/sparql-results+json",
+                },
+                timeout=8.0,
+            )
+        except httpx.HTTPError as exc:
+            raise HoursSourceError("QLever unreachable") from exc
+        if response.status_code != 200:
+            raise HoursSourceError(f"QLever answered {response.status_code}")
+        try:
+            bindings = response.json()["results"]["bindings"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HoursSourceError("QLever sent malformed JSON") from exc
+        elements: list[dict[str, Any]] = []
+        for binding in bindings if isinstance(bindings, list) else []:
+            match = _OSM_URI.match(str((binding.get("osm") or {}).get("value", "")))
+            if match is None:
+                continue
+            tags = {
+                key.replace("contact_", "contact:"): str(value.get("value", ""))
+                for key, value in binding.items()
+                if key != "osm" and isinstance(value, dict)
+            }
+            elements.append({"type": match[1], "id": int(match[2]), "tags": tags})
+        return pick_element(elements)
+
+
+class FallbackHoursSource:
+    """The first source that answers; the next one only when a source can't be read."""
+
+    def __init__(self, sources: Sequence[HoursSource]) -> None:
+        self._sources = tuple(sources)
+
+    async def fetch(self, *, wikidata_id: str, lat: float, lng: float) -> FetchedHours | None:
+        error: HoursSourceError | None = None
+        for source in self._sources:
+            try:
+                return await source.fetch(wikidata_id=wikidata_id, lat=lat, lng=lng)
+            except HoursSourceError as exc:
+                error = exc
+        raise error or HoursSourceError("no opening hours source")

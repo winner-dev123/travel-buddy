@@ -1626,7 +1626,7 @@ paths:
       summary: Opening hours of a place
       description: |
         The place's opening hours, website and phone as published on OpenStreetMap (ODbL), found
-        through the place's Wikidata item near its position. Shown as published with the source
+        through the place's Wikidata item (QLever's OSM endpoint, Overpass when it can't be read). Shown as published with the source
         and the date they were read, never generated (AI-004). `week` is the common forms of the
         OSM syntax as a Monday-first week in the place's local time, so clients can say whether it
         is open now; when the text uses other rules (months, sunrise, comments) `week` is null and

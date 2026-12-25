@@ -74,7 +74,11 @@ from app.modules.connections import service as connections_service
 from app.modules.connections.api import router as connections_router
 from app.modules.destinations.api import places_router
 from app.modules.destinations.api import router as destinations_router
-from app.modules.destinations.opening_hours import OverpassHoursSource
+from app.modules.destinations.opening_hours import (
+    FallbackHoursSource,
+    OverpassHoursSource,
+    QleverHoursSource,
+)
 from app.modules.destinations.place_photos import WikimediaPhotoSource
 from app.modules.destinations.service import (
     DestinationService,
@@ -322,14 +326,19 @@ def create_app(
         clock=clock,
         photo_source=photo_source,
     )
+    hours_agent = f"TravelBuddy/1.0 ({settings.wikimedia_contact})"
     app.state.place_service = PlaceService(
         sessionmaker=database.sessionmaker,
         cursors=cursor_codec,
         clock=clock,
         photo_source=photo_source,
-        # OpenStreetMap opening hours, with the same operator contact as the Wikimedia reads.
-        hours_source=OverpassHoursSource(
-            http_client, user_agent=f"TravelBuddy/1.0 ({settings.wikimedia_contact})"
+        # OpenStreetMap opening hours (QLever, then Overpass), with the same operator contact as
+        # the Wikimedia reads.
+        hours_source=FallbackHoursSource(
+            [
+                QleverHoursSource(http_client, user_agent=hours_agent),
+                OverpassHoursSource(http_client, user_agent=hours_agent),
+            ]
         )
         if settings.wikimedia_contact
         else None,

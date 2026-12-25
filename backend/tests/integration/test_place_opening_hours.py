@@ -1,6 +1,9 @@
 """Place opening hours from OpenStreetMap end to end (DEST-003): found by the place's Wikidata
-item on first view, shown as published with their source, cached two weeks, the cache served
-while Overpass is down."""
+item on first view (QLever, then Overpass), shown as published with their source, cached two
+weeks, the cache served while OpenStreetMap can't be read.
+
+Most tests run with QLever down, so they go through the Overpass fallback; the first test has
+QLever answering."""
 
 from __future__ import annotations
 
@@ -45,9 +48,28 @@ class FakeOverpass:
             },
         ]
 
+        self.qlever_down = True
+        self.qlever_queries: list[str] = []
+
     def handle(self, request: httpx.Request) -> httpx.Response:
-        assert request.url.host == "overpass-api.de"
         assert "example.org/travel-buddy" in request.headers["user-agent"]
+        if request.url.host == "qlever.dev":
+            self.qlever_queries.append(request.url.params["query"])
+            if self.qlever_down:
+                return httpx.Response(503)
+            bindings = [
+                {
+                    "osm": {"value": f"https://www.openstreetmap.org/{e['type']}/{e['id']}"},
+                    **{
+                        key.replace(":", "_"): {"type": "literal", "value": value}
+                        for key, value in e["tags"].items()
+                        if key in ("opening_hours", "website", "phone")
+                    },
+                }
+                for e in self.elements
+            ]
+            return httpx.Response(200, json={"results": {"bindings": bindings}})
+        assert request.url.host == "overpass-api.de"
         query = parse_qs(request.content.decode())["data"][0]
         self.queries.append(query)
         if self.down:
@@ -113,6 +135,22 @@ def _hours(live: LiveApp, place_id: str) -> dict[str, Any]:
     assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()
     return body
+
+
+def test_qlever_finds_the_element_by_its_wikidata_item(
+    app: LiveApp, overpass: FakeOverpass
+) -> None:
+    overpass.qlever_down = False
+    place_id = _palace(app, wikidata="Q4885138")
+
+    body = _hours(app, place_id)
+
+    [query] = overpass.qlever_queries
+    assert 'osmkey:wikidata "Q4885138"' in query
+    assert overpass.queries == []  # Overpass only when QLever can't be read
+    assert body["opening_hours"] == "Mo off; Tu-Su 10:00-18:00; PH off"
+    assert body["website"] == "https://example.org/palace"
+    assert body["attribution"]["text"] == "© OpenStreetMap contributors"
 
 
 def test_hours_are_read_once_from_openstreetmap_with_their_source(
