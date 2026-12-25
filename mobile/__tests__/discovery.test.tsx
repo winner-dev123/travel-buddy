@@ -352,6 +352,26 @@ describe('companions map', () => {
     expect(screen.getByTestId('discovery-search-companions')).toBeDisabled();
   });
 
+  it('opens the interest filters when the Smart match tile asks for them', async () => {
+    useSessionStore.getState().setSignedIn(me(true));
+    const shared = {
+      id: 's-hel',
+      destination: helsinkiSummary,
+      area: null,
+      visibility: 'visible',
+      expires_at: '2026-11-12T12:00:00Z',
+    };
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/users/me/approximate-location') return aroundHelsinki;
+      if (path === '/v1/users/me/discovery-location') return shared;
+      if (path === '/v1/destinations/d-helsinki') return helsinki;
+      throw new Error(path);
+    });
+    await renderUi(<DiscoverSection openFilters={1} />);
+    expect(await screen.findByTestId('discovery-filters')).toBeTruthy();
+    expect(screen.getByTestId('discovery-filter-interest-food')).toBeTruthy();
+  });
+
   it('narrows the search by travel styles, interests and spoken languages', async () => {
     useSessionStore.getState().setSignedIn(me(true));
     const shared = {

@@ -36,6 +36,8 @@ const IDENTITY_MESSAGES = new Set([
 
 function identityKey(code: string): MessageKey | null {
   if (IDENTITY_MESSAGES.has(code)) return `signin.error.${code}` as MessageKey;
+  // Identity Toolkit's current name for an expired or unusable two-step challenge.
+  if (code === 'INVALID_PENDING_TOKEN') return 'signin.error.INVALID_MFA_PENDING_CREDENTIAL';
   if (code.includes('VERIFICATION_CODE') || code === 'INVALID_CODE') return 'signin.error.INVALID_CODE';
   if (code === 'OPERATION_NOT_ALLOWED' || code.includes('MFA_NOT_ENABLED') || code.includes('TOTP')) {
     return 'signin.error.MFA_DISABLED';

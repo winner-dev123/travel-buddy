@@ -238,11 +238,21 @@
       "missingFields": "Enter your email and password.",
       "notConfigured": "Sign-in is not configured in this build.",
       "missingEmail": "Enter your email first.",
-      "account_exists": "This email already signs in another way. Use that method."
+      "account_exists": "This email already signs in another way. Use that method.",
+      "second_factor": "Enter the code from your authenticator app.",
+      "invalid_code": "That code didn't work. Enter the current 6-digit code from your authenticator app.",
+      "second_factor_expired": "That took too long. Sign in again."
     },
     "resendConfirmation": "Resend the confirmation email",
     "confirmationResent": "We sent another confirmation email. Open the link in it, then sign in.",
-    "resetSent": "If an account exists for this email, we sent a link to reset your password."
+    "resetSent": "If an account exists for this email, we sent a link to reset your password.",
+    "secondFactor": {
+      "title": "Two-step verification",
+      "body": "This account uses two-step verification. Open your authenticator app and enter the 6-digit code for Travel Buddy.",
+      "code": "6-digit code",
+      "verify": "Verify",
+      "back": "Back"
+    }
   },
   "registration": {
     "title": "Almost there",
@@ -660,7 +670,10 @@
       "match": "Smart match",
       "matchBody": "Shared interests",
       "near": "Meet nearby",
-      "nearBody": "Approximate locations"
+      "nearBody": "Approximate locations",
+      "safeHint": "Opens the safety center",
+      "matchHint": "Pick interests to match with travelers",
+      "nearHint": "Shows travelers near you on the map"
     },
     "noteA11y": "Note from {{name}}: {{note}}"
   },

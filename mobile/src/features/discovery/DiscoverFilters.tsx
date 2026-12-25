@@ -17,13 +17,22 @@ import { filterCount, NO_FILTERS, type DiscoverFilters } from './api';
 export function DiscoverFiltersPanel({
   value,
   onChange,
+  openSignal = 0,
 }: {
   value: DiscoverFilters;
   onChange: (next: DiscoverFilters) => void;
+  /** Each new value opens the panel (the Companions "Smart match" tile). */
+  openSignal?: number;
 }) {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openSignal > 0);
+  // A new signal opens the panel (adjusting state while rendering, not in an effect).
+  const [seenSignal, setSeenSignal] = useState(openSignal);
+  if (openSignal !== seenSignal) {
+    setSeenSignal(openSignal);
+    if (openSignal > 0) setOpen(true);
+  }
   const count = filterCount(value);
   const label = count ? t('discovery.filters.active', { count }) : t('discovery.filters.title');
 

@@ -171,6 +171,50 @@ describe('connection request with a note (SCR-135)', () => {
   });
 });
 
+describe('companions tiles', () => {
+  beforeEach(() => {
+    mockApi.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/users/me/approximate-location') {
+        throw new ApiProblem(
+          { type: 'x', title: 'Unknown', status: 422, code: 'location_unresolvable' },
+          'r',
+        );
+      }
+      if (path === '/v1/users/me/discovery-location') {
+        throw new ApiProblem(
+          { type: 'x', title: 'Not found', status: 404, code: 'not_found' },
+          'r',
+        );
+      }
+      return emptyPage;
+    });
+  });
+
+  it('opens the safety center, and asks to turn on discovery for matching and nearby', async () => {
+    await renderScreen(<Companions />);
+    await fireEvent.press(await screen.findByTestId('companions-pillar-safe'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/settings/safety');
+    await fireEvent.press(screen.getByTestId('companions-pillar-match'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/discovery/consent');
+    await fireEvent.press(screen.getByTestId('companions-pillar-near'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/discovery/consent');
+    expect(screen.getByTestId('companions-pillar-match')).toHaveProp(
+      'accessibilityHint',
+      'Pick interests to match with travelers',
+    );
+  });
+
+  it('stays on the screen for matching and nearby once discovery is on', async () => {
+    useSessionStore
+      .getState()
+      .setSignedIn({ ...me, privacy: { ...me.privacy, discovery_enabled: true } });
+    await renderScreen(<Companions />);
+    await fireEvent.press(await screen.findByTestId('companions-pillar-match'));
+    await fireEvent.press(screen.getByTestId('companions-pillar-near'));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+});
+
 describe('remove a connection (CONN-008)', () => {
   function connected() {
     let relationship = 'connected';

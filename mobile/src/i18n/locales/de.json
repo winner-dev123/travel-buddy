@@ -238,11 +238,21 @@
       "missingFields": "Gib deine E-Mail und dein Passwort ein.",
       "notConfigured": "Die Anmeldung ist in diesem Build nicht konfiguriert.",
       "missingEmail": "Gib zuerst deine E-Mail-Adresse ein.",
-      "account_exists": "Diese E-Mail-Adresse meldet sich bereits anders an. Nutze diese Methode."
+      "account_exists": "Diese E-Mail-Adresse meldet sich bereits anders an. Nutze diese Methode.",
+      "second_factor": "Gib den Code aus deiner Authenticator-App ein.",
+      "invalid_code": "Dieser Code hat nicht funktioniert. Gib den aktuellen 6-stelligen Code aus deiner Authenticator-App ein.",
+      "second_factor_expired": "Das hat zu lange gedauert. Melde dich erneut an."
     },
     "resendConfirmation": "Bestätigungs-E-Mail erneut senden",
     "confirmationResent": "Wir haben dir eine weitere Bestätigungs-E-Mail geschickt. Öffne den Link darin und melde dich dann an.",
-    "resetSent": "Falls es ein Konto mit dieser E-Mail-Adresse gibt, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt."
+    "resetSent": "Falls es ein Konto mit dieser E-Mail-Adresse gibt, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt.",
+    "secondFactor": {
+      "title": "Bestätigung in zwei Schritten",
+      "body": "Dieses Konto nutzt die Bestätigung in zwei Schritten. Öffne deine Authenticator-App und gib den 6-stelligen Code für Travel Buddy ein.",
+      "code": "6-stelliger Code",
+      "verify": "Bestätigen",
+      "back": "Zurück"
+    }
   },
   "registration": {
     "title": "Fast geschafft",
@@ -660,7 +670,10 @@
       "match": "Passende Leute",
       "matchBody": "Gemeinsame Interessen",
       "near": "In der Nähe",
-      "nearBody": "Ungefähre Standorte"
+      "nearBody": "Ungefähre Standorte",
+      "safeHint": "Öffnet das Sicherheitscenter",
+      "matchHint": "Interessen wählen, um passende Reisende zu finden",
+      "nearHint": "Zeigt Reisende in deiner Nähe auf der Karte"
     },
     "noteA11y": "Nachricht von {{name}}: {{note}}"
   },

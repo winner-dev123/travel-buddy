@@ -2,7 +2,7 @@
 import { assertFirebaseWebApiKey, ConfigurationError, resolveIdentityProvider } from '@/config/env';
 
 import { emailVerified, FirebaseAuthClient, FirebaseAuthError } from '../firebaseAuth';
-import { AuthProviderError } from '../identityClient';
+import { AuthProviderError, SecondFactorRequired } from '../identityClient';
 
 const KEY = 'AIzaSyA-test_key_0123456789abcdefghijkl';
 const config = { apiKey: KEY };
@@ -152,6 +152,79 @@ describe('Firebase Auth client', () => {
     const auth = new FirebaseAuthClient(config, recorder(json(200, {})).fetchImpl);
     await expect(auth.signInWithPassword('a@b.co', 'x')).rejects.toMatchObject({
       code: 'unknown',
+    });
+  });
+
+  it('reports the second factor of an account with two-step verification', async () => {
+    const { fetchImpl } = recorder(
+      json(200, {
+        mfaPendingCredential: 'pending-1',
+        mfaInfo: [{ mfaEnrollmentId: 'totp-1', totpInfo: {} }],
+      }),
+    );
+    const auth = new FirebaseAuthClient(config, fetchImpl);
+    const caught = await auth.signInWithPassword('a@b.co', 'x').catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(SecondFactorRequired);
+    expect(caught).toMatchObject({
+      code: 'second_factor',
+      pendingCredential: 'pending-1',
+      enrollmentId: 'totp-1',
+      requireVerifiedEmail: true,
+    });
+  });
+
+  it('refuses a second factor other than TOTP', async () => {
+    const { fetchImpl } = recorder(
+      json(200, {
+        mfaPendingCredential: 'pending-1',
+        mfaInfo: [{ mfaEnrollmentId: 'sms-1', phoneInfo: '+1***' }],
+      }),
+    );
+    const auth = new FirebaseAuthClient(config, fetchImpl);
+    await expect(auth.signInWithPassword('a@b.co', 'x')).rejects.toMatchObject({
+      code: 'unknown',
+      reason: 'MFA_UNSUPPORTED',
+    });
+  });
+
+  it('finishes the sign-in with the authenticator code', async () => {
+    const { calls, fetchImpl, body } = recorder(
+      json(200, { idToken: VERIFIED }),
+      json(200, { idToken: UNVERIFIED }),
+    );
+    const auth = new FirebaseAuthClient(config, fetchImpl);
+    const challenge = new SecondFactorRequired('pending-1', 'totp-1', true);
+    await expect(auth.finishSecondFactor(challenge, '123456')).resolves.toBe(VERIFIED);
+    expect(calls[0]?.url).toBe(
+      `https://identitytoolkit.googleapis.com/v2/accounts/mfaSignIn:finalize?key=${KEY}`,
+    );
+    expect(body(0)).toEqual({
+      mfaPendingCredential: 'pending-1',
+      mfaEnrollmentId: 'totp-1',
+      totpVerificationInfo: { verificationCode: '123456' },
+    });
+    await expect(auth.finishSecondFactor(challenge, '123456')).rejects.toMatchObject({
+      code: 'email_not_confirmed',
+    });
+  });
+
+  it('maps a wrong code and an expired challenge', async () => {
+    const { fetchImpl } = recorder(
+      failure('INVALID_CODE'),
+      failure('INVALID_MFA_PENDING_CREDENTIAL'),
+      // What Identity Toolkit answers today for an unusable pending credential.
+      failure('INVALID_PENDING_TOKEN'),
+    );
+    const auth = new FirebaseAuthClient(config, fetchImpl);
+    const challenge = new SecondFactorRequired('pending-1', 'totp-1', false);
+    await expect(auth.finishSecondFactor(challenge, '000000')).rejects.toMatchObject({
+      code: 'invalid_code',
+    });
+    await expect(auth.finishSecondFactor(challenge, '000000')).rejects.toMatchObject({
+      code: 'second_factor_expired',
+    });
+    await expect(auth.finishSecondFactor(challenge, '000000')).rejects.toMatchObject({
+      code: 'second_factor_expired',
     });
   });
 

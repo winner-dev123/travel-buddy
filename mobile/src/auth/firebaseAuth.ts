@@ -4,6 +4,7 @@ import {
   type AuthErrorCode,
   AuthProviderError,
   type PasswordAuthClient,
+  SecondFactorRequired,
   type SignUpResult,
 } from './identityClient';
 
@@ -27,7 +28,7 @@ export class FirebaseAuthError extends AuthProviderError {
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
-const BASE_URL = 'https://identitytoolkit.googleapis.com/v1';
+const BASE_URL = 'https://identitytoolkit.googleapis.com';
 
 const ERROR_MAP: Record<string, AuthErrorCode> = {
   INVALID_LOGIN_CREDENTIALS: 'invalid_credentials',
@@ -44,7 +45,30 @@ const ERROR_MAP: Record<string, AuthErrorCode> = {
   ADMIN_ONLY_OPERATION: 'signup_disabled',
   FEDERATED_USER_ID_ALREADY_LINKED: 'account_exists',
   EMAIL_EXISTS: 'account_exists',
+  INVALID_CODE: 'invalid_code',
+  INVALID_VERIFICATION_CODE: 'invalid_code',
+  MISSING_CODE: 'invalid_code',
+  INVALID_MFA_PENDING_CREDENTIAL: 'second_factor_expired',
+  INVALID_PENDING_TOKEN: 'second_factor_expired',
+  MISSING_MFA_PENDING_CREDENTIAL: 'second_factor_expired',
 };
+
+/**
+ * Identity Toolkit answers a sign-in of an account with two-step verification with a pending
+ * credential instead of an ID token; only TOTP factors are used in this project.
+ */
+function throwIfSecondFactor(body: Record<string, unknown>, requireVerifiedEmail: boolean): void {
+  const pending = body.mfaPendingCredential;
+  if (typeof pending !== 'string' || pending.length === 0) return;
+  const factors = Array.isArray(body.mfaInfo) ? (body.mfaInfo as Record<string, unknown>[]) : [];
+  const totp = factors.find(
+    (factor) => factor.totpInfo !== undefined && typeof factor.mfaEnrollmentId === 'string',
+  );
+  if (!totp) {
+    throw new FirebaseAuthError('unknown', 'Unsupported second factor.', 'MFA_UNSUPPORTED');
+  }
+  throw new SecondFactorRequired(pending, totp.mfaEnrollmentId as string, requireVerifiedEmail);
+}
 
 /** The `email_verified` claim of an ID token (its signature is checked by the backend). */
 export function emailVerified(idToken: string): boolean {
@@ -145,7 +169,29 @@ export class FirebaseAuthClient implements PasswordAuthClient {
         'NEED_CONFIRMATION',
       );
     }
+    throwIfSecondFactor(body, false);
     return stringField(body, 'idToken');
+  }
+
+  /**
+   * Finishes a sign-in that needed the authenticator code (`v2/accounts/mfaSignIn:finalize`).
+   * Returns the ID token to exchange, after the same email check as a password sign-in.
+   */
+  async finishSecondFactor(challenge: SecondFactorRequired, code: string): Promise<string> {
+    const body = await this.call(
+      'accounts/mfaSignIn:finalize',
+      {
+        mfaPendingCredential: challenge.pendingCredential,
+        mfaEnrollmentId: challenge.enrollmentId,
+        totpVerificationInfo: { verificationCode: code },
+      },
+      'v2',
+    );
+    const idToken = stringField(body, 'idToken');
+    if (challenge.requireVerifiedEmail && !emailVerified(idToken)) {
+      throw new FirebaseAuthError('email_not_confirmed', 'The email is not confirmed yet.');
+    }
+    return idToken;
   }
 
   async signOut(): Promise<void> {
@@ -159,6 +205,7 @@ export class FirebaseAuthClient implements PasswordAuthClient {
       password,
       returnSecureToken: true,
     });
+    throwIfSecondFactor(body, true);
     return stringField(body, 'idToken');
   }
 
@@ -168,12 +215,13 @@ export class FirebaseAuthClient implements PasswordAuthClient {
 
   private async call(
     method: string,
-    payload: Record<string, string | boolean>,
+    payload: Record<string, unknown>,
+    version: 'v1' | 'v2' = 'v1',
   ): Promise<Record<string, unknown>> {
     let response: Response;
     try {
       response = await this.fetchImpl(
-        `${BASE_URL}/${method}?key=${encodeURIComponent(this.config.apiKey)}`,
+        `${BASE_URL}/${version}/${method}?key=${encodeURIComponent(this.config.apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Firebase-Locale': this.getLocale() },

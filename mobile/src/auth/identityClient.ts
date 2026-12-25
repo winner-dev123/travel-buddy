@@ -11,6 +11,12 @@ export type AuthErrorCode =
   | 'signup_disabled'
   /** The email already signs in another way (Firebase: one account per email). */
   | 'account_exists'
+  /** The account uses two-step verification: the authenticator code comes next. */
+  | 'second_factor'
+  /** The authenticator code was wrong. */
+  | 'invalid_code'
+  /** The two-step challenge expired; sign in again. */
+  | 'second_factor_expired'
   | 'network'
   | 'unknown';
 
@@ -22,6 +28,22 @@ export class AuthProviderError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+/**
+ * The password (or Google/Apple) step succeeded but the account has two-step verification
+ * (TOTP, set up for the staff console): the code from the authenticator app finishes it.
+ */
+export class SecondFactorRequired extends AuthProviderError {
+  override name = 'SecondFactorRequired';
+  constructor(
+    readonly pendingCredential: string,
+    readonly enrollmentId: string,
+    /** Password sign-ins also need a confirmed email; Google and Apple confirm it themselves. */
+    readonly requireVerifiedEmail: boolean,
+  ) {
+    super('second_factor', 'Two-step verification required.');
   }
 }
 

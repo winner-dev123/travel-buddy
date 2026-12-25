@@ -62,7 +62,12 @@ function firebase(status: number, body: unknown): Response {
 
 /** The Identity Toolkit methods the screen called, in order. */
 function methods(): string[] {
-  return mockFetch.mock.calls.map(([url]) => String(url).split('/v1/')[1]?.split('?')[0] ?? '');
+  return mockFetch.mock.calls.map(
+    ([url]) =>
+      String(url)
+        .split(/\/v[12]\//)[1]
+        ?.split('?')[0] ?? '',
+  );
 }
 
 async function renderSignIn() {
@@ -203,4 +208,94 @@ it('explains when the Google email already signs in another way', async () => {
     await screen.findByText('This email already signs in another way. Use that method.'),
   ).toBeTruthy();
   expect(mockExchange).not.toHaveBeenCalled();
+});
+
+const CHALLENGE = {
+  mfaPendingCredential: 'pending-1',
+  mfaInfo: [{ mfaEnrollmentId: 'totp-1', displayName: 'Phone', totpInfo: {} }],
+};
+
+it('asks for the authenticator code when the account uses two-step verification', async () => {
+  const idToken = token(true);
+  mockFetch
+    .mockResolvedValueOnce(firebase(200, CHALLENGE))
+    .mockResolvedValueOnce(firebase(400, { error: { code: 400, message: 'INVALID_CODE' } }))
+    .mockResolvedValueOnce(firebase(200, { idToken }));
+  mockExchange.mockResolvedValue({ kind: 'signed_in', me: { onboarding_completed: true } });
+  await renderSignIn();
+  await fireEvent.changeText(screen.getByTestId('sign-in-email'), 'owner@example.com');
+  await fireEvent.changeText(screen.getByTestId('sign-in-password'), 'new-password');
+  await fireEvent.press(screen.getByTestId('sign-in-submit'));
+
+  expect(await screen.findByTestId('sign-in-second-factor')).toBeTruthy();
+  expect(screen.getByText('Two-step verification')).toBeTruthy();
+  expect(screen.queryByTestId('sign-in-error')).toBeNull();
+  expect(screen.queryByTestId('sign-in-password')).toBeNull();
+
+  // Too short: checked before asking Firebase.
+  await fireEvent.changeText(screen.getByTestId('sign-in-code'), '123');
+  await fireEvent.press(screen.getByTestId('sign-in-verify-code'));
+  expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(/That code didn't work/);
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+
+  // Wrong code: stay on the code step.
+  await fireEvent.changeText(screen.getByTestId('sign-in-code'), '111 111');
+  await fireEvent.press(screen.getByTestId('sign-in-verify-code'));
+  await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+  expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(/That code didn't work/);
+  expect(screen.getByTestId('sign-in-second-factor')).toBeTruthy();
+
+  await fireEvent.changeText(screen.getByTestId('sign-in-code'), '654321');
+  await fireEvent.press(screen.getByTestId('sign-in-verify-code'));
+  await waitFor(() => expect(mockExchange).toHaveBeenCalledWith(mockApi, idToken));
+  expect(methods()).toEqual([
+    'accounts:signInWithPassword',
+    'accounts/mfaSignIn:finalize',
+    'accounts/mfaSignIn:finalize',
+  ]);
+  expect(String(mockFetch.mock.calls[2]?.[0])).toContain(
+    'https://identitytoolkit.googleapis.com/v2/accounts/mfaSignIn:finalize?key=',
+  );
+  expect(JSON.parse(String(mockFetch.mock.calls[2]?.[1]?.body))).toEqual({
+    mfaPendingCredential: 'pending-1',
+    mfaEnrollmentId: 'totp-1',
+    totpVerificationInfo: { verificationCode: '654321' },
+  });
+  expect(mockRouter.replace).toHaveBeenCalled();
+});
+
+it('starts over when the two-step challenge has expired', async () => {
+  mockFetch
+    .mockResolvedValueOnce(firebase(200, CHALLENGE))
+    .mockResolvedValueOnce(
+      firebase(400, { error: { code: 400, message: 'INVALID_MFA_PENDING_CREDENTIAL' } }),
+    );
+  await renderSignIn();
+  await fireEvent.changeText(screen.getByTestId('sign-in-email'), 'owner@example.com');
+  await fireEvent.changeText(screen.getByTestId('sign-in-password'), 'new-password');
+  await fireEvent.press(screen.getByTestId('sign-in-submit'));
+  await fireEvent.changeText(await screen.findByTestId('sign-in-code'), '654321');
+  await fireEvent.press(screen.getByTestId('sign-in-verify-code'));
+
+  expect(await screen.findByText('That took too long. Sign in again.')).toBeTruthy();
+  expect(screen.queryByTestId('sign-in-second-factor')).toBeNull();
+  expect(screen.getByTestId('sign-in-password')).toBeTruthy();
+  expect(mockExchange).not.toHaveBeenCalled();
+});
+
+it('asks for the authenticator code after Google too', async () => {
+  mockGoogleClientId = '1234567890-abcdef.apps.googleusercontent.com';
+  const idToken = token(true);
+  mockGoogle.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'google-jwt' } });
+  mockFetch
+    .mockResolvedValueOnce(firebase(200, CHALLENGE))
+    .mockResolvedValueOnce(firebase(200, { idToken }));
+  mockExchange.mockResolvedValue({ kind: 'signed_in', me: { onboarding_completed: true } });
+  await renderSignIn();
+
+  await fireEvent.press(await screen.findByTestId('sign-in-google'));
+  await fireEvent.changeText(await screen.findByTestId('sign-in-code'), '654321');
+  await fireEvent.press(screen.getByTestId('sign-in-verify-code'));
+  await waitFor(() => expect(mockExchange).toHaveBeenCalledWith(mockApi, idToken));
+  expect(methods()).toEqual(['accounts:signInWithIdp', 'accounts/mfaSignIn:finalize']);
 });

@@ -239,11 +239,21 @@
       "missingFields": "Saisissez votre e-mail et votre mot de passe.",
       "notConfigured": "La connexion n'est pas configurée dans cette version.",
       "missingEmail": "Saisissez d'abord votre adresse e-mail.",
-      "account_exists": "Cette adresse se connecte déjà autrement. Utilisez cette méthode."
+      "account_exists": "Cette adresse se connecte déjà autrement. Utilisez cette méthode.",
+      "second_factor": "Saisissez le code de votre application d'authentification.",
+      "invalid_code": "Ce code n'a pas fonctionné. Saisissez le code actuel à 6 chiffres de votre application d'authentification.",
+      "second_factor_expired": "Le délai est dépassé. Reconnectez-vous."
     },
     "resendConfirmation": "Renvoyer l'e-mail de confirmation",
     "confirmationResent": "Nous avons envoyé un nouvel e-mail de confirmation. Ouvrez le lien, puis connectez-vous.",
-    "resetSent": "Si un compte existe pour cette adresse, nous avons envoyé un lien pour réinitialiser votre mot de passe."
+    "resetSent": "Si un compte existe pour cette adresse, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+    "secondFactor": {
+      "title": "Validation en deux étapes",
+      "body": "Ce compte utilise la validation en deux étapes. Ouvrez votre application d'authentification et saisissez le code à 6 chiffres de Travel Buddy.",
+      "code": "Code à 6 chiffres",
+      "verify": "Valider",
+      "back": "Retour"
+    }
   },
   "registration": {
     "title": "Presque terminé",
@@ -678,7 +688,10 @@
       "match": "Affinités",
       "matchBody": "Centres d’intérêt communs",
       "near": "À proximité",
-      "nearBody": "Position approximative"
+      "nearBody": "Position approximative",
+      "safeHint": "Ouvre le centre de sécurité",
+      "matchHint": "Choisissez des centres d'intérêt pour trouver des voyageurs",
+      "nearHint": "Affiche les voyageurs près de vous sur la carte"
     },
     "noteA11y": "Mot de {{name}} : {{note}}"
   },

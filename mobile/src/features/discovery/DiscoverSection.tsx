@@ -167,7 +167,7 @@ function initialOf(name: string): string {
  * visible. "Search for companions" shares that city (only then does anyone become discoverable),
  * sweeps the radar and shows each traveller in the area they share, never at a position.
  */
-export function DiscoverSection() {
+export function DiscoverSection({ openFilters = 0 }: { openFilters?: number } = {}) {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
@@ -522,7 +522,9 @@ export function DiscoverSection() {
           testID="discovery-search-companions"
         />
       ) : null}
-      {canSearch || current ? <DiscoverFiltersPanel value={filters} onChange={setFilters} /> : null}
+      {canSearch || current ? (
+        <DiscoverFiltersPanel value={filters} onChange={setFilters} openSignal={openFilters} />
+      ) : null}
       {uncovered ? (
         <Notice tone="info" testID="discovery-not-covered">
           {t('discovery.notCovered', { place: here?.label ?? '' })}

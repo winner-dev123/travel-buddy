@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +32,8 @@ const PILLARS = [
   ['sparkles-outline', 'match'],
   ['navigate-outline', 'near'],
 ] as const;
+
+type Pillar = (typeof PILLARS)[number][1];
 
 /**
  * SCR-060 Companions: connection requests and connections now; opt-in traveler discovery and
@@ -88,6 +90,9 @@ function Companions() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const signedIn = useSessionStore((state) => state.status === 'signed_in');
+  const discoveryOn = useSessionStore((state) => state.me?.privacy.discovery_enabled ?? false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [openFilters, setOpenFilters] = useState(0);
   const incoming = useQuery({
     queryKey: accountKeys.requests('incoming'),
     queryFn: () => listConnectionRequests(getApiClient(), 'incoming'),
@@ -137,6 +142,20 @@ function Companions() {
       setRefreshing(false);
     }
   };
+  // The three tiles lead somewhere: the safety guidance, the interest filters of the companion
+  // search, and the map with the search. Without discovery, the last two ask to turn it on first.
+  const openPillar = (key: Pillar) => {
+    if (key === 'safe') {
+      router.push('/settings/safety');
+      return;
+    }
+    if (!discoveryOn) {
+      router.push('/discovery/consent');
+      return;
+    }
+    if (key === 'match') setOpenFilters((count) => count + 1);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
   const open = (user: UserSummary) =>
     router.push({ pathname: '/user/[id]', params: { id: user.id } });
 
@@ -162,6 +181,7 @@ function Companions() {
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[4] }}
         testID="companions-scroll"
         refreshControl={
@@ -179,7 +199,7 @@ function Companions() {
         <ScreenTitle brand title={t('companions.title')} />
         <OfflineBadge testID="companions-offline" />
         {signedIn ? (
-          <DiscoverSection />
+          <DiscoverSection openFilters={openFilters} />
         ) : (
           <View
             style={[styles.card, { backgroundColor: theme.colors.surface, gap: theme.spacing[3] }]}
@@ -197,17 +217,23 @@ function Companions() {
             {/* What companion discovery promises (design package): three small tiles. */}
             <View style={[styles.actions, { gap: theme.spacing[2] }]} testID="companions-pillars">
               {PILLARS.map(([icon, key]) => (
-                <View
+                <Pressable
                   key={key}
-                  style={[
+                  onPress={() => openPillar(key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t(`companions.pillars.${key}`)}, ${t(`companions.pillars.${key}Body`)}`}
+                  accessibilityHint={t(`companions.pillars.${key}Hint`)}
+                  style={({ pressed }) => [
                     styles.pillar,
                     {
                       borderColor: theme.colors.borderAccent,
-                      backgroundColor: theme.colors.surface,
+                      backgroundColor: pressed ? theme.colors.surfaceRaised : theme.colors.surface,
                       borderRadius: theme.radii.md,
                       padding: theme.spacing[3],
+                      opacity: pressed ? 0.85 : 1,
                     },
                   ]}
+                  testID={`companions-pillar-${key}`}
                 >
                   <Ionicons name={icon} size={22} color={theme.colors.primary} />
                   <Text style={[theme.typography.label, { color: theme.colors.textPrimary }]}>
@@ -216,7 +242,7 @@ function Companions() {
                   <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
                     {t(`companions.pillars.${key}Body`)}
                   </Text>
-                </View>
+                </Pressable>
               ))}
             </View>
             <Button

@@ -239,11 +239,21 @@
       "missingFields": "Informe seu e-mail e sua senha.",
       "notConfigured": "O login não está configurado nesta versão.",
       "missingEmail": "Digite seu e-mail primeiro.",
-      "account_exists": "Este e-mail já entra de outra forma. Use esse método."
+      "account_exists": "Este e-mail já entra de outra forma. Use esse método.",
+      "second_factor": "Digite o código do seu app autenticador.",
+      "invalid_code": "Esse código não funcionou. Digite o código atual de 6 dígitos do seu app autenticador.",
+      "second_factor_expired": "Demorou demais. Entre de novo."
     },
     "resendConfirmation": "Reenviar o e-mail de confirmação",
     "confirmationResent": "Enviamos outro e-mail de confirmação. Abra o link e depois entre.",
-    "resetSent": "Se existir uma conta com este e-mail, enviamos um link para redefinir sua senha."
+    "resetSent": "Se existir uma conta com este e-mail, enviamos um link para redefinir sua senha.",
+    "secondFactor": {
+      "title": "Verificação em duas etapas",
+      "body": "Esta conta usa verificação em duas etapas. Abra seu app autenticador e digite o código de 6 dígitos do Travel Buddy.",
+      "code": "Código de 6 dígitos",
+      "verify": "Verificar",
+      "back": "Voltar"
+    }
   },
   "registration": {
     "title": "Quase lá",
@@ -678,7 +688,10 @@
       "match": "Afinidade",
       "matchBody": "Interesses em comum",
       "near": "Perto de você",
-      "nearBody": "Localização aproximada"
+      "nearBody": "Localização aproximada",
+      "safeHint": "Abre a central de segurança",
+      "matchHint": "Escolha interesses para encontrar viajantes parecidos",
+      "nearHint": "Mostra viajantes perto de você no mapa"
     },
     "noteA11y": "Recado de {{name}}: {{note}}"
   },

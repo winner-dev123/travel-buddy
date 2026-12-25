@@ -15,6 +15,7 @@ import {
   AuthProviderError,
   MIN_PASSWORD_LENGTH,
   type PasswordAuthClient,
+  SecondFactorRequired,
 } from '@/auth/identityClient';
 import { OAuthCancelled, signInWithProvider } from '@/auth/oauth';
 import { APP_INFO_KEY, exchangeIdToken, fetchAppInfo } from '@/auth/session';
@@ -61,6 +62,10 @@ export default function SignInScreen() {
   const [info, setInfo] = useState<string | null>(null);
   // After a sign-up, or when sign-in says the email isn't confirmed yet (SCR-002).
   const [canResend, setCanResend] = useState(false);
+  // An account with two-step verification (TOTP, e.g. a staff account) asks for the code from
+  // the authenticator app after the password or Google step.
+  const [challenge, setChallenge] = useState<SecondFactorRequired | null>(null);
+  const [code, setCode] = useState('');
   // A build without the provider's settings shows an explicit error instead of crashing.
   const auth = useMemo(() => passwordClient(provider), [provider]);
   const usesPassword = provider !== 'dev';
@@ -147,9 +152,44 @@ export default function SignInScreen() {
         void auth.signOut(idToken);
       }
     } catch (caught) {
+      if (askForCode(caught)) return;
       setError(describeAuthError(caught, t));
       if (caught instanceof AuthProviderError && caught.code === 'email_not_confirmed') {
         setCanResend(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Switches to the code step when the provider asks for the second factor. */
+  function askForCode(caught: unknown): boolean {
+    if (!(caught instanceof SecondFactorRequired)) return false;
+    setChallenge(caught);
+    setCode('');
+    setError(null);
+    setInfo(null);
+    return true;
+  }
+
+  async function verifyCode(): Promise<void> {
+    if (!challenge || !(auth instanceof FirebaseAuthClient)) return;
+    setError(null);
+    const digits = code.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(digits)) {
+      setError(t('auth.errors.invalid_code'));
+      return;
+    }
+    setBusy(true);
+    try {
+      // Firebase keeps no session here to end afterwards (see FirebaseAuthClient.signOut).
+      await finish(await auth.finishSecondFactor(challenge, digits));
+    } catch (caught) {
+      setError(describeAuthError(caught, t));
+      if (caught instanceof AuthProviderError && caught.code !== 'invalid_code') {
+        // An expired challenge or an unconfirmed email: back to the start.
+        setChallenge(null);
+        if (caught.code === 'email_not_confirmed') setCanResend(true);
       }
     } finally {
       setBusy(false);
@@ -177,6 +217,7 @@ export default function SignInScreen() {
         void auth.signOut(idToken);
       }
     } catch (caught) {
+      if (askForCode(caught)) return;
       if (!(caught instanceof OAuthCancelled)) {
         setError(describeAuthError(caught, t));
       }
@@ -222,8 +263,9 @@ export default function SignInScreen() {
     }
   }
 
-  const title =
-    provider === 'dev'
+  const title = challenge
+    ? t('auth.secondFactor.title')
+    : provider === 'dev'
       ? t('auth.devPersonaTitle')
       : mode === 'signIn'
         ? t('auth.signInTitle')
@@ -265,102 +307,142 @@ export default function SignInScreen() {
               {error}
             </Notice>
           ) : null}
-          {provider === 'dev' ? (
-            <TextField
-              label={t('auth.name')}
-              value={name}
-              onChangeText={setName}
-              autoComplete="name"
-              testID="sign-in-name"
-            />
-          ) : null}
-          <TextField
-            label={t('auth.email')}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            testID="sign-in-email"
-          />
-          {usesPassword ? (
-            <TextField
-              label={t('auth.password')}
-              hint={mode === 'signUp' ? t('auth.passwordHint') : undefined}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
-              textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
-              testID="sign-in-password"
-            />
-          ) : null}
-          <Button
-            label={
-              provider === 'dev'
-                ? t('auth.continueDev')
-                : mode === 'signIn'
-                  ? t('auth.signIn')
-                  : t('auth.createAccount')
-            }
-            onPress={() => void submit()}
-            busy={busy}
-            disabled={misconfigured}
-            testID="sign-in-submit"
-          />
-          {usesPassword && mode === 'signIn' && (resetUrl || auth?.supportsInAppReset) ? (
-            <Button
-              variant="ghost"
-              label={t('auth.forgotPassword')}
-              onPress={() => void (resetUrl ? WebBrowser.openBrowserAsync(resetUrl) : sendReset())}
-              disabled={busy}
-              testID="sign-in-forgot-password"
-            />
-          ) : null}
-          {usesPassword && canResend && mode === 'signIn' ? (
-            <Button
-              variant="secondary"
-              label={t('auth.resendConfirmation')}
-              onPress={() => void resend()}
-              disabled={busy || email.trim().length === 0}
-              testID="sign-in-resend"
-            />
-          ) : null}
-          {socialProviders.length > 0 ? (
+          {challenge ? (
+            <View style={{ gap: theme.spacing[4] }} testID="sign-in-second-factor">
+              <Notice tone="info">{t('auth.secondFactor.body')}</Notice>
+              <TextField
+                label={t('auth.secondFactor.code')}
+                value={code}
+                onChangeText={setCode}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                maxLength={7}
+                autoFocus
+                onSubmitEditing={() => void verifyCode()}
+                testID="sign-in-code"
+              />
+              <Button
+                label={t('auth.secondFactor.verify')}
+                onPress={() => void verifyCode()}
+                busy={busy}
+                testID="sign-in-verify-code"
+              />
+              <Button
+                variant="ghost"
+                label={t('auth.secondFactor.back')}
+                onPress={() => {
+                  setChallenge(null);
+                  setError(null);
+                }}
+                disabled={busy}
+                testID="sign-in-code-back"
+              />
+            </View>
+          ) : (
             <>
-              <View style={[styles.divider, { gap: theme.spacing[3] }]}>
-                <View style={[styles.line, { backgroundColor: theme.colors.divider }]} />
-                <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
-                  {t('auth.or')}
-                </Text>
-                <View style={[styles.line, { backgroundColor: theme.colors.divider }]} />
-              </View>
-              {socialProviders.map((social) => (
-                <Button
-                  key={social}
-                  variant="secondary"
-                  icon={social === 'apple' ? 'logo-apple' : 'logo-google'}
-                  label={social === 'apple' ? t('auth.continueApple') : t('auth.continueGoogle')}
-                  onPress={() => void continueWith(social)}
-                  disabled={busy}
-                  testID={`sign-in-${social}`}
+              {provider === 'dev' ? (
+                <TextField
+                  label={t('auth.name')}
+                  value={name}
+                  onChangeText={setName}
+                  autoComplete="name"
+                  testID="sign-in-name"
                 />
-              ))}
+              ) : null}
+              <TextField
+                label={t('auth.email')}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+                textContentType="emailAddress"
+                testID="sign-in-email"
+              />
+              {usesPassword ? (
+                <TextField
+                  label={t('auth.password')}
+                  hint={mode === 'signUp' ? t('auth.passwordHint') : undefined}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                  textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+                  testID="sign-in-password"
+                />
+              ) : null}
+              <Button
+                label={
+                  provider === 'dev'
+                    ? t('auth.continueDev')
+                    : mode === 'signIn'
+                      ? t('auth.signIn')
+                      : t('auth.createAccount')
+                }
+                onPress={() => void submit()}
+                busy={busy}
+                disabled={misconfigured}
+                testID="sign-in-submit"
+              />
+              {usesPassword && mode === 'signIn' && (resetUrl || auth?.supportsInAppReset) ? (
+                <Button
+                  variant="ghost"
+                  label={t('auth.forgotPassword')}
+                  onPress={() =>
+                    void (resetUrl ? WebBrowser.openBrowserAsync(resetUrl) : sendReset())
+                  }
+                  disabled={busy}
+                  testID="sign-in-forgot-password"
+                />
+              ) : null}
+              {usesPassword && canResend && mode === 'signIn' ? (
+                <Button
+                  variant="secondary"
+                  label={t('auth.resendConfirmation')}
+                  onPress={() => void resend()}
+                  disabled={busy || email.trim().length === 0}
+                  testID="sign-in-resend"
+                />
+              ) : null}
+              {socialProviders.length > 0 ? (
+                <>
+                  <View style={[styles.divider, { gap: theme.spacing[3] }]}>
+                    <View style={[styles.line, { backgroundColor: theme.colors.divider }]} />
+                    <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
+                      {t('auth.or')}
+                    </Text>
+                    <View style={[styles.line, { backgroundColor: theme.colors.divider }]} />
+                  </View>
+                  {socialProviders.map((social) => (
+                    <Button
+                      key={social}
+                      variant="secondary"
+                      icon={social === 'apple' ? 'logo-apple' : 'logo-google'}
+                      label={
+                        social === 'apple' ? t('auth.continueApple') : t('auth.continueGoogle')
+                      }
+                      onPress={() => void continueWith(social)}
+                      disabled={busy}
+                      testID={`sign-in-${social}`}
+                    />
+                  ))}
+                </>
+              ) : null}
+              {usesPassword ? (
+                <Button
+                  variant="ghost"
+                  label={mode === 'signIn' ? t('auth.switchToSignUp') : t('auth.switchToSignIn')}
+                  onPress={() => {
+                    setMode(mode === 'signIn' ? 'signUp' : 'signIn');
+                    setError(null);
+                  }}
+                  disabled={busy}
+                  testID="sign-in-switch-mode"
+                />
+              ) : null}
             </>
-          ) : null}
-          {usesPassword ? (
-            <Button
-              variant="ghost"
-              label={mode === 'signIn' ? t('auth.switchToSignUp') : t('auth.switchToSignIn')}
-              onPress={() => {
-                setMode(mode === 'signIn' ? 'signUp' : 'signIn');
-                setError(null);
-              }}
-              disabled={busy}
-              testID="sign-in-switch-mode"
-            />
-          ) : null}
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
