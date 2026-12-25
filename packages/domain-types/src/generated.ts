@@ -1014,6 +1014,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/places/{placeId}/opening-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opening hours of a place
+         * @description The place's opening hours, website and phone as published on OpenStreetMap (ODbL), found
+         *     through the place's Wikidata item (QLever's OSM endpoint, Overpass when it can't be read). Shown as published with the source
+         *     and the date they were read, never generated (AI-004). `week` is the common forms of the
+         *     OSM syntax as a Monday-first week in the place's local time, so clients can say whether it
+         *     is open now; when the text uses other rules (months, sunrise, comments) `week` is null and
+         *     clients show the text. Holidays are not in the week: `holidays_vary` says the text has
+         *     holiday rules.
+         *     Read on first request and cached for 14 days (also when OSM has nothing); while
+         *     OpenStreetMap can't be reached, the cache is served, or all fields are empty.
+         */
+        get: operations["getPlaceOpeningHours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/places/{placeId}/photos/{position}": {
         parameters: {
             query?: never;
@@ -6469,6 +6497,38 @@ export interface components {
         PlacePhotoList: {
             items: components["schemas"]["PlacePhoto"][];
         };
+        OpeningInterval: {
+            /** @description Local time of the place. */
+            opens: string;
+            /** @description "24:00" is midnight; earlier than `opens` means past midnight, on the next day. */
+            closes: string;
+        };
+        OpeningDay: {
+            /** @enum {string} */
+            day: "mo" | "tu" | "we" | "th" | "fr" | "sa" | "su";
+            /** @description Empty when closed that day. */
+            intervals: components["schemas"]["OpeningInterval"][];
+        };
+        PlaceOpeningHours: {
+            /** @description As published, e.g. "Mo off; Tu-Su 10:00-18:00". */
+            opening_hours: string | null;
+            /** @description Monday first. Null when the published text uses rules beyond the common forms. */
+            week: components["schemas"]["OpeningDay"][] | null;
+            /** @description The text has holiday rules or closures on dates of the year ("Dec 25 off"), which the week doesn't show. */
+            holidays_vary: boolean;
+            /** @description The place's IANA time zone */
+            time_zone: string;
+            /** Format: uri */
+            website: string | null;
+            phone: string | null;
+            /**
+             * Format: date-time
+             * @description When OpenStreetMap was read; null when it hasn't been yet.
+             */
+            checked_at: string | null;
+            /** @description The source's credit ("© OpenStreetMap contributors"), when anything was found. */
+            attribution: components["schemas"]["PlaceAttribution"] | null;
+        };
         PlacePage: {
             data: components["schemas"]["PlaceSummary"][];
             page: components["schemas"]["PageInfo"];
@@ -11533,6 +11593,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlacePhotoList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPlaceOpeningHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                placeId: components["parameters"]["PlaceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The place's opening hours (all empty when none are published). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceOpeningHours"];
                 };
             };
             404: components["responses"]["NotFound"];
