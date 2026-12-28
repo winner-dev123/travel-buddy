@@ -506,6 +506,32 @@ COINS_PRIZE_TEXTS: Final[tuple[Text, Text, Text]] = (
 )
 
 # group_announcement (GCHAT-003): the body names who posted it and, when known, the group.
+# group_invitation (GRP-004): to the person invited directly; tapping opens their invitations.
+# Invitations made before the event named the group fall back to "a group".
+GROUP_INVITATION_TEXTS: Final[tuple[Text, Text, Text]] = (
+    {
+        "en": "Group invitation",
+        "es": "Invitación a un grupo",
+        "pt-BR": "Convite para um grupo",
+        "fr": "Invitation à un groupe",
+        "de": "Gruppeneinladung",
+    },
+    {
+        "en": "{actor} invited you to join {group}.",
+        "es": "{actor} te invitó a unirte a {group}.",
+        "pt-BR": "{actor} convidou você para entrar em {group}.",
+        "fr": "{actor} vous a invité à rejoindre {group}.",
+        "de": "{actor} hat dich eingeladen, {group} beizutreten.",
+    },
+    {
+        "en": "{actor} invited you to join a group.",
+        "es": "{actor} te invitó a unirte a un grupo.",
+        "pt-BR": "{actor} convidou você para entrar em um grupo.",
+        "fr": "{actor} vous a invité à rejoindre un groupe.",
+        "de": "{actor} hat dich in eine Gruppe eingeladen.",
+    },
+)
+
 GROUP_ANNOUNCEMENT_TEXTS: Final[tuple[Text, Text, Text]] = (
     {
         "en": "Group announcement",
@@ -884,6 +910,12 @@ def render(
         return _pick(title, locale), _pick(body, locale).format(
             actor=actor or _pick(SOMEONE, locale), group=payload.get("group_name") or ""
         )
+    if kind == "group_invitation":
+        heading, named, unnamed = GROUP_INVITATION_TEXTS
+        group_name = str(payload.get("group_name") or "")
+        return _pick(heading, locale), _pick(named if group_name else unnamed, locale).format(
+            actor=actor or _pick(SOMEONE, locale), group=group_name
+        )
     if kind == "group_announcement":
         heading, named, unnamed = GROUP_ANNOUNCEMENT_TEXTS
         group_name = str(payload.get("group_name") or "")
@@ -918,6 +950,7 @@ def renderable_kinds() -> frozenset[str]:
             "challenge_result",
             "data_export_ready",
             "group_announcement",
+            "group_invitation",
             "group_join_request",
             "coins_received",
             "moderation_notice",

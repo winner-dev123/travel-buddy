@@ -310,6 +310,25 @@ async def notify_from_event(
             },
             dedupe_key=f"coins_received:{data.get('transfer_id') or event_id}",
         )
+    if event_type == "group.invited":
+        group, invitation = _uuid(data.get("group_id")), _uuid(data.get("invitation_id"))
+        inviter, invitee = _uuid(data.get("inviter_id")), _uuid(data.get("invitee_id"))
+        if group is None or invitation is None or invitee is None:
+            return False
+        return await notify(
+            session,
+            user_id=invitee,
+            kind="group_invitation",
+            actor_id=inviter,
+            entity_type="group",
+            entity_id=group,
+            payload={
+                "group_id": str(group),
+                "group_name": data.get("group_name"),
+                "invitation_id": str(invitation),
+            },
+            dedupe_key=f"group_invitation:{invitation}",
+        )
     if event_type == "group.join_requested":
         group, request = _uuid(data.get("group_id")), _uuid(data.get("request_id"))
         requester = _uuid(data.get("requester_id"))
@@ -511,6 +530,7 @@ EVENTS = (
     *CHALLENGE_VARIANTS,
     "voice_room.started",
     "wallet.coins_received",
+    "group.invited",
     "group.join_requested",
     "group.join_request_reviewed",
     "group.premium_notice",

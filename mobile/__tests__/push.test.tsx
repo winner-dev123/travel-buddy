@@ -57,6 +57,8 @@ it('maps notification targets to screens', () => {
     params: { id: 'g1' },
   });
   // Plan notices (payment failed, expiring, refunded) open the subscription screen (BILL-011).
+  // An invitation opens the Groups list (accept or decline there), not the group itself.
+  expect(notificationRoute('group', 'g1', 'group_invitation')).toEqual({ pathname: '/groups' });
   expect(notificationRoute('subscription', null)).toEqual({ pathname: '/settings/subscription' });
   expect(notificationRoute('ai_generation', 'gen1')).toEqual({
     pathname: '/trips/review',

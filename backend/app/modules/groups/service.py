@@ -1637,6 +1637,7 @@ class GroupService:
                         "invitation_id": str(row.id),
                         "inviter_id": str(user_id),
                         "invitee_id": str(row.invitee_user_id),
+                        "group_name": context.group.name,
                     },
                 )
             [out] = await self._invitations_out(session, [row])
