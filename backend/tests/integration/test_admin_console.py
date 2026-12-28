@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.main import create_app
+from app.modules.admin.adjust_coins import adjust as adjust_coins
 from app.modules.admin.grant_premium import grant as grant_premium
 from app.modules.admin.grant_role import grant
 from tests.conftest import make_identity_settings, make_settings
@@ -441,4 +442,59 @@ def test_grant_premium_command_can_give_premium_with_no_end_date(live_app: LiveA
             u=user_id,
         )
         == 1
+    )
+
+
+@pytest.mark.req("BILL-009")
+def test_adjust_coins_command_credits_and_corrects_a_wallet(live_app: LiveApp) -> None:
+    email = f"owner.{uuid.uuid4().hex[:8]}@example.com"
+    _token, user_id = _member(live_app, email)
+
+    async def run(coins: int, apply: bool, note: str = "Owner's test account top-up") -> str:
+        engine = create_async_engine(live_app.db_url)
+        try:
+            sessions = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+            async with sessions() as session, session.begin():
+                return await adjust_coins(
+                    session,
+                    email=email,
+                    coins=coins,
+                    note=note,
+                    apply=apply,
+                    now=live_app.clock.now(),
+                )
+        finally:
+            await engine.dispose()
+
+    def balance() -> int:
+        value = db_scalar(
+            live_app.db_url, "SELECT balance FROM coin_wallets WHERE user_id = :u", u=user_id
+        )
+        return int(value or 0)
+
+    assert asyncio.run(run(0, True)).endswith("nothing changed.")
+    assert asyncio.run(run(10, True, note=" ")).endswith("nothing changed.")
+    assert asyncio.run(run(10_000, False)) == (
+        f"Would change account {user_id} from 0 to 10,000 coins."
+    )
+    assert balance() == 0
+    assert asyncio.run(run(10_000, True)) == (f"Account {user_id} now has 10,000 coins (was 0).")
+    assert balance() == 10_000
+    assert asyncio.run(run(-500, True)).endswith("now has 9,500 coins (was 10,000).")
+    assert (
+        db_scalar(
+            live_app.db_url,
+            "SELECT count(*) FROM coin_ledger WHERE user_id = :u AND kind = 'staff_adjustment'",
+            u=user_id,
+        )
+        == 2
+    )
+    assert (
+        db_scalar(
+            live_app.db_url,
+            "SELECT count(*) FROM audit_logs WHERE action = 'wallet.adjusted' "
+            "AND resource_id = :u AND actor_type = 'system'",
+            u=user_id,
+        )
+        == 2
     )
