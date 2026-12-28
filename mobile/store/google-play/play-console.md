@@ -13,13 +13,13 @@ entered as written.
 
 ## 1. Files to upload
 
-| What | Where | Notes |
-|---|---|---|
-| App bundle | `travel-buddy-1.0.23-production.aab` on the GitHub release `v1.0.23-production` | Signed with the upload key (CN=Travel Buddy, SHA-1 `75:FA:94:EA:A3:76:A3:B5:20:98:05:30:10:40:28:05:25:CA:7E:56`). Opt in to Play App Signing and keep this key as the **upload key** |
-| App icon 512×512 | Play makes it from the bundle, or upload `mobile/assets/icon.png` scaled to 512 | 32-bit PNG |
-| Feature graphic 1024×500 | `graphics/feature-graphic-<locale>.png` (en-US, de-DE, es-ES, fr-FR, pt-BR) | Brand only, no photos, so no photo credits needed |
-| Phone screenshots 1080×1920 | `screenshots/phone-en-US/01…06` | Taken from the production app in guest mode (real catalog and editors' stories, demo status bar). Same images for every language until localized screenshots are taken. Screens that need an account (places, maps, trips, groups, voice rooms) need the reviewer account in §4 first |
-| Listing text | [listing.md](listing.md) | App name, short and full description in five languages |
+| What                        | Where                                                                           | Notes                                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App bundle                  | `travel-buddy-1.0.23-production.aab` on the GitHub release `v1.0.23-production` | Signed with the upload key (CN=Travel Buddy, SHA-1 `75:FA:94:EA:A3:76:A3:B5:20:98:05:30:10:40:28:05:25:CA:7E:56`). Opt in to Play App Signing and keep this key as the **upload key**                                                                                                 |
+| App icon 512×512            | Play makes it from the bundle, or upload `mobile/assets/icon.png` scaled to 512 | 32-bit PNG                                                                                                                                                                                                                                                                            |
+| Feature graphic 1024×500    | `graphics/feature-graphic-<locale>.png` (en-US, de-DE, es-ES, fr-FR, pt-BR)     | Brand only, no photos, so no photo credits needed                                                                                                                                                                                                                                     |
+| Phone screenshots 1080×1920 | `screenshots/phone-en-US/01…06`                                                 | Taken from the production app in guest mode (real catalog and editors' stories, demo status bar). Same images for every language until localized screenshots are taken. Screens that need an account (places, maps, trips, groups, voice rooms) need the reviewer account in §4 first |
+| Listing text                | [listing.md](listing.md)                                                        | App name, short and full description in five languages                                                                                                                                                                                                                                |
 
 After the first upload, add the SHA-1 of the **Play App Signing key** from App integrity to
 the Firebase Android app (project `travel-buddy-tb`). Without it, "Continue with Google"
@@ -41,8 +41,8 @@ controller's legal name and contact, then legal review and publishing by the web
 All functionality beyond browsing needs an account. Choose "All or some functionality is
 restricted" and give:
 
-* Username / password of a review account (**Owner:** see §4);
-* Instructions: "Browsing destinations and stories works without an account. Sign in with
+- Username / password of a review account (**Owner:** see §4);
+- Instructions: "Browsing destinations and stories works without an account. Sign in with
   the account above to try trips, places, maps, travel groups, group chat and voice rooms.
   The account has Premium so it can create a group."
 
@@ -55,17 +55,17 @@ restricted" and give:
 Category: the social / user-generated content category (a travel guide with user posts and
 chat between users), not "Game" and not "Reference".
 
-| Question | Answer |
-|---|---|
-| Violence, blood, fear | No |
-| Sexuality, nudity | No |
-| Language (profanity, crude humour) | No (user content is moderated; not part of the app) |
-| Controlled substances (drugs, alcohol, tobacco) | No |
-| Gambling (real or simulated) | No. Coins are bought and spent inside the app; there are no chance-based rewards, wagers, raffles or cash-out |
-| Miscellaneous: users can interact or exchange content | **Yes**: posts, comments, direct and group chats, photos, voice messages, live voice rooms |
-| Shares the user's location with other users | **Yes**, conservatively: traveler discovery (opt-in, off by default) shows other travellers your city or neighbourhood, never an exact position |
-| Allows digital purchases | **Yes**: Premium and coin packs through Google Play billing |
-| Unrestricted internet or web browser | No |
+| Question                                              | Answer                                                                                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Violence, blood, fear                                 | No                                                                                                                                              |
+| Sexuality, nudity                                     | No                                                                                                                                              |
+| Language (profanity, crude humour)                    | No (user content is moderated; not part of the app)                                                                                             |
+| Controlled substances (drugs, alcohol, tobacco)       | No                                                                                                                                              |
+| Gambling (real or simulated)                          | No. Coins are bought and spent inside the app; there are no chance-based rewards, wagers, raffles or cash-out                                   |
+| Miscellaneous: users can interact or exchange content | **Yes**: posts, comments, direct and group chats, photos, voice messages, live voice rooms                                                      |
+| Shares the user's location with other users           | **Yes**, conservatively: traveler discovery (opt-in, off by default) shows other travellers your city or neighbourhood, never an exact position |
+| Allows digital purchases                              | **Yes**: Premium and coin packs through Google Play billing                                                                                     |
+| Unrestricted internet or web browser                  | No                                                                                                                                              |
 
 ### Target audience and content
 
@@ -81,31 +81,31 @@ No.
 
 General questions:
 
-| Question | Answer |
-|---|---|
-| Does the app collect or share any of the required user data types? | Yes |
-| Is all collected data encrypted in transit? | Yes (HTTPS, TLS 1.2+) |
-| Do you provide a way for users to request that their data be deleted? | Yes: in the app and on the website (Settings → Delete account), and by email from the account deletion page (§2 *Account deletion*) |
-| Data shared with third parties | **None.** Hosting, database, sign-in, voice relay and store billing are service providers acting for us, which Play does not count as sharing |
+| Question                                                              | Answer                                                                                                                                        |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the app collect or share any of the required user data types?    | Yes                                                                                                                                           |
+| Is all collected data encrypted in transit?                           | Yes (HTTPS, TLS 1.2+)                                                                                                                         |
+| Do you provide a way for users to request that their data be deleted? | Yes: in the app and on the website (Settings → Delete account), and by email from the account deletion page (§2 _Account deletion_)           |
+| Data shared with third parties                                        | **None.** Hosting, database, sign-in, voice relay and store billing are service providers acting for us, which Play does not count as sharing |
 
 Data types (collected, not shared, not sold; "Ephemeral" means processed in memory only, never
 stored):
 
-| Play category → type | Collected | Ephemeral | Required or optional | Purposes |
-|---|---|---|---|---|
-| Location → Approximate location | Yes | **Yes** (used for one lookup, never stored) | Optional | App functionality |
-| Location → Precise location | Yes | **Yes** (rounded to about 110 m on the device, never stored) | Optional | App functionality |
-| Personal info → Name | Yes (display name, which people may set to their real name) | No | Required | App functionality, Account management |
-| Personal info → Email address | Yes | No | Required | App functionality, Account management |
-| Personal info → User IDs | Yes | No | Required | App functionality, Account management |
-| Personal info → Other info | Yes (birth year for the age check; optional profile details such as bio and home city) | No | Required (birth year) | App functionality, Account management |
-| Financial info → Purchase history | Yes (Google Play purchases of Premium and coins; no card details) | No | Optional | App functionality |
-| Messages → Other in-app messages | Yes (direct and group chats) | No | Optional | App functionality |
-| Photos and videos → Photos | Yes (photos people post or send) | No | Optional | App functionality |
-| Audio → Voice or sound recordings | Yes (voice messages up to 3 minutes are stored; voice-room audio is relayed live and not recorded) | No | Optional | App functionality |
-| App activity → Other user-generated content | Yes (stories, comments, trips, saved places, challenge answers) | No | Optional | App functionality |
-| App activity → Other actions | Yes (follows, reactions, bookmarks, group memberships) | No | Optional | App functionality |
-| Device or other IDs | Yes (device id for sessions and offline-guide licences; push token once push is live) | No | Required | App functionality, Fraud prevention, security and compliance |
+| Play category → type                        | Collected                                                                                          | Ephemeral                                                    | Required or optional  | Purposes                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------- | ------------------------------------------------------------ |
+| Location → Approximate location             | Yes                                                                                                | **Yes** (used for one lookup, never stored)                  | Optional              | App functionality                                            |
+| Location → Precise location                 | Yes                                                                                                | **Yes** (rounded to about 110 m on the device, never stored) | Optional              | App functionality                                            |
+| Personal info → Name                        | Yes (display name, which people may set to their real name)                                        | No                                                           | Required              | App functionality, Account management                        |
+| Personal info → Email address               | Yes                                                                                                | No                                                           | Required              | App functionality, Account management                        |
+| Personal info → User IDs                    | Yes                                                                                                | No                                                           | Required              | App functionality, Account management                        |
+| Personal info → Other info                  | Yes (birth year for the age check; optional profile details such as bio and home city)             | No                                                           | Required (birth year) | App functionality, Account management                        |
+| Financial info → Purchase history           | Yes (Google Play purchases of Premium and coins; no card details)                                  | No                                                           | Optional              | App functionality                                            |
+| Messages → Other in-app messages            | Yes (direct and group chats)                                                                       | No                                                           | Optional              | App functionality                                            |
+| Photos and videos → Photos                  | Yes (photos people post or send)                                                                   | No                                                           | Optional              | App functionality                                            |
+| Audio → Voice or sound recordings           | Yes (voice messages up to 3 minutes are stored; voice-room audio is relayed live and not recorded) | No                                                           | Optional              | App functionality                                            |
+| App activity → Other user-generated content | Yes (stories, comments, trips, saved places, challenge answers)                                    | No                                                           | Optional              | App functionality                                            |
+| App activity → Other actions                | Yes (follows, reactions, bookmarks, group memberships)                                             | No                                                           | Optional              | App functionality                                            |
+| Device or other IDs                         | Yes (device id for sessions and offline-guide licences; push token once push is live)              | No                                                           | Required              | App functionality, Fraud prevention, security and compliance |
 
 Answer **not collected** for: Videos (video posts are off in production), Files and docs,
 Calendar, Contacts, Web browsing, In-app search history, Installed apps, App interactions
@@ -115,15 +115,15 @@ ethnicity, Political or religious beliefs, Sexual orientation.
 
 ### Account deletion
 
-* In-app path: Profile → Settings → Delete account (30-day grace period, cancellable, then
+- In-app path: Profile → Settings → Delete account (30-day grace period, cancellable, then
   full deletion).
-* Web URL: **Owner / web session:** a public page that explains how to delete the account.
+- Web URL: **Owner / web session:** a public page that explains how to delete the account.
   Draft text in [web-pages.md](web-pages.md) §2; the suggested path is
   `/legal/account-deletion`. Since 4c05aaa the website's Settings also has Delete account
   (same flow as the app), and the page also offers an email request. The web session has the
   three pages built; they go live once `apps/web/src/features/legal/entity.ts` has the
   owner's real company details.
-* What is deleted: the account and everything linked to it (profile, stories, comments,
+- What is deleted: the account and everything linked to it (profile, stories, comments,
   messages, photos, voice messages, trips, group memberships). What is kept: purchase records
   for 7 years for tax law, pseudonymized; moderation records for the periods in docs/15.
 
@@ -149,27 +149,27 @@ unlisted to YouTube or a public Drive link.
 
 ### Child safety standards (required for social apps)
 
-* Standards URL: **Owner / web session:** a public page. Draft in
+- Standards URL: **Owner / web session:** a public page. Draft in
   [web-pages.md](web-pages.md) §3. The suggested path is `/legal/child-safety`.
-* In-app reporting: yes (report on profiles, stories, comments and messages; `minor_safety`
+- In-app reporting: yes (report on profiles, stories, comments and messages; `minor_safety`
   reports go first in the staff queue).
-* Compliance with child safety laws: yes, as a commitment the owner runs: staff remove CSAM
+- Compliance with child safety laws: yes, as a commitment the owner runs: staff remove CSAM
   at once, preserve the evidence and report it to the NCMEC CyberTipline and the relevant
   authorities. Automated hash matching of uploads (PhotoDNA or similar) is **not built** yet
   (docs/08 T-MED-03); reports are handled by staff from the moderation queue.
-* **Owner:** the child-safety point of contact (a person who can answer Google about CSAE
+- **Owner:** the child-safety point of contact (a person who can answer Google about CSAE
   enforcement).
 
 ## 3. Store settings
 
-| Setting | Value |
-|---|---|
-| App category | Travel & Local |
-| Tags | Travel guide, Travel planning, Social |
+| Setting       | Value                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| App category  | Travel & Local                                                                                                                                |
+| Tags          | Travel guide, Travel planning, Social                                                                                                         |
 | Contact email | **Owner:** the public support address (shown on the listing; also set `SUPPORT_EMAIL` on the production API so the app's Help screen matches) |
-| Website | `https://travel-buddy-web-production.vercel.app` |
-| Countries | All countries where the owner wants to launch (Brazil and the EU need the privacy policy to cover the LGPD and GDPR) |
-| Pricing | Free, with in-app purchases |
+| Website       | `https://travel-buddy-web-production.vercel.app`                                                                                              |
+| Countries     | All countries where the owner wants to launch (Brazil and the EU need the privacy policy to cover the LGPD and GDPR)                          |
+| Pricing       | Free, with in-app purchases                                                                                                                   |
 
 ## 4. Before the review
 

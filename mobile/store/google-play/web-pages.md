@@ -7,11 +7,11 @@ into the site's five languages.
 
 **Before publishing:**
 
-* **Owner:** fill in the `[OWNER: …]` fields: the legal name of the business, its postal
+- **Owner:** fill in the `[OWNER: …]` fields: the legal name of the business, its postal
   address and the contact addresses.
-* Have the privacy policy reviewed by counsel: the lawful bases and transfer mechanisms are
+- Have the privacy policy reviewed by counsel: the lawful bases and transfer mechanisms are
   still open items in docs/15 §5.
-* Keep the page in step with the production feature flags. The draft covers what production
+- Keep the page in step with the production feature flags. The draft covers what production
   runs on 2026-12-24 and names the features that are off (AI, video, guides marketplace) as
   not in use.
 
@@ -40,18 +40,18 @@ sign up and refuse younger people.
 
 **What we collect and why**
 
-| Data | Why | Kept |
-|---|---|---|
-| Email address, sign-in details (through Google Firebase Authentication, including "Continue with Google"), your birth year and your consents | To create and secure your account | While you have an account |
-| Your profile: display name, photo, bio and the details you choose to add | To show your profile to other travellers | Until you change or delete it |
-| What you post: stories, photos, comments, reactions, trips, saved places, challenge answers | To provide the features you use | Until you delete it or your account |
-| Messages: direct and group chats, photos and voice messages (up to 3 minutes) | To deliver your conversations | For the life of the conversation; deleted with your account |
-| Voice rooms in travel groups | Live audio is relayed to the people in the room and **never recorded**. We keep who was in the room and when | Room records 90 days after the room ends |
-| Your device's location, only when you use a feature that needs it (nearby stories, places near me, "use my current location") and only if you allow it | To find your city or places near you | **Not stored.** It is rounded to about 110 m on your device and used once |
-| Traveler discovery, if you turn it on (off by default) | To let other travellers at the same destination find you. Others see only your city or neighbourhood, never your exact position | Until the discovery session ends or you turn it off |
-| Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe | To give you what you bought and for tax law | 7 years, then deleted; pseudonymized if you delete your account earlier. We never receive your card details |
-| Device and session details: device id, platform, last IP address of a session | To keep your account secure and manage offline guides | While the session or licence lasts |
-| Reports and moderation records | To keep the community safe | Reports 12 months after they are resolved; moderation actions 3 years |
+| Data                                                                                                                                                   | Why                                                                                                                             | Kept                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Email address, sign-in details (through Google Firebase Authentication, including "Continue with Google"), your birth year and your consents           | To create and secure your account                                                                                               | While you have an account                                                                                   |
+| Your profile: display name, photo, bio and the details you choose to add                                                                               | To show your profile to other travellers                                                                                        | Until you change or delete it                                                                               |
+| What you post: stories, photos, comments, reactions, trips, saved places, challenge answers                                                            | To provide the features you use                                                                                                 | Until you delete it or your account                                                                         |
+| Messages: direct and group chats, photos and voice messages (up to 3 minutes)                                                                          | To deliver your conversations                                                                                                   | For the life of the conversation; deleted with your account                                                 |
+| Voice rooms in travel groups                                                                                                                           | Live audio is relayed to the people in the room and **never recorded**. We keep who was in the room and when                    | Room records 90 days after the room ends                                                                    |
+| Your device's location, only when you use a feature that needs it (nearby stories, places near me, "use my current location") and only if you allow it | To find your city or places near you                                                                                            | **Not stored.** It is rounded to about 110 m on your device and used once                                   |
+| Traveler discovery, if you turn it on (off by default)                                                                                                 | To let other travellers at the same destination find you. Others see only your city or neighbourhood, never your exact position | Until the discovery session ends or you turn it off                                                         |
+| Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe                                        | To give you what you bought and for tax law                                                                                     | 7 years, then deleted; pseudonymized if you delete your account earlier. We never receive your card details |
+| Device and session details: device id, platform, last IP address of a session                                                                          | To keep your account secure and manage offline guides                                                                           | While the session or licence lasts                                                                          |
+| Reports and moderation records                                                                                                                         | To keep the community safe                                                                                                      | Reports 12 months after they are resolved; moderation actions 3 years                                       |
 
 We do not sell your data, we show no ads, and we use no advertising or analytics trackers in
 the app.
@@ -59,13 +59,13 @@ the app.
 **Who receives your data.** Only service providers that run parts of Travel Buddy for us,
 under contract:
 
-* Google (Firebase Authentication for sign-in; Google Play for purchases);
-* Vercel (hosts our servers, United States);
-* Supabase (database and file storage, United States);
-* LiveKit (relays voice-room audio; it receives your user id and display name, and records
+- Google (Firebase Authentication for sign-in; Google Play for purchases);
+- Vercel (hosts our servers, United States);
+- Supabase (database and file storage, United States);
+- LiveKit (relays voice-room audio; it receives your user id and display name, and records
   nothing);
-* Apple (App Store purchases) and Stripe (website payments);
-* map pages load map tiles from OpenFreeMap and the map software from jsDelivr directly from
+- Apple (App Store purchases) and Stripe (website payments);
+- map pages load map tiles from OpenFreeMap and the map software from jsDelivr directly from
   your device, so those services see your IP address and the map area you view.
 
 Other travellers see what you choose to share: your profile, your posts, and your messages to
@@ -81,12 +81,12 @@ clauses.]
 
 **Your rights.** You can:
 
-* download a copy of your data: in the app, Settings → Your data;
-* correct your profile at any time;
-* delete your account: Settings → Delete account (in the app or on the website), or see
+- download a copy of your data: in the app, Settings → Your data;
+- correct your profile at any time;
+- delete your account: Settings → Delete account (in the app or on the website), or see
   [Delete your account](/legal/account-deletion);
-* withdraw a consent (location permission, traveler discovery) at any time;
-* object to or ask us to restrict processing, by writing to the contact above.
+- withdraw a consent (location permission, traveler discovery) at any time;
+- object to or ask us to restrict processing, by writing to the contact above.
 
 Depending on where you live (for example the EU GDPR or Brazil's LGPD), you can also complain
 to your data protection authority.
@@ -114,17 +114,16 @@ You can delete your account and its data at any time.
 email address of your account, with the subject "Delete my account". We confirm and delete it
 within 30 days.
 
-
 **What happens next**
 
-* You have **30 days** to change your mind: signing in again during that time cancels the
+- You have **30 days** to change your mind: signing in again during that time cancels the
   deletion. After that it is deleted for good.
-* We delete your profile, stories, photos, comments, messages, voice messages, trips, saved
+- We delete your profile, stories, photos, comments, messages, voice messages, trips, saved
   places and group memberships.
-* We keep only what the law requires: purchase records for 7 years for tax purposes, with
+- We keep only what the law requires: purchase records for 7 years for tax purposes, with
   your identity removed; and records of safety reports and moderation actions for the periods
   in our [privacy policy](/legal/privacy).
-* Before deleting, you can download a copy of your data in the app: Settings → Your data.
+- Before deleting, you can download a copy of your data in the app: Settings → Your data.
 
 ---
 
@@ -146,12 +145,12 @@ contact address]. If a child is in immediate danger, contact your local police f
 
 **What we do.**
 
-* Child safety reports go to the top of our moderation queue and are reviewed by staff with
+- Child safety reports go to the top of our moderation queue and are reviewed by staff with
   priority.
-* We remove the content, suspend the accounts involved and preserve the evidence.
-* We report CSAM to the National Center for Missing & Exploited Children (NCMEC) and to the
+- We remove the content, suspend the accounts involved and preserve the evidence.
+- We report CSAM to the National Center for Missing & Exploited Children (NCMEC) and to the
   relevant authorities, as the law requires.
-* We cooperate with law enforcement requests made through legal process.
+- We cooperate with law enforcement requests made through legal process.
 
 **Minimum age.** Accounts must belong to people aged 18 or over. We remove accounts we
 believe belong to minors.
