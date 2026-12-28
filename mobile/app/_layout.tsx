@@ -12,6 +12,7 @@ import { usePush } from '@/features/push/usePush';
 import { ActionSheetHost } from '@/components/ActionSheet';
 import { InAppBannerHost } from '@/components/InAppBanner';
 import { useAccountTimeZone } from '@/features/account/timeZone';
+import { useStoreSettlement } from '@/features/billing/useStoreSettlement';
 import { LocationPrimerHost } from '@/features/feed/LocationPrimer';
 import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCache';
 import { hydrateOutbox } from '@/features/messages/outbox';
@@ -94,6 +95,8 @@ export default function RootLayout() {
   useEffect(() => persistTripCache(queryClient), [queryClient]);
   useEffect(() => persistScreenCache(queryClient), [queryClient]);
   usePush();
+  // Store purchases the server hasn't seen yet (store builds only).
+  useStoreSettlement(queryClient);
 
   // Resume the platform session from the refresh token in secure storage (ADR-0003).
   useEffect(() => {

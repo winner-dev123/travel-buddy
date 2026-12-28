@@ -2048,7 +2048,12 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "getPremium": "Get Premium",
-    "seePremium": "See Premium"
+    "seePremium": "See Premium",
+    "pending": "Your payment is pending. Premium starts as soon as the store confirms it.",
+    "linked": "This store purchase belongs to another Travel Buddy account. Sign in to that account to use it.",
+    "storeUnavailable": "This plan can't be bought in the store right now. Please try again later.",
+    "nothingToRestore": "No purchases to restore were found for this store account.",
+    "restoreFailed": "Purchases couldn't be restored. Check your connection and try again."
   },
   "providers": {
     "title": "Local guides & companies",
@@ -2718,6 +2723,8 @@
       "confirmTitle_other": "Set aside {{n}} coins for the prize?",
       "confirmBody": "They leave your coins when you publish and go to the winners. You get them back if the game is cancelled or nobody wins."
     },
-    "seatsLine": "seats {{from}} → {{to}}"
+    "seatsLine": "seats {{from}} → {{to}}",
+    "buyFor": "Buy for {{price}}",
+    "pending": "Your payment is pending. The coins arrive as soon as the store confirms it."
   }
 }

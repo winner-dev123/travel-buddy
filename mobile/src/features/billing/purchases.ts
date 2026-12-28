@@ -33,6 +33,7 @@ export interface VerifiedPurchase {
 export const billingKeys = {
   offers: (platform: string) => ['billing', 'offers', platform] as const,
   coinPacks: (platform: string) => ['billing', 'coin-packs', platform] as const,
+  storeProducts: (platform: string) => ['billing', 'store-products', platform] as const,
 };
 
 /** The store this app sells through. */

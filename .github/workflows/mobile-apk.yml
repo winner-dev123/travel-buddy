@@ -89,11 +89,17 @@ jobs:
           GOOGLE_CLIENT: ${{ inputs.google_web_client_id }}
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_KEY: ${{ inputs.supabase_publishable_key }}
+          VARIANT: ${{ inputs.variant }}
         run: |
           {
             echo "EXPO_PUBLIC_API_BASE_URL=$API_BASE_URL"
             echo "EXPO_PUBLIC_IDENTITY_PROVIDER=$PROVIDER"
           } > .env.production.local
+          # The Play bundle buys through Google Play (BL-3.11); APKs shared outside Play can't,
+          # so they keep showing the offers without a buy button.
+          if [ "$VARIANT" = "bundle" ]; then
+            echo "EXPO_PUBLIC_PURCHASES=store" >> .env.production.local
+          fi
           if [ "$PROVIDER" = "firebase" ]; then
             if ! printf '%s' "$FIREBASE_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$'; then
               echo "::error::Only a Firebase Web API key (AIza...) may be embedded."; exit 1

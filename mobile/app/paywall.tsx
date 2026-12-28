@@ -28,6 +28,12 @@ import {
   storePlatform,
   type Offer,
 } from '@/features/billing/purchases';
+import {
+  buyWithStore,
+  loadStoreProducts,
+  restoreWithStore,
+  StorePurchaseError,
+} from '@/features/billing/store';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -53,8 +59,9 @@ const BENEFITS: { icon: IconName; key: 'groups' | 'guides' | 'offline' | 'ai' }[
 /**
  * SCR-133 Paywall (BILL-002, BILL-010; ADR-0031): what the traveller tried to do, the Premium
  * benefits and the offers. Purchases go through the App Store or Google Play only: no web prices
- * and no link to buy elsewhere. Until the store adapter ships, release builds show the offers
- * without a buy button; development builds can buy through the backend's test store.
+ * and no link to buy elsewhere. Store builds (`store` mode) show the store's own prices and buy
+ * through it; other release builds show the offers without a buy button; development builds can
+ * buy through the backend's test store.
  */
 export default function PaywallScreen() {
   const { t } = useTranslation();
@@ -79,9 +86,22 @@ export default function PaywallScreen() {
   const info = useQuery({ queryKey: APP_INFO_KEY, queryFn: () => fetchAppInfo(getApiClient()) });
   const list = offers.data ?? [];
   const selected: Offer | undefined = list.find((offer) => offer.id === chosen) ?? list[0];
+  // The store's own prices (and Play's offer tokens); an offer it doesn't know can't be bought.
+  const products = useQuery({
+    queryKey: [...billingKeys.storeProducts(storePlatform()), list.map((o) => o.sku).join(',')],
+    queryFn: () => loadStoreProducts(list),
+    enabled: mode === 'store' && offers.isSuccess,
+  });
+  const product = (offer: Offer | undefined) => (offer ? products.data?.[offer.sku] : undefined);
+  const [nothingToRestore, setNothingToRestore] = useState(false);
 
   const buy = useMutation({
-    mutationFn: (offer: Offer) => buyWithTestStore(getApiClient(), offer, key.current),
+    mutationFn: async (offer: Offer) => {
+      if (mode !== 'store') return buyWithTestStore(getApiClient(), offer, key.current);
+      const found = product(offer);
+      if (!found) throw new StorePurchaseError('unavailable');
+      return (await buyWithStore(getApiClient(), offer, found, key.current)).entitlements;
+    },
     onSuccess: (fresh) => {
       queryClient.setQueryData(accountKeys.entitlements, fresh);
       void queryClient.invalidateQueries({ queryKey: accountKeys.transactions });
@@ -89,9 +109,34 @@ export default function PaywallScreen() {
     },
   });
   const restore = useMutation({
-    mutationFn: () => entitlements.refetch(),
-    onSuccess: () => setRestored(true),
+    mutationFn: async () => {
+      if (mode !== 'store') {
+        await entitlements.refetch();
+        return true;
+      }
+      const fresh = await restoreWithStore(getApiClient(), getApiClient().newIdempotencyKey());
+      if (fresh) queryClient.setQueryData(accountKeys.entitlements, fresh);
+      return fresh !== null;
+    },
+    onSuccess: (found) => {
+      setRestored(found);
+      setNothingToRestore(!found);
+    },
   });
+  // A closed store sheet needs no message; the rest say what happened and whether it was paid.
+  const buyProblem = (() => {
+    const error = buy.error;
+    if (!error) return null;
+    if (error instanceof StorePurchaseError) {
+      if (error.reason === 'cancelled') return null;
+      if (error.reason === 'pending') return t('paywall.pending');
+      if (error.reason === 'linked') return t('paywall.linked');
+      if (error.reason === 'unavailable') return t('paywall.storeUnavailable');
+    }
+    return t('paywall.failed');
+  })();
+  const storeMissing =
+    mode === 'store' && (products.isError || (products.isSuccess && !product(selected)));
 
   const premium = entitlements.data?.plan === 'premium';
   const store = t(`paywall.store.${storePlatform()}`);
@@ -253,6 +298,14 @@ export default function PaywallScreen() {
                       accessible={false}
                     />
                   </View>
+                  {product(offer) ? (
+                    <Text
+                      style={[theme.typography.label, { color: theme.colors.textPrimary }]}
+                      testID={`paywall-price-${offer.sku}`}
+                    >
+                      {product(offer)?.displayPrice}
+                    </Text>
+                  ) : null}
                   {offer.description ? (
                     <Text style={[theme.typography.caption, { color: theme.colors.textSecondary }]}>
                       {offer.description}
@@ -266,7 +319,29 @@ export default function PaywallScreen() {
                 </Pressable>
               );
             })}
-            {mode === 'test' ? (
+            {mode === 'store' ? (
+              <>
+                <Button
+                  label={t('paywall.buy')}
+                  onPress={() => selected && buy.mutate(selected)}
+                  disabled={!product(selected)}
+                  busy={buy.isPending}
+                  testID="paywall-buy"
+                />
+                {storeMissing ? (
+                  <Notice tone="info" testID="paywall-store-missing">
+                    {t('paywall.storeUnavailable')}
+                  </Notice>
+                ) : null}
+                <Button
+                  label={t('paywall.restore')}
+                  variant="ghost"
+                  onPress={() => restore.mutate()}
+                  busy={restore.isPending}
+                  testID="paywall-restore"
+                />
+              </>
+            ) : mode === 'test' ? (
               <>
                 <Text
                   style={[theme.typography.caption, { color: theme.colors.textSecondary }]}
@@ -303,12 +378,22 @@ export default function PaywallScreen() {
                 </Notice>
               </>
             )}
-            {buy.isError ? (
+            {buyProblem ? (
               <Notice tone="error" testID="paywall-failed">
-                {t('paywall.failed')}
+                {buyProblem}
               </Notice>
             ) : null}
             {restored ? <Notice tone="success">{t('paywall.restored')}</Notice> : null}
+            {nothingToRestore ? (
+              <Notice tone="info" testID="paywall-nothing-restored">
+                {t('paywall.nothingToRestore')}
+              </Notice>
+            ) : null}
+            {restore.isError ? (
+              <Notice tone="error" testID="paywall-restore-failed">
+                {t('paywall.restoreFailed')}
+              </Notice>
+            ) : null}
           </View>
         )}
 

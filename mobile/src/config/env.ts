@@ -161,14 +161,18 @@ function jwtRole(token: string): string | undefined {
 }
 
 /**
- * How the paywall buys (BL-3.11, ADR-0031). Release builds sell through the App Store and Google
- * Play once the store adapter ships; until then they show the offers without a buy button.
- * `test` (development builds only, `EXPO_PUBLIC_PURCHASES=test`) buys through the backend's
- * development store, which only a development backend accepts.
+ * How the paywall buys (BL-3.11, ADR-0031).
+ * `store` (`EXPO_PUBLIC_PURCHASES=store`, set for the Google Play and App Store builds) buys
+ * through the store the app was installed from. Builds shared outside the stores leave it unset
+ * (`off`): they show the offers without a buy button, since Play Billing only works for apps
+ * installed from Play. `test` (development builds only) buys through the backend's development
+ * store, which only a development backend accepts.
  */
-export type PurchaseMode = 'test' | 'off';
+export type PurchaseMode = 'store' | 'test' | 'off';
 
 export function getPurchaseMode(): PurchaseMode {
+  const mode = process.env.EXPO_PUBLIC_PURCHASES;
+  if (mode === 'store') return 'store';
   if (!__DEV__) return 'off';
-  return process.env.EXPO_PUBLIC_PURCHASES === 'test' ? 'test' : 'off';
+  return mode === 'test' ? 'test' : 'off';
 }

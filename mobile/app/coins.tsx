@@ -15,6 +15,7 @@ import {
   type Offer,
   verifyWithTestStore,
 } from '@/features/billing/purchases';
+import { buyWithStore, loadStoreProducts, StorePurchaseError } from '@/features/billing/store';
 import { ServerFeature } from '@/features/flags/serverFlags';
 import {
   type CoinEntry,
@@ -28,8 +29,9 @@ import { useAppTheme } from '@/theme/useAppTheme';
 /**
  * Coins (ADR-0042): my balance, the packs on sale and my coin history. Coins pay for group costs
  * and rewards and never turn back into money. Packs are bought through the App Store or Google
- * Play only (ADR-0031): no web prices and no link to buy elsewhere. Until the store adapter ships,
- * release builds list the packs without a buy button; development builds use the test store.
+ * Play only (ADR-0031): no web prices and no link to buy elsewhere. Store builds show the store's
+ * prices and buy through it; other release builds list the packs without a buy button;
+ * development builds use the test store.
  */
 export default function CoinsScreen() {
   return (
@@ -60,9 +62,23 @@ function Coins() {
       last.page.has_more ? (last.page.next_cursor ?? undefined) : undefined,
   });
   // Every pack bought is a new purchase: one key per tap, reused only by the client's own retry.
+  // The store's own prices; a pack it doesn't know can't be bought (store builds only).
+  const products = useQuery({
+    queryKey: [
+      ...billingKeys.storeProducts(storePlatform()),
+      (packs.data ?? []).map((p) => p.sku).join(','),
+    ],
+    queryFn: () => loadStoreProducts(packs.data ?? []),
+    enabled: mode === 'store' && packs.isSuccess,
+  });
   const buy = useMutation({
-    mutationFn: (pack: Offer) =>
-      verifyWithTestStore(getApiClient(), pack, getApiClient().newIdempotencyKey()),
+    mutationFn: (pack: Offer) => {
+      const key = getApiClient().newIdempotencyKey();
+      if (mode !== 'store') return verifyWithTestStore(getApiClient(), pack, key);
+      const product = products.data?.[pack.sku];
+      if (!product) throw new StorePurchaseError('unavailable');
+      return buyWithStore(getApiClient(), pack, product, key);
+    },
     // The balance, the history and the group creation cost (it shows the balance) all refresh.
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: walletKeys.wallet }),
   });
@@ -244,7 +260,21 @@ function Coins() {
               </View>
             ) : null}
           </View>
-          {mode === 'test' ? (
+          {mode === 'store' ? (
+            <Button
+              label={
+                products.data?.[pack.sku]
+                  ? t('coins.buyFor', { price: products.data[pack.sku]?.displayPrice })
+                  : t('paywall.buy')
+              }
+              variant="secondary"
+              icon="add-circle-outline"
+              onPress={() => buy.mutate(pack)}
+              disabled={buy.isPending || !products.data?.[pack.sku]}
+              busy={buy.isPending && buy.variables?.id === pack.id}
+              testID={`coins-buy-${pack.sku}`}
+            />
+          ) : mode === 'test' ? (
             <Button
               label={t('coins.buyTest')}
               variant="secondary"
@@ -264,6 +294,12 @@ function Coins() {
         >
           {t('paywall.testNote')}
         </Text>
+      ) : mode === 'store' ? (
+        products.isError ? (
+          <Notice tone="info" testID="coins-store-missing">
+            {t('paywall.storeUnavailable')}
+          </Notice>
+        ) : null
       ) : packs.isSuccess && packs.data.length > 0 ? (
         <Notice tone="info" testID="coins-soon">
           {t('coins.soon')}
@@ -279,9 +315,16 @@ function Coins() {
             : t('coins.boughtGeneric')}
         </Notice>
       ) : null}
-      {buy.isError ? (
+      {buy.isError &&
+      !(buy.error instanceof StorePurchaseError && buy.error.reason === 'cancelled') ? (
         <Notice tone="error" testID="coins-buy-failed">
-          {t('paywall.failed')}
+          {buy.error instanceof StorePurchaseError && buy.error.reason === 'pending'
+            ? t('coins.pending')
+            : buy.error instanceof StorePurchaseError && buy.error.reason === 'linked'
+              ? t('paywall.linked')
+              : buy.error instanceof StorePurchaseError && buy.error.reason === 'unavailable'
+                ? t('paywall.storeUnavailable')
+                : t('paywall.failed')}
         </Notice>
       ) : null}
 

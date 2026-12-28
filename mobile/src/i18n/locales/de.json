@@ -2048,7 +2048,12 @@
     "terms": "Bedingungen",
     "privacy": "Datenschutz",
     "getPremium": "Premium holen",
-    "seePremium": "Premium ansehen"
+    "seePremium": "Premium ansehen",
+    "pending": "Deine Zahlung ist ausstehend. Premium startet, sobald der Store sie bestätigt.",
+    "linked": "Dieser Kauf gehört zu einem anderen Travel-Buddy-Konto. Melde dich dort an, um ihn zu nutzen.",
+    "storeUnavailable": "Dieser Tarif kann im Store gerade nicht gekauft werden. Bitte versuch es später erneut.",
+    "nothingToRestore": "Für dieses Store-Konto wurden keine Käufe zum Wiederherstellen gefunden.",
+    "restoreFailed": "Käufe konnten nicht wiederhergestellt werden. Prüfe deine Verbindung und versuch es erneut."
   },
   "providers": {
     "title": "Lokale Guides & Reiseanbieter",
@@ -2718,6 +2723,8 @@
       "confirmTitle_other": "{{n}} Münzen für den Preis zurücklegen?",
       "confirmBody": "Sie werden beim Veröffentlichen von deinen Münzen abgezogen und gehen an die Gewinner. Du bekommst sie zurück, wenn das Spiel abgesagt wird oder niemand gewinnt."
     },
-    "seatsLine": "Plätze {{from}} → {{to}}"
+    "seatsLine": "Plätze {{from}} → {{to}}",
+    "buyFor": "Für {{price}} kaufen",
+    "pending": "Deine Zahlung ist ausstehend. Die Münzen kommen, sobald der Store sie bestätigt."
   }
 }

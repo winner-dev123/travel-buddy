@@ -2089,7 +2089,12 @@
     "terms": "Términos",
     "privacy": "Privacidad",
     "getPremium": "Obtener Premium",
-    "seePremium": "Ver Premium"
+    "seePremium": "Ver Premium",
+    "pending": "Tu pago está pendiente. Premium empieza en cuanto la tienda lo confirme.",
+    "linked": "Esta compra pertenece a otra cuenta de Travel Buddy. Inicia sesión en esa cuenta para usarla.",
+    "storeUnavailable": "Este plan no se puede comprar en la tienda ahora. Inténtalo más tarde.",
+    "nothingToRestore": "No se encontraron compras para restaurar en esta cuenta de la tienda.",
+    "restoreFailed": "No se pudieron restaurar las compras. Revisa tu conexión e inténtalo de nuevo."
   },
   "providers": {
     "title": "Guías y agencias locales",
@@ -2796,6 +2801,8 @@
       "confirmTitle_other": "¿Reservar {{n}} monedas para el premio?",
       "confirmBody": "Salen de tus monedas al publicar y van a los ganadores. Te las devolvemos si el juego se cancela o nadie gana."
     },
-    "seatsLine": "plazas {{from}} → {{to}}"
+    "seatsLine": "plazas {{from}} → {{to}}",
+    "buyFor": "Comprar por {{price}}",
+    "pending": "Tu pago está pendiente. Las monedas llegan en cuanto la tienda lo confirme."
   }
 }

@@ -113,7 +113,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#7A4423"
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "locales": {
       "en": "./native-locales/en.json",
