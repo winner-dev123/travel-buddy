@@ -16,6 +16,16 @@ import type { OAuthProvider } from './supabaseAuth';
 export interface FirebaseSocialConfig {
   /** The project's OAuth "Web client" ID: Google signs the ID token for this audience. */
   googleWebClientId: string | null;
+  /** The project's OAuth "iOS client" ID: the iPhone sign-in sheet runs as this client. */
+  googleIosClientId?: string | null;
+}
+
+/** Google needs the web client everywhere, and the iOS client on iPhone. */
+function googleConfigured(config: FirebaseSocialConfig): boolean {
+  return (
+    Boolean(config.googleWebClientId) &&
+    (Platform.OS !== 'ios' || Boolean(config.googleIosClientId))
+  );
 }
 
 type GoogleModule = typeof import('@react-native-google-signin/google-signin');
@@ -51,7 +61,7 @@ export async function availableFirebaseSocial(
       available.push('apple');
     }
   }
-  if (config.googleWebClientId && loadGoogle()) {
+  if (googleConfigured(config) && loadGoogle()) {
     available.push('google');
   }
   return available;
@@ -71,11 +81,15 @@ function unavailable(): FirebaseAuthError {
 
 async function google(client: FirebaseAuthClient, config: FirebaseSocialConfig): Promise<string> {
   const module = loadGoogle();
-  if (!module || !config.googleWebClientId) {
+  if (!module || !config.googleWebClientId || !googleConfigured(config)) {
     throw unavailable();
   }
   const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = module;
-  GoogleSignin.configure({ webClientId: config.googleWebClientId });
+  GoogleSignin.configure(
+    Platform.OS === 'ios' && config.googleIosClientId
+      ? { webClientId: config.googleWebClientId, iosClientId: config.googleIosClientId }
+      : { webClientId: config.googleWebClientId },
+  );
   let idToken: string | null;
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

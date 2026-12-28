@@ -2,6 +2,10 @@
   "ios": {
     "NSPhotoLibraryUsageDescription": "Travel Buddy öffnet deine Fotomediathek nur, wenn du Fotos für eine Story auswählst.",
     "NSCameraUsageDescription": "Travel Buddy verwendet die Kamera, wenn du ein Foto für eine Story aufnimmst.",
-    "NSLocationWhenInUseUsageDescription": "Travel Buddy verwendet deinen ungefähren Standort, um Storys aus deiner Stadt zu zeigen. Er wird nie gespeichert oder anderen gezeigt."
+    "NSLocationWhenInUseUsageDescription": "Travel Buddy verwendet deinen Standort nur, während du die App nutzt, um deine Stadt und Orte in deiner Nähe zu finden. Er wird gerundet, nie gespeichert und nie anderen gezeigt.",
+    "NSMicrophoneUsageDescription": "Travel Buddy verwendet das Mikrofon, wenn du in einem Gruppen-Sprachraum sprichst oder eine Sprachnachricht aufnimmst, und nur solange du das tust.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Travel Buddy verwendet deinen Standort nur, während du die App nutzt, um deine Stadt und Orte in deiner Nähe zu finden. Die App verfolgt dich nie im Hintergrund.",
+    "NSLocationAlwaysUsageDescription": "Travel Buddy verwendet deinen Standort nur, während du die App nutzt, um deine Stadt und Orte in deiner Nähe zu finden. Die App verfolgt dich nie im Hintergrund.",
+    "NSFaceIDUsageDescription": "Travel Buddy speichert deine Anmeldung im sicheren Speicher dieses Geräts. Face ID wird nicht verwendet."
   }
 }

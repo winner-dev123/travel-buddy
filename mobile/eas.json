@@ -10,6 +10,7 @@
         "EXPO_PUBLIC_IDENTITY_PROVIDER": "firebase",
         "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCZvEdF4YFoKIWs2QPz1P7RI6kINcQ7G2s",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "319973435011-s1mcohn89qgmjul70gn9br62esf2mpa4.apps.googleusercontent.com",
         "EXPO_PUBLIC_PURCHASES": "store"
       },
       "android": {

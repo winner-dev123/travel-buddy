@@ -34,6 +34,7 @@ jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock('expo-linking', () => ({ createURL: (path: string) => `travelbuddy://${path}` }));
 
 const CLIENT_ID = '1234567890-abcdef.apps.googleusercontent.com';
+const IOS_CLIENT_ID = '1234567890-iosclient.apps.googleusercontent.com';
 const config = { apiKey: 'AIzaSyA-test_key_0123456789abcdefghijkl' };
 
 function json(status: number, body: unknown): Response {
@@ -121,6 +122,29 @@ describe('Google through Firebase', () => {
       signInWithFirebaseSocial(client, 'google', { googleWebClientId: null }),
     ).rejects.toMatchObject({ code: 'unknown' });
   });
+
+  it('on iPhone needs the iOS client too, and signs in as it', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'ios' });
+    mockApple.isAvailableAsync.mockResolvedValue(false);
+    await expect(availableFirebaseSocial({ googleWebClientId: CLIENT_ID })).resolves.toEqual([]);
+    await expect(
+      availableFirebaseSocial({ googleWebClientId: CLIENT_ID, googleIosClientId: IOS_CLIENT_ID }),
+    ).resolves.toEqual(['google']);
+    mockApple.isAvailableAsync.mockResolvedValue(true);
+
+    mockGoogle.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'google-jwt' } });
+    const { client } = firebase(json(200, { idToken: 'firebase-jwt' }));
+    await expect(
+      signInWithFirebaseSocial(client, 'google', {
+        googleWebClientId: CLIENT_ID,
+        googleIosClientId: IOS_CLIENT_ID,
+      }),
+    ).resolves.toBe('firebase-jwt');
+    expect(mockGoogle.configure).toHaveBeenCalledWith({
+      webClientId: CLIENT_ID,
+      iosClientId: IOS_CLIENT_ID,
+    });
+  });
 });
 
 describe('Apple through Firebase', () => {
@@ -158,10 +182,9 @@ describe('Apple through Firebase', () => {
   });
 
   it('is offered on iOS devices that support it, first', async () => {
-    await expect(availableFirebaseSocial({ googleWebClientId: CLIENT_ID })).resolves.toEqual([
-      'apple',
-      'google',
-    ]);
+    await expect(
+      availableFirebaseSocial({ googleWebClientId: CLIENT_ID, googleIosClientId: IOS_CLIENT_ID }),
+    ).resolves.toEqual(['apple', 'google']);
     mockApple.isAvailableAsync.mockResolvedValueOnce(false);
     await expect(availableFirebaseSocial({ googleWebClientId: null })).resolves.toEqual([]);
   });

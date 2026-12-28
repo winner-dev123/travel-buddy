@@ -86,7 +86,19 @@ export function resolveIdentityProvider(
  * Firebase accepts (BL-6.12). Unset: "Continue with Google" is not offered.
  */
 export function getGoogleWebClientId(): string | null {
-  const raw = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
+  return googleClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+}
+
+/**
+ * The Firebase project's OAuth "iOS client" ID (public, tied to the bundle ID). The iPhone sign-in
+ * sheet needs it; unset, "Continue with Google" is not offered on iPhone.
+ */
+export function getGoogleIosClientId(): string | null {
+  return googleClientId(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+}
+
+function googleClientId(value: string | undefined): string | null {
+  const raw = value?.trim();
   return raw && /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(raw) ? raw : null;
 }
 

@@ -14,7 +14,11 @@
       "bundleIdentifier": "com.travelbuddy.app",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
       },
       "buildNumber": "28"
     },
@@ -57,7 +61,12 @@
           "supportsRTL": true
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Travel Buddy keeps your sign-in in this device's secure storage. It does not use Face ID."
+        }
+      ],
       "expo-font",
       "expo-asset",
       [
@@ -65,7 +74,11 @@
         {
           "locationWhenInUsePermission": "Travel Buddy uses your location, only while you use the app, to find your city and the places near you. It is rounded, never stored and never shown to anyone.",
           "isAndroidBackgroundLocationEnabled": false,
-          "isIosBackgroundLocationEnabled": false
+          "isIosBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": "Travel Buddy uses your location only while you use the app, to find your city and the places near you. It never tracks you in the background.",
+          "locationAlwaysPermission": "Travel Buddy uses your location only while you use the app, to find your city and the places near you. It never tracks you in the background.",
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
         }
       ],
       [
@@ -77,7 +90,12 @@
         }
       ],
       "expo-web-browser",
-      "@react-native-google-signin/google-signin",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.319973435011-s1mcohn89qgmjul70gn9br62esf2mpa4"
+        }
+      ],
       "expo-apple-authentication",
       [
         "expo-splash-screen",

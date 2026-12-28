@@ -14,7 +14,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
   release key (certificate SHA-256 `fcf9db95…7b2d`); 1.0.0–1.0.4 used the template debug key, so
   testers uninstalled once.
 * **Google Play:** the upload is postponed by the owner.
-* **App Store:** the iOS build works (2026-12-28: EAS `ios-simulator` profile, 1.0.27 build 28, built on Expo's macOS workers). The store build needs Travel Buddy's own Apple Developer account (owner enrolling; the NIRC team in the browser is another company's and must not be used) and an App Store Connect API key (Admin) so EAS creates the distribution certificate and profile: `eas build -p ios --profile production` then `eas submit -p ios`. Still to do for iOS: an iOS OAuth client in Firebase (`iosUrlScheme` for Google sign-in), Sign in with Apple, the export-compliance answer (§6). `.easignore` limits the upload to `mobile/`.
+* **App Store:** the iOS build works (2026-12-28: EAS `ios-simulator` profile, 1.0.27 build 28, built on Expo's macOS workers). The store build needs Travel Buddy's own Apple Developer account (owner enrolling; the NIRC team in the browser is another company's and must not be used) and an App Store Connect API key (Admin) so EAS creates the distribution certificate and profile: `eas build -p ios --profile production` then `eas submit -p ios`. The iOS OAuth client exists in Firebase (2026-12-28; `iosUrlScheme` in `app.json`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in `eas.json`). The listing texts are in `mobile/store/app-store/listing.md`. Still to do for iOS: Sign in with Apple in Firebase (needs the Apple account), the export-compliance answer (§6). `.easignore` limits the upload to `mobile/`.
 * **Since the last review the app gained** voice messages (ADR-0040), group voice rooms on LiveKit
   (ADR-0039), 24 gold gifts (ADR-0034), place and destination photos from Wikimedia Commons
   (ADR-0038) and the microphone permission. §4, §5 and §7 now include audio.
@@ -124,11 +124,12 @@ store or wider distribution:
   and is now in `android.blockedPermissions`. `USE_BIOMETRIC` / `USE_FINGERPRINT` come from the AndroidX
   biometric library behind secure storage (normal permissions, no declaration), and storage permissions
   stop at API 32 ✅
-* **iOS usage strings:** the microphone string (`NSMicrophoneUsageDescription`) comes from the config
-  plugins in English only; add it to `mobile/native-locales/*.json` for the other four languages.
-  The introspected iOS config also carries generic default strings from modules
-  (`NSLocationAlways…`, `NSMotionUsageDescription`, `NSFaceIDUsageDescription`) and
-  `NSAllowsArbitraryLoads`; review them in the first iOS build and remove or reword them. ⬜
+* **iOS usage strings:** every string is in all five languages (`mobile/native-locales/*.json`,
+  2026-12-28). The modules' generic defaults are gone: motion and temporary precise location are
+  switched off in the `expo-location` plugin (the app asks for neither). `NSLocationAlways…` and
+  `NSFaceIDUsageDescription` stay because the libraries link those APIs, and leaving them out risks an
+  upload warning. Their text now says the app never tracks in the background and doesn't use Face ID.
+  App Transport Security is `NSAllowsArbitraryLoads: false` with local networking only. ✅
 
 **Google Play specifics (checked 2026-11-11):**
 
@@ -205,6 +206,6 @@ iOS usage strings come from the config plugins (English) and `mobile/native-loca
 | Location (while in use) | Opening the Nearby feed tab, "Places near me" or "Use my current location" in search | `NSLocationWhenInUseUsageDescription` (precise is the traveller's choice in the iOS prompt) | `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`: Android 12+ lets the traveller pick approximate or precise; background location blocked. With approximate only, Explore explains that places may be off and links to the settings |
 | Photos | Not asked: the system photo picker returns only the photos the user picks | `NSPhotoLibraryUsageDescription` (required by the picker module) | Photo picker, no media permission; legacy storage permissions only up to Android 12 (`maxSdkVersion 32`) |
 | Camera | Tapping "Take a photo" in the composer | `NSCameraUsageDescription` | `CAMERA` |
-| Microphone | Recording a voice message (asked by `expo-audio` when the record button is pressed), or taking a seat in a group voice room (Android asks when the seat is given; iOS asks when the microphone is first used). Listening in a room needs no permission; refusing it leaves the member listening only. No background recording | `NSMicrophoneUsageDescription` (from the config plugins, English only so far: §6) | `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (the voice-room plugins also add `BLUETOOTH`) |
+| Microphone | Recording a voice message (asked by `expo-audio` when the record button is pressed), or taking a seat in a group voice room (Android asks when the seat is given; iOS asks when the microphone is first used). Listening in a room needs no permission; refusing it leaves the member listening only. No background recording | `NSMicrophoneUsageDescription` (five languages) | `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` (the voice-room plugins also add `BLUETOOTH`) |
 | Background audio (audio tours) | Not a prompt: narration the traveller started keeps playing with the screen off, with the media notification and lock screen controls. Leaving the tour ends it. Arrival triggers use foreground location only, while the tour screen is open | `UIBackgroundModes: audio` (from the `expo-audio` plugin, `enableBackgroundPlayback`); App Review may ask for the audible feature: audio tours | `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (Play Console declaration, §6). The media-session notification does not need `POST_NOTIFICATIONS` |
 | Notifications | "Turn on" on the Notifications screen | — (system prompt) | `POST_NOTIFICATIONS` (Android 13+) |

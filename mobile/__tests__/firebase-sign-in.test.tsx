@@ -27,6 +27,9 @@ jest.mock('@/config/env', () => ({
   getIdentityProviderKind: () => 'firebase',
   getFirebaseConfig: () => ({ apiKey: 'AIzaSyA-test_key_0123456789abcdefghijkl' }),
   getGoogleWebClientId: () => mockGoogleClientId,
+  // Tests run as iOS: the iPhone client is set whenever the web client is.
+  getGoogleIosClientId: () =>
+    mockGoogleClientId && '1234567890-iosclient.apps.googleusercontent.com',
 }));
 jest.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: mockGoogle,

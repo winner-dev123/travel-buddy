@@ -25,6 +25,7 @@ import { BrandLockup } from '@/components/BrandLockup';
 import { Button, Notice, TextField } from '@/components/Form';
 import {
   getFirebaseConfig,
+  getGoogleIosClientId,
   getGoogleWebClientId,
   getIdentityProviderKind,
   getSupabaseConfig,
@@ -36,6 +37,10 @@ import { useAppTheme } from '@/theme/useAppTheme';
 type Mode = 'signIn' | 'signUp';
 
 /** The configured provider's client; null for the development IdP or a build missing settings. */
+function googleSocialConfig() {
+  return { googleWebClientId: getGoogleWebClientId(), googleIosClientId: getGoogleIosClientId() };
+}
+
 function passwordClient(provider: IdentityProviderKind): PasswordAuthClient | null {
   try {
     if (provider === 'firebase') {
@@ -85,7 +90,7 @@ export default function SignInScreen() {
   // can offer. Supabase runs it in the browser, so every announced provider works.
   const nativeSocial = useQuery({
     queryKey: ['auth', 'native-social'],
-    queryFn: () => availableFirebaseSocial({ googleWebClientId: getGoogleWebClientId() }),
+    queryFn: () => availableFirebaseSocial(googleSocialConfig()),
     enabled: auth instanceof FirebaseAuthClient,
     staleTime: Infinity,
   });
@@ -206,9 +211,7 @@ export default function SignInScreen() {
         auth instanceof SupabaseAuthClient
           ? await signInWithProvider(auth, social)
           : auth instanceof FirebaseAuthClient
-            ? await signInWithFirebaseSocial(auth, social, {
-                googleWebClientId: getGoogleWebClientId(),
-              })
+            ? await signInWithFirebaseSocial(auth, social, googleSocialConfig())
             : null;
       if (!idToken) return;
       try {
