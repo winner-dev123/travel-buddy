@@ -76,6 +76,8 @@ def test_exports_archive_my_data_without_secrets_or_others(app: LiveApp) -> None
             "posts.json",
             "sessions.json",
         } <= names
+        readme = archive.read("README.txt").decode()
+        assert "Questions about your data: support@travelbuddy.app" in readme  # SUPPORT_EMAIL
         manifest = json.loads(archive.read("manifest.json"))
         assert manifest["user_id"] == user_id
         account = json.loads(archive.read("account.json"))

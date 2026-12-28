@@ -67,7 +67,7 @@ secrets (password and token hashes, encryption keys, reward codes) and moderatio
 that would identify the people who handle reports. Photos and videos you uploaded are listed in
 media.json; download them from the app while your account is active.
 
-Questions about your data: privacy@travelbuddy.app
+Questions about your data: {contact_email}
 """
 
 
@@ -105,12 +105,14 @@ class ExportTokens:
         return request_id if expires > now else None
 
 
-def build_archive(sections: Sections, *, user_id: uuid.UUID, generated_at: datetime) -> bytes:
+def build_archive(
+    sections: Sections, *, user_id: uuid.UUID, generated_at: datetime, contact_email: str
+) -> bytes:
     """A ZIP with README.txt, manifest.json and one JSON file per section."""
     buffer = io.BytesIO()
     names = sorted(sections)
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("README.txt", README)
+        archive.writestr("README.txt", README.format(contact_email=contact_email))
         manifest = {
             "user_id": str(user_id),
             "generated_at": generated_at.isoformat(),
@@ -288,6 +290,8 @@ async def run_export(
     storage: media.ObjectStorage | None,
     exporters: Sequence[Exporter],
     request_id: uuid.UUID,
+    *,
+    contact_email: str,
 ) -> str | None:
     """Collect, zip, store and announce one export; returns the new status (or None)."""
     async with sessionmaker() as session, session.begin():
@@ -307,9 +311,10 @@ async def run_export(
             sections.update(await exporter(session, user_id))
     now = clock.now()
     key = f"exports/{user_id}/{request_id}.zip"
-    await storage.write_private(
-        key, build_archive(sections, user_id=user_id, generated_at=now), "application/zip"
+    archive = build_archive(
+        sections, user_id=user_id, generated_at=now, contact_email=contact_email
     )
+    await storage.write_private(key, archive, "application/zip")
     async with sessionmaker() as session, session.begin():
         record = await session.get(DataSubjectRequest, request_id, with_for_update=True)
         if record is None:
@@ -364,10 +369,17 @@ def make_export_handlers(
     clock: Clock,
     storage: media.ObjectStorage | None,
     exporters: Sequence[Exporter],
+    *,
+    contact_email: str,
 ) -> dict[str, platform.JobHandler]:
     async def export(job: platform.Job) -> None:
         await run_export(
-            sessionmaker, clock, storage, exporters, uuid.UUID(str(job.payload["request_id"]))
+            sessionmaker,
+            clock,
+            storage,
+            exporters,
+            uuid.UUID(str(job.payload["request_id"])),
+            contact_email=contact_email,
         )
 
     async def cleanup(job: platform.Job) -> None:

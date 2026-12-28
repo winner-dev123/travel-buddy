@@ -226,7 +226,10 @@ Each store answers `503` until its settings exist; Stripe (web) is separate (sec
 
 ### 1.11 Support contact (store readiness)
 
-`SUPPORT_EMAIL` (default `support@travelbuddy.app`) appears on the apps' Help screen. Set
+`SUPPORT_EMAIL` is the mailbox people write to. It appears on the apps' Help screen and in
+personal-data exports, and is the contact for browsers' push services (unless
+`WEB_PUSH_VAPID_SUBJECT` sets another). With `APP_ENV=production` the API refuses to start with the
+sample address `support@travelbuddy.app`, because that domain belongs to someone else. Set
 `SUPPORT_URL` (https) once the public help page exists; until then the apps show only the email.
 
 ### 1.12 Social sign-in (AUTH-002, AUTH-003)

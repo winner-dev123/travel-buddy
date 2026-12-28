@@ -10,7 +10,9 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from pydantic import SecretStr
 
+from app.main import build_vapid
 from app.modules.identity.push_tokens import PushTarget
 from app.modules.notifications.push import PushMessage
 from app.modules.notifications.webpush import (
@@ -22,6 +24,7 @@ from app.modules.notifications.webpush import (
     b64url_decode,
     encrypt,
 )
+from tests.conftest import make_settings
 
 
 def browser_subscription() -> tuple[ec.EllipticCurvePrivateKey, str, str]:
@@ -77,6 +80,24 @@ def test_vapid_tokens_are_signed_for_the_push_service_origin() -> None:
         options={"verify_exp": False},
     )
     assert claims["sub"] == "mailto:ops@example.com"
+
+
+def test_push_services_get_the_support_address_unless_another_contact_is_set() -> None:
+    scalar = ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value
+    key = SecretStr(b64url(scalar.to_bytes(32, "big")))
+
+    def contact(**overrides: object) -> str:
+        settings = make_settings(
+            web_push_vapid_private_key=key, support_email="help@example.com", **overrides
+        )
+        vapid = build_vapid(settings)
+        assert vapid is not None
+        token = vapid.header("https://push.example/sub/1", now=1_800_000_000)
+        claims = jwt.decode(token.split("t=")[1].split(",")[0], options={"verify_signature": False})
+        return str(claims["sub"])
+
+    assert contact() == "mailto:help@example.com"
+    assert contact(web_push_vapid_subject="mailto:ops@example.com") == "mailto:ops@example.com"
 
 
 async def test_sender_posts_encrypted_payloads_and_prunes_gone_subscriptions() -> None:

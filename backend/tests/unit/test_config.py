@@ -14,6 +14,7 @@ def _production(**overrides: object) -> object:
         "app_env": AppEnv.PRODUCTION,
         "cursor_signing_key": STRONG_KEY,
         "platform_jwt_private_key": SecretStr(ed25519_test_pem()),
+        "support_email": "help@example.com",
     }
     values.update(overrides)
     return make_settings(**values)
@@ -46,6 +47,12 @@ def test_valid_production_settings() -> None:
 def test_platform_signing_key_required_in_production() -> None:
     with pytest.raises(ValidationError, match="PLATFORM_JWT_PRIVATE_KEY"):
         _production(platform_jwt_private_key=None)
+
+
+def test_sample_support_address_refused_in_production() -> None:
+    """The sample address is on a domain we do not own: mail sent there would be lost."""
+    with pytest.raises(ValidationError, match="SUPPORT_EMAIL"):
+        _production(support_email="support@travelbuddy.app")
 
 
 @pytest.mark.parametrize(

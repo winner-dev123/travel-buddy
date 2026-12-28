@@ -284,6 +284,7 @@ def create_app(
         identity_settings=identity_settings,
         http_client=http_client,
         clock=clock,
+        support_email=settings.support_email,
         media_storage=media_storage,
         push_sender=push_sender,
         ai=ai,
@@ -948,7 +949,8 @@ def build_vapid(settings: Settings) -> Vapid | None:
     if settings.web_push_vapid_private_key is None:
         return None
     return Vapid(
-        settings.web_push_vapid_private_key.get_secret_value(), settings.web_push_vapid_subject
+        settings.web_push_vapid_private_key.get_secret_value(),
+        settings.web_push_vapid_subject or f"mailto:{settings.support_email}",
     )
 
 
@@ -1038,6 +1040,7 @@ def build_job_runner(
     identity_settings: IdentitySettings,
     http_client: httpx.AsyncClient,
     clock: Clock,
+    support_email: str,
     media_storage: ObjectStorage | None = None,
     push_sender: PushSender | None = None,
     ai: ai_service.AIService | None = None,
@@ -1088,7 +1091,11 @@ def build_job_runner(
     handlers.update(providers_service.make_handlers(database.sessionmaker, clock))
     handlers.update(
         data_exports.make_export_handlers(
-            database.sessionmaker, clock, media_storage, DATA_EXPORTERS
+            database.sessionmaker,
+            clock,
+            media_storage,
+            DATA_EXPORTERS,
+            contact_email=support_email,
         )
     )
     handlers.update(

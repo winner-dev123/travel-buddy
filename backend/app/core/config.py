@@ -19,6 +19,8 @@ _MIN_SECRET_LENGTH = 32
 # The `livekit-server --dev` credentials (ADR-0039): refused outside development/test.
 _DEV_LIVEKIT_KEY = "devkey"
 _DEV_LIVEKIT_SECRET = "secret"  # noqa: S105 - the public dev value we refuse
+# Sample address: the domain belongs to someone else, so production must set SUPPORT_EMAIL.
+_SAMPLE_SUPPORT_EMAIL = "support@travelbuddy.app"
 
 
 class AppEnv(StrEnum):
@@ -84,8 +86,9 @@ class Settings(BaseSettings):
     public_api_url: str | None = Field(default=None, pattern=r"^https?://[^\s/]+/?$")
     min_supported_app_version: str = Field(default="0.1.0", pattern=r"^\d+\.\d+\.\d+$")
     latest_app_version: str = Field(default="0.1.0", pattern=r"^\d+\.\d+\.\d+$")
-    # Shown in the apps' Help screen and the store listings (App Store 1.5).
-    support_email: str = Field(default="support@travelbuddy.app", pattern=r"^[^@\s]+@[^@\s]+$")
+    # A mailbox the operator reads: shown in the apps' Help screen, the store listings (App
+    # Store 1.5) and personal-data exports.
+    support_email: str = Field(default=_SAMPLE_SUPPORT_EMAIL, pattern=r"^[^@\s]+@[^@\s]+$")
     # Public help page; unset until it is published, so no client links to a missing page.
     support_url: str = Field(default="", pattern=r"^(https://[^\s]+)?$")
     # Social sign-in providers enabled in the IdP (Supabase Auth), as a JSON list in env, e.g.
@@ -141,9 +144,10 @@ class Settings(BaseSettings):
     # push security in the Expo dashboard).
     push_provider: Literal["auto", "expo", "log", "disabled"] = "auto"
     expo_access_token: SecretStr | None = None
-    # Web Push (BL-3.16, NOTIF-005): VAPID private key (base64url scalar or PEM) and contact.
+    # Web Push (BL-3.16, NOTIF-005): VAPID private key (base64url scalar or PEM) and the contact
+    # for push services (unset: SUPPORT_EMAIL).
     web_push_vapid_private_key: SecretStr | None = None
-    web_push_vapid_subject: str = "mailto:support@travelbuddy.app"
+    web_push_vapid_subject: str | None = None
 
     # Stripe for web purchases (BL-3.14, ADR-0012). Unset: checkout, portal and webhooks give 503.
     # App Store signed data (BL-6.01): the app's bundle id and the pinned SHA-256 fingerprint(s)
@@ -336,6 +340,8 @@ class Settings(BaseSettings):
             problems.append(
                 "LIVEKIT_API_KEY must not be the development key outside development/test"
             )
+        if self.app_env is AppEnv.PRODUCTION and self.support_email == _SAMPLE_SUPPORT_EMAIL:
+            problems.append("SUPPORT_EMAIL must be a mailbox you read, not the sample address")
         if problems:
             raise ValueError("; ".join(problems))
         return self

@@ -86,6 +86,7 @@ def _production(**overrides: object) -> object:
         "app_env": AppEnv.PRODUCTION,
         "cursor_signing_key": SecretStr("s" * 48),
         "platform_jwt_private_key": SecretStr(ed25519_test_pem()),
+        "support_email": "help@example.com",
     }
     values.update(overrides)
     return make_settings(**values)

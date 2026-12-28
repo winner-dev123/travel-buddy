@@ -61,6 +61,7 @@ async def run(*, once: bool, idle_sleep_seconds: float) -> None:
             identity_settings=IdentitySettings(),
             http_client=http_client,
             clock=SystemClock(),
+            support_email=settings.support_email,
             # In-memory storage would not be shared with the API: workers need real storage, or
             # the local storage's directory (MEDIA_LOCAL_DIR) that the API uses too.
             media_storage=(
