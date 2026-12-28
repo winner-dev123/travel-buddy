@@ -196,14 +196,14 @@ O Travel Buddy é para maiores de 18 anos.
 
 ## Store settings
 
-| Field                 | Value                                                                                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Category              | Travel & Local                                                                                                                                                          |
-| Tags                  | Travel guide, Social, Maps                                                                                                                                              |
-| Contact email         | Owner decision: a mailbox someone reads. The app's current support address, `support@travelbuddy.app` (`SUPPORT_EMAIL`), only works if that domain and mailbox exist    |
-| Website               | https://travel-buddy-web-production.vercel.app                                                                                                                          |
-| Privacy policy        | https://travel-buddy-web-production.vercel.app/legal/privacy                                                                                                            |
-| Account deletion link | Play asks for a web link too. In the app it's Settings → Delete account (SCR-113). The website's deletion page URL is to be confirmed with the web session (docs/14 §2) |
-| Ads                   | No ads                                                                                                                                                                  |
-| Target audience       | 18 and over                                                                                                                                                             |
-| In-app purchases      | Yes: Premium (subscriptions and passes) and coin packs, through Google Play billing                                                                                     |
+| Field                 | Value                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Category              | Travel & Local                                                                                                                                                                  |
+| Tags                  | Travel guide, Social, Maps                                                                                                                                                      |
+| Contact email         | The Play account's contact email (owner, 2026-12-28), the same as `SUPPORT_EMAIL` on the production API. Not an address at travelbuddy.app: that domain belongs to someone else |
+| Website               | https://travel-buddy-web-production.vercel.app                                                                                                                                  |
+| Privacy policy        | https://travel-buddy-web-production.vercel.app/legal/privacy                                                                                                                    |
+| Account deletion link | Play asks for a web link too. In the app it's Settings → Delete account (SCR-113). The website's deletion page URL is to be confirmed with the web session (docs/14 §2)         |
+| Ads                   | No ads                                                                                                                                                                          |
+| Target audience       | 18 and over                                                                                                                                                                     |
+| In-app purchases      | Yes: Premium (subscriptions and passes) and coin packs, through Google Play billing                                                                                             |

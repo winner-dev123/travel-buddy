@@ -128,7 +128,7 @@ flowchart LR
 | Malware scanning and CSAM hash matching before media is `ready` | **Not wired:** the composition root passes the development stand-in `NoopScanner` in every environment (`backend/app/main.py`), and no hash matching exists | T-MED-01, T-MED-03 |
 | Backups with point-in-time recovery | None on the Supabase Free plan (docs/11 §7) | T-OPS-05 |
 | EU hosting region | Everything runs in the US (Vercel `iad1`, Supabase `us-east-1`); docs/11 §9 still plans an EU region | §5.1, docs/15 §2 |
-| Push for a closed app | Not live: no EAS project id in `mobile/app.json` yet (docs/14 §6) | T-MSG-05 |
+| Push for a closed app | Live on Android through Expo and FCM; on iPhone it starts with the App Store app | T-MSG-05 |
 
 ## 4. Threat register
 
@@ -193,7 +193,7 @@ Verification column: **U** = unit test, **I** = integration test, **S** = securi
 | T-MSG-02 | Replay or duplication | `client_message_id` uniqueness. Seq ordering | I |
 | T-MSG-03 | Spam floods | Per-user send rate (e.g., 30/min DM, 60/min group). Keyword filter for direct messages and edits from connections younger than 7 days, and for connection-request notes (staff-managed list, whole-word match after case, accent, punctuation and invisible-character folding; refused with `message_filtered`, SAFE-006). Link limits and URL reputation: not yet | S |
 | T-MSG-04 | Attachment URL leakage | Private bucket. Signed URLs ≤ 5 min, issued per request after an authz check. No public listing | S |
-| T-MSG-05 | Message bodies in push or logs | Push payloads contain IDs and a preview only if allowed. Logs never contain bodies (redaction). Gifts and voice messages say only "sent you a gift / a voice message". A `voice_room_started` push names who started it, the room title and the group name (user-entered text that passes through Expo, FCM or APNs once push is live) | U |
+| T-MSG-05 | Message bodies in push or logs | Push payloads contain IDs and a preview only if allowed. Logs never contain bodies (redaction). Gifts and voice messages say only "sent you a gift / a voice message". A `voice_room_started` push names who started it, the room title and the group name (user-entered text that passes through Expo, FCM or APNs) | U |
 | T-MSG-07 | Web Push endpoint leakage (endpoints are capability URLs that let anyone push to the browser) | Stored envelope-encrypted with a hash for lookup. Never logged or returned by any API. Deleted on session revocation or provider 404/410 | U, R |
 | T-MSG-06 | Lack of E2EE expectations | Disclosed in privacy policy (DM-013). E2EE requires a separate threat model | O |
 | T-MSG-09 | Gifts used to move money or to pressure someone ("I sent you a present") | Gifts are a fixed catalog of 32 free presents (8 classics, 8 gold roses, 16 gold keepsakes; `Gift` in `messaging/domain.py`): they can't be bought, sold, cashed or converted, unlock nothing and carry no text of their own (ADR-0034). There is no gift currency or in-app purchase. The pictures and the gold opening clips ship inside the app (`mobile/assets/gifts`), so a gift fetches nothing from a server. Opening effects are a fixed list drawn by the app, not content the sender supplies; they never take touches and are skipped under reduced motion. They are messages, so the send rate limit, messaging restrictions, blocks, the connection rule and reporting apply as to any message. Only direct chats; only the recipient can open one | U |

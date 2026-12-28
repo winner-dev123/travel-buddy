@@ -278,6 +278,7 @@ Apple asks for a review screenshot of the paywall for each product. Take it from
 | Age rating              | 18+. The answers that lead there: user-generated content, unrestricted messaging and voice chat between users, meeting other travellers |
 | Encryption              | Standard HTTPS only. `ITSAppUsesNonExemptEncryption` is already `false` in `app.json`, so Apple doesn't ask on each upload              |
 | Price                   | Free, with in-app purchases                                                                                                             |
+| Availability            | All countries and regions (owner, 2026-12-28: a global app)                                                                             |
 | Ads                     | None                                                                                                                                    |
 
 ## App Privacy ("nutrition label")

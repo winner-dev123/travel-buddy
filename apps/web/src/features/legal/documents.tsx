@@ -26,7 +26,7 @@ const PROCESSING: { data: string; why: string; kept: React.ReactNode }[] = [
   },
   { data: 'Your profile: display name, photo, bio and the details you choose to add', why: 'To show your profile to other travellers', kept: 'Until you change or delete it' },
   {
-    data: 'What you post: stories, photos, comments, reactions, trips, saved places, challenge answers',
+    data: 'What you do in the app: stories, photos, comments, reactions, people you follow, trips, saved places, travel groups, challenge answers',
     why: 'To provide the features you use',
     kept: 'Until you delete it or your account',
   },
@@ -55,14 +55,24 @@ const PROCESSING: { data: string; why: string; kept: React.ReactNode }[] = [
     kept: 'Until the discovery session ends or you turn it off',
   },
   {
-    data: 'Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe',
+    data: 'Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe; your coin history',
     why: 'To give you what you bought and for tax law',
     kept: '7 years, then deleted; pseudonymized if you delete your account earlier. We never receive your card details',
   },
   {
-    data: 'Device and session details: device id, platform, last IP address of a session',
-    why: 'To keep your account secure and manage offline guides',
-    kept: 'While the session or licence lasts',
+    data: 'The push address of your phone or browser, if you allow notifications',
+    why: 'To send you notifications. They can name a person, a group or a title, but never quote a private message',
+    kept: 'Until you sign out on that device',
+  },
+  {
+    data: 'Your IP address, when you open the Companions map',
+    why: 'To start the map near your city. We look it up on our own servers',
+    kept: <strong>Not stored</strong>,
+  },
+  {
+    data: 'Device and session details: device id, platform, last IP address of a session; short-lived counts of requests',
+    why: 'To keep your account secure, stop abuse and manage offline guides',
+    kept: 'While the session or licence lasts; request counts for hours to days',
   },
   { data: 'Reports and moderation records', why: 'To keep the community safe', kept: 'Reports 12 months after they are resolved; moderation actions 3 years' },
 ];
@@ -83,7 +93,7 @@ export function PrivacyPolicy({ entity }: { entity: PrivacyEntity }) {
       </p>
 
       <h2>Who can use Travel Buddy</h2>
-      <p>You must be 18 or older. We ask for your birth year when you sign up and refuse younger people.</p>
+      <p>You must be 18 or older. We ask for your date of birth when you sign up, keep only the year, and refuse younger people.</p>
 
       <h2>What we collect and why</h2>
       <div className="overflow-x-auto">
@@ -106,6 +116,11 @@ export function PrivacyPolicy({ entity }: { entity: PrivacyEntity }) {
           </tbody>
         </table>
       </div>
+      <p>
+        We use most of this data to give you the service you signed up for (our contract with you). We ask for your consent for your device’s
+        location and for traveler discovery. We rely on our legitimate interest in keeping people safe and the service working for security records,
+        request counts, the start of the Companions map and moderation. We keep purchase records because tax law requires it.
+      </p>
       <p>We do not sell your data, we show no ads, and we use no advertising or analytics trackers in the app or on the website.</p>
       <p>
         The website uses only cookies that are strictly necessary to sign you in, keep your session secure and remember your language; see our{' '}
@@ -115,14 +130,19 @@ export function PrivacyPolicy({ entity }: { entity: PrivacyEntity }) {
       <h2>Who receives your data</h2>
       <p>Only service providers that run parts of Travel Buddy for us, under contract:</p>
       <ul>
-        <li>Google (Firebase Authentication for sign-in; Google Play for purchases);</li>
+        <li>Google (Firebase Authentication for sign-in; Firebase Cloud Messaging for notifications on Android; Google Play for purchases);</li>
         <li>Vercel (hosts our servers and website, United States);</li>
         <li>Supabase (database and file storage, United States);</li>
         <li>LiveKit (relays voice-room audio; it receives your user id and display name, and records nothing);</li>
-        <li>Apple (App Store purchases) and Stripe (website payments);</li>
         <li>
-          maps load map tiles from OpenFreeMap directly from your device (the app also loads the map software from jsDelivr), so those services see your
-          IP address and the map area you view.
+          Expo (passes notifications on to Google and Apple; it receives the push address of your phone and the text of the notification, United
+          States);
+        </li>
+        <li>Apple (notifications on iPhone; App Store purchases) and Stripe (website payments);</li>
+        <li>the push service of your browser, if you allow notifications on the website (we encrypt the content for your browser);</li>
+        <li>
+          maps load map tiles from OpenFreeMap directly from your device (the app also loads the map software from jsDelivr), and the website can load
+          photos of places from Wikimedia Commons, so those services see your IP address and what you view.
         </li>
       </ul>
       <p>Other travellers see what you choose to share: your profile, your posts, and your messages to them.</p>

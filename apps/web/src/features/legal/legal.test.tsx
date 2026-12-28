@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { entityFor, isPublishable, LEGAL_ENTITY, type LegalEntityDraft } from './entity';
+import { entityFor, entityFromEnv, isPublishable, type LegalEntityDraft } from './entity';
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
@@ -18,18 +18,32 @@ const COMPLETE: LegalEntityDraft = {
   privacyUpdated: '2027-01-15',
 };
 
+/** The demo and local builds: no owner details in the environment. */
+const EMPTY = entityFromEnv({});
+
 describe('legal documents: publishing', () => {
   it('publishes nothing while the owner details are empty', () => {
-    expect(isPublishable('privacy', LEGAL_ENTITY)).toBe(false);
-    expect(isPublishable('account-deletion', LEGAL_ENTITY)).toBe(false);
-    expect(isPublishable('child-safety', LEGAL_ENTITY)).toBe(false);
+    expect(isPublishable('privacy', EMPTY)).toBe(false);
+    expect(isPublishable('account-deletion', EMPTY)).toBe(false);
+    expect(isPublishable('child-safety', EMPTY)).toBe(false);
   });
 
   it('publishes each document once the details it prints are filled in', () => {
-    expect(isPublishable('account-deletion', { ...LEGAL_ENTITY, supportEmail: 'support@travelbuddy.test' })).toBe(true);
-    expect(isPublishable('privacy', { ...LEGAL_ENTITY, supportEmail: 'support@travelbuddy.test' })).toBe(false);
+    expect(isPublishable('account-deletion', { ...EMPTY, supportEmail: 'support@travelbuddy.test' })).toBe(true);
+    expect(isPublishable('privacy', { ...EMPTY, supportEmail: 'support@travelbuddy.test' })).toBe(false);
     expect(entityFor('privacy', COMPLETE)).toBe(COMPLETE);
     expect(isPublishable('child-safety', COMPLETE)).toBe(true);
+  });
+
+  it('publishes the three pages when the site sets the owner details', () => {
+    const site = { LEGAL_NAME: 'Ana Souza', LEGAL_ADDRESS: 'Rua das Flores 10, São Paulo, Brazil', LEGAL_CONTACT_EMAIL: ' ana@travelbuddy.test ' };
+    const entity = entityFromEnv(site);
+    expect(isPublishable('privacy', entity)).toBe(true);
+    expect(isPublishable('account-deletion', entity)).toBe(true);
+    expect(isPublishable('child-safety', entity)).toBe(true);
+    expect(entity.childSafetyContact).toEqual({ role: 'developer, Ana Souza', email: 'ana@travelbuddy.test' });
+    expect(isPublishable('privacy', entityFromEnv({ ...site, LEGAL_ADDRESS: '' }))).toBe(false);
+    expect(isPublishable('child-safety', entityFromEnv({ ...site, LEGAL_NAME: undefined }))).toBe(false);
   });
 
   it('refuses placeholders and malformed values', () => {
@@ -51,10 +65,11 @@ describe('legal documents: texts', () => {
     expect(text).toContain('Viagem Boa Ltda, Rua das Flores 10');
     expect(text).toContain('Last updated: 15 January 2027');
     expect(text).toContain('standard contractual clauses');
+    expect(text).toContain('Expo (passes notifications on to Google and Apple');
     expect(text).not.toMatch(/\[|OWNER/);
     expect(container.querySelector('a[href="mailto:privacy@travelbuddy.test"]')).toBeTruthy();
     expect(container.querySelector('a[href="/legal/account-deletion"]')).toBeTruthy();
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(10);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(12);
   });
 
   it('offers the app, the website and email as ways to delete an account', () => {

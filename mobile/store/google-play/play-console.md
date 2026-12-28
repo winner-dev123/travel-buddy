@@ -1,8 +1,8 @@
 # Google Play Console: answers to enter
 
 Ready-to-enter answers for the Play Console forms, in the order Play asks for them
-(App content, Store listing, Release). They describe the **production** build on 2026-12-24
-(version 1.0.23, versionCode 24, production feature flags). The source records are
+(App content, Store listing, Release). They describe the **production** build on 2026-12-28
+(version 1.0.27, versionCode 28, production feature flags). The source records are
 [docs/14](../../../docs/14-store-readiness.md) (store readiness, permissions, data safety) and
 [docs/15](../../../docs/15-records-of-processing.md) (records of processing). Re-check them
 when a feature flag changes. Example: turning on `post_video` adds Videos, and turning on
@@ -13,13 +13,17 @@ entered as written.
 
 ## 1. Files to upload
 
-| What                        | Where                                                                           | Notes                                                                                                                                                                                                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App bundle                  | `travel-buddy-1.0.23-production.aab` on the GitHub release `v1.0.23-production` | Signed with the upload key (CN=Travel Buddy, SHA-1 `75:FA:94:EA:A3:76:A3:B5:20:98:05:30:10:40:28:05:25:CA:7E:56`). Opt in to Play App Signing and keep this key as the **upload key**                                                                                                 |
-| App icon 512×512            | Play makes it from the bundle, or upload `mobile/assets/icon.png` scaled to 512 | 32-bit PNG                                                                                                                                                                                                                                                                            |
-| Feature graphic 1024×500    | `graphics/feature-graphic-<locale>.png` (en-US, de-DE, es-ES, fr-FR, pt-BR)     | Brand only, no photos, so no photo credits needed                                                                                                                                                                                                                                     |
-| Phone screenshots 1080×1920 | `screenshots/phone-en-US/01…06`                                                 | Taken from the production app in guest mode (real catalog and editors' stories, demo status bar). Same images for every language until localized screenshots are taken. Screens that need an account (places, maps, trips, groups, voice rooms) need the reviewer account in §4 first |
-| Listing text                | [listing.md](listing.md)                                                        | App name, short and full description in five languages                                                                                                                                                                                                                                |
+| What                        | Where                                                                                                                                                                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App bundle                  | `app-release.aab` from the `mobile-apk` workflow with `variant: bundle` and the production API (run 52353982626, commit 4292881, 1.0.27 / versionCode 28; checked on 2026-12-28, see below) | **Not** the `.aab` files on the GitHub releases up to v1.0.27: they were built before in-app purchases, and Play only offers in-app products once a bundle with the billing permission is uploaded. Signed with the upload key (CN=Travel Buddy, SHA-1 `75:FA:94:EA:A3:76:A3:B5:20:98:05:30:10:40:28:05:25:CA:7E:56`). Opt in to Play App Signing and keep this key as the **upload key** |
+| App icon 512×512            | Play makes it from the bundle, or upload `mobile/assets/icon.png` scaled to 512                                                                                                             | 32-bit PNG                                                                                                                                                                                                                                                                                                                                                                                |
+| Feature graphic 1024×500    | `graphics/feature-graphic-<locale>.png` (en-US, de-DE, es-ES, fr-FR, pt-BR)                                                                                                                 | Brand only, no photos, so no photo credits needed                                                                                                                                                                                                                                                                                                                                         |
+| Phone screenshots 1080×1920 | `screenshots/phone-en-US/01…06`                                                                                                                                                             | Taken from the production app in guest mode (real catalog and editors' stories, demo status bar). Same images for every language until localized screenshots are taken. Screens that need an account (places, maps, trips, groups, voice rooms) need the reviewer account in §4 first                                                                                                     |
+| Listing text                | [listing.md](listing.md)                                                                                                                                                                    | App name, short and full description in five languages                                                                                                                                                                                                                                                                                                                                    |
+
+Checked in that bundle: production API, store purchases on, `BILLING` permission, target Android 16 (API 36, Play's minimum since 2026-08-31), all 64-bit libraries aligned for 16 KB pages, Firebase push configured. The workflow keeps its files for 14 days; after 2027-01-11 run it again (same inputs) to get a fresh one.
+
+Play signs the app with its own key, so a phone that has the APK from GitHub cannot update to the Play version: the tester uninstalls the APK first, then installs from the test link and signs in again.
 
 After the first upload, add the SHA-1 of the **Play App Signing key** from App integrity to
 the Firebase Android app (project `travel-buddy-tb`). Without it, "Continue with Google"
@@ -69,8 +73,8 @@ chat between users), not "Game" and not "Reference".
 
 ### Target audience and content
 
-Age groups: **18 and over only**. Sign-up asks for the birth year and refuses anyone younger
-than `MINIMUM_AGE` (18). Not designed for children; no child-directed content. Answer **No**
+Age groups: **18 and over only**. Sign-up asks for the date of birth, keeps only the year and
+refuses anyone younger than `MINIMUM_AGE` (18). Not designed for children; no child-directed content. Answer **No**
 to "Could your store listing unintentionally appeal to children?".
 
 ### News app
@@ -91,21 +95,21 @@ General questions:
 Data types (collected, not shared, not sold; "Ephemeral" means processed in memory only, never
 stored):
 
-| Play category → type                        | Collected                                                                                          | Ephemeral                                                    | Required or optional  | Purposes                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------- | ------------------------------------------------------------ |
-| Location → Approximate location             | Yes                                                                                                | **Yes** (used for one lookup, never stored)                  | Optional              | App functionality                                            |
-| Location → Precise location                 | Yes                                                                                                | **Yes** (rounded to about 110 m on the device, never stored) | Optional              | App functionality                                            |
-| Personal info → Name                        | Yes (display name, which people may set to their real name)                                        | No                                                           | Required              | App functionality, Account management                        |
-| Personal info → Email address               | Yes                                                                                                | No                                                           | Required              | App functionality, Account management                        |
-| Personal info → User IDs                    | Yes                                                                                                | No                                                           | Required              | App functionality, Account management                        |
-| Personal info → Other info                  | Yes (birth year for the age check; optional profile details such as bio and home city)             | No                                                           | Required (birth year) | App functionality, Account management                        |
-| Financial info → Purchase history           | Yes (Google Play purchases of Premium and coins; no card details)                                  | No                                                           | Optional              | App functionality                                            |
-| Messages → Other in-app messages            | Yes (direct and group chats)                                                                       | No                                                           | Optional              | App functionality                                            |
-| Photos and videos → Photos                  | Yes (photos people post or send)                                                                   | No                                                           | Optional              | App functionality                                            |
-| Audio → Voice or sound recordings           | Yes (voice messages up to 3 minutes are stored; voice-room audio is relayed live and not recorded) | No                                                           | Optional              | App functionality                                            |
-| App activity → Other user-generated content | Yes (stories, comments, trips, saved places, challenge answers)                                    | No                                                           | Optional              | App functionality                                            |
-| App activity → Other actions                | Yes (follows, reactions, bookmarks, group memberships)                                             | No                                                           | Optional              | App functionality                                            |
-| Device or other IDs                         | Yes (device id for sessions and offline-guide licences; push token once push is live)              | No                                                           | Required              | App functionality, Fraud prevention, security and compliance |
+| Play category → type                        | Collected                                                                                                                 | Ephemeral                                                    | Required or optional     | Purposes                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------ |
+| Location → Approximate location             | Yes                                                                                                                       | **Yes** (used for one lookup, never stored)                  | Optional                 | App functionality                                            |
+| Location → Precise location                 | Yes                                                                                                                       | **Yes** (rounded to about 110 m on the device, never stored) | Optional                 | App functionality                                            |
+| Personal info → Name                        | Yes (display name, which people may set to their real name)                                                               | No                                                           | Required                 | App functionality, Account management                        |
+| Personal info → Email address               | Yes                                                                                                                       | No                                                           | Required                 | App functionality, Account management                        |
+| Personal info → User IDs                    | Yes                                                                                                                       | No                                                           | Required                 | App functionality, Account management                        |
+| Personal info → Other info                  | Yes (date of birth for the age check, of which only the year is kept; optional profile details such as bio and home city) | No                                                           | Required (date of birth) | App functionality, Account management                        |
+| Financial info → Purchase history           | Yes (Google Play purchases of Premium and coins; no card details)                                                         | No                                                           | Optional                 | App functionality                                            |
+| Messages → Other in-app messages            | Yes (direct and group chats)                                                                                              | No                                                           | Optional                 | App functionality                                            |
+| Photos and videos → Photos                  | Yes (photos people post or send)                                                                                          | No                                                           | Optional                 | App functionality                                            |
+| Audio → Voice or sound recordings           | Yes (voice messages up to 3 minutes are stored; voice-room audio is relayed live and not recorded)                        | No                                                           | Optional                 | App functionality                                            |
+| App activity → Other user-generated content | Yes (stories, comments, trips, saved places, challenge answers)                                                           | No                                                           | Optional                 | App functionality                                            |
+| App activity → Other actions                | Yes (follows, reactions, bookmarks, group memberships)                                                                    | No                                                           | Optional                 | App functionality                                            |
+| Device or other IDs                         | Yes (device id for sessions and offline-guide licences; push token for notifications)                                     | No                                                           | Required                 | App functionality, Fraud prevention, security and compliance |
 
 Answer **not collected** for: Videos (video posts are off in production), Files and docs,
 Calendar, Contacts, Web browsing, In-app search history, Installed apps, App interactions
@@ -117,12 +121,8 @@ ethnicity, Political or religious beliefs, Sexual orientation.
 
 - In-app path: Profile → Settings → Delete account (30-day grace period, cancellable, then
   full deletion).
-- Web URL: **Owner / web session:** a public page that explains how to delete the account.
-  Draft text in [web-pages.md](web-pages.md) §2; the suggested path is
-  `/legal/account-deletion`. Since 4c05aaa the website's Settings also has Delete account
-  (same flow as the app), and the page also offers an email request. The web session has the
-  three pages built; they go live once `apps/web/src/features/legal/entity.ts` has the
-  owner's real company details.
+- Web URL: `https://travel-buddy-web-production.vercel.app/legal/account-deletion`. It explains the
+  way in the app, on the website (Settings → Delete account) and by email.
 - What is deleted: the account and everything linked to it (profile, stories, comments,
   messages, photos, voice messages, trips, group memberships). What is kept: purchase records
   for 7 years for tax law, pseudonymized; moderation records for the periods in docs/15.
@@ -149,27 +149,26 @@ unlisted to YouTube or a public Drive link.
 
 ### Child safety standards (required for social apps)
 
-- Standards URL: **Owner / web session:** a public page. Draft in
-  [web-pages.md](web-pages.md) §3. The suggested path is `/legal/child-safety`.
+- Standards URL: `https://travel-buddy-web-production.vercel.app/legal/child-safety`.
 - In-app reporting: yes (report on profiles, stories, comments and messages; `minor_safety`
   reports go first in the staff queue).
 - Compliance with child safety laws: yes, as a commitment the owner runs: staff remove CSAM
   at once, preserve the evidence and report it to the NCMEC CyberTipline and the relevant
   authorities. Automated hash matching of uploads (PhotoDNA or similar) is **not built** yet
   (docs/08 T-MED-03); reports are handled by staff from the moderation queue.
-- **Owner:** the child-safety point of contact (a person who can answer Google about CSAE
-  enforcement).
+- Child-safety point of contact: the developer, with the account's contact email (owner,
+  2026-12-28). Google writes there about CSAE, so the mailbox has to be read.
 
 ## 3. Store settings
 
-| Setting       | Value                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| App category  | Travel & Local                                                                                                                                |
-| Tags          | Travel guide, Travel planning, Social                                                                                                         |
-| Contact email | **Owner:** the public support address (shown on the listing; also set `SUPPORT_EMAIL` on the production API so the app's Help screen matches) |
-| Website       | `https://travel-buddy-web-production.vercel.app`                                                                                              |
-| Countries     | All countries where the owner wants to launch (Brazil and the EU need the privacy policy to cover the LGPD and GDPR)                          |
-| Pricing       | Free, with in-app purchases                                                                                                                   |
+| Setting       | Value                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App category  | Travel & Local                                                                                                                                                                |
+| Tags          | Travel guide, Travel planning, Social                                                                                                                                         |
+| Contact email | The Play account's contact email (owner, 2026-12-28). `SUPPORT_EMAIL` on the production API has the same address, so the app's Help screen matches                            |
+| Website       | `https://travel-buddy-web-production.vercel.app`                                                                                                                              |
+| Countries     | **All countries** (owner, 2026-12-28: Travel Buddy is a global app). The privacy policy therefore has to cover the GDPR (EU, UK) and the LGPD (Brazil) from the first release |
+| Pricing       | Free, with in-app purchases                                                                                                                                                   |
 
 ## 4. Before the review
 
@@ -180,5 +179,18 @@ unlisted to YouTube or a public Drive link.
    Console with the product ids the API lists (`GET /v1/billing/products`). Then add the
    Play service account and the RTDN Pub/Sub push to `/v1/billing/webhooks/google`, and the
    `GOOGLE_*` settings on the production API (docs/14 §6 item 7).
-3. **Personal developer account:** a closed test with at least 12 opted-in testers for 14
-   days before production access. An organization account (D-U-N-S number) skips this.
+3. **Developer account:** created on 2026-12-28 as a personal account ("Travel Buddy App"),
+   declared as a trader. The Android device check is done. Google is reviewing the identity
+   documents. The contact phone and the public phone are confirmed after that, each with its own
+   code by SMS or call, and only then does "Create app" unlock.
+4. **Order of the tests:** an internal test (up to 100 testers) can start as soon as the app
+   exists. The closed test needs the whole app setup finished first: the three public pages, the
+   review account and the declarations in §2. A personal account must then keep at least 12
+   testers opted in for 14 days in a row before it can ask for production access
+   ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
+   An organization account (D-U-N-S number) skips this.
+5. **APKs shared outside Play:** Android's developer verification covers only participating
+   stores today (in Brazil since 2026-09-30) and extends to all apps in 2027
+   ([Google's timeline](https://developer.android.com/developer-verification)). Before then,
+   register `com.travelbuddy.app` with the GitHub APK's signing key in Play Console, or stop
+   sharing APKs.

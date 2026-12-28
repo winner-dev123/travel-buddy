@@ -47,6 +47,7 @@ The boot guard (`src/server/env-core.ts`) refuses: `TB_API_MODE=mock` or the dev
 | `TB_IDENTITY_PROVIDER` | config | runtime | all | `supabase` (default outside dev/test), `firebase` (production, ADR-0028), `dev` (dev/test/demo only) |
 | `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN` | config | runtime | prod | Public Firebase web config for `TB_IDENTITY_PROVIDER=firebase`; the browser key only (the guard refuses anything else). The site's domain must be in Firebase Auth's authorized domains |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | config | runtime | staging, prod | Publishable key only (public by design, ADR-0020); the redirect URI `<site>/api/auth/callback` must be in Supabase's allow-list |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_CONTACT_EMAIL` | config | **build** (static pages) | prod only | The operator's public details on `/legal/privacy`, `/legal/account-deletion` and `/legal/child-safety`. Unset, those pages stay unpublished (`features/legal/entity.ts`) |
 | `NEXT_PUBLIC_SITE_URL` | public | **build** (inlined) | all | Canonical origin for metadata, sitemaps and CSRF `Origin` checks |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | public | **build** (inlined) | prod (dev falls back to the demo style) | ADR-0014. The tile provider key must be a **public, domain-restricted** key |
 | `MEDIA_CDN_ORIGIN` | config | **build** (`next.config` image `remotePatterns`) | all | Media/CDN host for `next/image` |

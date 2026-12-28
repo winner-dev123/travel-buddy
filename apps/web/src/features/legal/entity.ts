@@ -5,10 +5,10 @@
  *
  * A document is published only once every field it uses is filled in. Until then
  * /legal/account-deletion and /legal/child-safety return 404, and /legal/privacy keeps its
- * "draft" summary. Fill these in only with the owner's real details, never with placeholders.
+ * "draft" summary. Set only the owner's real details, never placeholders.
  */
 export interface LegalEntity {
-  /** Legal name of the business that runs Travel Buddy. */
+  /** Legal name of the person or business that runs Travel Buddy, as shown on Google Play. */
   legalName: string;
   /** Postal address, on one line. */
   postalAddress: string;
@@ -18,7 +18,7 @@ export interface LegalEntity {
   supportEmail: string;
   /** Child-safety point of contact, as Google Play requires. */
   childSafetyContact: { role: string; email: string };
-  /** Counsel's wording, e.g. "standard contractual clauses approved by the European Commission". */
+  /** What protects transfers to the United States (docs/15 §2 lists each provider's terms). */
   transferMechanism: string;
   /** Publication date of the privacy policy, YYYY-MM-DD. */
   privacyUpdated: string;
@@ -26,15 +26,29 @@ export interface LegalEntity {
 
 export type LegalEntityDraft = { [K in keyof LegalEntity]: LegalEntity[K] | null };
 
-export const LEGAL_ENTITY: LegalEntityDraft = {
-  legalName: null,
-  postalAddress: null,
-  privacyEmail: null,
-  supportEmail: null,
-  childSafetyContact: null,
-  transferMechanism: null,
-  privacyUpdated: null,
-};
+/**
+ * The owner's name, address and mailbox come from the environment, because this repository is
+ * public and they are one person's details. Only the production site sets them, so the demo and
+ * local builds never publish these pages. The wording and its date belong to the text: when it
+ * changes, change the date here and `PRIVACY_VERSION` on the production API.
+ */
+export function entityFromEnv(source: Record<string, string | undefined>): LegalEntityDraft {
+  const read = (name: string) => source[name]?.trim() || null;
+  const legalName = read('LEGAL_NAME');
+  const email = read('LEGAL_CONTACT_EMAIL');
+  return {
+    legalName,
+    postalAddress: read('LEGAL_ADDRESS'),
+    privacyEmail: email,
+    supportEmail: email,
+    childSafetyContact: legalName && email ? { role: `developer, ${legalName}`, email } : null,
+    transferMechanism:
+      'the standard contractual clauses approved by the European Commission, which are part of our agreements with these providers, and with the EU–US Data Privacy Framework where a provider is certified',
+    privacyUpdated: '2026-12-28',
+  };
+}
+
+export const LEGAL_ENTITY: LegalEntityDraft = entityFromEnv(process.env);
 
 export const FULL_TEXT_DOCS = ['privacy', 'account-deletion', 'child-safety'] as const;
 export type FullTextDoc = (typeof FULL_TEXT_DOCS)[number];

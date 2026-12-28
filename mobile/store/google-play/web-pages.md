@@ -1,19 +1,18 @@
-# Public web pages Google Play needs (drafts)
+# Public web pages Google Play needs
 
 Google Play checks three public pages: the privacy policy, an account-deletion page and the
-child-safety standards (social apps). The website's legal pages are owned by the web session
-(`apps/web`, route `/legal/[doc]`). These are English drafts for it to publish and translate
-into the site's five languages.
+child-safety standards (social apps). They are on the production website since 2026-12-28, in
+English (`apps/web/src/features/legal`, route `/legal/[doc]`). This file is their source text.
 
-**Before publishing:**
-
-- **Owner:** fill in the `[OWNER: …]` fields: the legal name of the business, its postal
-  address and the contact addresses.
-- Have the privacy policy reviewed by counsel: the lawful bases and transfer mechanisms are
-  still open items in docs/15 §5.
-- Keep the page in step with the production feature flags. The draft covers what production
-  runs on 2026-12-24 and names the features that are off (AI, video, guides marketplace) as
-  not in use.
+- The `[OWNER: …]` fields are not filled in here, because this repository is public. The
+  production site reads them from its `LEGAL_NAME`, `LEGAL_ADDRESS` and `LEGAL_CONTACT_EMAIL`
+  settings; without them the pages stay unpublished.
+- The owner chose to publish before a legal review. Counsel still has to check the lawful bases
+  and the transfers (docs/15 §5). Then translate the pages into the site's five languages.
+- Keep the policy in step with the production feature flags. It covers what production runs on
+  2026-12-28 and names the features that are off (AI, video, guides marketplace) as not in use.
+- When the text changes, change `privacyUpdated` in `entity.ts` and `PRIVACY_VERSION` on the
+  production API, so sign-ups record the version people accepted.
 
 Facts come from [docs/15](../../../docs/15-records-of-processing.md) (records of processing)
 and [docs/14](../../../docs/14-store-readiness.md). Change those first if something here is
@@ -35,8 +34,8 @@ how long we keep it and what you can do about it.
 ("Travel Buddy", "we"). For anything about your data, write to [OWNER: privacy contact, e.g.
 privacy@…].
 
-**Who can use Travel Buddy.** You must be 18 or older. We ask for your birth year when you
-sign up and refuse younger people.
+**Who can use Travel Buddy.** You must be 18 or older. We ask for your date of birth when you
+sign up, keep only the year, and refuse younger people.
 
 **What we collect and why**
 
@@ -44,14 +43,22 @@ sign up and refuse younger people.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Email address, sign-in details (through Google Firebase Authentication, including "Continue with Google"), your birth year and your consents           | To create and secure your account                                                                                               | While you have an account                                                                                   |
 | Your profile: display name, photo, bio and the details you choose to add                                                                               | To show your profile to other travellers                                                                                        | Until you change or delete it                                                                               |
-| What you post: stories, photos, comments, reactions, trips, saved places, challenge answers                                                            | To provide the features you use                                                                                                 | Until you delete it or your account                                                                         |
+| What you do in the app: stories, photos, comments, reactions, people you follow, trips, saved places, travel groups, challenge answers                 | To provide the features you use                                                                                                 | Until you delete it or your account                                                                         |
 | Messages: direct and group chats, photos and voice messages (up to 3 minutes)                                                                          | To deliver your conversations                                                                                                   | For the life of the conversation; deleted with your account                                                 |
 | Voice rooms in travel groups                                                                                                                           | Live audio is relayed to the people in the room and **never recorded**. We keep who was in the room and when                    | Room records 90 days after the room ends                                                                    |
 | Your device's location, only when you use a feature that needs it (nearby stories, places near me, "use my current location") and only if you allow it | To find your city or places near you                                                                                            | **Not stored.** It is rounded to about 110 m on your device and used once                                   |
 | Traveler discovery, if you turn it on (off by default)                                                                                                 | To let other travellers at the same destination find you. Others see only your city or neighbourhood, never your exact position | Until the discovery session ends or you turn it off                                                         |
-| Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe                                        | To give you what you bought and for tax law                                                                                     | 7 years, then deleted; pseudonymized if you delete your account earlier. We never receive your card details |
-| Device and session details: device id, platform, last IP address of a session                                                                          | To keep your account secure and manage offline guides                                                                           | While the session or licence lasts                                                                          |
+| Purchases: Premium and coin packs bought through Google Play or the App Store, or on our website through Stripe; your coin history                     | To give you what you bought and for tax law                                                                                     | 7 years, then deleted; pseudonymized if you delete your account earlier. We never receive your card details |
+| The push address of your phone or browser, if you allow notifications                                                                                  | To send you notifications. They can name a person, a group or a title, but never quote a private message                        | Until you sign out on that device                                                                           |
+| Your IP address, when you open the Companions map                                                                                                      | To start the map near your city. We look it up on our own servers                                                               | **Not stored**                                                                                              |
+| Device and session details: device id, platform, last IP address of a session; short-lived counts of requests                                          | To keep your account secure, stop abuse and manage offline guides                                                               | While the session or licence lasts; request counts for hours to days                                        |
 | Reports and moderation records                                                                                                                         | To keep the community safe                                                                                                      | Reports 12 months after they are resolved; moderation actions 3 years                                       |
+
+We use most of this data to give you the service you signed up for (our contract with you). We
+ask for your consent for your device's location and for traveler discovery. We rely on our
+legitimate interest in keeping people safe and the service working for security records, request
+counts, the start of the Companions map and moderation. We keep purchase records because tax law
+requires it.
 
 We do not sell your data, we show no ads, and we use no advertising or analytics trackers in
 the app.
@@ -59,14 +66,20 @@ the app.
 **Who receives your data.** Only service providers that run parts of Travel Buddy for us,
 under contract:
 
-- Google (Firebase Authentication for sign-in; Google Play for purchases);
+- Google (Firebase Authentication for sign-in; Firebase Cloud Messaging for notifications on
+  Android; Google Play for purchases);
 - Vercel (hosts our servers, United States);
 - Supabase (database and file storage, United States);
 - LiveKit (relays voice-room audio; it receives your user id and display name, and records
   nothing);
-- Apple (App Store purchases) and Stripe (website payments);
-- map pages load map tiles from OpenFreeMap and the map software from jsDelivr directly from
-  your device, so those services see your IP address and the map area you view.
+- Expo (passes notifications on to Google and Apple; it receives the push address of your phone
+  and the text of the notification, United States);
+- Apple (notifications on iPhone; App Store purchases) and Stripe (website payments);
+- the push service of your browser, if you allow notifications on the website (we encrypt the
+  content for your browser);
+- maps load map tiles from OpenFreeMap directly from your device (the app also loads the map
+  software from jsDelivr), and the website can load photos of places from Wikimedia Commons, so
+  those services see your IP address and what you view.
 
 Other travellers see what you choose to share: your profile, your posts, and your messages to
 them.
@@ -75,9 +88,11 @@ them.
 translation, video posts and the guides and travel companies marketplace are not available
 today. If we turn them on, we will update this policy first.
 
-**International transfers.** Our providers store data in the United States. [OWNER / counsel:
-the transfer mechanism, e.g. the EU–US Data Privacy Framework or standard contractual
-clauses.]
+**International transfers.** Our providers store data in the United States. We protect these
+transfers with the standard contractual clauses approved by the European Commission, which are
+part of our agreements with these providers, and with the EU–US Data Privacy Framework where a
+provider is certified. [Counsel: confirm, and say what applies under the LGPD; docs/15 §5
+item 6.]
 
 **Your rights.** You can:
 

@@ -41,7 +41,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Requirement | Where it lives | Status |
 |---|---|---|
 | Account deletion inside the app (App Store 5.1.1(v)) | Settings → Delete account (SCR-113): 30-day grace, cancellable, then full deletion (AUTH-010) | ✅ |
-| Deletion outside the app (Google Play data deletion URL) | Website Settings → Delete account (same API, 4c05aaa) and the public page `/legal/account-deletion` | ✅ built · ⚠️ page publishes once the owner's company details are in |
+| Deletion outside the app (Google Play data deletion URL) | Website Settings → Delete account (same API, 4c05aaa) and the public page `/legal/account-deletion` | ✅ published 2026-12-28 |
 | Data access (GDPR Art. 15/20) | Settings → Your data: archive within minutes, 7-day link (AUTH-011, BL-6.03) | ✅ |
 | Sign in with Apple (App Store 4.8) | Required when the app offers other third-party sign-in. The apps show "Continue with Apple / Google" only for providers listed in `AUTH_SOCIAL_PROVIDERS`, with Apple first on iOS; enable Apple together with Google (docs/11 §1.12). With Firebase, the native Google Sign-In and Sign in with Apple modules return the provider's token to Firebase (BL-6.12) | ✅ built · ⬜ providers to enable in Firebase Authentication and in `AUTH_SOCIAL_PROVIDERS` |
 | Minimum age | 18 by default (`MINIMUM_AGE`), birth date at sign-up, under-age sign-ups refused | ✅ |
@@ -97,7 +97,7 @@ come through our API, not from Wikimedia. If an SDK is added, update this table 
 |---|---|
 | Data encrypted in transit | Yes (TLS 1.2+, NFR-006) |
 | Users can request deletion | Yes (in the app and on the web) |
-| Data shared with third parties | No sale or sharing for advertising. Only service providers acting for us, which Google Play does not count as sharing: Vercel (API hosting, US), Supabase (database and file storage, US), Google (Firebase Authentication; FCM once push is live), LiveKit (voice-room audio, relayed, not stored), Anthropic (AI itineraries and translations, only the request text, no account data), Expo (push relay, once live), Apple and Google for purchases. Railway and Cloud SQL are no longer used (docs/15 §2) |
+| Data shared with third parties | No sale or sharing for advertising. Only service providers acting for us, which Google Play does not count as sharing: Vercel (API hosting, US), Supabase (database and file storage, US), Google (Firebase Authentication; FCM for push), LiveKit (voice-room audio, relayed, not stored), Anthropic (AI itineraries and translations, only the request text, no account data), Expo (push relay), Apple and Google for purchases. Railway and Cloud SQL are no longer used (docs/15 §2) |
 | Data types | As in §4: name (display name), email, photos and videos, **audio (voice or sound recordings: voice messages; voice-room audio)**, other user content (posts, comments, trips, answers, gifts), in-app messages, approximate and precise location (transient, rounded to about 110 m; ADR-0035), user IDs and device or other IDs, purchase history. Identity documents only once the provider marketplace is on |
 | Processed ephemerally | Voice-room audio (relayed, never stored) and device location (resolved, never stored) |
 | Optional collection | Discovery location, post translation, voice messages and voice rooms are optional (consents or the user's own action; the microphone permission is asked only when needed, §7) |
@@ -135,7 +135,7 @@ store or wider distribution:
 
 * **Developer account:** register an **organization** account for the company (needs a D-U-N-S number, which can take up to 30 days). A personal account created after 13 Nov 2023 must first run a closed test with at least 12 opted-in testers for 14 days before production access. ⬜ Owner decision: organization or personal account, and when.
 * **Target API level:** new apps and updates must target Android 16 (API 36) since 31 Aug 2026. The app targets 36 (React Native 0.88 defaults) ✅.
-* **Child Safety Standards policy (social apps):** publish a public web page with standards that explicitly prohibit child sexual abuse and exploitation (CSAE). It must also explain how to report it in the app and how we act, including reporting CSAM to the authorities. Name a child-safety point of contact in Play Console. In-app reporting exists, and the staff console puts `minor_safety` reports first with a warning ✅. CSAM hash matching of uploads is not built ⬜ (docs/08 T-MED-03). Owner decision: the child-safety point of contact.
+* **Child Safety Standards policy (social apps):** publish a public web page with standards that explicitly prohibit child sexual abuse and exploitation (CSAE). It must also explain how to report it in the app and how we act, including reporting CSAM to the authorities. Name a child-safety point of contact in Play Console. In-app reporting exists, and the staff console puts `minor_safety` reports first with a warning ✅. CSAM hash matching of uploads is not built ⬜ (docs/08 T-MED-03). The page `/legal/child-safety` names the developer as the point of contact (owner, 2026-12-28) ✅.
 * **Release build:** an Android App Bundle (AAB) signed with an upload key and Play App Signing: `gh workflow run mobile-apk.yml -f variant=bundle -f api_base_url=https://travel-buddy-api-production.vercel.app` (see *Signing* above) ✅
 * **Play Console declarations:**
   * Data safety (§5);
@@ -161,10 +161,9 @@ store or wider distribution:
 
 1. **Push notifications:** the app is ready (`expo-notifications`: permission asked in context
    on the Notifications screen, never at launch; token registered per session to
-   `POST /v1/users/me/devices`; taps open the right screen). Still needed (open on 2026-12-22): the
-   EAS project ID in `expo.extra.eas.projectId`, the APNs key / FCM credentials in EAS, and the
-   Android `google-services.json` (docs/11 §1.9). Until then the apps poll while open (the staging
-   API's realtime gateway is off, docs/11 §1.17). ⬜
+   `POST /v1/users/me/devices`; taps open the right screen). Live on Android in production through
+   Expo and FCM (docs/11 §1.9) ✅. iPhone still needs the APNs key in EAS, which needs the Apple
+   Developer account ⬜
 2. ~~Photo uploads~~: done. The composer attaches up to ten photos (system picker or camera),
    uploads them through the presigned flow and finalizes them; permission strings are in
    [§7](#7-device-permissions), localized in five languages.
@@ -182,14 +181,12 @@ store or wider distribution:
    `mobile/store/google-play/listing.md` (2026-12-24, production features only). Also ready on
    2026-12-24: six English phone screenshots from the production app in guest mode
    (`screenshots/phone-en-US`), feature graphics in five languages (`graphics/`), the Play Console
-   answers in form order (`play-console.md`), and drafts of the three public pages Play checks:
-   privacy policy, account deletion, child safety standards (`web-pages.md`, for the web session
-   once the owner fills in the company details). The web session built the three pages and
-   website Settings → Delete account (4c05aaa); the pages publish once
-   `apps/web/src/features/legal/entity.ts` has the owner's company details. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
-   content, unrestricted messaging between users, **voice chat between users**), privacy policy URL.
-   The privacy policy must name the processors in docs/15 §2, including LiveKit, and describe
-   voice messages and voice rooms. Owner decision: privacy policy text and URL. ⬜
+   answers in form order (`play-console.md`), and the three public pages Play checks: privacy
+   policy, account deletion, child safety standards (`web-pages.md`). They are on the production
+   site since 2026-12-28; the owner's details come from its `LEGAL_*` settings, not from this
+   repository. No lawyer has reviewed the privacy policy yet (docs/15 §5), and the terms of use
+   are still a draft ⬜. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
+   content, unrestricted messaging between users, **voice chat between users**) ⬜.
 7. **Google Play billing:** the code is ready (verification, acknowledgement, RTDN). Still needed:
    a service account with Play Developer API access, a Pub/Sub topic linked in Play Console with
    an authenticated push subscription to `/v1/billing/webhooks/google`, and the four `GOOGLE_*`
