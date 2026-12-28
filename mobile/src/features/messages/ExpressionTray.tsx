@@ -49,9 +49,8 @@ const EFFECT_SIZE = 38;
 /**
  * The panel beside the message field (SCR-081, DM-016): emoji to add to the text, and gifts. A
  * gift is chosen first and then sent with its own button, so a stray tap never sends one. The
- * gifts sit on three shelves: the illustrated ones, then the gold roses and gold keepsakes, which
- * open with their own clip. Once a
- * gift is chosen, the sender picks what plays when it is opened (petals unless they change it),
+ * gifts sit on two shelves, the gold roses and the gold keepsakes, which open with their own clip.
+ * Once a gift is chosen, the sender picks what plays when it is opened (petals unless they change it),
  * and each pick plays as a preview.
  */
 export function ExpressionTray({ onEmoji, onGift, onPreviewEffect }: ExpressionTrayProps) {

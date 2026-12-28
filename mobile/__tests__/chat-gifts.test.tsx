@@ -224,10 +224,10 @@ describe('emoji and gifts panel', () => {
     await fireEvent.press(screen.getByTestId('chat-tray'));
     await fireEvent.press(screen.getByTestId('tray-tab-gifts'));
     expect(screen.getByTestId('gift-send')).toBeDisabled();
-    await fireEvent.press(screen.getByTestId('gift-snow_globe'));
-    await fireEvent.press(screen.getByTestId('gift-coffee'));
-    expect(screen.getByTestId('gift-coffee')).toBeSelected();
-    expect(screen.getByTestId('gift-snow_globe')).not.toBeSelected();
+    await fireEvent.press(screen.getByTestId('gift-passion_rose'));
+    await fireEvent.press(screen.getByTestId('gift-romance_rose'));
+    expect(screen.getByTestId('gift-romance_rose')).toBeSelected();
+    expect(screen.getByTestId('gift-passion_rose')).not.toBeSelected();
 
     // Then how it opens: petals unless changed, and each pick plays as a preview.
     expect(screen.getByTestId('effect-petals')).toBeSelected();
@@ -244,14 +244,14 @@ describe('emoji and gifts panel', () => {
           conversation_id: 'c1',
           client_message_id: 'client-1',
           kind: 'gift',
-          gift: 'coffee',
+          gift: 'romance_rose',
           gift_effect: 'splash',
         },
       }),
     );
     const bubble = await screen.findByTestId('message-m2');
-    expect(bubble).toHaveProp('accessibilityLabel', 'You sent: Coffee');
-    expect(bubble).toHaveTextContent('Coffee💦');
+    expect(bubble).toHaveProp('accessibilityLabel', 'You sent: Romance rose');
+    expect(bubble).toHaveTextContent('Romance rose💦');
     expect(screen.getByTestId('gift-status-m2')).toHaveTextContent('Not opened yet');
     expect(screen.queryByTestId('expression-tray')).toBeNull();
     expect(mockApi.post).not.toHaveBeenCalled();
@@ -271,7 +271,8 @@ describe('emoji and gifts panel', () => {
     await fireEvent.press(screen.getByTestId('chat-tray'));
     await fireEvent.press(screen.getByTestId('tray-tab-gifts'));
 
-    expect(screen.getByTestId('gift-shelf-classic')).toHaveTextContent(/^Classics/);
+    expect(screen.queryByTestId('gift-shelf-classic')).toBeNull();
+    expect(screen.queryByTestId('gift-coffee')).toBeNull();
     expect(screen.getByTestId('gift-shelf-roses')).toHaveTextContent(/^Gold roses/);
     expect(screen.getByTestId('gift-shelf-keepsakes')).toHaveTextContent(/^Gold keepsakes/);
     await fireEvent.press(screen.getByTestId('gift-adventure_compass'));
@@ -316,7 +317,7 @@ describe('emoji and gifts panel', () => {
     ).toBeTruthy();
     expect(screen.queryByTestId('effect-petals')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('gift-flowers'));
+    await fireEvent.press(screen.getByTestId('gift-beauty_rose'));
     expect(screen.getByText('Opening effect')).toBeTruthy();
     for (const effect of ['petals', 'splash', 'confetti', 'hearts']) {
       expect(screen.getByTestId(`effect-${effect}`)).toBeTruthy();
@@ -332,22 +333,27 @@ describe('emoji and gifts panel', () => {
 
     await fireEvent.press(screen.getByTestId('chat-tray'));
     await fireEvent.press(screen.getByTestId('tray-tab-gifts'));
-    await fireEvent.press(screen.getByTestId('gift-cake'));
+    await fireEvent.press(screen.getByTestId('gift-elegance_rose'));
     await fireEvent.press(screen.getByTestId('gift-send'));
 
     expect(await screen.findByTestId('queued-client-1')).toHaveProp(
       'accessibilityLabel',
-      'You sent: Cake',
+      'You sent: Elegance rose',
     );
     expect(screen.getByTestId('queued-status-client-1')).toHaveTextContent('Sending…');
     await waitFor(() =>
       expect(mockApi.post).toHaveBeenCalledWith('/v1/conversations/c1/messages', {
         idempotencyKey: 'client-1',
-        body: { client_message_id: 'client-1', kind: 'gift', gift: 'cake', gift_effect: 'petals' },
+        body: {
+          client_message_id: 'client-1',
+          kind: 'gift',
+          gift: 'elegance_rose',
+          gift_effect: 'petals',
+        },
       }),
     );
     expect(useOutboxStore.getState().items).toEqual([
-      expect.objectContaining({ clientMessageId: 'client-1', gift: 'cake', body: '' }),
+      expect.objectContaining({ clientMessageId: 'client-1', gift: 'elegance_rose', body: '' }),
     ]);
   });
 
@@ -360,7 +366,7 @@ describe('emoji and gifts panel', () => {
     await fireEvent.press(screen.getByTestId('chat-tray'));
     expect(screen.getByTestId('emoji-😀')).toBeTruthy();
     expect(screen.queryByTestId('tray-tab-gifts')).toBeNull();
-    expect(screen.queryByTestId('gift-coffee')).toBeNull();
+    expect(screen.queryByTestId('gift-romance_rose')).toBeNull();
   });
 });
 

@@ -5,7 +5,10 @@ import type { ImageSourcePropType } from 'react-native';
  * chats. The codes are the API's `GiftCode` (contracts/openapi/openapi.yaml); the pictures ship
  * with the app (assets/gifts), so a gift shows without a network.
  */
-/** The illustrated gifts. */
+/**
+ * The illustrated gifts. No longer offered in the panel; they stay known so gifts already sent
+ * still show their picture and name.
+ */
 export const CLASSIC_GIFTS = [
   'coffee',
   'postcard',
@@ -56,9 +59,8 @@ export const GIFT_CODES = [...CLASSIC_GIFTS, ...GOLD_ROSES, ...GOLD_KEEPSAKES] a
 export type GiftCode = (typeof GIFT_CODES)[number];
 export type GoldGiftCode = (typeof GOLD_ROSES)[number] | (typeof GOLD_KEEPSAKES)[number];
 
-/** The gift panel's shelves, in order. */
+/** The gift panel's shelves, in order: only the gold gifts are offered. */
 export const GIFT_SECTIONS = [
-  { key: 'classic', codes: CLASSIC_GIFTS },
   { key: 'roses', codes: GOLD_ROSES },
   { key: 'keepsakes', codes: GOLD_KEEPSAKES },
 ] as const;
