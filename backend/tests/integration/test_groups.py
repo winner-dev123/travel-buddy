@@ -180,7 +180,8 @@ def test_a_direct_invitation_notifies_the_person_invited(store: LiveApp) -> None
     listed = store.client.get("/v1/notifications", headers=_auth(guest)).json()
     assert_matches_contract(listed, "NotificationPage")
     [note] = [n for n in listed["data"] if n["type"] == "group_invitation"]
-    assert (note["entity_type"], note["entity_id"]) == ("group", group["id"])
+    # The group page is for members; the app opens the Groups list by type.
+    assert (note["entity_type"], note["entity_id"]) == (None, None)
     assert note["actor"]["id"] == owner_id
     assert group["name"] in note["body"]
     # One notification per invitation.

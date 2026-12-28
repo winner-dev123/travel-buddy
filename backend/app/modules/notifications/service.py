@@ -320,8 +320,8 @@ async def notify_from_event(
             user_id=invitee,
             kind="group_invitation",
             actor_id=inviter,
-            entity_type="group",
-            entity_id=group,
+            # No entity: the group page is for members, so the app opens the Groups list (where
+            # invitations are answered) by type; older apps just mark it read.
             payload={
                 "group_id": str(group),
                 "group_name": data.get("group_name"),
