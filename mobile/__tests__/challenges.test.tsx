@@ -407,6 +407,26 @@ describe('creating a challenge', () => {
     expect(hours).toBe(72);
   });
 
+  it('says what is still missing while the button is off', async () => {
+    mockParams = { groupId: 'g1' };
+    await renderUi(<NewChallenge />);
+    const missing = () => screen.getByTestId('new-challenge-missing');
+    expect(missing()).toHaveTextContent(/To save the draft, still needed:/);
+    expect(missing()).toHaveTextContent(/Title: at least 3 characters/);
+    expect(missing()).toHaveTextContent(/Riddle: at least 10 characters/);
+    expect(missing()).toHaveTextContent(/Accepted answers: at least one/);
+    await fireEvent.changeText(screen.getByTestId('new-challenge-title'), 'Where is the tower?');
+    await fireEvent.changeText(
+      screen.getByTestId('new-challenge-riddle'),
+      'I guard the river mouth and saw the caravels leave.',
+    );
+    expect(missing()).not.toHaveTextContent(/Title:/);
+    expect(missing()).toHaveTextContent(/Accepted answers: at least one/);
+    await fireEvent.changeText(screen.getByTestId('new-challenge-answers'), 'Belém Tower');
+    expect(screen.queryByTestId('new-challenge-missing')).toBeNull();
+    expect(screen.getByTestId('new-challenge-save')).not.toBeDisabled();
+  });
+
   it('explains refused prizes', async () => {
     mockParams = { groupId: 'g1' };
     mockApi.post.mockRejectedValueOnce(problem('reward_not_permitted', 422));

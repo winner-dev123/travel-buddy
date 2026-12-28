@@ -1441,7 +1441,18 @@
       "kind": "Jeu",
       "maxWinners": "Nombre de gagnants",
       "locked": "Une fois publié, seuls le titre, les textes, les dates, les essais et les gagnants changent. L'évaluation, les indices, les questions et les récompenses sont fixés.",
-      "editPublished": "Modifier le défi"
+      "editPublished": "Modifier le défi",
+      "missing": {
+        "heading": "Pour enregistrer le brouillon, il manque :",
+        "title": "{{field}} : au moins 3 caractères",
+        "describe": "{{field}} : au moins 10 caractères",
+        "answers": "{{field}} : au moins une",
+        "questions": "Questions : remplissez chacune et cochez la bonne réponse",
+        "items": "Objets à trouver : ajoutez-les, chacun avec un nom",
+        "winners": "{{field}} : au moins 1",
+        "coinPrize": "{{field}} : un nombre dans la plage indiquée",
+        "eligibility": "{{field}} : nécessaire pour cette récompense"
+      }
     },
     "policies": {
       "first_correct": "La première bonne réponse",

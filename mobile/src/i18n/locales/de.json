@@ -1407,7 +1407,18 @@
       "kind": "Spiel",
       "maxWinners": "Anzahl der Gewinner",
       "locked": "Nach der Veröffentlichung lassen sich nur Titel, Texte, Daten, Versuche und Gewinner ändern. Bewertung, Tipps, Fragen und Belohnungen stehen fest.",
-      "editPublished": "Challenge bearbeiten"
+      "editPublished": "Challenge bearbeiten",
+      "missing": {
+        "heading": "Zum Speichern des Entwurfs fehlt noch:",
+        "title": "{{field}}: mindestens 3 Zeichen",
+        "describe": "{{field}}: mindestens 10 Zeichen",
+        "answers": "{{field}}: mindestens eine",
+        "questions": "Fragen: jede ausfüllen und die richtige Antwort markieren",
+        "items": "Zu findende Dinge: hinzufügen, jedes mit einem Namen",
+        "winners": "{{field}}: mindestens 1",
+        "coinPrize": "{{field}}: eine Zahl im angezeigten Bereich",
+        "eligibility": "{{field}}: für diese Belohnung nötig"
+      }
     },
     "policies": {
       "first_correct": "Die erste richtige Antwort",

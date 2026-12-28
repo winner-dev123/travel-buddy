@@ -1407,7 +1407,18 @@
       "kind": "Game",
       "maxWinners": "Number of winners",
       "locked": "Once published, only the title, texts, dates, attempts and winners can change. Judging, hints, questions and rewards are fixed.",
-      "editPublished": "Edit challenge"
+      "editPublished": "Edit challenge",
+      "missing": {
+        "heading": "To save the draft, still needed:",
+        "title": "{{field}}: at least 3 characters",
+        "describe": "{{field}}: at least 10 characters",
+        "answers": "{{field}}: at least one",
+        "questions": "Questions: fill in each one and tick its right answer",
+        "items": "Items to find: add them, each with a name",
+        "winners": "{{field}}: at least 1",
+        "coinPrize": "{{field}}: a number in the range shown",
+        "eligibility": "{{field}}: needed for this reward"
+      }
     },
     "policies": {
       "first_correct": "First correct answer",

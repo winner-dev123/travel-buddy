@@ -1441,7 +1441,18 @@
       "kind": "Juego",
       "maxWinners": "Número de ganadores",
       "locked": "Una vez publicado, solo cambian el título, los textos, las fechas, los intentos y los ganadores. La evaluación, las pistas, las preguntas y las recompensas quedan fijas.",
-      "editPublished": "Editar reto"
+      "editPublished": "Editar reto",
+      "missing": {
+        "heading": "Para guardar el borrador, falta:",
+        "title": "{{field}}: al menos 3 caracteres",
+        "describe": "{{field}}: al menos 10 caracteres",
+        "answers": "{{field}}: al menos una",
+        "questions": "Preguntas: completa cada una y marca la respuesta correcta",
+        "items": "Cosas por encontrar: agrégalas, cada una con un nombre",
+        "winners": "{{field}}: al menos 1",
+        "coinPrize": "{{field}}: un número dentro del rango indicado",
+        "eligibility": "{{field}}: necesario para esta recompensa"
+      }
     },
     "policies": {
       "first_correct": "La primera respuesta correcta",

@@ -352,6 +352,31 @@ export default function NewChallengeScreen() {
     (!counted || Number.parseInt(maxWinners, 10) >= 1) &&
     (!offerCoinPrize || coinPrizeValid) &&
     (!rewardsEditable || rewardValid);
+  // Why the button is still off, in form order, so it never just looks broken.
+  const missing = [
+    title.trim().length < 3 &&
+      t('challenges.form.missing.title', { field: t('challenges.form.title') }),
+    riddle.trim().length < 10 &&
+      t('challenges.form.missing.describe', { field: t(`challenges.editor.describe.${kind}`) }),
+    needsAnswers &&
+      !hasAnswers &&
+      t('challenges.form.missing.answers', { field: t('challenges.form.answers') }),
+    !contentValid &&
+      t(
+        kind === 'scavenger_hunt'
+          ? 'challenges.form.missing.items'
+          : 'challenges.form.missing.questions',
+      ),
+    counted &&
+      !(Number.parseInt(maxWinners, 10) >= 1) &&
+      t('challenges.form.missing.winners', { field: t('challenges.form.maxWinners') }),
+    offerCoinPrize &&
+      !coinPrizeValid &&
+      t('challenges.form.missing.coinPrize', { field: t('coins.prize.label') }),
+    rewardsEditable &&
+      !rewardValid &&
+      t('challenges.form.missing.eligibility', { field: t('challenges.form.eligibility') }),
+  ].filter((line): line is string => typeof line === 'string');
 
   const chip = (selected: boolean) => [
     styles.chip,
@@ -757,6 +782,13 @@ export default function NewChallengeScreen() {
           </Notice>
         )}
         {error ? <Notice tone="error">{error}</Notice> : null}
+        {!valid && missing.length > 0 ? (
+          <Notice tone="info" testID="new-challenge-missing">
+            {[t('challenges.form.missing.heading'), ...missing.map((line) => `• ${line}`)].join(
+              '\n',
+            )}
+          </Notice>
+        ) : null}
         <Button
           label={t('challenges.form.save')}
           onPress={() => (editing ? save.mutate() : create.mutate())}
