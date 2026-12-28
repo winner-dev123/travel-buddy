@@ -2187,6 +2187,41 @@ async def grant_entitlement(
     return _grant_out(row)
 
 
+async def grant_lasting_entitlement(
+    session: AsyncSession, user_id: uuid.UUID, *, key: str, now: datetime
+) -> tuple[EntitlementGrantOut, bool]:
+    """A staff grant with no end date (the owner's own test account; only the command line makes
+    one, the staff API keeps its one-year limit). Returns the grant and whether it is new: an
+    active open-ended staff grant of the same key is reused, so running it twice adds nothing."""
+    existing = await session.scalar(
+        select(SubscriptionEntitlement)
+        .where(
+            SubscriptionEntitlement.user_id == user_id,
+            SubscriptionEntitlement.entitlement_key == key,
+            SubscriptionEntitlement.source_type == GrantSource.ADMIN_GRANT,
+            SubscriptionEntitlement.ends_at.is_(None),
+            SubscriptionEntitlement.revoked_at.is_(None),
+        )
+        .limit(1)
+    )
+    if existing is not None:
+        return _grant_out(existing), False
+    grant_id = uuid.uuid4()
+    row = SubscriptionEntitlement(
+        id=grant_id,
+        user_id=user_id,
+        entitlement_key=key,
+        source_type=GrantSource.ADMIN_GRANT,
+        source_id=grant_id,
+        starts_at=now,
+        ends_at=None,
+        created_at=now,
+    )
+    session.add(row)
+    await session.flush()
+    return _grant_out(row), True
+
+
 async def premium_member_count(session: AsyncSession, now: datetime) -> int:
     """Accounts with Premium right now from any source (staff overview)."""
     count = await session.scalar(

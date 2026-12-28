@@ -404,3 +404,41 @@ def test_grant_premium_command_unlocks_premium_features(live_app: LiveApp) -> No
         )
         == "system"
     )
+
+
+@pytest.mark.req("BILL-009")
+def test_grant_premium_command_can_give_premium_with_no_end_date(live_app: LiveApp) -> None:
+    email = f"owner.{uuid.uuid4().hex[:8]}@example.com"
+    token, user_id = _member(live_app, email)
+
+    async def run(apply: bool) -> str:
+        engine = create_async_engine(live_app.db_url)
+        try:
+            sessions = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+            async with sessions() as session, session.begin():
+                return await grant_premium(
+                    session,
+                    email=email,
+                    days=None,
+                    reason="Owner's test account",
+                    apply=apply,
+                    now=live_app.clock.now(),
+                )
+        finally:
+            await engine.dispose()
+
+    assert asyncio.run(run(False)) == f"Would give account {user_id} Premium with no end date."
+    assert asyncio.run(run(True)).startswith(f"Gave account {user_id} Premium with no end date")
+    assert asyncio.run(run(True)).startswith(f"Account {user_id} already has Premium")
+    me = live_app.client.get("/v1/users/me", headers=_auth(token)).json()
+    assert me["entitlements"]["plan"] == "premium"
+    assert me["entitlements"]["premium_until"] is None
+    assert (
+        db_scalar(
+            live_app.db_url,
+            "SELECT count(*) FROM subscription_entitlements WHERE user_id = :u "
+            "AND ends_at IS NULL AND source_type = 'admin_grant'",
+            u=user_id,
+        )
+        == 1
+    )
