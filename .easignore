@@ -1,0 +1,42 @@
+# What `eas build` uploads (EAS reads this file at the repository root). When it exists, EAS
+# ignores every .gitignore. Patterns are plain names, not paths: on Windows the CLI's matcher
+# skips patterns with a "/" in the middle, so every name below must not occur inside mobile/
+# for anything the build needs. Check with
+# `npx eas-cli build:inspect -p ios --profile ios-simulator --stage archive --output <dir>`.
+
+# The rest of the repository (the mobile app is standalone; ADR-0015).
+.claude
+.github
+.ruff_cache
+admin
+apps
+backend
+contracts
+docs
+infra
+packages
+reports
+scripts
+docker-compose.yml
+render.yaml
+vitest.config.ts
+
+# Generated, local or private files inside mobile/.
+node_modules
+android
+ios
+.expo
+coverage
+dist
+store
+.env*
+!.env.example
+
+# Signing material, wherever it is.
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision

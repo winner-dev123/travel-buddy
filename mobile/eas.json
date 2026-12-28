@@ -5,9 +5,28 @@
   },
   "build": {
     "production": {
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://travel-buddy-api-production.vercel.app",
+        "EXPO_PUBLIC_IDENTITY_PROVIDER": "firebase",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCZvEdF4YFoKIWs2QPz1P7RI6kINcQ7G2s",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com"
+      },
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "resourceClass": "default"
+      },
+      "node": "24.22.1"
+    },
+    "ios-simulator": {
+      "extends": "production",
+      "ios": {
+        "simulator": true
       }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }

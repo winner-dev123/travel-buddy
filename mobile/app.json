@@ -15,7 +15,8 @@
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "28"
     },
     "android": {
       "package": "com.travelbuddy.app",
