@@ -14,7 +14,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
   release key (certificate SHA-256 `fcf9db95…7b2d`); 1.0.0–1.0.4 used the template debug key, so
   testers uninstalled once.
 * **Google Play:** the upload is postponed by the owner.
-* **App Store:** no iOS build exists yet.
+* **App Store:** the iOS build works (2026-12-28: EAS `ios-simulator` profile, 1.0.27 build 28, built on Expo's macOS workers). The store build needs Travel Buddy's own Apple Developer account (owner enrolling; the NIRC team in the browser is another company's and must not be used) and an App Store Connect API key (Admin) so EAS creates the distribution certificate and profile: `eas build -p ios --profile production` then `eas submit -p ios`. Still to do for iOS: an iOS OAuth client in Firebase (`iosUrlScheme` for Google sign-in), Sign in with Apple, the export-compliance answer (§6). `.easignore` limits the upload to `mobile/`.
 * **Since the last review the app gained** voice messages (ADR-0040), group voice rooms on LiveKit
   (ADR-0039), 24 gold gifts (ADR-0034), place and destination photos from Wikimedia Commons
   (ADR-0038) and the microphone permission. §4, §5 and §7 now include audio.
