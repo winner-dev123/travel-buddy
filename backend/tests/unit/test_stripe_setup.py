@@ -16,6 +16,7 @@ from app.modules.billing.stripe import DEFAULT_API_VERSION, HANDLED_EVENTS, Stri
 from app.modules.billing.stripe_setup import (
     DEFAULT_CATALOG,
     Offer,
+    SetupError,
     SetupReport,
     _write_secret,
     load_offers,
@@ -68,14 +69,22 @@ class FakeAccount:
             self.webhooks[0]["enabled_events"] = events
             return httpx.Response(200, json=self.webhooks[0])
         if path == "/v1/billing_portal/configurations" and method == "GET":
-            return httpx.Response(200, json={"data": [p for p in self.portals if p["is_default"]]})
+            return httpx.Response(200, json={"data": self.portals})
         if path.startswith("/v1/billing_portal/configurations"):
+            metadata = {"app": form["metadata[app]"]} if "metadata[app]" in form else {}
             if path == "/v1/billing_portal/configurations":
-                config = {"id": f"bpc_{len(self.portals) + 1}", "is_default": False, "form": form}
+                config = {
+                    "id": f"bpc_{len(self.portals) + 1}",
+                    "is_default": False,
+                    "metadata": metadata,
+                    "form": form,
+                }
                 self.portals.append(config)
                 return httpx.Response(200, json=config)
-            self.portals[0]["form"] = form
-            return httpx.Response(200, json=self.portals[0])
+            config = next(p for p in self.portals if p["id"] == path.rsplit("/", 1)[-1])
+            config["form"] = form
+            config["metadata"] = config.get("metadata", {}) | metadata
+            return httpx.Response(200, json=config)
         return httpx.Response(404, json={})
 
     def _create_price(self, form: dict[str, str]) -> dict[str, Any]:
@@ -106,17 +115,22 @@ class FakeAccount:
             | options,
             "recurring": recurring,
             "lookup_key": form["lookup_key"],
+            "metadata": {"offer": form["metadata[offer]"]},
             "active": True,
         }
         self.prices[price["id"]] = price
         return price
 
 
-def _run(account: FakeAccount, offers: list[Offer], *, apply: bool) -> SetupReport:
+def _run(
+    account: FakeAccount, offers: list[Offer], *, apply: bool, portal: str | None = None
+) -> SetupReport:
     async def go() -> SetupReport:
         async with httpx.AsyncClient(transport=httpx.MockTransport(account.handler)) as http:
             client = StripeClient(http, secret_key="rk_test_123", webhook_secret=None)
-            return await run_setup(client, offers, webhook_url=WEBHOOK, apply=apply)
+            return await run_setup(
+                client, offers, webhook_url=WEBHOOK, apply=apply, portal_configuration=portal
+            )
 
     return asyncio.run(go())
 
@@ -180,9 +194,10 @@ def test_applying_sets_stripe_up_once() -> None:
     assert form["features[subscription_cancel][mode]"] == "at_period_end"
     switchable = {v for k, v in form.items() if k.endswith("[prices][0]")}
     assert switchable == {report.prices["premium_monthly"], report.prices["premium_annual"]}
+    assert form["metadata[app]"] == "travel_buddy"
     assert report.portal_configuration == "bpc_1"
+    assert "set STRIPE_PORTAL_CONFIGURATION=bpc_1" in report.lines
 
-    portal["is_default"] = True
     writes = len(account.writes)
     again = _run(account, offers, apply=True)
     assert len(account.prices) == 8  # found again by lookup key
@@ -240,3 +255,47 @@ def test_store_offers_can_be_listed_without_a_stripe_key(
 
     assert main(["--stores-only"]) == 0  # a dry run: no Stripe key, no database
     assert "products: would register 16" in capsys.readouterr().out
+
+
+def _someone_elses_account() -> FakeAccount:
+    """A shared account: another business has a default portal and a price of its own."""
+    account = FakeAccount()
+    account.portals.append({"id": "bpc_theirs", "is_default": True, "metadata": {}, "form": {}})
+    return account
+
+
+def test_the_default_portal_of_a_shared_account_is_left_alone() -> None:
+    account = _someone_elses_account()
+    dry = _run(account, load_offers(), apply=False)
+    assert "portal: would create ours" in dry.lines
+    report = _run(account, load_offers(), apply=True)
+    assert account.portals[0]["form"] == {}  # theirs: untouched
+    assert report.portal_configuration == "bpc_2"
+    writes = len(account.writes)
+    again = _run(account, load_offers(), apply=True)  # found again by its mark
+    assert again.portal_configuration == "bpc_2"
+    assert [p for p, _ in account.writes[writes:]] == ["/v1/billing_portal/configurations/bpc_2"]
+    assert "set STRIPE_PORTAL_CONFIGURATION=bpc_2" in again.lines  # until it is configured
+    configured = _run(account, load_offers(), apply=True, portal="bpc_2")
+    assert not any("set STRIPE_PORTAL" in line for line in configured.lines)
+    assert account.portals[0]["form"] == {}
+
+
+def test_a_lookup_key_held_by_someone_else_stops_the_run() -> None:
+    account = _someone_elses_account()
+    account.prices["price_theirs"] = {
+        "id": "price_theirs",
+        "product": "prod_theirs",
+        "unit_amount": 1000,
+        "currency": "brl",
+        "currency_options": {},
+        "recurring": None,
+        "lookup_key": "pass_week",
+        "metadata": {},
+        "active": True,
+    }
+    with pytest.raises(SetupError, match="pass_week"):
+        _run(account, load_offers(), apply=True)
+    assert account.writes == []  # nothing created, their price still active and keyed
+    assert account.prices["price_theirs"]["active"] is True
+    assert account.prices["price_theirs"]["lookup_key"] == "pass_week"

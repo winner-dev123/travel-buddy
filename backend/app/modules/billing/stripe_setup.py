@@ -9,12 +9,15 @@ Without ``--apply`` it only reports what it would do. With ``--apply``, idempote
 
 1. one Stripe Price per offer (with its Product), found again on later runs by its ``lookup_key``.
    A changed amount creates a new Price that takes the lookup key over, and the old offer row is
-   retired;
+   retired. A lookup key held by a Price that isn't ours (another business on a shared account)
+   stops the run before anything is written;
 2. the webhook endpoint for ``--webhook-url``, subscribed to exactly the events the API handles. A
    new endpoint's signing secret is written to ``--secret-out`` and never printed;
-3. the Customer Portal: cancel at period end, payment methods, invoices, switching between the
-   subscriptions. If the account has no default configuration yet, the new one's id is reported
-   for ``STRIPE_PORTAL_CONFIGURATION``;
+3. our own Customer Portal configuration: cancel at period end, payment methods, invoices,
+   switching between the subscriptions. It is ``STRIPE_PORTAL_CONFIGURATION`` when set, else the
+   one marked ``metadata[app]=travel_buddy``, else a new one; its id is reported for
+   ``STRIPE_PORTAL_CONFIGURATION``. The account's default configuration is never changed, because
+   it may serve other businesses on the same account;
 4. the offers in our ``products`` table: web rows keyed by the Price id, store rows by their SKUs.
 
 It talks to whichever Stripe account ``STRIPE_SECRET_KEY`` belongs to; the settings refuse a live
@@ -47,6 +50,15 @@ from app.modules.billing.schemas import (
 from app.modules.billing.stripe import DEFAULT_API_VERSION, HANDLED_EVENTS, StripeClient
 
 DEFAULT_CATALOG = Path(__file__).parent / "seed" / "offers.json"
+
+#: Marks the portal configuration this command owns (``metadata[app]``).
+PORTAL_APP = "travel_buddy"
+
+
+class SetupError(Exception):
+    """The account holds something this command must not change; nothing was written."""
+
+
 _INTERVALS = {"D": "day", "W": "week", "M": "month", "Y": "year"}
 
 
@@ -181,6 +193,7 @@ def _same_price(existing: dict[str, Any], offer: Offer) -> bool:
 
 async def sync_prices(stripe: StripeClient, offers: Sequence[Offer], *, apply: bool) -> SetupReport:
     report = SetupReport()
+    current: list[tuple[Offer, dict[str, Any] | None]] = []
     for offer in offers:
         found = await stripe.call(
             "GET",
@@ -192,6 +205,13 @@ async def sync_prices(stripe: StripeClient, offers: Sequence[Offer], *, apply: b
             ],
         )
         existing = (found.get("data") or [None])[0]
+        if existing is not None and (existing.get("metadata") or {}).get("offer") != offer.key:
+            raise SetupError(
+                f"price {offer.key}: the lookup key belongs to {existing.get('id')}, which isn't "
+                "one of ours; nothing was changed"
+            )
+        current.append((offer, existing))
+    for offer, existing in current:
         if existing is not None and _same_price(existing, offer):
             report.prices[offer.key] = str(existing["id"])
             report.products[offer.key] = str(existing.get("product"))
@@ -273,24 +293,44 @@ def _portal_form(offers: Sequence[Offer], report: SetupReport) -> dict[str, str]
     return form
 
 
-async def sync_portal(
-    stripe: StripeClient, offers: Sequence[Offer], report: SetupReport, *, apply: bool
-) -> None:
+async def _our_portal(stripe: StripeClient, configured: str | None) -> str | None:
+    """The portal configuration we own: the configured one, else the one carrying our mark."""
+    if configured:
+        return configured
     listed = await stripe.call(
-        "GET", "/v1/billing_portal/configurations", params=[("is_default", "true"), ("limit", "1")]
+        "GET", "/v1/billing_portal/configurations", params=[("active", "true"), ("limit", "100")]
     )
-    default = (listed.get("data") or [None])[0]
+    ours = next(
+        (c for c in listed.get("data") or [] if (c.get("metadata") or {}).get("app") == PORTAL_APP),
+        None,
+    )
+    return str(ours["id"]) if ours is not None else None
+
+
+async def sync_portal(
+    stripe: StripeClient,
+    offers: Sequence[Offer],
+    report: SetupReport,
+    *,
+    apply: bool,
+    configured: str | None = None,
+) -> None:
+    """Create or update our own portal configuration; the account's default is left alone."""
+    ours = await _our_portal(stripe, configured)
     if not apply:
-        report.say("portal: would " + ("update the default" if default else "create one"))
+        report.say(f"portal: would update ours ({ours})" if ours else "portal: would create ours")
         return
-    form = _portal_form(offers, report)
-    if default is not None:
-        await stripe.call("POST", f"/v1/billing_portal/configurations/{default['id']}", form)
-        report.say(f"portal: default updated ({default['id']})")
-        return
-    created = await stripe.call("POST", "/v1/billing_portal/configurations", form)
-    report.portal_configuration = str(created["id"])
-    report.say(f"portal: created ({created['id']}); set STRIPE_PORTAL_CONFIGURATION to use it")
+    form = {**_portal_form(offers, report), "metadata[app]": PORTAL_APP}
+    if ours is not None:
+        await stripe.call("POST", f"/v1/billing_portal/configurations/{ours}", form)
+        report.portal_configuration = ours
+        report.say(f"portal: updated ({ours})")
+    else:
+        created = await stripe.call("POST", "/v1/billing_portal/configurations", form)
+        report.portal_configuration = str(created["id"])
+        report.say(f"portal: created ({created['id']})")
+    if report.portal_configuration != configured:
+        report.say(f"set STRIPE_PORTAL_CONFIGURATION={report.portal_configuration}")
 
 
 async def register_offers(
@@ -339,13 +379,14 @@ async def run_setup(
     *,
     webhook_url: str | None,
     apply: bool,
+    portal_configuration: str | None = None,
 ) -> SetupReport:
     report = await sync_prices(stripe, offers, apply=apply)
     if webhook_url:
         await sync_webhook(stripe, webhook_url, report, apply=apply)
     else:
         report.say("webhook: skipped (no --webhook-url)")
-    await sync_portal(stripe, offers, report, apply=apply)
+    await sync_portal(stripe, offers, report, apply=apply, configured=portal_configuration)
     return report
 
 
@@ -388,7 +429,17 @@ async def _main(args: argparse.Namespace) -> int:
             api_base=settings.stripe_api_base,
             api_version=settings.stripe_api_version,
         )
-        report = await run_setup(stripe, offers, webhook_url=args.webhook_url, apply=args.apply)
+        try:
+            report = await run_setup(
+                stripe,
+                offers,
+                webhook_url=args.webhook_url,
+                apply=args.apply,
+                portal_configuration=settings.stripe_portal_configuration,
+            )
+        except SetupError as error:
+            sys.stderr.write(f"{error}\n")
+            return 1
     if report.webhook_secret:
         if args.secret_out is None:
             sys.stderr.write("A new webhook secret needs --secret-out; delete the endpoint.\n")

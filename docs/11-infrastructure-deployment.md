@@ -329,11 +329,14 @@ railway run --service api -- python -m app.modules.billing.stripe_setup --apply 
 
 * It creates a Price per offer, with a lookup key, the other currencies and the interval.
 * It creates the webhook endpoint with exactly the events above. Its signing secret goes only to `--secret-out`; put that into `STRIPE_WEBHOOK_SECRET`.
-* It sets up the Customer Portal and upserts the `web`, `ios` and `android` product rows (titles, order).
+* It sets up **its own** Customer Portal configuration (marked `metadata[app]=travel_buddy`, or the one in `STRIPE_PORTAL_CONFIGURATION`) and never changes the account's default, so a Stripe account shared with other businesses keeps their portal. Put the reported `bpc_…` id into `STRIPE_PORTAL_CONFIGURATION`.
+* A lookup key (`premium_monthly`, `pass_week`, …) already held by a Price that isn't ours stops the run before anything is written.
+* It upserts the `web`, `ios` and `android` product rows (titles, order).
 * A changed price creates a new Price and retires the old row.
 * `--stores-only --apply` registers just the App Store and Google Play rows and needs no Stripe key. Staging got them this way on 2026-11-11, so the app's paywall lists all four offers.
-* If the account had no default portal configuration, the reported `bpc_…` id goes into `STRIPE_PORTAL_CONFIGURATION`.
 * Test and live Prices differ, so each environment runs it once.
+
+**Shared account:** the production account (Edumes) also bills other businesses. The webhook only acts on our Prices and on customers the API created, and records everything else as `ignored`. Account-wide dashboard settings (payment methods, Smart Retries, emails, branding) affect those businesses too, so change them only with the account owner.
 
 **Dashboard settings** (recommended values in docs/07 §2.1):
 
