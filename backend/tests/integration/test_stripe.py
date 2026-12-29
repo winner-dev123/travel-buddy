@@ -25,6 +25,7 @@ from tests.integration.conftest import LiveApp, db_scalar
 from tests.integration.test_billing import store  # noqa: F401
 from tests.integration.test_destinations import catalog  # noqa: F401 - module-scoped fixture
 from tests.integration.test_identity_flows import _auth
+from tests.integration.test_moderation import _admin, _staff
 from tests.integration.test_posts import CRON, _problem, _tick, _user
 
 pytestmark = pytest.mark.integration
@@ -58,6 +59,8 @@ class FakeStripe:
         self.charges: dict[str, dict[str, Any]] = {}
         self.disputes: dict[str, dict[str, Any]] = {}
         self.cancelled: list[str] = []
+        self.deleted_customers: list[str] = []
+        self.down = False
         self.refunds: list[dict[str, list[str]]] = []
         self.versions: set[str] = set()
         self.price_reads = 0
@@ -79,10 +82,18 @@ class FakeStripe:
         path, method = request.url.path, request.method
         form = parse_qs(request.content.decode()) if request.content else {}
         tail = path.rsplit("/", 1)[-1]
+        if self.down:
+            return httpx.Response(503, json={})
         if path == "/v1/customers":
             self.customers += 1
             self.last_customer = f"cus_{uuid.uuid4().hex[:12]}"
             return httpx.Response(200, json={"id": self.last_customer})
+        if path.startswith("/v1/customers/") and method == "DELETE":
+            self.deleted_customers.append(tail)
+            for subscription in self.subscriptions.values():
+                if subscription["customer"] == tail:  # as Stripe does: it ends right away
+                    subscription["status"] = "canceled"
+            return httpx.Response(200, json={"id": tail, "deleted": True})
         if path == "/v1/checkout/sessions" and method == "POST":
             self.checkouts.append(form)
             session_id = self.last_session
@@ -115,7 +126,10 @@ class FakeStripe:
                 self.subscriptions[tail]["status"] = "canceled"
             return self._found(self.subscriptions.get(tail))
         if path.startswith("/v1/subscriptions/"):
-            return self._found(self.subscriptions.get(tail))
+            found = self.subscriptions.get(tail)
+            if found and method == "POST":
+                found["cancel_at_period_end"] = form["cancel_at_period_end"] == ["true"]
+            return self._found(found)
         if path.startswith("/v1/invoices/"):
             return self._found(self.invoices.get(tail))
         if path.startswith("/v1/charges/"):
@@ -708,6 +722,161 @@ def test_daily_jobs_reconcile_web_subscriptions_and_remind_before_premium_ends(
         f"WHERE user_id = '{user_id}' AND status = 'open'",
     )
     assert open_sessions == 0  # expired when the hour ran out
+
+
+def _subscribed(live: LiveApp, fake: FakeStripe) -> tuple[str, str, str]:
+    """A traveller with a paid web subscription: (token, user id, subscription id)."""
+    token, user_id = _user(live)
+    assert _checkout(live, token, _product_id(live)).status_code == 201
+    sub = fake.new_id("sub")
+    fake.subscription(sub, fake.last_customer, user_id, "active")
+    assert _status(live, "customer.subscription.created", sub) == "processed"
+    return token, user_id, sub
+
+
+def _request_deletion(live: LiveApp, token: str) -> None:
+    response = live.client.post(
+        "/v1/users/me/deletion",
+        headers={**_auth(token), "Idempotency-Key": str(uuid.uuid4())},
+        json={"confirm": True},
+    )
+    assert response.status_code == 202, response.text
+    _tick(live)
+
+
+@pytest.mark.req("AUTH-010", "BILL-005")
+def test_asking_to_delete_the_account_stops_the_web_renewal(
+    web: tuple[LiveApp, FakeStripe],
+) -> None:
+    live, fake = web
+    token, _, sub = _subscribed(live, fake)
+    _request_deletion(live, token)
+    assert fake.subscriptions[sub]["cancel_at_period_end"] is True
+    assert fake.cancelled == []  # the month already paid for stays
+    plan = _plan(live, token)
+    assert (plan["plan"], plan["active_subscription"]["auto_renew"]) == ("premium", False)
+
+    # Keeping the account never starts the charges again by itself.
+    kept = live.client.delete("/v1/users/me/deletion", headers=_auth(token))
+    assert kept.status_code == 204
+    _tick(live)
+    assert fake.subscriptions[sub]["cancel_at_period_end"] is True
+
+
+@pytest.mark.req("AUTH-010", "BILL-005")
+def test_an_unpaid_web_subscription_ends_with_the_deletion_request(
+    web: tuple[LiveApp, FakeStripe],
+) -> None:
+    live, fake = web
+    token, user_id, sub = _subscribed(live, fake)
+    fake.subscription(sub, fake.last_customer, user_id, "past_due")
+    assert _status(live, "customer.subscription.updated", sub) == "processed"
+    _request_deletion(live, token)
+    assert fake.cancelled == [sub]  # Stripe stops retrying the card
+    assert _plan(live, token)["plan"] == "free"
+
+
+@pytest.mark.req("SAFE-013", "BILL-005")
+def test_locking_an_account_for_good_stops_the_web_renewal(
+    web: tuple[LiveApp, FakeStripe],
+) -> None:
+    live, fake = web
+    moderator, _ = _staff(live)
+    week = (live.clock.now() + timedelta(days=7)).isoformat()
+    # A suspension that ends lets the person back in to cancel; one without an end, or a ban, never.
+    for action, until, stopped in (
+        ("suspend", week, False),
+        ("suspend", None, True),
+        ("ban", None, True),
+    ):
+        _, user_id, sub = _subscribed(live, fake)
+        acted = live.client.post(
+            "/v1/admin/moderation-actions",
+            headers=_admin(moderator, **{"Idempotency-Key": str(uuid.uuid4())}),
+            json={
+                "target_type": "user",
+                "target_id": user_id,
+                "action": action,
+                "reason_code": "spam",
+                **({"expires_at": until} if until else {}),
+            },
+        )
+        assert acted.status_code == 201, acted.text
+        _tick(live)
+        assert fake.subscriptions[sub]["cancel_at_period_end"] is stopped, (action, until)
+
+
+@pytest.mark.req("AUTH-010", "BILL-005")
+def test_one_unreachable_subscription_does_not_hold_up_the_others(
+    web: tuple[LiveApp, FakeStripe],
+) -> None:
+    live, fake = web
+    token, user_id, sub = _subscribed(live, fake)
+    gone = fake.new_id("sub")
+    db_scalar(
+        live.db_url,
+        "INSERT INTO subscriptions (id, user_id, provider, product_id, original_transaction_id, "
+        "status, current_period_start, environment) SELECT gen_random_uuid(), user_id, provider, "
+        "product_id, :gone, status, current_period_start, environment FROM subscriptions "
+        "WHERE original_transaction_id = :sub RETURNING 1",
+        gone=gone,
+        sub=sub,
+    )
+    _request_deletion(live, token)
+    assert fake.subscriptions[sub]["cancel_at_period_end"] is True
+    waiting = db_scalar(
+        live.db_url,
+        "SELECT status FROM asynchronous_jobs WHERE kind = 'billing.stop_web_renewals' "
+        "AND payload->'data'->>'user_id' = :u",
+        u=user_id,
+    )
+    assert waiting == "queued"  # tried again later for the one Stripe didn't answer for
+
+
+@pytest.mark.security
+@pytest.mark.req("AUTH-010", "BILL-005")
+def test_erasing_the_account_deletes_its_stripe_customer(
+    web: tuple[LiveApp, FakeStripe],
+) -> None:
+    live, fake = web
+    token, user_id, sub = _subscribed(live, fake)
+    customer = fake.last_customer
+    _request_deletion(live, token)
+    fake.subscriptions[sub]["cancel_at_period_end"] = False  # turned back on in the portal
+    due = "deletion_requested_at = now() - interval '31 days'"
+    db_scalar(live.db_url, f"UPDATE users SET {due} WHERE id = '{user_id}' RETURNING 1")  # noqa: S608
+    db_scalar(
+        live.db_url,
+        "UPDATE periodic_tasks SET next_run_at = now() - interval '1 second' "
+        "WHERE name = 'identity.account_deletions' RETURNING 1",
+    )
+    fake.down = True
+    _tick(live)
+    _tick(live)
+    assert db_scalar(live.db_url, f"SELECT count(*) FROM users WHERE id = '{user_id}'") == 0  # noqa: S608
+    assert fake.deleted_customers == []
+
+    # Stripe was down: the job is still there and succeeds later.
+    fake.down = False
+    attempts = db_scalar(
+        live.db_url,
+        "UPDATE asynchronous_jobs SET run_at = now() WHERE kind = 'billing.erase_web_customer' "
+        "AND status = 'queued' AND payload->>'customer' = :c RETURNING max_attempts",
+        c=customer,
+    )
+    assert attempts == 300
+    _tick(live)
+    assert fake.deleted_customers == [customer]
+    assert fake.subscriptions[sub]["status"] == "canceled"
+
+    # Stripe's own notice still works, and our record keeps no link to the person.
+    assert _status(live, "customer.subscription.deleted", sub) == "processed"
+    row = db_scalar(
+        live.db_url,
+        "SELECT status || ':' || (user_id IS NULL) FROM subscriptions "  # noqa: S608
+        f"WHERE original_transaction_id = '{sub}'",
+    )
+    assert row == "expired:true"
 
 
 @pytest.mark.req("BILL-003")

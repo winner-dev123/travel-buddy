@@ -119,7 +119,9 @@ With no `REDIS_URL`, `RATE_LIMIT_STORE=auto` counts in PostgreSQL (UNLOGGED `rat
 
 ### 1.3 Account deletion (BL-1.17)
 
-With Firebase (ADR-0028), `FIREBASE_PROJECT_ID` plus `GOOGLE_SERVICE_ACCOUNT_JSON` (role *Firebase Authentication Admin*) lets the saga delete the Firebase account. Accounts of either provider are handled while both are configured.
+With Firebase (ADR-0028), `FIREBASE_PROJECT_ID` plus `GOOGLE_SERVICE_ACCOUNT_JSON` (role *Firebase Authentication Admin*) lets the saga delete the Firebase account. Accounts of either provider are handled while both are configured. **Production does not have this key yet (2026-12-28).** Until it does, a deleted account's Firebase sign-in record stays, and the job finishes with the warning `idp_account_not_deleted` without trying again.
+
+Web payments: with `STRIPE_SECRET_KEY` set, a deletion request stops the account's web subscriptions from renewing, and the erasure deletes its Stripe customer (docs/07 §6). The restricted key needs write access to Subscriptions and Customers.
 
 `SUPABASE_SECRET_KEY` (server-only; a `sb_secret_…` key or the legacy `service_role` JWT) lets the deletion saga delete the Supabase Auth user once an account's 30-day grace ends. Without it, our data is still erased and the job logs `idp_account_not_deleted`. The saga runs from the hourly periodic task, so on staging it needs the cron tick (`CRON_SECRET`) or after-response ticks.
 

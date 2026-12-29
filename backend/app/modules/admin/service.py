@@ -423,6 +423,7 @@ class AdminService:
                 "target_id": str(request.target_id),
                 "reason_code": request.reason_code,
                 "restriction_kind": request.restriction_kind,
+                "expires_at": request.expires_at.isoformat() if request.expires_at else None,
                 "user_id": str(affected) if affected else None,
             },
         )

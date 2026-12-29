@@ -1076,12 +1076,14 @@ def build_job_runner(
             before_delete=[
                 groups_service.hand_over_owned_groups,
                 providers_service.hand_over_providers,
+                billing_service.erase_web_customer,
             ],
         )
     )
     handlers.update(abuse_signals.make_handlers(database.sessionmaker))
     handlers.update(groups_service.make_handlers(database.sessionmaker, clock))
     if billing is not None:
+        billing_service.subscribe(router)
         handlers.update(billing.make_handlers())
     challenges_service.subscribe(router)
     providers_service.subscribe(router)

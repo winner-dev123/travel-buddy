@@ -3,16 +3,20 @@ validation and the traveller's plan notices."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from pydantic import SecretStr, ValidationError
 
 from app.core.config import AppEnv
+from app.core.errors import AppError
 from app.modules.billing.domain import add_period, period_length
 from app.modules.billing.entitlements import Grant, GrantSource, evaluate
 from app.modules.billing.schemas import CreateProductRequest, UpdateProductRequest
 from app.modules.billing.stripe import (
+    StripeClient,
     key_livemode,
     parse_charge,
     parse_checkout,
@@ -191,3 +195,25 @@ def test_plan_notices_read_as_the_travellers_own() -> None:
         locale="en",
     )
     assert title == "Group premium"
+
+
+@pytest.mark.req("AUTH-010")
+@pytest.mark.parametrize(("status", "done"), [(200, True), (404, True), (403, False), (503, False)])
+def test_a_customer_that_is_already_gone_counts_as_deleted(status: int, done: bool) -> None:
+    asked: list[tuple[str, str]] = []
+
+    def stripe(request: httpx.Request) -> httpx.Response:
+        asked.append((request.method, request.url.path))
+        return httpx.Response(status, json={})
+
+    async def delete() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(stripe)) as http:
+            client = StripeClient(http, secret_key="rk_test_123", webhook_secret=None)
+            await client.delete_customer("cus_1")
+
+    if done:
+        asyncio.run(delete())
+    else:
+        with pytest.raises(AppError):  # the job tries again
+            asyncio.run(delete())
+    assert asked == [("DELETE", "/v1/customers/cus_1")]

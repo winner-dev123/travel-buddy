@@ -169,6 +169,11 @@ CHECKOUT_LIFETIME = timedelta(hours=1)
 CHECKOUT_REUSE_MARGIN = timedelta(minutes=5)
 RECONCILE_JOB = "billing.stripe_reconcile"
 REMINDERS_JOB = "billing.expiry_reminders"
+STOP_RENEWALS_JOB = "billing.stop_web_renewals"
+ERASE_CUSTOMER_JOB = "billing.erase_web_customer"
+# Retries wait 15 minutes at most, so this outlasts about three days without Stripe: a customer
+# left behind could go on paying for an account that no longer exists.
+ERASE_CUSTOMER_ATTEMPTS = 300
 NOTICE_EVENT = "billing.notice"
 # Premium ending in this window gets one reminder from the daily job.
 REMINDER_WINDOW = (timedelta(hours=48), timedelta(hours=72))
@@ -181,6 +186,12 @@ _INVOICE_REASONS = {
 }
 RESTORE_ROUTE = "POST /v1/billing/purchases/restore"
 _PREMIUM_STATES = (SubscriptionStatus.ACTIVE, SubscriptionStatus.IN_GRACE_PERIOD)
+# Not over yet: the provider may still charge for these.
+_RUNNING_STATES = (
+    *_PREMIUM_STATES,
+    SubscriptionStatus.IN_BILLING_RETRY,
+    SubscriptionStatus.PAUSED,
+)
 _PROVIDER_FOR_PLATFORM = {"ios": "apple", "android": "google", "web": "stripe"}
 
 
@@ -1494,14 +1505,7 @@ class BillingService:
                     select(Subscription.original_transaction_id)
                     .where(
                         Subscription.provider == "stripe",
-                        Subscription.status.in_(
-                            [
-                                SubscriptionStatus.ACTIVE,
-                                SubscriptionStatus.IN_GRACE_PERIOD,
-                                SubscriptionStatus.IN_BILLING_RETRY,
-                                SubscriptionStatus.PAUSED,
-                            ]
-                        ),
+                        Subscription.status.in_(_RUNNING_STATES),
                     )
                     .order_by(Subscription.last_event_at.nulls_first())
                     .limit(limit)
@@ -1521,6 +1525,46 @@ class BillingService:
                     duplicates += await _duplicate_web_subscriptions(session, row_id)
         await self._cancel_duplicates(list(dict.fromkeys(duplicates)))
         return updated
+
+    async def stop_web_renewals(self, user_id: uuid.UUID) -> None:
+        """The account is closing or locked for good (deletion requested, banned, suspended with
+        no end date), so the card isn't charged again: a paid period runs out and an unpaid one
+        ends now (AUTH-010). Its owner can't sign in to cancel, or has said they are leaving.
+
+        Keeping the account after all doesn't turn the renewal back on. Being charged again has to
+        be the traveller's own choice, in the customer portal."""
+        async with self._sessionmaker() as session:
+            references = list(
+                await session.scalars(
+                    select(Subscription.original_transaction_id).where(
+                        Subscription.user_id == user_id,
+                        Subscription.provider == "stripe",
+                        Subscription.status.in_(_RUNNING_STATES),
+                    )
+                )
+            )
+        if not references:
+            return
+        stripe = self._require_stripe()
+        failed: AppError | None = None
+        for reference in references:
+            try:
+                fresh = await stripe.get_subscription(reference)
+                if fresh.status == SubscriptionStatus.ACTIVE:
+                    if fresh.auto_renew:
+                        fresh = await stripe.stop_renewal(reference)
+                elif fresh.status != SubscriptionStatus.EXPIRED:
+                    await stripe.cancel_subscription(
+                        reference, idempotency_key=f"closing-cancel-{reference}"
+                    )
+                    fresh = await stripe.get_subscription(reference)
+            except AppError as exc:  # one that can't be reached doesn't hold up the others
+                failed = failed or exc
+                continue
+            async with self._sessionmaker() as session, session.begin():
+                await self._apply_stripe(session, fresh, self._clock.now())
+        if failed is not None:
+            raise failed  # the job tries again
 
     async def remind_expiring(self) -> int:
         """One reminder when Premium that won't renew ends in two to three days: passes, and
@@ -1585,7 +1629,19 @@ class BillingService:
             del job
             await self.remind_expiring()
 
-        return {RECONCILE_JOB: reconcile, REMINDERS_JOB: remind}
+        async def stop_renewals(job: platform.Job) -> None:
+            data = job.payload.get("data") or {}
+            await self.stop_web_renewals(uuid.UUID(str(data["user_id"])))
+
+        async def erase_customer(job: platform.Job) -> None:
+            await self._require_stripe().delete_customer(str(job.payload["customer"]))
+
+        return {
+            RECONCILE_JOB: reconcile,
+            REMINDERS_JOB: remind,
+            STOP_RENEWALS_JOB: stop_renewals,
+            ERASE_CUSTOMER_JOB: erase_customer,
+        }
 
     async def transactions(
         self,
@@ -2073,6 +2129,39 @@ async def _stripe_customer(session: AsyncSession, user_id: uuid.UUID) -> str | N
         )
     )
     return customer
+
+
+def _locked_for_good(data: Mapping[str, Any]) -> bool:
+    """A ban, or a suspension with no end date: the person can't sign in to cancel."""
+    if data.get("target_type") != "user":
+        return False
+    action = data.get("action")
+    return action == "ban" or (action == "suspend" and not data.get("expires_at"))
+
+
+def subscribe(router: platform.EventRouter) -> None:
+    """An account that closes stops paying on the web: its owner asked to delete it, or staff
+    locked it for good."""
+    router.subscribe("user.deletion_requested", queue="default", kind=STOP_RENEWALS_JOB)
+    router.subscribe(
+        "moderation.action_applied", queue="default", kind=STOP_RENEWALS_JOB, when=_locked_for_good
+    )
+
+
+async def erase_web_customer(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Runs before an account is erased, while its Stripe customer is still known: Stripe deletes
+    the customer, which ends every subscription and removes the saved cards (AUTH-010)."""
+    customer = await _stripe_customer(session, user_id)
+    if customer is None:
+        return
+    await platform.enqueue(
+        session,
+        queue="default",
+        kind=ERASE_CUSTOMER_JOB,
+        payload={"customer": customer},
+        dedupe_key=f"stripe-erase:{customer}",
+        max_attempts=ERASE_CUSTOMER_ATTEMPTS,
+    )
 
 
 async def purge_expired(session: AsyncSession) -> int:

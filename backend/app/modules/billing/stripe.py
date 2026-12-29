@@ -366,6 +366,7 @@ class StripeClient:
         *,
         params: list[tuple[str, str | int | float | bool | None]] | None = None,
         idempotency_key: str | None = None,
+        missing_ok: bool = False,
     ) -> dict[str, Any]:
         if not self._key:
             raise _unavailable()
@@ -385,6 +386,8 @@ class StripeClient:
             raise _unavailable() from None
         if response.status_code >= 500 or response.status_code == 429:
             raise _unavailable()
+        if response.status_code == 404 and missing_ok:
+            return {}
         if response.status_code >= 400:
             raise AppError(
                 ErrorCode.UPSTREAM_UNAVAILABLE, "The payment provider refused the request."
@@ -469,6 +472,20 @@ class StripeClient:
         await self._call(
             "DELETE", f"/v1/subscriptions/{subscription_id}", idempotency_key=idempotency_key
         )
+
+    async def stop_renewal(self, subscription_id: str) -> StripeSubscription:
+        """Nothing is charged again and the paid period runs out. Until it ends, the customer
+        portal can turn the renewal back on."""
+        return parse_subscription(
+            await self._call(
+                "POST", f"/v1/subscriptions/{subscription_id}", {"cancel_at_period_end": "true"}
+            )
+        )
+
+    async def delete_customer(self, customer_id: str) -> None:
+        """Stripe cancels whatever the customer still has running and removes the saved cards.
+        A customer that is already gone counts as deleted."""
+        await self._call("DELETE", f"/v1/customers/{customer_id}", missing_ok=True)
 
     async def refund(self, payment_intent: str, *, reason: str, idempotency_key: str) -> None:
         await self._call(
