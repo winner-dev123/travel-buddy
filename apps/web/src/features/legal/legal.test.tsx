@@ -1,12 +1,14 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { entityFor, entityFromEnv, isPublishable, type LegalEntityDraft } from './entity';
+import { FLOW_COOKIE, PENDING_COOKIE } from '@/server/idp-flow';
+import { CSRF_COOKIE, SESSION_COOKIE } from '@/server/session';
+import { entityFor, entityFromEnv, FULL_TEXT_DOCS, isPublishable, type LegalEntityDraft } from './entity';
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 
-const { AccountDeletion, ChildSafety, PrivacyPolicy } = await import('./documents');
+const { AccountDeletion, ChildSafety, CommunityGuidelines, CookiePolicy, PrivacyPolicy, TermsOfService } = await import('./documents');
 
 const COMPLETE: LegalEntityDraft = {
   legalName: 'Viagem Boa Ltda',
@@ -16,6 +18,7 @@ const COMPLETE: LegalEntityDraft = {
   childSafetyContact: { role: 'Trust & Safety lead', email: 'safety@travelbuddy.test' },
   transferMechanism: 'standard contractual clauses approved by the European Commission',
   privacyUpdated: '2027-01-15',
+  termsUpdated: '2027-01-16',
 };
 
 /** The demo and local builds: no owner details in the environment. */
@@ -23,9 +26,7 @@ const EMPTY = entityFromEnv({});
 
 describe('legal documents: publishing', () => {
   it('publishes nothing while the owner details are empty', () => {
-    expect(isPublishable('privacy', EMPTY)).toBe(false);
-    expect(isPublishable('account-deletion', EMPTY)).toBe(false);
-    expect(isPublishable('child-safety', EMPTY)).toBe(false);
+    expect(FULL_TEXT_DOCS.filter((doc) => isPublishable(doc, EMPTY))).toEqual([]);
   });
 
   it('publishes each document once the details it prints are filled in', () => {
@@ -35,12 +36,10 @@ describe('legal documents: publishing', () => {
     expect(isPublishable('child-safety', COMPLETE)).toBe(true);
   });
 
-  it('publishes the three pages when the site sets the owner details', () => {
+  it('publishes every page when the site sets the owner details', () => {
     const site = { LEGAL_NAME: 'Ana Souza', LEGAL_ADDRESS: 'Rua das Flores 10, São Paulo, Brazil', LEGAL_CONTACT_EMAIL: ' ana@travelbuddy.test ' };
     const entity = entityFromEnv(site);
-    expect(isPublishable('privacy', entity)).toBe(true);
-    expect(isPublishable('account-deletion', entity)).toBe(true);
-    expect(isPublishable('child-safety', entity)).toBe(true);
+    expect(FULL_TEXT_DOCS.filter((doc) => !isPublishable(doc, entity))).toEqual([]);
     expect(entity.childSafetyContact).toEqual({ role: 'developer, Ana Souza', email: 'ana@travelbuddy.test' });
     expect(isPublishable('privacy', entityFromEnv({ ...site, LEGAL_ADDRESS: '' }))).toBe(false);
     expect(isPublishable('child-safety', entityFromEnv({ ...site, LEGAL_NAME: undefined }))).toBe(false);
@@ -85,5 +84,35 @@ describe('legal documents: texts', () => {
     expect(container.textContent).toContain('Trust & Safety lead');
     expect(container.querySelectorAll('a[href="mailto:safety@travelbuddy.test"]')).toHaveLength(2);
     expect(container.textContent).not.toMatch(/\[|OWNER/);
+  });
+
+  it('has what the app stores ask of the terms of service', () => {
+    const { container } = render(<TermsOfService entity={entity} />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Last updated: 16 January 2027');
+    // Apple's minimum terms: name, address and contact, Apple's role, third-party beneficiary.
+    expect(text.split('Viagem Boa Ltda, Rua das Flores 10')).toHaveLength(3);
+    expect(text).toContain('not with Apple');
+    expect(text).toContain('third-party beneficiaries');
+    // Google Play and App Store: objectionable content, and how a subscription renews and ends.
+    expect(text).toContain('no tolerance for objectionable content');
+    expect(text).toContain('renew automatically until you cancel');
+    expect(container.querySelector('a[href="/legal/community-guidelines"]')).toBeTruthy();
+    expect(text).not.toMatch(/\[|OWNER/);
+  });
+
+  it('says in the community guidelines what is not allowed, how to report it and how to object', () => {
+    const { container } = render(<CommunityGuidelines entity={entity} />);
+    for (const topic of ['harassment', 'hate', 'children', 'violence', 'self-harm', 'sexual content', 'scams', 'private information', 'spam', 'Report']) {
+      expect(container.textContent).toContain(topic);
+    }
+    expect(container.querySelector('a[href="/legal/child-safety"]')).toBeTruthy();
+    expect(container.querySelector('a[href="mailto:support@travelbuddy.test"]')).toBeTruthy();
+  });
+
+  it('lists the cookies the website really sets', () => {
+    const { container } = render(<CookiePolicy entity={entity} />);
+    const names = [...container.querySelectorAll('tbody code')].map((el) => el.textContent);
+    expect(names).toEqual([SESSION_COOKIE, CSRF_COOKIE, FLOW_COOKIE, PENDING_COOKIE, 'NEXT_LOCALE']);
   });
 });

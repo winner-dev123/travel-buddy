@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { LocaleCode } from '@travelbuddy/i18n';
 import { Alert, Container } from '@travelbuddy/ui';
-import { AccountDeletion, ChildSafety, PrivacyPolicy } from '@/features/legal/documents';
+import { AccountDeletion, ChildSafety, CommunityGuidelines, CookiePolicy, PrivacyPolicy, TermsOfService } from '@/features/legal/documents';
 import { entityFor, FULL_TEXT_DOCS, isPublishable, type FullTextDoc, type LegalEntity } from '@/features/legal/entity';
 import { publicPageMetadata } from '@/lib/seo';
 import { env } from '@/server/env';
@@ -22,7 +22,10 @@ const KEY: Record<Doc, 'terms' | 'privacy' | 'cookies' | 'guidelines' | 'account
 const FULL_TEXT_ONLY: readonly Doc[] = ['account-deletion', 'child-safety'];
 
 const FULL_TEXT: Record<FullTextDoc, (props: { entity: LegalEntity }) => React.ReactElement> = {
+  terms: TermsOfService,
   privacy: PrivacyPolicy,
+  cookies: CookiePolicy,
+  'community-guidelines': CommunityGuidelines,
   'account-deletion': AccountDeletion,
   'child-safety': ChildSafety,
 };
@@ -50,10 +53,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 }
 
 /**
- * Legal pages. Privacy, account deletion and child safety render their full texts once the owner's
- * details are filled in (features/legal/entity.ts). The others are placeholders: the binding texts
- * are owned by legal counsel and served by the platform CMS (backlog). They state the product
- * commitments already made in the architecture docs and are clearly marked as drafts.
+ * Legal pages. Each renders its full text once the owner's details are set (features/legal/entity.ts),
+ * which only the production site does. Elsewhere a page is a one-line summary clearly marked as a
+ * draft, or not there at all.
  */
 export default async function LegalPage({ params }: { params: Promise<{ locale: LocaleCode; doc: string }> }) {
   const { locale, doc } = await params;

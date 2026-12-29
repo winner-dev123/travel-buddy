@@ -34,7 +34,7 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 | Users control their own content | Authors edit and delete their stories and comments in the app; story authors can remove comments on their stories; feed "hide / not interested"; group admins remove and restrict members | ✅ |
 | Act on reports within 24 hours | Moderation queue ordered by priority (SAFE-003), audit, and the staff console (ADR-0032, https://travel-buddy-staff.web.app): queue, evidence, actions on content and authors, the oldest waiting report on the overview | ✅ tooling · ⚠️ staffing rota and the first staff accounts needed |
 | Published contact information | Profile → Help & legal (SCR-116): support email (`support` in `/v1/client-config`, `SUPPORT_EMAIL`), help centre link once `SUPPORT_URL` is set, terms, privacy policy and guidelines | ✅ app · ⚠️ store listing and public help page |
-| Terms with zero tolerance for abuse | Community guidelines URL from `/v1/client-config` (`legal.community_guidelines_url`), accepted at sign-up | ✅ (legal copy pending) |
+| Terms with zero tolerance for abuse | Terms of service, accepted at sign-up, and the community guidelines they point to (`/legal/terms`, `/legal/community-guidelines`; URLs from `/v1/client-config`) | ✅ full texts, not reviewed by counsel |
 
 ## 2. Accounts
 
@@ -184,8 +184,9 @@ store or wider distribution:
    answers in form order (`play-console.md`), and the three public pages Play checks: privacy
    policy, account deletion, child safety standards (`web-pages.md`). They are on the production
    site since 2026-12-28; the owner's details come from its `LEGAL_*` settings, not from this
-   repository. No lawyer has reviewed the privacy policy yet (docs/15 §5), and the terms of use
-   are still a draft ⬜. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
+   repository. The terms of service, community guidelines and cookie policy have full texts as well.
+   No lawyer has reviewed any of them yet (docs/15 §5) ⬜. Apple also wants the developer's phone
+   number in the terms. Still needed: localized screenshots and screenshots of signed-in screens, age rating questionnaires (user-generated
    content, unrestricted messaging between users, **voice chat between users**) ⬜.
 7. **Google Play billing:** the code is ready (verification, acknowledgement, RTDN). Still needed:
    a service account with Play Developer API access, a Pub/Sub topic linked in Play Console with

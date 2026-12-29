@@ -13,6 +13,10 @@ English (`apps/web/src/features/legal`, route `/legal/[doc]`). This file is thei
   2026-12-28 and names the features that are off (AI, video, guides marketplace) as not in use.
 - When the text changes, change `privacyUpdated` in `entity.ts` and `PRIVACY_VERSION` on the
   production API, so sign-ups record the version people accepted.
+- The terms of service, community guidelines and cookie policy have full texts too. They are only
+  in `apps/web/src/features/legal/documents.tsx`, with `termsUpdated` and `TERMS_VERSION` as their
+  date. Google Play (user-generated content) and Apple (guideline 1.2, and its minimum terms for a
+  developer's own agreement) both ask for them. Counsel has not reviewed them either.
 
 Facts come from [docs/15](../../../docs/15-records-of-processing.md) (records of processing)
 and [docs/14](../../../docs/14-store-readiness.md). Change those first if something here is

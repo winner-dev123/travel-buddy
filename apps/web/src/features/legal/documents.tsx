@@ -2,9 +2,9 @@ import { Link } from '@/i18n/navigation';
 import type { LegalEntity } from './entity';
 
 /**
- * Full legal texts for Google Play (privacy policy, account deletion, child safety). They come from
- * the drafts in mobile/store/google-play/web-pages.md, whose facts come from docs/15 (records of
- * processing). Change those first if something here is wrong.
+ * Full legal texts of the website, which both app stores link to. The facts come from docs/15 (records
+ * of processing), docs/07 (subscriptions) and ADR-0042 (coins). Change those first if something here
+ * is wrong.
  *
  * English only until counsel has reviewed the texts; other locales show these with a note.
  * Each document renders only with a complete entity, so a placeholder can never go live
@@ -253,6 +253,270 @@ export function ChildSafety({ entity }: { entity: Pick<LegalEntity, 'childSafety
       <h2>Contact</h2>
       <p>
         Our child safety point of contact is the {contact.role}: <Mail to={contact.email} />.
+      </p>
+    </>
+  );
+}
+
+type TermsEntity = Pick<LegalEntity, 'legalName' | 'postalAddress' | 'supportEmail' | 'termsUpdated'>;
+
+export function TermsOfService({ entity }: { entity: TermsEntity }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Last updated: {longDate(entity.termsUpdated)}</p>
+      <p>
+        These terms are the agreement between you and {entity.legalName}, {entity.postalAddress} (“Travel Buddy”, “we”), who runs the Travel Buddy app
+        and website. By creating an account you accept these terms and our <Link href="/legal/community-guidelines">community guidelines</Link>. Our{' '}
+        <Link href="/legal/privacy">privacy policy</Link> explains how we use your data.
+      </p>
+
+      <h2>Your account</h2>
+      <ul>
+        <li>You must be 18 or older.</li>
+        <li>Give true details, keep your password safe and do not let others use your account.</li>
+        <li>
+          You can leave at any time: see <Link href="/legal/account-deletion">Delete your account</Link>.
+        </li>
+      </ul>
+
+      <h2>What you post</h2>
+      <ul>
+        <li>You keep all your rights to your stories, photos, messages and other content.</li>
+        <li>
+          To run the service, we need your permission to store, copy, resize and show your content to the people you share it with. This permission is
+          free, worldwide and non-exclusive. It ends when you delete the content or your account, except for copies the law or a safety case requires us
+          to keep.
+        </li>
+        <li>Post only what you made or are allowed to share.</li>
+      </ul>
+
+      <h2>Rules and moderation</h2>
+      <p>
+        We have no tolerance for objectionable content or abusive people. The <Link href="/legal/community-guidelines">community guidelines</Link> and the{' '}
+        <Link href="/legal/child-safety">child safety standards</Link> say what is not allowed. You can report content and people in the app, and block
+        anyone.
+      </p>
+      <p>
+        We can remove content, limit features, and suspend or close an account that breaks the rules or the law. If you think we made a mistake, write to{' '}
+        <Mail to={entity.supportEmail} /> and a person will look at it again.
+      </p>
+
+      <h2>Premium</h2>
+      <ul>
+        <li>We show the price and the period before you pay.</li>
+        <li>Monthly and yearly Premium renew automatically until you cancel. Passes last for a fixed time and do not renew.</li>
+        <li>
+          Cancel where you bought it: in Google Play, in the App Store (at least 24 hours before the period ends), or on our website. Premium then stays
+          until the end of the period you paid for. Deleting the app or your account does not cancel a store subscription.
+        </li>
+      </ul>
+
+      <h2>Coins</h2>
+      <ul>
+        <li>Coins work only inside Travel Buddy: for example to create a group, add seats, reward members or offer a game prize.</li>
+        <li>Coins are not money. They cannot be sold, exchanged for cash or used outside the app.</li>
+        <li>They do not expire, but they are lost when your account is deleted.</li>
+      </ul>
+
+      <h2>Refunds</h2>
+      <p>
+        Google Play and the App Store handle refunds for purchases made in the app, under their own rules. For a purchase on our website, write to{' '}
+        <Mail to={entity.supportEmail} />. When a purchase is refunded, the Premium or the coins it gave are taken back. You always keep the rights the
+        law gives you, for example the right to withdraw from an online purchase: 7 days in Brazil, and in many cases 14 days in the EU and the UK.
+      </p>
+
+      <h2>Games and prizes</h2>
+      <p>
+        Group games are free to enter. The organiser of a game is responsible for the prize they offer. Entry fees, raffles, bets and cash prizes are not
+        allowed. Google and Apple do not sponsor these games and have no part in them.
+      </p>
+
+      <h2>Meeting other travellers</h2>
+      <p>
+        We do not check the identity or the background of travellers. Meet in public places first, tell someone you trust where you are going, and do not
+        send money to people you have not met. Plans you make with other travellers are between you and them.
+      </p>
+
+      <h2>Travel information</h2>
+      <p>
+        Guides, maps, opening hours and tips come from our editors, other travellers and open data. They can be incomplete or out of date. Check official
+        sources before you travel, above all on safety, health and visas.
+      </p>
+
+      <h2>Our responsibility</h2>
+      <p>
+        We work to keep Travel Buddy running, but we cannot promise that it is always available or free of mistakes, and features can change. We answer for
+        damage we cause on purpose or through serious negligence, and in every case where the law does not let us limit it, including your rights as a
+        consumer. Otherwise we are not responsible for what other people do or post, or for losses that nobody could have expected.
+      </p>
+
+      <h2>Changes and ending</h2>
+      <p>
+        We tell you in the app before an important change to these terms applies. If you do not agree with it, you can delete your account. We can end this
+        agreement if you break these terms seriously or repeatedly.
+      </p>
+
+      <h2>Law</h2>
+      <p>
+        Brazilian law applies. If you are a consumer in another country, you also keep the protection of the mandatory laws of that country, and you can go
+        to its courts.
+      </p>
+
+      <h2>If you got the app from the App Store</h2>
+      <ul>
+        <li>This agreement is between you and us, not with Apple. Apple is not responsible for the app or its content and does not have to support it.</li>
+        <li>You may use the app on Apple devices that you own or control, as the App Store’s usage rules allow. You may not pass this right on.</li>
+        <li>
+          If the app does not meet a warranty that applies to it, you can tell Apple, and Apple will refund the price you paid for the app, if any. Apple
+          has no other warranty obligation.
+        </li>
+        <li>
+          We, not Apple, answer claims about the app, including claims about product liability, consumer protection, privacy and intellectual property.
+        </li>
+        <li>
+          You confirm that you are not in a country under a United States embargo, or named by its government as supporting terrorism, and that you are not
+          on its lists of prohibited or restricted parties.
+        </li>
+        <li>Follow the terms of others that apply while you use the app, such as those of your mobile data plan.</li>
+        <li>Apple and its subsidiaries are third-party beneficiaries of this agreement and may enforce it against you.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>
+        {entity.legalName}, {entity.postalAddress}, <Mail to={entity.supportEmail} />.
+      </p>
+    </>
+  );
+}
+
+export function CommunityGuidelines({ entity }: { entity: Pick<LegalEntity, 'supportEmail' | 'termsUpdated'> }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Last updated: {longDate(entity.termsUpdated)}</p>
+      <p>
+        Travel Buddy is a place for adults to share trips and travel together. These rules apply everywhere: profiles, stories, comments, photos, private
+        and group chats, voice messages, voice rooms, groups and games.
+      </p>
+
+      <h2>Be respectful</h2>
+      <ul>
+        <li>No harassment, threats, bullying or unwanted sexual messages.</li>
+        <li>
+          No hate: nothing that attacks or demeans people for their race, ethnicity, nationality, religion, disability, age, sex, sexual orientation or
+          gender identity.
+        </li>
+        <li>If someone does not want to talk, connect or meet, leave them alone.</li>
+      </ul>
+
+      <h2>Keep people safe</h2>
+      <ul>
+        <li>
+          Zero tolerance for the sexual abuse or exploitation of children. See our <Link href="/legal/child-safety">child safety standards</Link>.
+        </li>
+        <li>No violence, calls for violence, or praise for terrorism or other violent acts.</li>
+        <li>Nothing that encourages suicide, self-harm or eating disorders.</li>
+        <li>No nudity or sexual content, and no offers of sexual services.</li>
+        <li>No illegal goods or activities, such as drugs, weapons, or trade in people or protected animals.</li>
+      </ul>
+
+      <h2>Be honest</h2>
+      <ul>
+        <li>No scams, fake offers or requests for money.</li>
+        <li>Do not pretend to be another person, a business or an authority.</li>
+        <li>No spam, bulk messages or fake accounts.</li>
+      </ul>
+
+      <h2>Respect privacy and rights</h2>
+      <ul>
+        <li>Do not share other people’s private information, such as an address, phone number, document, exact location or intimate image.</li>
+        <li>Do not record voice rooms, and do not pass on private messages without permission.</li>
+        <li>Post only what you made or are allowed to share.</li>
+      </ul>
+
+      <h2>Groups, games and coins</h2>
+      <ul>
+        <li>Group owners and admins follow these rules too, and act when members break them.</li>
+        <li>Games are free to enter. No entry fees, raffles, bets or cash prizes, and no task that is dangerous or illegal.</li>
+        <li>Never use coins or gifts to pay for or reward something that breaks these rules.</li>
+      </ul>
+
+      <h2>Report and block</h2>
+      <ul>
+        <li>
+          In the app, open the menu on a profile, story, comment, message, group or game and choose <strong>Report</strong>. We never tell the person who
+          reported them.
+        </li>
+        <li>You can block anyone. You then no longer see each other’s profiles, stories, trips or messages, and they are not told.</li>
+        <li>If someone is in danger, call the local emergency services first.</li>
+      </ul>
+
+      <h2>What we do</h2>
+      <ul>
+        <li>Our team reviews reports. Reports about the safety of children come first.</li>
+        <li>
+          We can remove content, show it to fewer people, warn someone, limit what they can do (posting, commenting, messages and more), or suspend or
+          close the account. In serious cases we act at once and inform the authorities.
+        </li>
+        <li>
+          The app shows a limit on your account and when it ends. If you think we made a mistake, write to <Mail to={entity.supportEmail} /> and a person
+          will look at it again.
+        </li>
+      </ul>
+    </>
+  );
+}
+
+const COOKIES: { name: string; why: string; kept: string }[] = [
+  { name: 'tb_session', why: 'Keeps you signed in. It is encrypted, and scripts on the page cannot read it', kept: 'Until you sign out, at most 60 days after your last visit' },
+  { name: 'tb_csrf', why: 'Protects your account against forged requests from other sites', kept: '30 days' },
+  { name: 'tb_idp_flow', why: 'Carries you through signing in or resetting your password', kept: '1 hour' },
+  { name: 'tb_idp_pending', why: 'Lets you finish creating your account or choosing a new password', kept: '15 minutes' },
+  { name: 'NEXT_LOCALE', why: 'Remembers the language you chose', kept: 'Until you close the browser' },
+];
+
+export function CookiePolicy({ entity }: { entity: Pick<LegalEntity, 'privacyEmail' | 'termsUpdated'> }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Last updated: {longDate(entity.termsUpdated)}</p>
+      <p>
+        The Travel Buddy website uses only the cookies it needs to work. It has no advertising or analytics cookies, so there is no cookie banner to accept.
+      </p>
+      <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Cookie</th>
+              <th scope="col">Why</th>
+              <th scope="col">Kept</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COOKIES.map((cookie) => (
+              <tr key={cookie.name}>
+                <td>
+                  <code>{cookie.name}</code>
+                </td>
+                <td>{cookie.why}</td>
+                <td>{cookie.kept}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Storage on your device</h2>
+      <p>
+        Your browser also keeps a few settings for the website on your device, such as the light or dark theme, unfinished stories and whether you turned
+        location on. They are not used to follow you.
+      </p>
+
+      <h2>Other sites</h2>
+      <p>“Continue with Google” opens a Google window, and paying opens a Stripe page. Those sites set their own cookies under their own policies.</p>
+
+      <h2>Your choice</h2>
+      <p>
+        You can delete or block cookies in your browser. Without them you can still read the public pages, but you cannot stay signed in. Questions? Write
+        to <Mail to={entity.privacyEmail} />.
       </p>
     </>
   );
