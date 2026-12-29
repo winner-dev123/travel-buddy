@@ -14,11 +14,35 @@
       },
       "oauth_client": [
         {
+          "client_id": "319973435011-294gbviu5sbvf1312bs8tfsajh8u0hff.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.edumes.travelbuddy",
+            "certificate_hash": "32d8809d253e25c0989bde3567c94de6a67b86fd"
+          }
+        },
+        {
+          "client_id": "319973435011-4p4choiuebs42orvpr8gfq0djs3h9j57.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.edumes.travelbuddy",
+            "certificate_hash": "1f1899149cfecbea03a1884f73203506debce699"
+          }
+        },
+        {
           "client_id": "319973435011-5oskfog8qdfrmvnk9erqp2td7r7ruvpf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.edumes.travelbuddy",
             "certificate_hash": "75fa94eaa376a3b5209805301040280525ca7e56"
+          }
+        },
+        {
+          "client_id": "319973435011-d2uius8nl9gn00725hojae929hvvdthb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.edumes.travelbuddy",
+            "certificate_hash": "cf8eb9892ba4bc5cb9c40848f3413c30a919688d"
           }
         },
         {
