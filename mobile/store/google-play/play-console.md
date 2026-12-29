@@ -2,7 +2,7 @@
 
 Ready-to-enter answers for the Play Console forms, in the order Play asks for them
 (App content, Store listing, Release). They describe the **production** build on 2026-12-28
-(version 1.0.27, versionCode 28, production feature flags). The source records are
+(version 1.0.28, versionCode 29, production feature flags). The source records are
 [docs/14](../../../docs/14-store-readiness.md) (store readiness, permissions, data safety) and
 [docs/15](../../../docs/15-records-of-processing.md) (records of processing). Re-check them
 when a feature flag changes. Example: turning on `post_video` adds Videos, and turning on
@@ -23,7 +23,7 @@ entered as written.
 
 Checked in that bundle: production API, store purchases on, `BILLING` permission, target Android 16 (API 36, Play's minimum since 2026-08-31), all 64-bit libraries aligned for 16 KB pages, Firebase push configured. The workflow keeps its files for 14 days; after 2027-01-11 run it again (same inputs) to get a fresh one.
 
-**Build a fresh bundle before the first upload.** The app changed after that run: since 2026-12-28 the Delete account screen says that the store goes on charging for a subscription and links to Google Play's subscription page, which Play's account deletion rules ask for. Run the workflow again from `main` with the same inputs and check the new file the same way.
+**Build a fresh bundle before the first upload.** The app changed after that run: since 2026-12-28 the Delete account screen says that the store goes on charging for a subscription and links to Google Play's subscription page, which Play's account deletion rules ask for. Version 1.0.28 (versionCode 29) carries it: run the workflow again from `main` with the same inputs and check the new file the same way.
 
 Play signs the app with its own key, so a phone that has the APK from GitHub cannot update to the Play version: the tester uninstalls the APK first, then installs from the test link and signs in again.
 

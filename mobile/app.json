@@ -4,7 +4,7 @@
     "slug": "travel-buddy",
     "owner": "travel-buddy-app",
     "scheme": "travelbuddy",
-    "version": "1.0.27",
+    "version": "1.0.28",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -20,11 +20,11 @@
           "NSAllowsLocalNetworking": true
         }
       },
-      "buildNumber": "28"
+      "buildNumber": "29"
     },
     "android": {
       "package": "com.travelbuddy.app",
-      "versionCode": 28,
+      "versionCode": 29,
       "adaptiveIcon": {
         "backgroundColor": "#E4E0DB",
         "foregroundImage": "./assets/android-icon-foreground.png",
