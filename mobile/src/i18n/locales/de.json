@@ -312,8 +312,14 @@
     "unblock": "Entsperren",
     "unblockFailed": "Entsperren fehlgeschlagen. Versuche es erneut.",
     "noBlocked": "Du hast niemanden blockiert.",
-    "deleteExplain": "Wenn du dein Konto löschst, werden dein Profil, deine Geschichten, Kommentare, Fotos und Nachrichten entfernt.",
+    "deleteExplain": "Wenn du dein Konto löschst, werden dein Profil, deine Geschichten, Kommentare, Fotos und Nachrichten entfernt. Deine restlichen Münzen verfallen.",
     "deleteGrace": "Du hast 30 Tage Bedenkzeit: Meldest du dich in dieser Zeit wieder an, wird die Löschung abgebrochen. Danach ist sie endgültig.",
+    "deleteSubscription": {
+      "app_store": "Apple rechnet dein Premium-Abo ab. Wenn du dein Konto löschst, läuft das Abo weiter und Apple bucht weiter ab. Kündige es zuerst im App Store.",
+      "google_play": "Google Play rechnet dein Premium-Abo ab. Wenn du dein Konto löschst, läuft das Abo weiter und Google bucht weiter ab. Kündige es zuerst bei Google Play.",
+      "stripe_portal": "Du hast auf unserer Website abonniert. Sobald du die Löschung deines Kontos beantragst, verlängert sich das Abo nicht mehr. Es startet nicht von selbst wieder, wenn du dein Konto doch behältst.",
+      "unknown": "Wenn du Premium in einem App-Store abonniert hast, kündige das Abo zuerst dort. Das Löschen deines Kontos beendet es nicht."
+    },
     "deleteReason": "Warum gehst du? (optional)",
     "deleteConfirm": "Ich verstehe, dass mein Konto nach 30 Tagen gelöscht wird",
     "deleteSubmit": "Mein Konto löschen",

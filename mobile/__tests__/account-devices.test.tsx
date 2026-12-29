@@ -1,4 +1,4 @@
-// req: AUTH-006, BILL-005, POST-006
+// req: AUTH-006, AUTH-010, BILL-005, POST-006
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -6,13 +6,20 @@ import { Alert, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Entitlements } from '@/features/account/api';
+import { renewsAt } from '@/features/billing/manage';
 import { i18n } from '@/i18n';
 
+import DeleteAccount from '../app/settings/delete-account';
 import FollowRequests from '../app/settings/follow-requests';
 import Sessions from '../app/settings/sessions';
 import Subscription from '../app/settings/subscription';
 
-const mockApi = { get: jest.fn(), delete: jest.fn(), post: jest.fn() };
+const mockApi = {
+  get: jest.fn(),
+  delete: jest.fn(),
+  post: jest.fn(),
+  newIdempotencyKey: () => 'key-1',
+};
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
 jest.mock('expo-router', () => ({
@@ -255,5 +262,57 @@ describe('follow requests', () => {
     mockApi.get.mockResolvedValue({ data: [], page: { next_cursor: null, has_more: false } });
     await renderScreen(<FollowRequests />);
     expect(await screen.findByTestId('follow-requests-empty')).toBeTruthy();
+  });
+});
+
+describe('deleting an account with a subscription', () => {
+  const bought = (
+    provider: 'apple' | 'google' | 'stripe',
+    management: 'app_store' | 'google_play' | 'stripe_portal',
+    auto_renew = true,
+  ) =>
+    entitlements({ active_subscription: { provider, product_id: 'p1', auto_renew, management } });
+
+  it.each([
+    [bought('apple', 'app_store'), /Apple goes on charging you/, 'apps.apple.com'],
+    [bought('google', 'google_play'), /Google goes on charging you/, 'play.google.com'],
+  ])('warns that the store goes on charging and links to it', async (plan, warning, store) => {
+    mockApi.get.mockResolvedValueOnce(plan);
+    await renderScreen(<DeleteAccount />);
+    expect(await screen.findByTestId('delete-subscription')).toHaveTextContent(warning);
+    await fireEvent.press(screen.getByTestId('delete-manage-subscription'));
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(`https://${store}/`));
+  });
+
+  it('says that a website subscription stops renewing, without a link', async () => {
+    mockApi.get.mockResolvedValueOnce(bought('stripe', 'stripe_portal'));
+    await renderScreen(<DeleteAccount />);
+    expect(await screen.findByTestId('delete-subscription')).toHaveTextContent(
+      /the subscription stops renewing/,
+    );
+    expect(screen.queryByTestId('delete-manage-subscription')).toBeNull();
+  });
+
+  it('gives the general advice when the subscription is paused or cannot be read', async () => {
+    mockApi.get.mockResolvedValueOnce(
+      entitlements({ plan: 'free', status: 'paused', active_subscription: null }),
+    );
+    const paused = await renderScreen(<DeleteAccount />);
+    expect(await screen.findByTestId('delete-subscription')).toHaveTextContent(/in an app store/);
+    expect(screen.getByTestId('delete-manage-subscription')).toBeOnTheScreen();
+    await paused.unmount();
+
+    mockApi.get.mockRejectedValueOnce(new Error('offline'));
+    await renderScreen(<DeleteAccount />);
+    expect(await screen.findByTestId('delete-subscription')).toHaveTextContent(/in an app store/);
+  });
+
+  it('has nothing to say when no more charges are coming', () => {
+    expect(renewsAt(bought('google', 'google_play', false))).toBeNull();
+    expect(
+      renewsAt(entitlements({ plan: 'free', status: 'none', active_subscription: null })),
+    ).toBeNull();
+    // Premium from a pass or a promotion: there is no subscription to cancel.
+    expect(renewsAt(entitlements({ active_subscription: null }))).toBeNull();
   });
 });

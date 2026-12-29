@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import Constants from 'expo-constants';
 import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,12 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
 import { Button, Notice } from '@/components/Form';
-import {
-  accountKeys,
-  type Entitlements,
-  fetchEntitlements,
-  type QuotaKey,
-} from '@/features/account/api';
+import { accountKeys, fetchEntitlements, type QuotaKey } from '@/features/account/api';
+import { managementUrl } from '@/features/billing/manage';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const QUOTAS = {
@@ -22,19 +17,6 @@ const QUOTAS = {
   'offline.packages': 'subscription.quota.offline_packages',
   'groups.owned': 'subscription.quota.groups_owned',
 } as const satisfies Record<QuotaKey, string>;
-
-/** Where each store lets people change or cancel a subscription (store rules: the app never
- * cancels on its own). Stripe subscriptions are managed on the website. */
-function managementUrl(
-  management: NonNullable<Entitlements['active_subscription']>['management'],
-): string | null {
-  if (management === 'app_store') return 'https://apps.apple.com/account/subscriptions';
-  if (management === 'google_play') {
-    const pkg = Constants.expoConfig?.android?.package ?? 'com.travelbuddy.app';
-    return `https://play.google.com/store/account/subscriptions?package=${encodeURIComponent(pkg)}`;
-  }
-  return null;
-}
 
 /** SCR-111 Subscription: plan, renewal, store grace and quota use, with the store's own
  * management page (BILL-004, docs/07). Read-only: purchases happen on the paywall. */

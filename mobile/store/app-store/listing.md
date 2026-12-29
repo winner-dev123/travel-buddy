@@ -305,7 +305,8 @@ There are no third-party ads or analytics SDKs, and nothing is used for tracking
 - **Sign in with Apple:** the app offers "Continue with Google", so guideline 4.8 requires "Sign in with Apple"
   as well. The app already shows the Apple button on iPhone. Before submitting, enable the Apple provider in
   Firebase Authentication. That needs a Services ID and a Sign in with Apple key from the Apple Developer account.
-- **Account deletion:** Settings → Delete account (guideline 5.1.1(v)).
+- **Account deletion:** Settings → Delete account (guideline 5.1.1(v)). With an active subscription the screen says
+  that Apple goes on billing and links to the App Store's subscription page, as Apple's account deletion guidance asks.
 - **Purchases:** Premium and coins are bought through Apple in-app purchase. "Restore purchases" is on the
   paywall.
 - **Reporting and blocking:** every profile, post, comment and message has Report. Profiles have Block

@@ -23,6 +23,8 @@ entered as written.
 
 Checked in that bundle: production API, store purchases on, `BILLING` permission, target Android 16 (API 36, Play's minimum since 2026-08-31), all 64-bit libraries aligned for 16 KB pages, Firebase push configured. The workflow keeps its files for 14 days; after 2027-01-11 run it again (same inputs) to get a fresh one.
 
+**Build a fresh bundle before the first upload.** The app changed after that run: since 2026-12-28 the Delete account screen says that the store goes on charging for a subscription and links to Google Play's subscription page, which Play's account deletion rules ask for. Run the workflow again from `main` with the same inputs and check the new file the same way.
+
 Play signs the app with its own key, so a phone that has the APK from GitHub cannot update to the Play version: the tester uninstalls the APK first, then installs from the test link and signs in again.
 
 After the first upload, add the SHA-1 of the **Play App Signing key** from App integrity to
@@ -122,7 +124,8 @@ ethnicity, Political or religious beliefs, Sexual orientation.
 - In-app path: Profile → Settings → Delete account (30-day grace period, cancellable, then
   full deletion).
 - Web URL: `https://travel-buddy-web-production.vercel.app/legal/account-deletion`. It explains the
-  way in the app, on the website (Settings → Delete account) and by email.
+  way in the app, on the website (Settings → Delete account) and by email, and what a person
+  with a subscription has to do first (cancel it in the store).
 - What is deleted: the account and everything linked to it (profile, stories, comments,
   messages, photos, voice messages, trips, group memberships). What is kept: purchase records
   for 7 years for tax law, pseudonymized; moderation records for the periods in docs/15.

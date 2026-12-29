@@ -1,16 +1,20 @@
+import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getApiClient } from '@/api';
 import { describeAuthError } from '@/auth/errors';
 import { Button, Notice, SwitchRow, TextField } from '@/components/Form';
-import { requestDeletion } from '@/features/account/api';
+import { accountKeys, fetchEntitlements, requestDeletion } from '@/features/account/api';
+import { managementUrl, renewsAt } from '@/features/billing/manage';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-118 Delete account: 30-day grace period, cancellable by signing in (AUTH-010). */
+/** SCR-113 Delete account: 30-day grace period, cancellable by signing in (AUTH-010). A store goes
+ * on charging for a subscription until it is cancelled there, so the screen says so and links to
+ * it first (App Store and Google Play account deletion rules). */
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
   const theme = useAppTheme();
@@ -20,6 +24,17 @@ export default function DeleteAccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(getApiClient().newIdempotencyKey());
+  const entitlements = useQuery({
+    queryKey: accountKeys.entitlements,
+    queryFn: () => fetchEntitlements(getApiClient()),
+  });
+  const renews = entitlements.data
+    ? renewsAt(entitlements.data)
+    : entitlements.isError
+      ? 'unknown'
+      : null;
+  const thisStore = Platform.OS === 'ios' ? 'app_store' : 'google_play';
+  const manage = renews ? managementUrl(renews === 'unknown' ? thisStore : renews) : null;
 
   async function submit(): Promise<void> {
     setError(null);
@@ -50,6 +65,19 @@ export default function DeleteAccountScreen() {
         <Text style={[theme.typography.body, { color: theme.colors.textSecondary }]}>
           {t('account.deleteGrace')}
         </Text>
+        {renews ? (
+          <Notice tone={renews === 'stripe_portal' ? 'info' : 'error'} testID="delete-subscription">
+            {t(`account.deleteSubscription.${renews}`)}
+          </Notice>
+        ) : null}
+        {manage ? (
+          <Button
+            label={t('subscription.manage')}
+            variant="secondary"
+            onPress={() => void Linking.openURL(manage).catch(() => undefined)}
+            testID="delete-manage-subscription"
+          />
+        ) : null}
         <TextField
           label={t('account.deleteReason')}
           value={reason}

@@ -313,8 +313,14 @@
     "unblock": "Débloquer",
     "unblockFailed": "Impossible de débloquer. Réessayez.",
     "noBlocked": "Vous n'avez bloqué personne.",
-    "deleteExplain": "Supprimer votre compte efface votre profil, vos récits, commentaires, photos et messages.",
+    "deleteExplain": "Supprimer votre compte efface votre profil, vos récits, commentaires, photos et messages. Les pièces qui vous restent sont perdues.",
     "deleteGrace": "Vous avez 30 jours pour changer d'avis : vous reconnecter pendant cette période annule la suppression. Ensuite, c'est définitif.",
+    "deleteSubscription": {
+      "app_store": "Apple facture votre abonnement Premium. Supprimer votre compte ne le résilie pas, et Apple continue de vous facturer. Résiliez-le d'abord dans l'App Store.",
+      "google_play": "Google Play facture votre abonnement Premium. Supprimer votre compte ne le résilie pas, et Google continue de vous facturer. Résiliez-le d'abord dans Google Play.",
+      "stripe_portal": "Vous vous êtes abonné sur notre site web. Quand vous demandez la suppression du compte, l'abonnement ne se renouvelle plus. Il ne reprend pas tout seul si vous gardez finalement votre compte.",
+      "unknown": "Si vous avez souscrit Premium dans une boutique d'applications, résiliez d'abord l'abonnement là-bas. Supprimer votre compte ne le résilie pas."
+    },
     "deleteReason": "Pourquoi partez-vous ? (facultatif)",
     "deleteConfirm": "Je comprends que mon compte sera supprimé dans 30 jours",
     "deleteSubmit": "Supprimer mon compte",

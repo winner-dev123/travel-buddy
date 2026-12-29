@@ -313,8 +313,14 @@
     "unblock": "Desbloquear",
     "unblockFailed": "No se pudo desbloquear. Inténtalo de nuevo.",
     "noBlocked": "No has bloqueado a nadie.",
-    "deleteExplain": "Eliminar tu cuenta borra tu perfil, historias, comentarios, fotos y mensajes.",
+    "deleteExplain": "Eliminar tu cuenta borra tu perfil, historias, comentarios, fotos y mensajes. Las monedas que te queden se pierden.",
     "deleteGrace": "Tienes 30 días para cambiar de opinión: si vuelves a iniciar sesión en ese plazo, se cancela la eliminación. Después no se puede deshacer.",
+    "deleteSubscription": {
+      "app_store": "Apple cobra tu suscripción Premium. Eliminar la cuenta no la cancela y Apple seguirá cobrándote. Cancélala primero en el App Store.",
+      "google_play": "Google Play cobra tu suscripción Premium. Eliminar la cuenta no la cancela y Google seguirá cobrándote. Cancélala primero en Google Play.",
+      "stripe_portal": "Te suscribiste en nuestro sitio web. Cuando pides eliminar la cuenta, la suscripción deja de renovarse. No se reactiva sola si al final conservas la cuenta.",
+      "unknown": "Si te suscribiste a Premium en una tienda de aplicaciones, cancela primero la suscripción allí. Eliminar la cuenta no la cancela."
+    },
     "deleteReason": "¿Por qué te vas? (opcional)",
     "deleteConfirm": "Entiendo que mi cuenta se eliminará en 30 días",
     "deleteSubmit": "Eliminar mi cuenta",

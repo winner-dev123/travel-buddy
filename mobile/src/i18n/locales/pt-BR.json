@@ -313,8 +313,14 @@
     "unblock": "Desbloquear",
     "unblockFailed": "Não foi possível desbloquear. Tente de novo.",
     "noBlocked": "Você não bloqueou ninguém.",
-    "deleteExplain": "Excluir sua conta remove seu perfil, histórias, comentários, fotos e mensagens.",
+    "deleteExplain": "Excluir sua conta remove seu perfil, histórias, comentários, fotos e mensagens. As moedas que restarem são perdidas.",
     "deleteGrace": "Você tem 30 dias para mudar de ideia: entrar novamente nesse período cancela a exclusão. Depois disso não é possível desfazer.",
+    "deleteSubscription": {
+      "app_store": "A Apple cobra a sua assinatura Premium. Excluir a conta não cancela a assinatura, e a Apple continua cobrando. Cancele primeiro na App Store.",
+      "google_play": "O Google Play cobra a sua assinatura Premium. Excluir a conta não cancela a assinatura, e o Google continua cobrando. Cancele primeiro no Google Play.",
+      "stripe_portal": "Você assinou pelo nosso site. Quando você pede a exclusão da conta, a assinatura deixa de ser renovada. Ela não volta sozinha se você decidir manter a conta.",
+      "unknown": "Se você assinou o Premium em uma loja de aplicativos, cancele a assinatura lá primeiro. Excluir a conta não cancela a assinatura."
+    },
     "deleteReason": "Por que você está saindo? (opcional)",
     "deleteConfirm": "Entendo que minha conta será excluída após 30 dias",
     "deleteSubmit": "Excluir minha conta",

@@ -40,8 +40,9 @@ the first submission, close the gaps listed in [§6](#6-gaps-before-the-first-su
 
 | Requirement | Where it lives | Status |
 |---|---|---|
-| Account deletion inside the app (App Store 5.1.1(v)) | Settings → Delete account (SCR-113): 30-day grace, cancellable, then full deletion (AUTH-010) | ✅ |
-| Deletion outside the app (Google Play data deletion URL) | Website Settings → Delete account (same API, 4c05aaa) and the public page `/legal/account-deletion` | ✅ published 2026-12-28 |
+| Account deletion inside the app (App Store 5.1.1(v)) | Settings → Delete account (SCR-113): 30-day grace, cancellable, then full deletion (AUTH-010) | ✅ · ⚠️ production must have `GOOGLE_SERVICE_ACCOUNT_JSON`, or the Firebase sign-in account stays (docs/11 §1.3) |
+| Subscriptions when an account is deleted (Apple's account deletion guidance; Play: steps before deletion must be stated) | The deletion screen says who goes on charging (Apple, Google Play) and links to the store's subscription page. A website subscription stops renewing when deletion is requested, and the Stripe customer is deleted with the account. The public page says the same | ✅ app, from the first build after 2026-12-28 · ✅ API · ⬜ the website's own Settings → Delete account shows no notice yet (web workstream) |
+| Deletion outside the app (Google Play data deletion URL) | Website Settings → Delete account (same API, 4c05aaa) and the public page `/legal/account-deletion`. For someone who can't sign in, the page gives the support address, and staff schedule the deletion in the console (user page → Privacy requests → Delete account) | ✅ published 2026-12-28 |
 | Data access (GDPR Art. 15/20) | Settings → Your data: archive within minutes, 7-day link (AUTH-011, BL-6.03) | ✅ |
 | Sign in with Apple (App Store 4.8) | Required when the app offers other third-party sign-in. The apps show "Continue with Apple / Google" only for providers listed in `AUTH_SOCIAL_PROVIDERS`, with Apple first on iOS; enable Apple together with Google (docs/11 §1.12). With Firebase, the native Google Sign-In and Sign in with Apple modules return the provider's token to Firebase (BL-6.12) | ✅ built · ⬜ providers to enable in Firebase Authentication and in `AUTH_SOCIAL_PROVIDERS` |
 | Minimum age | 18 by default (`MINIMUM_AGE`), birth date at sign-up, under-age sign-ups refused | ✅ |
