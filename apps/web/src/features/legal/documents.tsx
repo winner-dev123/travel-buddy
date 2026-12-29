@@ -197,7 +197,20 @@ export function AccountDeletion({ entity }: { entity: Pick<LegalEntity, 'support
         </li>
         <li>
           <strong>If you can’t sign in:</strong> write to <Mail to={entity.supportEmail} /> from the email address of your account, with the subject
-          “Delete my account”. We confirm and delete it within 30 days.
+          “Delete my account”. We reply to that address to check that it is you, and then start the deletion. The same 30 days apply.
+        </li>
+      </ul>
+
+      <h2>If you pay for Premium</h2>
+      <ul>
+        <li>
+          <strong>Bought in Google Play or the App Store:</strong> deleting your account does not cancel the subscription, and the store goes on
+          charging you. Cancel it in the store first: <a href="https://play.google.com/store/account/subscriptions">Google Play subscriptions</a> or{' '}
+          <a href="https://apps.apple.com/account/subscriptions">App Store subscriptions</a>.
+        </li>
+        <li>
+          <strong>Bought on our website:</strong> it stops renewing when you ask for the deletion, and it does not start again by itself if you keep
+          your account. Premium ends when the account is deleted, even if part of the paid period is left.
         </li>
       </ul>
 
@@ -207,7 +220,10 @@ export function AccountDeletion({ entity }: { entity: Pick<LegalEntity, 'support
           You have <strong>30 days</strong> to change your mind: signing in again during that time cancels the deletion. After that it is deleted for
           good.
         </li>
-        <li>We delete your profile, stories, photos, comments, messages, voice messages, trips, saved places and group memberships.</li>
+        <li>
+          We delete your profile, stories, photos, comments, messages, voice messages, trips, saved places and group memberships. Coins you have left
+          are lost.
+        </li>
         <li>
           We keep only what the law requires: purchase records for 7 years for tax purposes, with your identity removed; and records of safety reports
           and moderation actions for the periods in our <Link href="/legal/privacy">privacy policy</Link>.

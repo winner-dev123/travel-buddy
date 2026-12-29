@@ -130,15 +130,25 @@ You can delete your account and its data at any time.
 **On the website:** [sign in](/login), open Settings and choose Delete account.
 
 **Without the app, or if you can't sign in:** write to [OWNER: support address] from the
-email address of your account, with the subject "Delete my account". We confirm and delete it
-within 30 days.
+email address of your account, with the subject "Delete my account". We reply to that address
+to check that it is you, and then start the deletion. The same 30 days apply.
+
+**If you pay for Premium**
+
+- **Bought in Google Play or the App Store:** deleting your account does not cancel the
+  subscription, and the store goes on charging you. Cancel it in the store first:
+  [Google Play subscriptions](https://play.google.com/store/account/subscriptions) or
+  [App Store subscriptions](https://apps.apple.com/account/subscriptions).
+- **Bought on our website:** it stops renewing when you ask for the deletion, and it does not
+  start again by itself if you keep your account. Premium ends when the account is deleted, even
+  if part of the paid period is left.
 
 **What happens next**
 
 - You have **30 days** to change your mind: signing in again during that time cancels the
   deletion. After that it is deleted for good.
 - We delete your profile, stories, photos, comments, messages, voice messages, trips, saved
-  places and group memberships.
+  places and group memberships. Coins you have left are lost.
 - We keep only what the law requires: purchase records for 7 years for tax purposes, with
   your identity removed; and records of safety reports and moderation actions for the periods
   in our [privacy policy](/legal/privacy).

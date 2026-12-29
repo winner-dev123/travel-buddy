@@ -79,6 +79,15 @@ describe('legal documents: texts', () => {
     expect(container.textContent).not.toMatch(/\[|OWNER/);
   });
 
+  it('says what deleting an account does to a subscription, and where to cancel one', () => {
+    const { container } = render(<AccountDeletion entity={entity} />);
+    // Both stores ask for this: the steps a person has to take before deleting.
+    expect(container.textContent).toContain('the store goes on charging you');
+    expect(container.querySelector('a[href="https://play.google.com/store/account/subscriptions"]')).toBeTruthy();
+    expect(container.querySelector('a[href="https://apps.apple.com/account/subscriptions"]')).toBeTruthy();
+    expect(container.textContent).toContain('it stops renewing when you ask for the deletion');
+  });
+
   it('names the child safety point of contact', () => {
     const { container } = render(<ChildSafety entity={entity} />);
     expect(container.textContent).toContain('Trust & Safety lead');
