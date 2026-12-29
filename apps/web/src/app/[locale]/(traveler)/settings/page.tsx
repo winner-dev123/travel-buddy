@@ -3,7 +3,7 @@ import type { LocaleCode } from '@travelbuddy/i18n';
 import { Container } from '@travelbuddy/ui';
 import { BrowserNotifications } from '@/features/notifications/browser-notifications';
 import { BlockedUsers } from '@/features/settings/blocked-users';
-import { DeleteAccount } from '@/features/settings/delete-account';
+import { DeleteAccount, renewsAt } from '@/features/settings/delete-account';
 import { PrivacySettingsForm } from '@/features/settings/privacy-settings';
 import { TranslationSetting } from '@/features/settings/translation-setting';
 import { getMe } from '@/server/viewer';
@@ -47,7 +47,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
           {t('deleteAccount.heading')}
         </h2>
         {/* Keyed on the server state so a refresh after a change elsewhere remounts it. */}
-        <DeleteAccount key={me.account.deletion_scheduled_for ?? 'active'} scheduledFor={me.account.deletion_scheduled_for ?? null} />
+        <DeleteAccount
+          key={me.account.deletion_scheduled_for ?? 'active'}
+          scheduledFor={me.account.deletion_scheduled_for ?? null}
+          renews={renewsAt(me.entitlements)}
+        />
       </section>
       <p className="text-sm text-muted-foreground">{t('more')}</p>
     </Container>

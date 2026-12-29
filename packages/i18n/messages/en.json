@@ -923,6 +923,14 @@
       "heading": "Delete account",
       "explain": "Deleting your account removes your profile, stories, comments, photos and messages.",
       "grace": "You have 30 days to change your mind: signing in again during that time cancels the deletion. After that it can’t be undone. Your other devices are signed out as soon as you confirm.",
+      "subscription": {
+        "app_store": "Apple bills your Premium subscription. Deleting your account doesn't cancel it, and Apple goes on charging you. Cancel it in the App Store first.",
+        "google_play": "Google Play bills your Premium subscription. Deleting your account doesn't cancel it, and Google goes on charging you. Cancel it in Google Play first.",
+        "stripe_portal": "You subscribed on our website. When you ask to delete your account, the subscription stops renewing. It doesn't start again by itself if you keep your account after all.",
+        "unknown": "If you subscribed to Premium in an app store, cancel the subscription there first. Deleting your account doesn't cancel it."
+      },
+      "manageAppStore": "Manage in the App Store",
+      "manageGooglePlay": "Manage in Google Play",
       "reason": "Why are you leaving? (optional)",
       "confirm": "I understand my account will be deleted after 30 days",
       "submit": "Delete my account",

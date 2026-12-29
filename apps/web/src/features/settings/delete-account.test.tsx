@@ -12,13 +12,15 @@ const requestDeletion = vi.fn();
 const cancelDeletion = vi.fn();
 vi.mock('@/lib/api-browser', () => ({ browserApi: () => ({ me: { requestDeletion, cancelDeletion } }) }));
 
-const { DeleteAccount } = await import('./delete-account');
+const { DeleteAccount, renewsAt } = await import('./delete-account');
+type Renews = ReturnType<typeof renewsAt>;
+type Entitlements = Parameters<typeof renewsAt>[0];
 
-function show(scheduledFor: string | null) {
+function show(scheduledFor: string | null, renews: Renews = null) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <DeleteAccount scheduledFor={scheduledFor} />
+      <DeleteAccount scheduledFor={scheduledFor} renews={renews} />
     </QueryClientProvider>,
   );
 }
@@ -64,5 +66,53 @@ describe('DeleteAccount', () => {
     await waitFor(() => expect(submit()).toBeTruthy());
     expect(cancelDeletion).toHaveBeenCalledTimes(1);
     expect(submit().disabled).toBe(true);
+  });
+});
+
+describe('deleting an account with a subscription', () => {
+  const links = () => screen.queryAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+
+  it('says Google Play goes on charging and links to its subscriptions', () => {
+    show(null, 'google_play');
+    expect(screen.getByText('settings.deleteAccount.subscription.google_play')).toBeTruthy();
+    expect(links()).toEqual([
+      ['settings.deleteAccount.manageGooglePlay', 'https://play.google.com/store/account/subscriptions?package=com.travelbuddy.app'],
+    ]);
+  });
+
+  it('says Apple goes on charging and links to the App Store', () => {
+    show(null, 'app_store');
+    expect(screen.getByText('settings.deleteAccount.subscription.app_store')).toBeTruthy();
+    expect(links()).toEqual([['settings.deleteAccount.manageAppStore', 'https://apps.apple.com/account/subscriptions']]);
+  });
+
+  it('links to both stores when the store is not known', () => {
+    show(null, 'unknown');
+    expect(screen.getByText('settings.deleteAccount.subscription.unknown')).toBeTruthy();
+    expect(links()).toHaveLength(2);
+  });
+
+  it('explains that a website subscription stops renewing, with no store link', () => {
+    show(null, 'stripe_portal');
+    expect(screen.getByText('settings.deleteAccount.subscription.stripe_portal')).toBeTruthy();
+    expect(links()).toEqual([]);
+  });
+
+  it('says nothing without a renewing subscription', () => {
+    show(null);
+    expect(screen.queryByText(/settings\.deleteAccount\.subscription/)).toBeNull();
+  });
+
+  it('works out who goes on charging', () => {
+    const base = { plan: 'premium', status: 'active', active_subscription: null } as unknown as Entitlements;
+    const sub = (management: string, auto_renew: boolean) =>
+      ({ ...base, active_subscription: { provider: 'google', product_id: 'p', auto_renew, management } }) as unknown as Entitlements;
+    expect(renewsAt(sub('google_play', true))).toBe('google_play');
+    expect(renewsAt(sub('app_store', true))).toBe('app_store');
+    expect(renewsAt(sub('stripe_portal', true))).toBe('stripe_portal');
+    expect(renewsAt(sub('google_play', false))).toBeNull();
+    expect(renewsAt({ ...base, status: 'in_billing_retry' } as Entitlements)).toBe('unknown');
+    expect(renewsAt({ ...base, status: 'paused' } as Entitlements)).toBe('unknown');
+    expect(renewsAt({ ...base, plan: 'free', status: 'none' } as Entitlements)).toBeNull();
   });
 });
