@@ -1,9 +1,9 @@
 """Staff handling of data subject requests (BL-6.03; SAFE-010, AUTH-011).
 
 Exports and deletions run by themselves once requested; staff record requests that arrive by
-email or post (an export on the user's behalf, or a rectification) and close rectifications
-with the outcome told to the user. The legal deadline is one month (GDPR Art. 12(3)); the queue
-shows the oldest open request first and flags overdue ones.
+email or post (an export or a deletion on the user's behalf, or a rectification) and close
+rectifications with the outcome told to the user. The legal deadline is one month (GDPR Art.
+12(3)); the queue shows the oldest open request first and flags overdue ones.
 """
 
 from __future__ import annotations
@@ -11,23 +11,27 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import Select, literal, select, tuple_
+from sqlalchemy import Select, literal, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode, FieldError
+from app.modules.identity import repository as repo
 from app.modules.identity.exports import ACTIVE, EXPORT_JOB
 from app.modules.identity.models import (
     DataSubjectRequest,
     DataSubjectRequestKind,
     DataSubjectRequestStatus,
+    RevokedReason,
     User,
+    UserSession,
     UserStatus,
 )
 from app.modules.identity.schemas import AdminDataRequest, RecordDataRequest, ResolveDataRequest
 from app.modules.platform import service as platform
 
 DSR_DEADLINE = timedelta(days=30)
+DELETION_GRACE = timedelta(days=30)
 
 
 def _out(record: DataSubjectRequest, *, now: datetime) -> AdminDataRequest:
@@ -87,12 +91,76 @@ def _conflict(message: str) -> AppError:
     return AppError(ErrorCode.CONFLICT, message)
 
 
+async def schedule_deletion(
+    session: AsyncSession,
+    user: User,
+    *,
+    now: datetime,
+    reason: str | None,
+    channel: str = "app",
+    keep_session: uuid.UUID | None = None,
+) -> DataSubjectRequest:
+    """Start the 30 days in which signing in still undoes the deletion (AUTH-010). Everyone else
+    stops seeing the account, and its sessions end, except the one the user asked from."""
+    if user.status == UserStatus.PENDING_DELETION:
+        raise _conflict("Account deletion is already scheduled.")
+    user.status = UserStatus.PENDING_DELETION
+    user.deletion_requested_at = now
+    ended = [UserSession.user_id == user.id, UserSession.revoked_at.is_(None)]
+    if keep_session is not None:
+        ended.append(UserSession.id != keep_session)
+    await session.execute(
+        update(UserSession)
+        .where(*ended)
+        .values(revoked_at=now, revoked_reason=RevokedReason.ACCOUNT_DELETED)
+        .execution_options(synchronize_session=False)
+    )
+    record = DataSubjectRequest(
+        user_id=user.id,
+        kind=DataSubjectRequestKind.DELETION,
+        status=DataSubjectRequestStatus.RECEIVED,
+        channel=channel,
+        reason=reason,
+        requested_at=now,
+        scheduled_for=now + DELETION_GRACE,
+    )
+    session.add(record)
+    await session.flush()
+    platform.record_event(
+        session,
+        aggregate_type="user",
+        aggregate_id=user.id,
+        event_type="user.deletion_requested",
+        payload={"user_id": str(user.id)},
+    )
+    return record
+
+
+async def _deletion_on_behalf(
+    session: AsyncSession, user_id: uuid.UUID, request: RecordDataRequest, *, now: datetime
+) -> DataSubjectRequest:
+    """For someone who can't sign in and wrote to us. A sender address can be forged, so the same
+    30 days apply: the owner undoes it by signing in."""
+    user = await session.get(User, user_id, with_for_update=True)
+    assert user is not None
+    if user.status in (UserStatus.SUSPENDED, UserStatus.DEACTIVATED):
+        # Signing in would cancel the deletion and lift the suspension with it.
+        raise _conflict("This account is suspended. Reinstate it first.")
+    if await repo.active_roles(session, user_id):
+        raise _conflict("This person is on the staff. Remove their role first.")
+    return await schedule_deletion(
+        session, user, now=now, reason=request.details, channel=request.channel
+    )
+
+
 async def record_data_request(
     session: AsyncSession, user_id: uuid.UUID, request: RecordDataRequest, *, now: datetime
 ) -> AdminDataRequest:
     status = await session.scalar(select(User.status).where(User.id == user_id))
     if status is None or status == UserStatus.DELETED:
         raise AppError(ErrorCode.NOT_FOUND, "User not found.")
+    if request.kind == "deletion":
+        return _out(await _deletion_on_behalf(session, user_id, request, now=now), now=now)
     if request.kind == "rectification" and not request.details:
         message = "Describe what the user asked to correct."
         raise AppError(

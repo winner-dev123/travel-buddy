@@ -62,6 +62,7 @@ from app.modules.identity.models import (
 )
 from app.modules.identity.push_tokens import PushTarget as PushTarget
 from app.modules.identity.push_tokens import PushTokenCipher as PushTokenCipher
+from app.modules.identity.requests import DELETION_GRACE, schedule_deletion
 from app.modules.identity.requests import record_data_request as record_data_request
 from app.modules.identity.requests import resolve_data_request as resolve_data_request
 from app.modules.identity.requests import staff_data_requests as staff_data_requests
@@ -98,7 +99,6 @@ from app.modules.profiles.schemas import (
 
 logger = logging.getLogger(__name__)
 
-DELETION_GRACE = timedelta(days=30)
 DELETION_ROUTE = "POST /v1/users/me/deletion"
 ACCOUNT_DELETIONS_JOB = "identity.account_deletions"
 IDP_ACCOUNT_DELETION_JOB = "identity.delete_idp_account"
@@ -461,36 +461,8 @@ class IdentityService:
             if replay is not None:
                 return DataSubjectRequestOut.model_validate(replay.body), True
             user = await self._active_user(session, principal)
-            if user.status == UserStatus.PENDING_DELETION:
-                raise AppError(ErrorCode.CONFLICT, "Account deletion is already scheduled.")
-            user.status = UserStatus.PENDING_DELETION
-            user.deletion_requested_at = now
-            await session.execute(
-                update(UserSession)
-                .where(
-                    UserSession.user_id == user.id,
-                    UserSession.revoked_at.is_(None),
-                    UserSession.id != principal.session_id,
-                )
-                .values(revoked_at=now, revoked_reason=RevokedReason.ACCOUNT_DELETED)
-                .execution_options(synchronize_session=False)
-            )
-            record = DataSubjectRequest(
-                user_id=user.id,
-                kind=DataSubjectRequestKind.DELETION,
-                status=DataSubjectRequestStatus.RECEIVED,
-                reason=request.reason,
-                requested_at=now,
-                scheduled_for=now + DELETION_GRACE,
-            )
-            session.add(record)
-            await session.flush()
-            platform.record_event(
-                session,
-                aggregate_type="user",
-                aggregate_id=user.id,
-                event_type="user.deletion_requested",
-                payload={"user_id": str(user.id)},
+            record = await schedule_deletion(
+                session, user, now=now, reason=request.reason, keep_session=principal.session_id
             )
             out = _request_out(record)
             await platform.idempotency.complete(

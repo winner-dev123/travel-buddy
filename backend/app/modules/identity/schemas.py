@@ -259,10 +259,10 @@ class AdminDataRequestPage(_Response):
 
 
 class RecordDataRequest(_Request):
-    """A request that reached support outside the app (email, post). Deletion stays in the app:
-    the user confirms it there, with the 30-day grace period (AUTH-010)."""
+    """A request that reached support outside the app (email, post). A deletion starts the same
+    30-day grace period as in the app: signing in still cancels it (AUTH-010)."""
 
-    kind: Literal["export", "rectification"]
+    kind: Literal["export", "rectification", "deletion"]
     channel: Literal["email", "other"]
     details: DsrNote | None = None
 

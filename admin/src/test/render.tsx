@@ -80,6 +80,7 @@ export function fakeApi(overrides: Partial<Record<keyof AdminApi, unknown>> = {}
     'products',
     'updateProduct',
     'dataRequests',
+    'recordDeletionRequest',
     'resolveDataRequest',
     'auditLogs',
     'providers',

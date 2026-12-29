@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -54,7 +55,7 @@ def test_rectification_by_email_is_recorded_worked_and_closed(app: LiveApp) -> N
         422,
         "validation_failed",
     )
-    _problem(_record(app, admin, member_id, {**body, "kind": "deletion"}), 422, "validation_failed")
+    _problem(_record(app, admin, member_id, {**body, "kind": "other"}), 422, "validation_failed")
     _problem(_record(app, admin, str(uuid.uuid4()), body), 404, "not_found")
 
     recorded = _record(app, admin, member_id, body)
@@ -180,3 +181,68 @@ def test_queue_is_oldest_first_and_flags_overdue_requests(app: LiveApp) -> None:
         400,
         "invalid_cursor",
     )
+
+
+@pytest.mark.req("AUTH-010", "SAFE-010")
+def test_a_deletion_asked_for_by_email_starts_the_same_grace_period(app: LiveApp) -> None:  # noqa: F811
+    admin, _ = _staff(app, "admin")
+    moderator, _ = _staff(app, "moderator")
+    member, member_id = _user(app)
+    body = {"kind": "deletion", "channel": "email", "details": "Lost the phone and the password."}
+    _problem(_record(app, moderator, member_id, body), 403, "forbidden")
+
+    recorded = _record(app, admin, member_id, body)
+    assert recorded.status_code == 201, recorded.text
+    assert_matches_contract(recorded.json(), "AdminDataRequest")
+    request = recorded.json()
+    assert (request["kind"], request["status"], request["channel"]) == (
+        "deletion",
+        "received",
+        "email",
+    )
+    grace = datetime.fromisoformat(request["scheduled_for"]) - datetime.fromisoformat(
+        request["requested_at"]
+    )
+    assert grace == timedelta(days=30)
+    _problem(_record(app, admin, member_id, body), 409, "conflict")  # already scheduled
+
+    # Everyone is signed out, and web payments hear about it like for a request from the app.
+    open_sessions = db_scalar(
+        app.db_url,
+        "SELECT count(*) FROM user_sessions WHERE user_id = :u AND revoked_at IS NULL",
+        u=uuid.UUID(member_id),
+    )
+    assert open_sessions == 0
+    told = db_scalar(
+        app.db_url,
+        "SELECT count(*) FROM outbox_events "
+        "WHERE event_type = 'user.deletion_requested' AND aggregate_id = :u",
+        u=uuid.UUID(member_id),
+    )
+    assert told == 1
+    me = app.client.get("/v1/users/me", headers=_auth(member)).json()
+    assert me["account"]["status"] == "pending_deletion"
+    kept = app.client.delete("/v1/users/me/deletion", headers=_auth(member))
+    assert kept.status_code == 204  # the owner can still undo it
+
+
+@pytest.mark.security
+@pytest.mark.req("AUTH-010", "SAFE-013")
+def test_staff_and_suspended_accounts_are_not_deleted_by_email(app: LiveApp) -> None:  # noqa: F811
+    admin, admin_id = _staff(app, "admin")
+    _, colleague_id = _staff(app, "moderator")
+    _, offender_id = _user(app)
+    body = {"kind": "deletion", "channel": "email"}
+    for staff_id in (admin_id, colleague_id):
+        _problem(_record(app, admin, staff_id, body), 409, "conflict")
+    # Signing in cancels a deletion, so scheduling one must not be a way out of a ban.
+    db_scalar(
+        app.db_url,
+        "UPDATE users SET status = 'deactivated' WHERE id = :u RETURNING 1",
+        u=uuid.UUID(offender_id),
+    )
+    _problem(_record(app, admin, offender_id, body), 409, "conflict")
+    status = db_scalar(
+        app.db_url, "SELECT status FROM users WHERE id = :u", u=uuid.UUID(offender_id)
+    )
+    assert status == "deactivated"

@@ -588,6 +588,7 @@ export const pt: Record<MessageKey, string> = {
   'user.noHistory': 'Nenhuma ação.',
   'user.privacy': 'Pedidos de privacidade',
   'user.noPrivacy': 'Nenhum pedido.',
+  'user.deleteAccount': 'Excluir conta',
   'user.roles': 'Funções na equipe',
   'user.rolesHelp':
     'Uma nova função vale depois que a pessoa entrar de novo neste painel com o app autenticador. Ao retirar uma função, a pessoa sai na hora.',
@@ -602,6 +603,12 @@ export const pt: Record<MessageKey, string> = {
   'reinstate.title': 'Reativar esta conta',
   'reinstate.notes': 'Por que a conta está sendo reativada',
   'reinstate.submit': 'Reativar',
+  'deleteAccount.title': 'Excluir esta conta',
+  'deleteAccount.warning':
+    'Só para quem pediu a exclusão e não consegue entrar. Antes, responda ao e-mail cadastrado na conta e aguarde a resposta. A pessoa sai de todos os dispositivos e os outros deixam de ver a conta. Ela é apagada de vez após 30 dias, e entrar antes disso cancela a exclusão. Uma assinatura feita pelo site deixa de ser renovada. Uma feita em loja de aplicativos precisa ser cancelada pela própria pessoa.',
+  'deleteAccount.channel': 'Como a pessoa pediu',
+  'deleteAccount.details': 'O que a pessoa pediu (só a equipe vê)',
+  'deleteAccount.submit': 'Agendar exclusão',
   'grant.title': 'Conceder Premium',
   'grant.days': 'Dias',
   'grant.reason': 'Motivo (fica registrado)',

@@ -139,6 +139,12 @@ export function createAdminApi(request: Requester) {
       filters: { state?: string; kind?: string; user_id?: Uuid },
       cursor?: string | null,
     ) => page<AdminDataRequest>('/v1/admin/data-requests', { ...filters }, cursor),
+    /** A deletion someone asked for by email or post: the same 30 days as in the app. */
+    recordDeletionRequest: (userId: Uuid, body: { channel: 'email' | 'other'; details: string }) =>
+      request<AdminDataRequest>(`/v1/admin/users/${userId}/data-requests`, {
+        method: 'POST',
+        body: { kind: 'deletion', ...body },
+      }),
     resolveDataRequest: (id: Uuid, body: { status: 'completed' | 'rejected'; resolution: string }) =>
       request<AdminDataRequest>(`/v1/admin/data-requests/${id}/resolve`, {
         method: 'POST',

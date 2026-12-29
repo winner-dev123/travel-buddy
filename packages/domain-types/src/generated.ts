@@ -8814,8 +8814,11 @@ export interface components {
             page: components["schemas"]["PageInfo"];
         };
         RecordDataRequest: {
-            /** @enum {string} */
-            kind: "export" | "rectification";
+            /**
+             * @description `deletion` starts the same 30-day grace period as in the app, so signing in still cancels it. `409` when one is already scheduled, the account is suspended, or it has a staff role.
+             * @enum {string}
+             */
+            kind: "export" | "rectification" | "deletion";
             /** @enum {string} */
             channel: "email" | "other";
             /** @description Required for `rectification`. */

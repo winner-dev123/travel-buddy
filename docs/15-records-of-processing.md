@@ -81,15 +81,17 @@ of uploads (docs/08 T-MED-01, T-MED-03).
 | Right | How |
 |---|---|
 | Access, portability (Art. 15, 20) | Settings → Your data: ZIP archive of every module's records (AUTH-011) |
-| Erasure (Art. 17) | Settings → Delete account: 30-day grace, then deletion or anonymization across modules (AUTH-010) |
+| Erasure (Art. 17) | Settings → Delete account, in the app and on the website: 30-day grace, then deletion or anonymization across modules (AUTH-010). Someone who can't sign in writes to support, and staff schedule the same deletion. A subscription bought on the website stops renewing at the request, and the Stripe customer is deleted with the account; store subscriptions are the person's to cancel, and the app says so before they confirm |
 | Rectification (Art. 16) | Profile and settings screens; other corrections through support, recorded as a request and closed with the outcome |
 | Objection, restriction | Discovery and translation consents withdrawable at once; support for the rest |
 
 Requests that reach support by email or post are recorded in the admin API
 (`POST /v1/admin/users/{id}/data-requests`, permission `privacy.requests.manage`): an export
 starts the same archive job as the in-app request, a rectification is closed with
-`/resolve` and the outcome told to the user. Deletion is always confirmed by the user in the
-app. The staff queue (`GET /v1/admin/data-requests`) lists open requests oldest first with the
+`/resolve` and the outcome told to the user. A deletion (`kind: deletion`) starts the same 30-day
+grace period as in the app: staff first reply to the account's own address, because a sender
+address can be forged, and signing in still cancels it. It is refused for staff accounts and
+for suspended or banned ones. The staff queue (`GET /v1/admin/data-requests`) lists open requests oldest first with the
 one-month deadline of Art. 12(3) (`due_at`, `overdue`); every read and change is audited with
 a justification. The user sees each request and its status under Settings → Your data.
 
@@ -116,3 +118,10 @@ a justification. The user sees each request and its status under Settings → Yo
     real user data (docs/11 §7).
 11. Billing records (activity 11) have no deletion job for the end of the 7 years yet. The first
     ones reach that age in 2033.
+12. A suspended or banned person who asks for erasure: staff can't schedule the deletion while
+    the account is locked, because signing in during the grace period would lift the lock. For
+    now the account is reinstated first. Decide whether such accounts should be erased without a
+    grace period.
+13. Production has no `GOOGLE_SERVICE_ACCOUNT_JSON` (2026-12-28): at the end of the grace period
+    our data is erased, but the Firebase sign-in account (email address, password hash) stays.
+    Set it before the first production account is deleted (docs/11 §1.3).

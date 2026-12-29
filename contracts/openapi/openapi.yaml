@@ -14417,7 +14417,10 @@ components:
       additionalProperties: false
       required: [kind, channel]
       properties:
-        kind: { type: string, enum: [export, rectification] }
+        kind:
+          type: string
+          enum: [export, rectification, deletion]
+          description: '`deletion` starts the same 30-day grace period as in the app, so signing in still cancels it. `409` when one is already scheduled, the account is suspended, or it has a staff role.'
         channel: { type: string, enum: [email, other] }
         details: { type: string, minLength: 1, maxLength: 2000, description: Required for `rectification`. }
     ResolveDataRequest:

@@ -36,7 +36,7 @@ export function UserDetailPage() {
   const { t, date, dateTime, money } = useI18n();
   const { api, can } = useSession();
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useState<'suspend' | 'reinstate' | 'grant' | 'coins' | null>(null);
+  const [dialog, setDialog] = useState<'suspend' | 'reinstate' | 'grant' | 'coins' | 'delete' | null>(null);
 
   const user = useQuery({ queryKey: ['user', id], queryFn: () => api.user(id) });
   const grants = useQuery({
@@ -231,7 +231,18 @@ export function UserDetailPage() {
           )}
 
           {can('privacy.requests.manage') && (
-            <Card title={t('user.privacy')}>
+            <Card
+              title={t('user.privacy')}
+              actions={
+                // Staff accounts lose their role first, and a locked account is reinstated first.
+                u.status === 'active' &&
+                u.roles.length === 0 && (
+                  <Button small variant="danger" onClick={() => setDialog('delete')}>
+                    {t('user.deleteAccount')}
+                  </Button>
+                )
+              }
+            >
               {privacy.isPending && <Loading />}
               {privacy.isError && <ErrorNotice error={privacy.error} />}
               {privacy.isSuccess && privacy.items.length === 0 && <Empty>{t('user.noPrivacy')}</Empty>}
@@ -305,6 +316,17 @@ export function UserDetailPage() {
           onDone={(updated) => queryClient.setQueryData(['wallet', id], updated)}
         />
       )}
+      <DeleteDialog
+        userId={u.id}
+        open={dialog === 'delete'}
+        onClose={() => setDialog(null)}
+        onDone={() => {
+          void queryClient.invalidateQueries({ queryKey: ['user', id] });
+          void queryClient.invalidateQueries({ queryKey: ['users'] });
+          void queryClient.invalidateQueries({ queryKey: ['data-requests'] });
+          void queryClient.invalidateQueries({ queryKey: ['overview'] });
+        }}
+      />
       <GrantDialog
         userId={u.id}
         open={dialog === 'grant'}
@@ -444,6 +466,70 @@ function ReinstateDialog({
           <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" disabled={reinstate.isPending || notes.trim().length < 3}>
             {t('reinstate.submit')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function DeleteDialog({
+  userId,
+  open,
+  onClose,
+  onDone,
+}: {
+  userId: string;
+  open: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useI18n();
+  const { api } = useSession();
+  const [channel, setChannel] = useState<'email' | 'other'>('email');
+  const [details, setDetails] = useState('');
+  const schedule = useMutation({
+    mutationFn: () => api.recordDeletionRequest(userId, { channel, details: details.trim() }),
+    onSuccess: () => {
+      onDone();
+      onClose();
+    },
+  });
+  return (
+    <Dialog open={open} title={t('deleteAccount.title')} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          schedule.mutate();
+        }}
+      >
+        <div className="notice warning">{t('deleteAccount.warning')}</div>
+        <Field label={t('deleteAccount.channel')}>
+          {(props) => (
+            <select {...props} value={channel} onChange={(e) => setChannel(e.target.value as 'email' | 'other')}>
+              <option value="email">{t('channel.email')}</option>
+              <option value="other">{t('channel.other')}</option>
+            </select>
+          )}
+        </Field>
+        <Field label={t('deleteAccount.details')}>
+          {(props) => (
+            <textarea
+              {...props}
+              required
+              minLength={3}
+              maxLength={2000}
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+            />
+          )}
+        </Field>
+        {schedule.isError && <ErrorNotice error={schedule.error} />}
+        <div className="dialog-actions">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant="danger" disabled={schedule.isPending || details.trim().length < 3}>
+            {t('deleteAccount.submit')}
           </Button>
         </div>
       </form>

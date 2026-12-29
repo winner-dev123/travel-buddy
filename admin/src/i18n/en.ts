@@ -578,6 +578,7 @@ export const en = {
   'user.noHistory': 'No actions.',
   'user.privacy': 'Privacy requests',
   'user.noPrivacy': 'No requests.',
+  'user.deleteAccount': 'Delete account',
   'user.roles': 'Staff roles',
   'user.rolesHelp':
     'A new role works after the person signs in to this console again with their authenticator app. Removing a role signs them out at once.',
@@ -591,6 +592,12 @@ export const en = {
   'reinstate.title': 'Reinstate this account',
   'reinstate.notes': 'Why it is being reinstated',
   'reinstate.submit': 'Reinstate',
+  'deleteAccount.title': 'Delete this account',
+  'deleteAccount.warning':
+    'Only for someone who asked for it and can’t sign in. First reply to the email address on the account and wait for their answer. They are signed out everywhere and other people stop seeing the account. It is erased for good after 30 days, and signing in before then cancels the deletion. A subscription bought on the website stops renewing. One bought in an app store is theirs to cancel.',
+  'deleteAccount.channel': 'How they asked',
+  'deleteAccount.details': 'What they asked (staff only)',
+  'deleteAccount.submit': 'Schedule deletion',
   'grant.title': 'Give Premium',
   'grant.days': 'Days',
   'grant.reason': 'Reason (recorded)',

@@ -438,6 +438,45 @@ describe('users', () => {
     expect(Math.round(days)).toBe(7);
   });
 
+  it('schedules a deletion someone asked for by email, for accounts that are not staff', async () => {
+    const api = fakeApi({
+      user: vi.fn(async () => USER),
+      grants: vi.fn(async () => ({ data: [] })),
+      transactions: vi.fn(async () => page([])),
+      actions: vi.fn(async () => page([])),
+      dataRequests: vi.fn(async () => page([])),
+      recordDeletionRequest: vi.fn(async () => ({})),
+    });
+    const view = renderConsole(<ConsoleRoutes />, { api, route: '/users/u-author' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this account' });
+    expect(within(dialog).getByText(/signing in before then cancels the deletion/)).toBeInTheDocument();
+    const submit = within(dialog).getByRole('button', { name: 'Schedule deletion' });
+    expect(submit).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('What they asked (staff only)'), 'Lost the phone, confirmed by email');
+    await user.click(submit);
+    await waitFor(() =>
+      expect(api.recordDeletionRequest).toHaveBeenCalledWith('u-author', {
+        channel: 'email',
+        details: 'Lost the phone, confirmed by email',
+      }),
+    );
+    view.unmount();
+
+    // Never one click away for a colleague's account.
+    const staffApi = fakeApi({
+      user: vi.fn(async () => ({ ...USER, roles: ['moderator' as const] })),
+      grants: vi.fn(async () => ({ data: [] })),
+      transactions: vi.fn(async () => page([])),
+      actions: vi.fn(async () => page([])),
+      dataRequests: vi.fn(async () => page([])),
+    });
+    renderConsole(<ConsoleRoutes />, { api: staffApi, route: '/users/u-author' });
+    expect(await screen.findByRole('heading', { name: 'Privacy requests' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull();
+  });
+
   it('lets superadmins give and take staff roles', async () => {
     const api = fakeApi({
       user: vi.fn(async () => USER),
