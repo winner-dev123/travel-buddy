@@ -5,29 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { isApiError, newIdempotencyKey } from '@travelbuddy/api-client';
-import type { Me } from '@travelbuddy/domain-types';
 import { Alert, Button, Card, FormField, Textarea } from '@travelbuddy/ui';
 import { browserApi } from '@/lib/api-browser';
-
-type Entitlements = Me['entitlements'];
-type Management = NonNullable<Entitlements['active_subscription']>['management'];
-export type Renews = Management | 'unknown' | null;
-
-const APP_STORE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
-const GOOGLE_PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions?package=com.travelbuddy.app';
-
-/**
- * Who goes on charging for Premium after a deletion request: the store a renewing subscription was
- * bought in, `unknown` for one that is paused or waiting for a payment, or null when nothing more
- * will be charged. Same rule as the app (mobile/src/features/billing/manage.ts). Apple and Google
- * keep charging until the person cancels there (their account deletion rules ask apps to say so);
- * a website (Stripe) subscription stops renewing when the deletion is requested.
- */
-export function renewsAt(entitlements: Entitlements): Renews {
-  const subscription = entitlements.active_subscription;
-  if (subscription) return subscription.auto_renew ? subscription.management : null;
-  return entitlements.status === 'paused' || entitlements.status === 'in_billing_retry' ? 'unknown' : null;
-}
+import { APP_STORE_SUBSCRIPTIONS, GOOGLE_PLAY_SUBSCRIPTIONS, type Renews } from './renews';
 
 /**
  * Settings → Delete account (AUTH-010), the same flow as the app: a 30-day grace period during

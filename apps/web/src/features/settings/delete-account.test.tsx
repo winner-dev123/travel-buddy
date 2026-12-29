@@ -12,7 +12,8 @@ const requestDeletion = vi.fn();
 const cancelDeletion = vi.fn();
 vi.mock('@/lib/api-browser', () => ({ browserApi: () => ({ me: { requestDeletion, cancelDeletion } }) }));
 
-const { DeleteAccount, renewsAt } = await import('./delete-account');
+const { DeleteAccount } = await import('./delete-account');
+const { renewsAt } = await import('./renews');
 type Renews = ReturnType<typeof renewsAt>;
 type Entitlements = Parameters<typeof renewsAt>[0];
 
