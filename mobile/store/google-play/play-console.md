@@ -45,7 +45,7 @@ controller's legal name and contact, then legal review and publishing by the web
 All functionality beyond browsing needs an account. Choose "All or some functionality is
 restricted" and give:
 
-- Username / password of a review account (**Owner:** see §4);
+- Username / password of the review account (see §4);
 - Instructions: "Browsing destinations and stories works without an account. Sign in with
   the account above to try trips, places, maps, travel groups, group chat and voice rooms.
   The account has Premium so it can create a group."
@@ -172,9 +172,11 @@ unlisted to YouTube or a public Drive link.
 
 ## 4. Before the review
 
-1. **Owner:** a review account on production with Premium and a sample trip and group. This
-   is the only test-like data allowed on production. Create it after the developer account
-   exists, and delete it after review if wanted.
+1. **Review account:** on production since 2026-12-28 (owner approved): private profile
+   `app_review`, Premium until 2027-12-29, 200 coins, a private Lisbon trip and a private group.
+   It is the only test-like data allowed on production. Its login goes only into Play Console
+   and App Store Connect, never into this repository. Its email still has to be confirmed
+   (link sent); until then it cannot post or ask to connect. Delete it after review if wanted.
 2. **Play billing:** create the Premium subscriptions and the four coin consumables in Play
    Console with the product ids the API lists (`GET /v1/billing/products`). Then add the
    Play service account and the RTDN Pub/Sub push to `/v1/billing/webhooks/google`, and the

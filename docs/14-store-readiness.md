@@ -174,9 +174,9 @@ store or wider distribution:
 4. **Support contact:** in the app (Help & legal). Still needed: a public help page on the web
    (web session), then set `SUPPORT_URL` so the app links to it; the same URL goes into both
    store listings. ⬜
-5. **Review account:** a demo account with sample trips, a group and a challenge, given to App
-   Review and Play review in the submission notes. It also needs Premium (granted by staff) and a
-   group with a voice room, since creating groups needs Premium. ⬜
+5. **Review account:** on production since 2026-12-28, with Premium, a sample trip and a private
+   group where reviewers can start a voice room or a challenge. Its login goes only into the store
+   consoles' submission notes ✅
 6. **Store listings:** Play listing text in five languages is drafted in
    `mobile/store/google-play/listing.md` (2026-12-24, production features only). Also ready on
    2026-12-24: six English phone screenshots from the production app in guest mode

@@ -300,8 +300,8 @@ There are no third-party ads or analytics SDKs, and nothing is used for tracking
 
 ## Notes for App Review
 
-- **Sign-in:** App Review needs an account to sign in with. Creating one on production is waiting for the owner's
-  decision. Put its email and password in "Sign-in information", never in this file.
+- **Sign-in:** use the review account that is on production since 2026-12-28 (Premium, a sample trip and a private
+  group). Put its email and password in "Sign-in information", never in this file.
 - **Sign in with Apple:** the app offers "Continue with Google", so guideline 4.8 requires "Sign in with Apple"
   as well. The app already shows the Apple button on iPhone. Before submitting, enable the Apple provider in
   Firebase Authentication. That needs a Services ID and a Sign in with Apple key from the Apple Developer account.
