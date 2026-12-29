@@ -15,6 +15,22 @@ entered as written.
 `com.edumes.travelbuddy` (Google Play said `com.travelbuddy.app` was already taken), default
 language English (United States), app, free.
 
+**Status on 2026-12-29:** every App content form below is filled in except **Foreground service
+permissions**, which needs the owner's video (§2). Also done: store settings (category Travel &
+Local, contact email, website) and the en-US store listing (icon, feature graphic, the six
+screenshots). The closed test track "Closed testing - Alpha" has all countries, the "Travel
+Buddy testers" email list and release 29 (1.0.28). Its 16 changes were sent to Google for
+review on 2026-12-29. Entered differently from the text below:
+
+- Content rating: "Social" app, users can block, report and are moderated in chat; no precise
+  location shared with other users; digital purchases yes, no random items. Result: ClassInd 14,
+  IARC 12+, PEGI "parental guidance", ESRB Teen.
+- Target audience: 18+ only, with "restrict users Google thinks are minors" on.
+- Data safety: sign-up by username and password, and OAuth. No way to delete data without
+  deleting the account (that optional question is "No").
+- Location permissions: precise location is used for "nearby search" only, once per search,
+  rounded on the device to about 110 m, never stored, never in the background.
+
 ## 1. Files to upload
 
 | What                        | Where                                                                                                                                                                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                     |
