@@ -1,4 +1,4 @@
-# Google Play store listing: Travel Buddy (com.travelbuddy.app)
+# Google Play store listing: Travel Buddy (com.edumes.travelbuddy)
 
 Text for Play Console → Grow → Store presence → Main store listing, one block per language. Play limits:
 app name 30 characters, short description 80, full description 4,000. The text describes only what

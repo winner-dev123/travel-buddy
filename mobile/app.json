@@ -23,7 +23,7 @@
       "buildNumber": "29"
     },
     "android": {
-      "package": "com.travelbuddy.app",
+      "package": "com.edumes.travelbuddy",
       "versionCode": 29,
       "adaptiveIcon": {
         "backgroundColor": "#E4E0DB",

@@ -28,7 +28,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('expo-constants', () => ({
   __esModule: true,
-  default: { expoConfig: { android: { package: 'com.travelbuddy.app' } } },
+  default: { expoConfig: { android: { package: 'com.edumes.travelbuddy' } } },
 }));
 
 const openURL = jest.spyOn(Linking, 'openURL');
@@ -155,7 +155,7 @@ describe('subscription', () => {
     );
     await fireEvent.press(screen.getByTestId('subscription-manage'));
     expect(openURL).toHaveBeenCalledWith(
-      'https://play.google.com/store/account/subscriptions?package=com.travelbuddy.app',
+      'https://play.google.com/store/account/subscriptions?package=com.edumes.travelbuddy',
     );
     expect(mockApi.get).toHaveBeenCalledWith('/v1/billing/entitlements');
   });

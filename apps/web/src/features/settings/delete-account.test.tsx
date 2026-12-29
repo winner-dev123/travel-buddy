@@ -77,7 +77,7 @@ describe('deleting an account with a subscription', () => {
     show(null, 'google_play');
     expect(screen.getByText('settings.deleteAccount.subscription.google_play')).toBeTruthy();
     expect(links()).toEqual([
-      ['settings.deleteAccount.manageGooglePlay', 'https://play.google.com/store/account/subscriptions?package=com.travelbuddy.app'],
+      ['settings.deleteAccount.manageGooglePlay', 'https://play.google.com/store/account/subscriptions?package=com.edumes.travelbuddy'],
     ]);
   });
 

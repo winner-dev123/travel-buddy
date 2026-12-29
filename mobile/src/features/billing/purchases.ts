@@ -107,7 +107,7 @@ export function verifyWithTestStore(
           provider: 'google',
           product_sku: offer.sku,
           purchase_token: transaction,
-          package_name: Constants.expoConfig?.android?.package ?? 'com.travelbuddy.app',
+          package_name: Constants.expoConfig?.android?.package ?? 'com.edumes.travelbuddy',
         };
   return client.post<VerifiedPurchase>('/v1/billing/purchases/verify', { body, idempotencyKey });
 }

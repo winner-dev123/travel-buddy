@@ -9,7 +9,7 @@ export type Management = NonNullable<Entitlements['active_subscription']>['manag
 export function managementUrl(management: Management): string | null {
   if (management === 'app_store') return 'https://apps.apple.com/account/subscriptions';
   if (management === 'google_play') {
-    const pkg = Constants.expoConfig?.android?.package ?? 'com.travelbuddy.app';
+    const pkg = Constants.expoConfig?.android?.package ?? 'com.edumes.travelbuddy';
     return `https://play.google.com/store/account/subscriptions?package=${encodeURIComponent(pkg)}`;
   }
   return null;

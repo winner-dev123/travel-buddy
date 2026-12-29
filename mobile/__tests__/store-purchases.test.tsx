@@ -152,7 +152,7 @@ describe('store purchases', () => {
         provider: 'google',
         product_sku: 'premium_monthly',
         purchase_token: 'token-premium_monthly',
-        package_name: 'com.travelbuddy.app',
+        package_name: 'com.edumes.travelbuddy',
       },
       idempotencyKey: 'key-1',
     });

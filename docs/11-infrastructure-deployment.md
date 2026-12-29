@@ -195,12 +195,21 @@ screen. To make pushes reach devices:
 3. Web Push for the browser needs `WEB_PUSH_VAPID_PRIVATE_KEY` (the public key is served in
    `/v1/client-config`).
 
+**Android package name (2026-12-29):** `com.edumes.travelbuddy`. Google Play refused
+`com.travelbuddy.app` because another developer already uses it, so the Play app (Play Console app
+4975159664224243362) and every Android build from 1.0.28 use the new name. Firebase has a second
+Android app for it (`1:319973435011:android:ef1d75a079a34eebb7ddb6`, upload-key SHA-1 and SHA-256);
+`mobile/google-services.json` carries both packages. The iOS bundle ID stays `com.travelbuddy.app`
+until the Apple account exists. Phones with an APK up to 1.0.27 keep the old app; the new one
+installs beside it, so testers uninstall the old one.
+
 **Staging (2026-12-22, Android 1.0.5+):** Expo account `travelbuddy-tb` (Google sign-in, the
 project's Google account), organization `travel-buddy-app`, project `travel-buddy`, id
 `42f219ff-2269-4fb9-a016-12b2426d9229` (`app.json` `owner` and `extra.eas.projectId`).
 `google-services.json` of `travel-buddy-tb` is committed (its Android API key is public by design
 and allowlisted in `.gitleaks.toml`). The Firebase Admin SDK service-account key is stored on the
-Expo project as the FCM V1 key for `com.travelbuddy.app` (uploaded with `eas credentials -p
+Expo project as the FCM V1 key for each Android package: `com.travelbuddy.app` (APKs up to 1.0.27)
+and `com.edumes.travelbuddy` (Google Play, from 1.0.28; see *Android package name* below) (uploaded with `eas credentials -p
 android` → Google Service Account → FCM V1; the Expo website's wizard also demands an upload
 keystore, which builds don't need since they run on GitHub Actions). The FCM API
 (`fcm.googleapis.com`) is enabled. Checked: a message to a traveller whose app was closed showed
@@ -256,8 +265,9 @@ build and device support it, so Expo Go never shows them. Setup:
 
 1. Firebase → Authentication → Sign-in method: enable **Google**. Firebase creates the OAuth "Web client"; set its ID in
    the app as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
-2. Google Cloud → Credentials: add an **Android** OAuth client for `com.travelbuddy.app` with the SHA-1
-   of each signing key (the release key, and the debug key for test APKs). Add an **iOS** client for
+2. Google Cloud → Credentials: add an **Android** OAuth client for `com.edumes.travelbuddy` (Firebase creates it
+   when a SHA-1 is added to the Android app) with the SHA-1
+   of each signing key (the upload key, Google Play's app signing key, and the debug key for test APKs). Add an **iOS** client for
    `com.travelbuddy.app`, and give its reversed client ID to the Google Sign-In plugin in `app.json`
    (`iosUrlScheme`) or ship `GoogleService-Info.plist`.
 3. Firebase → Sign-in method: enable **Apple** (Services ID, Team ID, Key ID and private key from the Apple

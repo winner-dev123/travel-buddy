@@ -7,7 +7,7 @@ export type Management = NonNullable<Entitlements['active_subscription']>['manag
 export type Renews = Management | 'unknown' | null;
 
 export const APP_STORE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
-export const GOOGLE_PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions?package=com.travelbuddy.app';
+export const GOOGLE_PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions?package=com.edumes.travelbuddy';
 
 /**
  * Who goes on charging for Premium after a deletion request: the store a renewing subscription was

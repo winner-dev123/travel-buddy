@@ -11,6 +11,10 @@ when a feature flag changes. Example: turning on `post_video` adds Videos, and t
 Items marked **Owner:** need an answer or an action from the owner. Everything else can be
 entered as written.
 
+**App:** created on 2026-12-29 as "Travel Buddy" (app ID 4975159664224243362), package
+`com.edumes.travelbuddy` (Google Play said `com.travelbuddy.app` was already taken), default
+language English (United States), app, free.
+
 ## 1. Files to upload
 
 | What                        | Where                                                                                                                                                                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -197,5 +201,5 @@ unlisted to YouTube or a public Drive link.
 5. **APKs shared outside Play:** Android's developer verification covers only participating
    stores today (in Brazil since 2026-09-30) and extends to all apps in 2027
    ([Google's timeline](https://developer.android.com/developer-verification)). Before then,
-   register `com.travelbuddy.app` with the GitHub APK's signing key in Play Console, or stop
+   register `com.edumes.travelbuddy` with the GitHub APK's signing key in Play Console, or stop
    sharing APKs.

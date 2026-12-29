@@ -29,7 +29,7 @@ jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => 
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null } }));
 jest.mock('expo-constants', () => ({
   __esModule: true,
-  default: { expoConfig: { android: { package: 'com.travelbuddy.app' }, ios: {} } },
+  default: { expoConfig: { android: { package: 'com.edumes.travelbuddy' }, ios: {} } },
 }));
 
 const openURL = jest.spyOn(Linking, 'openURL');
@@ -269,7 +269,7 @@ describe('forced update', () => {
     expect(screen.queryByTestId('app-content')).toBeNull();
     await fireEvent.press(screen.getByTestId('update-open-store'));
     expect(openURL).toHaveBeenCalledWith(
-      'https://play.google.com/store/apps/details?id=com.travelbuddy.app',
+      'https://play.google.com/store/apps/details?id=com.edumes.travelbuddy',
     );
     Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
   });

@@ -7,6 +7,50 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:319973435011:android:ef1d75a079a34eebb7ddb6",
+        "android_client_info": {
+          "package_name": "com.edumes.travelbuddy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "319973435011-5oskfog8qdfrmvnk9erqp2td7r7ruvpf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.edumes.travelbuddy",
+            "certificate_hash": "75fa94eaa376a3b5209805301040280525ca7e56"
+          }
+        },
+        {
+          "client_id": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCD21AP_x1N7ob3M5OSVVmEsa6Pvf-rJwM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "319973435011-s1mcohn89qgmjul70gn9br62esf2mpa4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.travelbuddy.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:319973435011:android:1c4ab4f50de9bac8b7ddb6",
         "android_client_info": {
           "package_name": "com.travelbuddy.app"
@@ -37,6 +81,13 @@
             {
               "client_id": "319973435011-luv280jm62brdc73a652re28hlmdstia.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "319973435011-s1mcohn89qgmjul70gn9br62esf2mpa4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.travelbuddy.app"
+              }
             }
           ]
         }

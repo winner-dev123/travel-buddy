@@ -107,7 +107,7 @@ export async function loadStoreProducts(offers: Offer[]): Promise<Record<string,
   return found;
 }
 
-const packageName = () => Constants.expoConfig?.android?.package ?? 'com.travelbuddy.app';
+const packageName = () => Constants.expoConfig?.android?.package ?? 'com.edumes.travelbuddy';
 
 function failureOf(error: { code?: string } | null | undefined): StoreFailure {
   switch (error?.code) {
