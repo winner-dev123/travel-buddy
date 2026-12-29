@@ -119,7 +119,7 @@ With no `REDIS_URL`, `RATE_LIMIT_STORE=auto` counts in PostgreSQL (UNLOGGED `rat
 
 ### 1.3 Account deletion (BL-1.17)
 
-With Firebase (ADR-0028), `FIREBASE_PROJECT_ID` plus `GOOGLE_SERVICE_ACCOUNT_JSON` (role *Firebase Authentication Admin*) lets the saga delete the Firebase account. Accounts of either provider are handled while both are configured. **Production does not have this key yet (2026-12-28).** Until it does, a deleted account's Firebase sign-in record stays, and the job finishes with the warning `idp_account_not_deleted` without trying again.
+With Firebase (ADR-0028), `FIREBASE_PROJECT_ID` plus `GOOGLE_SERVICE_ACCOUNT_JSON` (role *Firebase Authentication Admin*) lets the saga delete the Firebase account. Accounts of either provider are handled while both are configured. Production has it since 2026-12-28 (a key of service account `travelbuddy-api`, stored as a sensitive value). Without it, a deleted account's Firebase sign-in record stays, and the job finishes with the warning `idp_account_not_deleted` without trying again.
 
 Web payments: with `STRIPE_SECRET_KEY` set, a deletion request stops the account's web subscriptions from renewing, and the erasure deletes its Stripe customer (docs/07 §6). The restricted key needs write access to Subscriptions and Customers.
 

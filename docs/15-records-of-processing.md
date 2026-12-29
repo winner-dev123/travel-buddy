@@ -122,6 +122,5 @@ a justification. The user sees each request and its status under Settings → Yo
     the account is locked, because signing in during the grace period would lift the lock. For
     now the account is reinstated first. Decide whether such accounts should be erased without a
     grace period.
-13. Production has no `GOOGLE_SERVICE_ACCOUNT_JSON` (2026-12-28): at the end of the grace period
-    our data is erased, but the Firebase sign-in account (email address, password hash) stays.
-    Set it before the first production account is deleted (docs/11 §1.3).
+13. ~~Production has no `GOOGLE_SERVICE_ACCOUNT_JSON`, so a deleted account's Firebase sign-in
+    record would stay.~~ Set on 2026-12-28 (docs/11 §1.3).
