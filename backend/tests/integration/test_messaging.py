@@ -773,3 +773,63 @@ def test_new_accounts_send_one_link_per_message(app: LiveApp) -> None:  # noqa: 
         u=uuid.UUID(ana_id),
     )
     _sent(app, ana, conversation, two)
+
+
+# ─────────────────────────────── typing over HTTP ───────────────────────────────
+
+
+def _typing(live: LiveApp, token: str, conversation: str, typing: bool) -> None:
+    response = live.client.put(
+        f"/v1/conversations/{conversation}/typing", headers=_auth(token), json={"typing": typing}
+    )
+    assert response.status_code == 204, response.text
+
+
+@pytest.mark.req("DM-003")
+def test_typing_reaches_apps_that_poll_and_stops(app: LiveApp) -> None:  # noqa: F811
+    ana, ana_id, bo, _bo_id, conversation = _pair(app)
+    _sent(app, ana, conversation, "Hello")
+    assert _messages(app, bo, conversation)["typing"] == []
+
+    _typing(app, ana, conversation, True)
+    _typing(app, ana, conversation, True)  # repeated while the draft has text: one row
+    assert _messages(app, bo, conversation)["typing"] == [ana_id]
+    assert _messages(app, ana, conversation)["typing"] == []  # never myself
+    # Older pages don't carry it: only the newest page is what an open chat polls.
+    [first] = _messages(app, bo, conversation)["data"]
+    assert _messages(app, bo, conversation, before_seq=first["seq"] + 1)["typing"] == []
+
+    _typing(app, ana, conversation, False)
+    assert _messages(app, bo, conversation)["typing"] == []
+
+    # A report lasts a few seconds: an expired one is not shown.
+    _typing(app, ana, conversation, True)
+    db_scalar(
+        app.db_url,
+        "UPDATE conversation_typing SET expires_at = now() - interval '1 second' RETURNING 1",
+    )
+    assert _messages(app, bo, conversation)["typing"] == []
+
+
+@pytest.mark.req("DM-003", "SAFE-002")
+def test_typing_is_not_shown_across_a_block_or_to_strangers(app: LiveApp) -> None:  # noqa: F811
+    ana, _ana_id, bo, bo_id, conversation = _pair(app)
+    stranger, _ = _user(app)
+    response = app.client.put(
+        f"/v1/conversations/{conversation}/typing", headers=_auth(stranger), json={"typing": True}
+    )
+    _problem(response, 404, "not_found")
+    _problem(
+        app.client.put(
+            f"/v1/conversations/{conversation}/typing", headers=_auth(ana), json={"typing": "x"}
+        ),
+        422,
+        "validation_failed",
+    )
+
+    blocked = app.client.put(f"/v1/users/{bo_id}/block", headers=_auth(ana))
+    assert blocked.status_code == 204, blocked.text
+    _typing(app, bo, conversation, True)  # can't send any more: ignored
+    _typing(app, ana, conversation, True)
+    assert _messages(app, ana, conversation)["typing"] == []
+    assert _messages(app, bo, conversation)["typing"] == []

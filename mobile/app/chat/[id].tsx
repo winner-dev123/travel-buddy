@@ -181,7 +181,8 @@ export default function ChatScreen() {
       if (!focused) return false;
       if (live) return LIVE_POLL_MS;
       const newestSeq = query.state.data?.page.newest_seq ?? null;
-      if (newestSeq !== seenNewest.current) {
+      // Someone writing keeps the chat on the quick poll, so their message shows soon.
+      if (newestSeq !== seenNewest.current || query.state.data?.typing?.length) {
         seenNewest.current = newestSeq;
         activeAt.current = Date.now();
       }
@@ -742,10 +743,14 @@ export default function ChatScreen() {
   const nameOf = (userId: string) =>
     (data?.counterpart?.id === userId ? data.counterpart.display_name : null) ??
     persisted.find((m) => m.sender?.id === userId)?.sender?.display_name ??
+    members.data?.data.find((member) => member.user.id === userId)?.user.display_name ??
     t('messages.someone');
-  const typingNames = Object.keys(typingMap ?? {})
-    .filter((userId) => userId !== me)
-    .map(nameOf);
+  // Live frames when the socket is up; otherwise who the last poll said is writing.
+  const typingIds = new Set([
+    ...Object.keys(typingMap ?? {}),
+    ...(live ? [] : (history.data?.typing ?? [])),
+  ]);
+  const typingNames = [...typingIds].filter((userId) => userId !== me).map(nameOf);
   const restriction =
     data && !data.can_send
       ? {
@@ -1372,6 +1377,29 @@ export default function ChatScreen() {
                     </Text>
                   </View>
                 ) : null;
+              // Group chats: other people's messages carry their face, which opens their profile.
+              if (group && !mine) {
+                const sender = item.sender;
+                return (
+                  <View style={styles.theirsRow} testID={`message-row-${item.id}`}>
+                    <Pressable
+                      onPress={
+                        sender
+                          ? () => router.push({ pathname: '/user/[id]', params: { id: sender.id } })
+                          : undefined
+                      }
+                      disabled={!sender}
+                      accessibilityRole="button"
+                      accessibilityLabel={sender?.display_name ?? t('messages.deletedUser')}
+                      hitSlop={6}
+                      testID={`message-avatar-${item.id}`}
+                    >
+                      <Avatar user={sender ?? null} size={32} />
+                    </Pressable>
+                    <View style={styles.theirsColumn}>{bubble}</View>
+                  </View>
+                );
+              }
               if (!isLastMine) {
                 return giftStatus ? (
                   <View style={styles.mineColumn}>
@@ -1620,6 +1648,9 @@ const styles = StyleSheet.create({
   mine: { alignSelf: 'flex-end', borderBottomRightRadius: 6 },
   theirs: { alignSelf: 'flex-start', borderBottomLeftRadius: 6, borderWidth: 1 },
   mineColumn: { alignItems: 'flex-end', gap: 3 },
+  theirsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  // The bubble keeps its 80% cap of this column; the face takes the rest.
+  theirsColumn: { flex: 1, alignItems: 'flex-start' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   composer: { borderTopWidth: StyleSheet.hairlineWidth, gap: 8 },
   pins: {

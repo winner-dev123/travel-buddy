@@ -2540,6 +2540,11 @@ paths:
           schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
+        - name: exclude_type
+          in: query
+          required: false
+          description: Leave these notification types out (e.g. `new_message`).
+          schema: { type: array, maxItems: 10, items: { type: string, maxLength: 64 } }
       responses:
         '200':
           description: Notifications.
@@ -2556,6 +2561,12 @@ paths:
       x-phase: 1
       x-requirements: [NOTIF-001]
       x-rate-limit-class: read
+      parameters:
+        - name: exclude_type
+          in: query
+          required: false
+          description: Leave these notification types out (e.g. `new_message`).
+          schema: { type: array, maxItems: 10, items: { type: string, maxLength: 64 } }
       responses:
         '200':
           description: Count.
@@ -3250,6 +3261,31 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReceiptState' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/conversations/{conversationId}/typing:
+    put:
+      tags: [messaging]
+      operationId: setTyping
+      summary: Say whether I'm writing in this conversation (for apps that poll)
+      description: >-
+        Sent every few seconds while the draft has text (`typing: true`) and once when it is sent,
+        cleared or the chat is left (`typing: false`). Each report lasts 8 seconds. Others see it
+        in `MessageList.typing` on their next poll and, when connected, as a realtime `typing`
+        frame. Ignored (still 204) for someone who can't send in the conversation.
+      x-phase: 3
+      x-requirements: [DM-003]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TypingRequest' }
+      responses:
+        '204': { description: Noted. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
@@ -12176,6 +12212,16 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/Message' } }
         page: { $ref: '#/components/schemas/SeqPageInfo' }
+        typing:
+          type: array
+          description: Other members writing right now (newest page only; empty otherwise).
+          items: { $ref: '#/components/schemas/Uuid' }
+    TypingRequest:
+      type: object
+      additionalProperties: false
+      required: [typing]
+      properties:
+        typing: { type: boolean }
     SendMessageRequest:
       type: object
       additionalProperties: false

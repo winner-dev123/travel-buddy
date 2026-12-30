@@ -83,6 +83,8 @@ export interface MessageGift {
 }
 
 export interface MessageList {
+  /** Other members writing right now (newest page only), for apps without the live socket. */
+  typing?: string[];
   data: Message[];
   page: { has_more: boolean; oldest_seq: number | null; newest_seq: number | null };
 }
@@ -257,6 +259,11 @@ export function pinMessage(client: ApiClient, id: string, messageId: string): Pr
 
 export function unpinMessage(client: ApiClient, id: string, messageId: string): Promise<unknown> {
   return client.delete(`/v1/conversations/${id}/pins/${messageId}`);
+}
+
+/** "I'm writing" / "I stopped" without a live connection (lasts 8 s on the server). */
+export function setTyping(client: ApiClient, id: string, typing: boolean): Promise<unknown> {
+  return client.put(`/v1/conversations/${id}/typing`, { body: { typing } });
 }
 
 export function markRead(client: ApiClient, id: string, seq: number): Promise<unknown> {

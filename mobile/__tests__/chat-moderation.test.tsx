@@ -33,8 +33,9 @@ const mockApi = {
 };
 
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), getApiClient: () => mockApi }));
+const mockRouter = { push: jest.fn(), back: jest.fn() };
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => mockRouter,
   useLocalSearchParams: () => ({ id: 'c1' }),
   // The header's buttons are part of the screen.
   Stack: {
@@ -394,6 +395,24 @@ describe('group chat mentions and notifications (GCHAT-002)', () => {
     const flat = (style: unknown) => Object.assign({}, ...[style].flat(3).filter(Boolean));
     expect(flat(mine.props.style).backgroundColor).toBeDefined();
     expect(flat(screen.getByTestId('mention-m1-ana').props.style).backgroundColor).toBeUndefined();
+  });
+
+  it("shows each sender's face next to their messages, which opens their profile", async () => {
+    serve(group(), [message('m1', 1, bo, 'Who is in?'), message('m2', 2, meUser, 'Me!')]);
+    await renderChat();
+    expect(await screen.findByText('Who is in?')).toBeTruthy();
+    const face = screen.getByTestId('message-avatar-m1');
+    expect(face).toHaveProp('accessibilityLabel', bo.display_name);
+    expect(screen.queryByTestId('message-avatar-m2')).toBeNull(); // never on my own
+    await fireEvent.press(face);
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/user/[id]', params: { id: bo.id } });
+  });
+
+  it('keeps direct chats without faces on each message', async () => {
+    serve(conversation(), [message('m1', 1, bo, 'Hi there')]);
+    await renderChat();
+    expect(await screen.findByText('Hi there')).toBeTruthy();
+    expect(screen.queryByTestId('message-avatar-m1')).toBeNull();
   });
 
   it('sets how much this chat notifies, keeping the mute', async () => {

@@ -226,6 +226,15 @@ class SeqPageInfo(_Response):
 class MessageList(_Response):
     data: list[MessageOut]
     page: SeqPageInfo
+    # Other members writing right now (newest page only; empty for older pages and threads).
+    typing: list[uuid.UUID] = Field(default_factory=list)
+
+
+class TypingRequest(BaseModel):
+    """`PUT /v1/conversations/{id}/typing`: true while the draft has text (every few seconds),
+    false once when it's sent, cleared or the chat is left."""
+
+    typing: bool
 
 
 class ReceiptState(_Response):

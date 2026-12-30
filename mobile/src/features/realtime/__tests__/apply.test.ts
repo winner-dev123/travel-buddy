@@ -5,7 +5,7 @@ import type { Conversation, Message, MessageList } from '@/features/messages/api
 
 import { applyFrame, syncRequest, type LiveNotification } from '../apply';
 import type { RealtimeClient } from '../client';
-import { realtimeHandle, reportTyping } from '../handle';
+import { realtimeHandle, reportTyping, typingOverHttp } from '../handle';
 import { typingUsers, useRealtimeStore } from '../store';
 
 const bo = { id: 'u2', handle: 'bo', display_name: 'Bo', avatar: null };
@@ -271,10 +271,34 @@ describe('reportTyping', () => {
     ]);
   });
 
-  it('stays silent without a connection (typing is never queued)', () => {
+  it('goes over HTTP without a connection: a start every 4 s, one stop, never queued', () => {
+    const http = jest.spyOn(typingOverHttp, 'send').mockResolvedValue(undefined);
     reportTyping('c8', true, 0);
+    reportTyping('c8', true, 2000);
+    reportTyping('c8', true, 4500);
+    reportTyping('c8', false, 5000);
+    reportTyping('c8', false, 5100);
+    expect(http.mock.calls).toEqual([
+      ['c8', true],
+      ['c8', true],
+      ['c8', false],
+    ]);
+    // A socket that comes back takes over; what started over HTTP also stops over HTTP.
+    reportTyping('c8', true, 6000);
     const send = socket();
-    reportTyping('c8', false, 10);
+    reportTyping('c8', false, 6010);
     expect(send).not.toHaveBeenCalled();
+    expect(http.mock.calls.slice(3)).toEqual([
+      ['c8', true],
+      ['c8', false],
+    ]);
+    http.mockRestore();
+  });
+
+  it('ignores a failed HTTP report', async () => {
+    const http = jest.spyOn(typingOverHttp, 'send').mockRejectedValue(new Error('offline'));
+    expect(() => reportTyping('c7', true, 0)).not.toThrow();
+    await Promise.resolve();
+    http.mockRestore();
   });
 });

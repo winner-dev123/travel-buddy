@@ -267,6 +267,40 @@ describe('live connection', () => {
     expect(screen.queryByTestId('chat-typing')).toBeNull();
   });
 
+  it('without the socket, shows who the server says is typing and reports my typing over HTTP', async () => {
+    let typing: string[] = ['u2'];
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/conversations/c1'
+        ? conversation()
+        : path === '/v1/conversations/c1/pins'
+          ? { data: [] }
+          : {
+              data: [message('m1', 1, bo, 'Dinner?')],
+              page: { has_more: false, oldest_seq: 1, newest_seq: 1 },
+              typing,
+            },
+    );
+    const client = testClient();
+    await renderUi(<Chat />, client);
+    expect(await screen.findByTestId('chat-typing')).toHaveTextContent('Bo is typing…');
+
+    typing = [];
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['messages', 'history', 'c1'] });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await waitFor(() => expect(screen.queryByTestId('chat-typing')).toBeNull());
+
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'On my way');
+    expect(mockApi.put).toHaveBeenCalledWith('/v1/conversations/c1/typing', {
+      body: { typing: true },
+    });
+    await fireEvent.changeText(screen.getByTestId('chat-input'), '');
+    expect(mockApi.put).toHaveBeenCalledWith('/v1/conversations/c1/typing', {
+      body: { typing: false },
+    });
+  });
+
   it("shows the reader's avatar next to Read once they've seen my message", async () => {
     const client = testClient();
     serve(conversation({ read_through_seq: 2, peer_read_through_seq: 1, last_seq: 2 }), [

@@ -24,6 +24,7 @@ from app.modules.messaging.schemas import (
     OpenDirectConversationRequest,
     ReceiptState,
     SendMessageRequest,
+    TypingRequest,
     UpdateReceiptsRequest,
 )
 from app.modules.messaging.service import MessagingService
@@ -216,6 +217,16 @@ async def update_receipts(
     principal: CurrentPrincipal,
 ) -> ReceiptState:
     return await _service(request).update_receipts(principal.user_id, conversation_id, body)
+
+
+@router.put("/{conversation_id}/typing", status_code=status.HTTP_204_NO_CONTENT)
+async def set_typing(
+    conversation_id: uuid.UUID,
+    body: TypingRequest,
+    request: Request,
+    principal: CurrentPrincipal,
+) -> None:
+    await _service(request).set_typing(principal.user_id, conversation_id, body)
 
 
 @router.put("/{conversation_id}/mute", response_model=ConversationOut)

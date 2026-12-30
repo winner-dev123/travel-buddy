@@ -222,13 +222,13 @@ export function Waveform({ color }: { color: string }) {
         Animated.sequence([
           Animated.timing(level, {
             toValue: 1,
-            duration: BAR_MS[i],
+            duration: BAR_MS[i] ?? 450,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver: false,
           }),
           Animated.timing(level, {
             toValue: 0,
-            duration: BAR_MS[i],
+            duration: BAR_MS[i] ?? 450,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver: false,
           }),
@@ -245,18 +245,21 @@ export function Waveform({ color }: { color: string }) {
       importantForAccessibility="no"
       testID="voice-waveform"
     >
-      {BAR_RANGES.map(([rest, peak], i) => (
-        <Animated.View
-          key={i}
-          style={[
-            styles.bar,
-            {
-              height: levels[i].interpolate({ inputRange: [0, 1], outputRange: [rest, peak] }),
-              backgroundColor: color,
-            },
-          ]}
-        />
-      ))}
+      {levels.map((level, i) => {
+        const [rest, peak] = BAR_RANGES[i] ?? [8, 8];
+        return (
+          <Animated.View
+            key={i}
+            style={[
+              styles.bar,
+              {
+                height: level.interpolate({ inputRange: [0, 1], outputRange: [rest, peak] }),
+                backgroundColor: color,
+              },
+            ]}
+          />
+        );
+      })}
     </View>
   );
 }

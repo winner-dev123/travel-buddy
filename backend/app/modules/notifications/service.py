@@ -621,11 +621,16 @@ class NotificationService:
         cursor: str | None,
         limit: int,
         locale: str | None,
+        exclude_types: Sequence[str] | None = None,
     ) -> NotificationPage:
-        """Newest first, in ``locale`` (from Accept-Language) or else the user's UI locale."""
-        scope = f"notifications.{user_id}.{int(unread_only)}"
+        """Newest first, in ``locale`` (from Accept-Language) or else the user's UI locale;
+        ``exclude_types`` leaves those kinds out."""
+        excluded = sorted(set(exclude_types or ()))
+        scope = f"notifications.{user_id}.{int(unread_only)}.{','.join(excluded)}"
         async with self._sessionmaker() as session:
             conditions = await self._visible(session, user_id)
+            if excluded:
+                conditions.append(Notification.type.not_in(excluded))
             if unread_only:
                 conditions.append(Notification.read_at.is_(None))
             if cursor:
@@ -705,9 +710,13 @@ class NotificationService:
             created_at=row.created_at,
         )
 
-    async def unread_count(self, user_id: uuid.UUID) -> int:
+    async def unread_count(
+        self, user_id: uuid.UUID, *, exclude_types: Sequence[str] | None = None
+    ) -> int:
         async with self._sessionmaker() as session:
             conditions = await self._visible(session, user_id)
+            if exclude_types:
+                conditions.append(Notification.type.not_in(set(exclude_types)))
             count = await session.scalar(
                 select(func.count())
                 .select_from(Notification)

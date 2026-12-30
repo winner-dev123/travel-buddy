@@ -259,3 +259,23 @@ class ConversationPin(Base):
         Uuid, ForeignKey("users.id", ondelete="SET NULL")
     )
     pinned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ConversationTyping(Base):
+    """Who is writing in a conversation right now (docs/06 §4.1), for apps that poll instead of
+    holding a realtime connection. A row lives a few seconds: each "still typing" moves
+    ``expires_at`` forward, "stopped" deletes it, and readers ignore expired rows."""
+
+    __tablename__ = "conversation_typing"
+    __table_args__ = (
+        PrimaryKeyConstraint("conversation_id", "user_id"),
+        Index("ix_conversation_typing__user_id", "user_id"),
+    )
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

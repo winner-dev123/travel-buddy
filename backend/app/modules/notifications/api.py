@@ -34,6 +34,7 @@ async def list_notifications(
     unread_only: bool = False,
     cursor: Annotated[str | None, Query(max_length=1024)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    exclude_type: Annotated[list[str] | None, Query(max_length=10)] = None,
 ) -> NotificationPage:
     tags = parse_accept_language(accept_language)
     return await _service(request).list(
@@ -42,12 +43,21 @@ async def list_notifications(
         cursor=cursor,
         limit=limit,
         locale=negotiate_ui_locale(tags[0]) if tags else None,
+        exclude_types=exclude_type,
     )
 
 
 @router.get("/unread-count", response_model=UnreadCount)
-async def unread_count(request: Request, principal: CurrentPrincipal) -> UnreadCount:
-    return UnreadCount(count=await _service(request).unread_count(principal.user_id))
+async def unread_count(
+    request: Request,
+    principal: CurrentPrincipal,
+    exclude_type: Annotated[list[str] | None, Query(max_length=10)] = None,
+) -> UnreadCount:
+    """``exclude_type`` leaves kinds out, e.g. ``new_message`` for an inbox that counts unread
+    chats itself."""
+    return UnreadCount(
+        count=await _service(request).unread_count(principal.user_id, exclude_types=exclude_type)
+    )
 
 
 @router.post("/read", status_code=status.HTTP_204_NO_CONTENT)

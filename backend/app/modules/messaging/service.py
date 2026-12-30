@@ -27,7 +27,7 @@ import logging
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from sqlalchemy import and_, delete, exists, func, or_, select, text, tuple_, update
@@ -66,6 +66,7 @@ from app.modules.messaging.models import (
     Conversation,
     ConversationMember,
     ConversationPin,
+    ConversationTyping,
     Message,
     MessageAttachment,
     MessageMention,
@@ -85,11 +86,13 @@ from app.modules.messaging.schemas import (
     ReceiptState,
     SendMessageRequest,
     SeqPageInfo,
+    TypingRequest,
     UpdateReceiptsRequest,
 )
 from app.modules.platform import service as platform
 from app.modules.profiles import service as profiles
 from app.modules.trust_safety import service as trust_safety
+from app.realtime.frames import timestamp
 
 Row = tuple[Conversation, ConversationMember]
 
@@ -100,6 +103,10 @@ logger = logging.getLogger(__name__)
 # and ``message.updated`` carry only IDs; each connection loads the message for its own user,
 # re-checking access at delivery time.
 Publish = Callable[[Sequence[uuid.UUID], Mapping[str, Any]], Awaitable[None]]
+
+# How long one "typing" report lasts (docs/06 §4.1, the realtime gateway's TTL): apps repeat it
+# every few seconds while the draft has text, so a phone that went away stops showing quickly.
+TYPING_TTL_S = 8
 
 
 class GroupChatPolicy(Protocol):
@@ -233,6 +240,27 @@ def _preview(message: Message) -> MessagePreview:
         deleted=hidden,
         created_at=message.created_at,
     )
+
+
+async def _typing_now(
+    session: AsyncSession, conversation_id: uuid.UUID, viewer_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Other active members writing in the conversation right now, never across a block."""
+    rows = list(
+        await session.scalars(
+            select(ConversationTyping.user_id).where(
+                ConversationTyping.conversation_id == conversation_id,
+                ConversationTyping.user_id != viewer_id,
+                ConversationTyping.expires_at > func.now(),
+            )
+        )
+    )
+    if not rows:
+        return []
+    blocked_by_me, blocked_me = await trust_safety.blocks_of(session, viewer_id)
+    hidden = blocked_by_me | blocked_me
+    active = set(await _active_members(session, conversation_id))
+    return [user for user in rows if user in active and user not in hidden]
 
 
 async def _db_now(session: AsyncSession) -> datetime:
@@ -1015,6 +1043,10 @@ class MessagingService:
                 has_more = len(found) > limit
                 rows = list(reversed(found[:limit]))
             data = await _messages_out(session, user_id, member, rows, self._sign)
+            # Only the newest page carries who is writing: that's the one an open chat polls.
+            typing = (
+                await _typing_now(session, conversation.id, user_id) if before_seq is None else []
+            )
         return MessageList(
             data=data,
             page=SeqPageInfo(
@@ -1022,6 +1054,55 @@ class MessagingService:
                 oldest_seq=rows[0].seq if rows else None,
                 newest_seq=rows[-1].seq if rows else None,
             ),
+            typing=typing,
+        )
+
+    async def set_typing(
+        self, user_id: uuid.UUID, conversation_id: uuid.UUID, body: TypingRequest
+    ) -> None:
+        """`PUT /v1/conversations/{id}/typing` (docs/06 §4.1) for apps without a realtime
+        connection: kept for a few seconds, shown to the others on their next poll, and also
+        sent as a realtime ``typing`` frame to anyone connected. Silently ignored for someone who
+        can't send here, like the gateway does."""
+        recipients = await self.typing_recipients(user_id, conversation_id)
+        async with self._sessionmaker() as session, session.begin():
+            now = await _db_now(session)
+            if body.typing and recipients:
+                expires_at = now + timedelta(seconds=TYPING_TTL_S)
+                await session.execute(
+                    insert(ConversationTyping)
+                    .values(conversation_id=conversation_id, user_id=user_id, expires_at=expires_at)
+                    .on_conflict_do_update(
+                        index_elements=["conversation_id", "user_id"],
+                        set_={"expires_at": expires_at},
+                    )
+                )
+            else:
+                expires_at = now
+                await session.execute(
+                    delete(ConversationTyping).where(
+                        ConversationTyping.conversation_id == conversation_id,
+                        ConversationTyping.user_id == user_id,
+                    )
+                )
+            # Expired rows of this conversation go too, so the table stays a handful of rows.
+            await session.execute(
+                delete(ConversationTyping).where(
+                    ConversationTyping.conversation_id == conversation_id,
+                    ConversationTyping.expires_at < now,
+                )
+            )
+        await self._emit(
+            recipients,
+            {
+                "type": "typing",
+                "data": {
+                    "conversation_id": str(conversation_id),
+                    "user_id": str(user_id),
+                    "state": "started" if body.typing and recipients else "stopped",
+                    "expires_at": timestamp(expires_at),
+                },
+            },
         )
 
     async def send(

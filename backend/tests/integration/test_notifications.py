@@ -67,6 +67,29 @@ def test_reactions_and_comments_notify_the_author(app: LiveApp) -> None:  # noqa
     assert _inbox(app, fan)["data"] == []
 
 
+def test_types_can_be_left_out_of_the_list_and_the_count(app: LiveApp) -> None:  # noqa: F811
+    """An inbox that counts unread chats itself asks without `new_message` (and the like)."""
+    author, _ = _user(app)
+    fan, _ = _user(app)
+    post = _create(app, author).json()
+    _react(app, fan, post["id"])
+    _comment(app, fan, post["id"])
+    _tick(app)
+
+    without = _inbox(app, author, exclude_type="post_reaction")
+    assert [n["type"] for n in without["data"]] == ["post_comment"]
+    both = _inbox(app, author, exclude_type=["post_reaction", "post_comment"])
+    assert both["data"] == []
+    response = app.client.get(
+        "/v1/notifications/unread-count",
+        headers=_auth(author),
+        params={"exclude_type": "post_comment"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"count": 1}
+    assert _unread(app, author) == 2
+
+
 def test_repeated_reactions_notify_once(app: LiveApp) -> None:  # noqa: F811
     author, _ = _user(app)
     fan, _ = _user(app)
