@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ApiProblem, getApiClient } from '@/api';
 import { Button, Notice, TextField } from '@/components/Form';
 import { Avatar } from '@/features/feed/PostCard';
 import { useRealtimeStore } from '@/features/realtime/store';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { useReduceMotion } from '@/theme/useReduceMotion';
 
 import { listVoiceRooms, startVoiceRoom, TITLE_MAX, voiceKeys, type VoiceRoom } from './api';
 
@@ -69,8 +70,12 @@ export function VoiceRoomsSection({
       >
         {t('voice.sectionTitle')}
       </Text>
-      {rooms.isError ? (
-        <Notice tone="error">{t('voice.loadFailed')}</Notice>
+      {/* A failed background refresh keeps the rooms already shown; only a list that never
+          loaded is an error. */}
+      {rooms.isError && rooms.data === undefined ? (
+        <Notice tone="error" testID="voice-rooms-error">
+          {t('voice.loadFailed')}
+        </Notice>
       ) : live.length === 0 && rooms.isSuccess ? (
         <Text
           style={[theme.typography.body, { color: theme.colors.textSecondary }]}
@@ -193,12 +198,64 @@ export function VoiceRoomsSection({
   );
 }
 
-/** Four bars of a sound wave: the mark of a live voice room. */
-function Waveform({ color }: { color: string }) {
+/** Heights the four bars move between while a room is live: each starts at its rest height. */
+const BAR_RANGES: readonly (readonly [number, number])[] = [
+  [8, 15],
+  [14, 6],
+  [10, 16],
+  [16, 9],
+];
+const BAR_MS = [420, 520, 360, 470];
+
+/** Four bars of a sound wave: the mark of a live voice room. They rise and fall like a level
+ * meter while the room is live, and stand still when the system asks for reduced motion. */
+export function Waveform({ color }: { color: string }) {
+  const reduceMotion = useReduceMotion();
+  const levels = useRef(BAR_RANGES.map(() => new Animated.Value(0))).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      levels.forEach((level) => level.setValue(0));
+      return;
+    }
+    const loops = levels.map((level, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(level, {
+            toValue: 1,
+            duration: BAR_MS[i],
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.timing(level, {
+            toValue: 0,
+            duration: BAR_MS[i],
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: false,
+          }),
+        ]),
+      ),
+    );
+    loops.forEach((loop) => loop.start());
+    return () => loops.forEach((loop) => loop.stop());
+  }, [levels, reduceMotion]);
   return (
-    <View style={styles.wave} accessibilityElementsHidden importantForAccessibility="no">
-      {[8, 14, 10, 16].map((height, i) => (
-        <View key={i} style={[styles.bar, { height, backgroundColor: color }]} />
+    <View
+      style={styles.wave}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      testID="voice-waveform"
+    >
+      {BAR_RANGES.map(([rest, peak], i) => (
+        <Animated.View
+          key={i}
+          style={[
+            styles.bar,
+            {
+              height: levels[i].interpolate({ inputRange: [0, 1], outputRange: [rest, peak] }),
+              backgroundColor: color,
+            },
+          ]}
+        />
       ))}
     </View>
   );

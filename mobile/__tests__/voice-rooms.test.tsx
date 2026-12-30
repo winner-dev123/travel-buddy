@@ -262,6 +262,40 @@ describe('voice rooms on the group screen', () => {
     }
   });
 
+  it('keeps the rooms on screen when a background refresh fails', async () => {
+    jest.useFakeTimers();
+    try {
+      useRealtimeStore.getState().setStatus('waiting');
+      let fail = false;
+      mockApi.get.mockImplementation(async () => {
+        if (fail) throw new Error('network');
+        return { items: [room()] };
+      });
+      await renderUi(<VoiceRoomsSection groupId="g1" canStart />);
+      expect(await screen.findByText('Dinner plans')).toBeTruthy();
+      expect(screen.getByTestId('voice-waveform', { includeHiddenElements: true })).toBeTruthy();
+      fail = true; // the next poll fails
+      await act(async () => {
+        jest.advanceTimersByTime(ROOMS_POLL_MS);
+      });
+      await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(2));
+      expect(screen.getByText('Dinner plans')).toBeTruthy();
+      expect(screen.queryByTestId('voice-rooms-error')).toBeNull();
+      expect(screen.queryByText("We couldn't load the voice rooms.")).toBeNull();
+    } finally {
+      useRealtimeStore.getState().setStatus('idle');
+      jest.useRealTimers();
+    }
+  });
+
+  it('says the rooms could not load only when nothing loaded', async () => {
+    mockApi.get.mockRejectedValue(new Error('network'));
+    await renderUi(<VoiceRoomsSection groupId="g1" canStart />);
+    expect(await screen.findByTestId('voice-rooms-error')).toHaveTextContent(
+      "We couldn't load the voice rooms.",
+    );
+  });
+
   it('starts a room with a title and goes straight in', async () => {
     mockApi.get.mockResolvedValue({ items: [] });
     mockApi.post.mockResolvedValue(room({ id: 'r2', title: 'Sunset', participants: [] }));
