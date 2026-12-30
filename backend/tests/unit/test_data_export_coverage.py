@@ -20,6 +20,7 @@ NOT_EXPORTED = {
     "message_receipts": "delivery and read pointers derived from conversations",
     "message_mentions": "derived from the messages, which are exported",
     "conversation_pins": "shared conversation state set by any member",
+    "conversation_typing": "typing signals that expire after seconds",
     "moderation_actions": "staff decisions; subject access runs through support (SAFE-010)",
     "group_ownership_transfers": "short-lived offers; current ownership is in groups_owned",
     "challenge_teams": "team records; the member's team is in challenge_participations",
