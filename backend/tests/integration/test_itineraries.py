@@ -374,7 +374,7 @@ def test_itineraries_are_shared_only_as_their_owner_chose(live: LiveApp) -> None
     assert _shared(live, friend) == []
 
 
-@pytest.mark.req("ITIN-007")
+@pytest.mark.req("ITIN-001")
 def test_without_premium_itineraries_are_kept_locked_and_come_back_with_it(live: LiveApp) -> None:
     owner, owner_id, transaction = _premium(live)
     friend, _ = _user(live)
@@ -431,7 +431,7 @@ def _photo(live: LiveApp, token: str, purpose: str = "itinerary") -> str:
     return media_id
 
 
-@pytest.mark.req("ITIN-005")
+@pytest.mark.req("ITIN-005", "ITIN-007")
 def test_a_visit_keeps_up_to_ten_private_photos(live: LiveApp) -> None:
     owner, _, _ = _premium(live)
     other, _, _ = _premium(live)

@@ -13,7 +13,7 @@ Requirement IDs use the PRD prefixes: AUTH, PROF, LOC, DEST, POST, FEED, DISC, C
 
 ## 1. Information-architecture principles
 
-1. **Five primary destinations, no more** (master prompt §21). Everything else is reached contextually from where it is relevant: trip planning from Profile or Explore, audio tours from a destination or place, challenges from a group.
+1. **Six primary destinations, no more**: the five of the master prompt (§21) and Itinerary, added by the product owner ([ADR-0043](adr/0043-travel-itinerary.md)). Everything else is reached contextually from where it is relevant: trip planning from Profile or Explore, audio tours from a destination or place, challenges from a group.
 2. **The travel guide stands alone.** Home, Explore, trips, guides and offline downloads are fully usable with location permission denied and traveler discovery off (DISC-011).
 3. **Content near you ≠ people near you.** The Home "Nearby" tab shows destination-tagged *posts*. People discovery lives only in Companions, behind its own opt-in and consent (DISC-001, DISC-003).
 4. **Connectivity is explicit.** Every screen is classified (§8). Online-only features carry an "Online only" badge before the user commits to them, not an error afterwards.
@@ -28,6 +28,7 @@ Requirement IDs use the PRD prefixes: AUTH, PROF, LOC, DEST, POST, FEED, DISC, C
 | **Explore** | `/explore` | Discover places and plan | Map, attractions, guides and audio tours, AI trip planner entry | 4 (destination search from 1) |
 | **Companions** | `/companions` | People and groups | Segments *Discover · Requests · Groups*, discovery status chip, safety center link | 2–3 |
 | **Messages** | `/messages` | Conversations | Unified inbox (DMs and group chats), group activities entry | 3 |
+| **Itinerary** | `/itinerary` | Where I've been (Premium; hidden while the `itineraries` flag is off) | Map of every place visited, itineraries newest first, route of the chosen one | 6 |
 | **Profile** | `/profile` | Me | Posts, saved, trips, badges, settings (privacy, subscription, account) | 1 |
 
 Tab rules: tab labels are always visible (never icon-only). Re-tapping the active tab scrolls to top, then pops to the tab root. The unread badge on Messages is a count capped at "99+". The Companions badge counts pending connection requests and group invitations.
@@ -50,6 +51,7 @@ app/
     explore.tsx                       /explore            SCR-040
     companions.tsx                    /companions         SCR-060
     messages.tsx                      /messages           SCR-080
+    itinerary.tsx                     /itinerary          SCR-173
     profile.tsx                       /profile            SCR-100
   destinations/[destinationId].tsx    SCR-024
   posts/[postId].tsx                  SCR-023
@@ -58,6 +60,7 @@ app/
   guides/[guideId].tsx                SCR-045
   tours/[tourId].tsx                  SCR-046
   trips/[tripId]/…                    SCR-104 (+ planner, AI review)
+  itineraries/new.tsx, [id].tsx, visit.tsx   SCR-174…176 (drop-a-pin sheet SCR-177)
   groups/[groupId]/…                  SCR-067…072, challenges SCR-085…090
   conversations/[conversationId].tsx  SCR-081 / SCR-082
   settings/…                          SCR-106…114
@@ -329,6 +332,20 @@ Entry points: a "Local guides & companies" section on Explore when anyone serves
 | SCR-170 | Offering editor | `/providers/offering-edit` | 8a | Manager | Online only | `POST …/offerings`, `PATCH /v1/provider-offerings/{id}` | PROV-006 |
 | SCR-171 | Request inbox | `/providers/inbox/[id]` | 8a | Member | Online only | `GET /v1/providers/{id}/inquiries` | PROV-010 |
 | SCR-172 | Team | `/providers/team/[id]` | 8a | Member | Online only | `…/members` | PROV-005 |
+
+### Travel itinerary (ADR-0043)
+
+A Premium record of trips taken and places visited, on the sixth tab. Without Premium the screens show a locked state with a way to Premium; nothing is deleted. Everything hides when the server flag `itineraries` is off.
+
+| ID | Screen | Route | Phase | Auth | Offline | Key endpoints | Req |
+|---|---|---|---|---|---|---|---|
+| SCR-173 | Itinerary tab: map of places visited (pins only), itineraries newest first, route of the chosen one, shared with me | `/itinerary` | 6 | User (guests: sign-in invitation) | Online only | `GET /v1/itineraries`, `GET /v1/itineraries/shared` | ITIN-001, 002, 006 |
+| SCR-174 | New itinerary (name, dates, who can see it) | `/itineraries/new` | 6 | Premium | Online only | `POST /v1/itineraries` | ITIN-004, 006 |
+| SCR-175 | Itinerary: route map, visits in order, add a place, reorder, edit, delete | `/itineraries/[id]` | 6 | Premium owner / viewer | Online only | `GET/PATCH/DELETE /v1/itineraries/{id}`, `POST …/visits`, `PUT …/visits/order` | ITIN-002, 003, 004 |
+| SCR-176 | Visit: where, days and length of stay, notes, up to 10 photos, companions | `/itineraries/visit` | 6 | Premium owner / viewer | Online only | `PATCH/DELETE /v1/itineraries/{id}/visits/{visitId}`, `POST /v1/media/uploads` | ITIN-003, 005, 007 |
+| SCR-177 | Drop a pin (sheet over SCR-175 and SCR-176) | — | 6 | Premium | Online only | — (the point is sent with the visit) | ITIN-003 |
+
+"Add to my itinerary" on a trip I own (SCR-104) creates a private itinerary from the trip (`POST /v1/itineraries/from-trip`, ITIN-004).
 
 ### 8.1 Implementation status (mobile app, 2026-11-11)
 
