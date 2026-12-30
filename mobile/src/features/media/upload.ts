@@ -13,7 +13,9 @@ export type MediaPurpose =
   | 'challenge'
   // Guides and companies (ADR-0036): public pictures, and private verification documents.
   | 'provider'
-  | 'provider_document';
+  | 'provider_document'
+  // A travel itinerary's photos (ADR-0043): private, served through short-lived links.
+  | 'itinerary';
 
 /** A photo chosen on the device; ``mediaId`` is set once it reached the server, so a retried
  * publish never uploads the same photo twice. */

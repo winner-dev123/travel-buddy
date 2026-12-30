@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, type ColorValue } from 'react-native';
 
+import { useServerFlags } from '@/features/flags/serverFlags';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -30,8 +31,8 @@ function tabIcon(active: IoniconName, idle: IoniconName) {
 }
 
 /**
- * Five labels share a 360dp bar, and "Compagnons", "Reisepartner" or "Nachrichten" are wider than
- * a fifth of it: the label shrinks a little to fit instead of ending in an ellipsis.
+ * Six labels share a 360dp bar (60dp each), and "Compagnons", "Reisepartner" or "Nachrichten" are
+ * wider than that: the label shrinks a little to fit instead of ending in an ellipsis.
  */
 function TabLabelText({ color, children }: { color: ColorValue; children: string }) {
   const theme = useAppTheme();
@@ -52,10 +53,12 @@ function tabLabel({ color, children }: { color: ColorValue; children: string }) 
   return <TabLabelText color={color}>{children}</TabLabelText>;
 }
 
-/** Primary navigation (docs/03 §2): five tabs, everything else is contextual. */
+/** Primary navigation (docs/03 §2): six tabs, everything else is contextual. The Itinerary tab
+ * (ADR-0043) is hidden while its server flag is off. */
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useAppTheme();
+  const isOn = useServerFlags();
 
   return (
     <Tabs
@@ -70,7 +73,7 @@ export default function TabsLayout() {
           minHeight: theme.minTouchTarget + theme.spacing[5],
           paddingTop: theme.spacing[1],
         },
-        // Five labels share a 360dp bar: no side padding, so "Companions" is not cut short.
+        // Six labels share a 360dp bar: no side padding, so "Companions" is not cut short.
         tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarLabel: tabLabel,
       }}
@@ -92,6 +95,14 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.messages'),
           tabBarIcon: tabIcon('chatbubble-ellipses', 'chatbubble-ellipses-outline'),
+        }}
+      />
+      <Tabs.Screen
+        name="itinerary"
+        options={{
+          title: t('tabs.itinerary'),
+          tabBarIcon: tabIcon('map', 'map-outline'),
+          href: isOn('itineraries') ? undefined : null,
         }}
       />
       <Tabs.Screen

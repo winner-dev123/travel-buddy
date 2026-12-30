@@ -31,7 +31,9 @@ import {
   updateTrip,
 } from '@/features/explore/api';
 import { Avatar } from '@/features/feed/PostCard';
+import { useServerFlags } from '@/features/flags/serverFlags';
 import { groupKeys, listMembers, listMyGroups } from '@/features/groups/api';
+import { isItineraryLocked, itineraryFromTrip, itineraryKeys } from '@/features/itineraries/api';
 import { newEdit, saveEdits } from '@/features/trips/editor';
 import { formatDay, formatDuration } from '@/features/trips/format';
 import { ItemEditor } from '@/features/trips/ItemEditor';
@@ -121,6 +123,23 @@ export default function TripScreen() {
         : deleteTripDay(getApiClient(), id, data?.version ?? 0, change.remove),
     onSuccess: changed,
     onError: refetchIfStale,
+  });
+  // "Add to my itinerary" (ITIN-004): the trip as a record of where I went, kept privately.
+  const isOn = useServerFlags();
+  const recordKey = useRef(getApiClient().newIdempotencyKey());
+  const record = useMutation({
+    mutationFn: () => itineraryFromTrip(getApiClient(), id, recordKey.current),
+    onSuccess: (created) => {
+      queryClient.setQueryData(itineraryKeys.detail(created.id), created);
+      void queryClient.invalidateQueries({ queryKey: itineraryKeys.mine });
+      recordKey.current = getApiClient().newIdempotencyKey();
+      router.push({ pathname: '/itineraries/[id]', params: { id: created.id } });
+    },
+    onError: (error) => {
+      if (isItineraryLocked(error)) {
+        router.push({ pathname: '/paywall', params: { reason: 'itinerary' } });
+      }
+    },
   });
   const remove = useMutation({
     mutationFn: () => deleteTrip(getApiClient(), id),
@@ -234,12 +253,29 @@ export default function TripScreen() {
                     testID="trip-share-post"
                   />
                 ) : null}
+                {owner && isOn('itineraries') ? (
+                  <Chip
+                    label={t('itinerary.addTrip')}
+                    icon="map-outline"
+                    onPress={() => {
+                      if (!record.isPending) record.mutate();
+                    }}
+                    testID="trip-add-itinerary"
+                  />
+                ) : null}
               </View>
             ) : null}
             {canEdit ? <EditorStatusLine editor={editor} /> : null}
             {tripError ? (
               <Notice tone="error" testID="trip-change-error">
                 {failure(tripError)}
+              </Notice>
+            ) : null}
+            {record.isError && !isItineraryLocked(record.error) ? (
+              <Notice tone="error" testID="trip-add-itinerary-error">
+                {record.error instanceof ApiNetworkError
+                  ? t('itinerary.needsConnection')
+                  : t('itinerary.saveFailed')}
               </Notice>
             ) : null}
             <TripMap days={shown.days} />

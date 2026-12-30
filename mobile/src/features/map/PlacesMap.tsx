@@ -86,6 +86,8 @@ export interface PlacesMapProps {
   testID: string;
   /** Overlays drawn on top of the map (a card for the selected place). */
   children?: ReactNode;
+  /** Pick mode (drop a pin): a tap on the map puts the pin there. `initial` is read once. */
+  pick?: { initial: GeoPoint | null; onPick: (point: GeoPoint) => void } | null;
 }
 
 /**
@@ -107,6 +109,7 @@ export function PlacesMap({
   accessibilityLabel,
   testID,
   children,
+  pick = null,
 }: PlacesMapProps) {
   const { t, i18n } = useTranslation();
   const theme = useAppTheme();
@@ -115,6 +118,8 @@ export function PlacesMap({
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const offline = useOfflineRegion(pins, theme.scheme, i18n.language);
+  // The first point only: a new pin is drawn by the page, never by reloading it.
+  const [pickStart] = useState(() => (pick ? { initial: pick.initial } : null));
   const html = useMemo(
     () =>
       buildPlacesMapPage({
@@ -130,8 +135,9 @@ export function PlacesMap({
         interactive,
         bottomInset,
         offline: offline?.assets ?? null,
+        pick: pickStart,
       }),
-    [theme, reduceMotion, interactive, bottomInset, offline],
+    [theme, reduceMotion, interactive, bottomInset, offline, pickStart],
   );
   const known = useMemo(() => new Set(pins.map((pin) => pin.id)), [pins]);
   const send = (command: PlacesMapCommand) =>
@@ -176,6 +182,9 @@ export function PlacesMap({
         break;
       case 'select':
         if (message.id === null || known.has(message.id)) onSelect?.(message.id);
+        break;
+      case 'point':
+        pick?.onPick({ lat: message.lat, lng: message.lng });
         break;
       case 'read': {
         // Only a page drawing a downloaded region asks; anything else gets nothing.
