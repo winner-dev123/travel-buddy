@@ -14,6 +14,7 @@ import TabsLayout from '../app/(tabs)/_layout';
 import Companions from '../app/(tabs)/companions';
 import Explore from '../app/(tabs)/explore';
 import Home from '../app/(tabs)/index';
+import Itinerary from '../app/(tabs)/itinerary';
 import Messages from '../app/(tabs)/messages';
 import Profile from '../app/(tabs)/profile';
 
@@ -25,6 +26,7 @@ const routes = {
   '(tabs)/explore': Explore,
   '(tabs)/companions': Companions,
   '(tabs)/messages': Messages,
+  '(tabs)/itinerary': Itinerary,
   '(tabs)/profile': Profile,
   '(auth)/_layout': AuthLayout,
   '(auth)/sign-in': SignIn,
@@ -38,11 +40,11 @@ beforeEach(async () => {
 });
 
 describe('app navigation shell', () => {
-  it('opens on Home with the five primary tabs and the public feed', async () => {
+  it('opens on Home with the six primary tabs and the public feed', async () => {
     await renderRouter(routes, { initialUrl: '/' });
 
     expect(screen).toHavePathname('/');
-    for (const label of ['Home', 'Explore', 'Companions', 'Messages', 'Profile']) {
+    for (const label of ['Home', 'Explore', 'Companions', 'Messages', 'Itinerary', 'Profile']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     // The feed is released: signed-out visitors browse public stories (guest mode).
@@ -62,6 +64,11 @@ describe('app navigation shell', () => {
         'Traveler discovery is optional and off by default. We cannot guarantee that meeting someone you find here is safe.',
       ),
     ).toBeTruthy();
+  });
+
+  it('invites guests on the Itinerary tab to sign in', async () => {
+    await renderRouter(routes, { initialUrl: '/itinerary' });
+    expect(screen.getByTestId('itinerary-signed-out')).toBeTruthy();
   });
 
   it('routes to sign-in (explicit error without Supabase settings) and onboarding', async () => {

@@ -19,6 +19,7 @@ Purpose = Literal[
     "editorial_audio",
     "provider",
     "provider_document",
+    "itinerary",
 ]
 MimeType = Literal[
     "image/jpeg",

@@ -79,6 +79,7 @@ export const FEATURE_KEYS = [
   'guides.premium',
   'audio_tours.premium',
   'ai.trip_replan',
+  'itinerary',
 ] as const satisfies readonly FeatureKey[];
 
 /** Codes reserved for web/BFF/client/mock use. Never emitted by the backend (doc 05). */

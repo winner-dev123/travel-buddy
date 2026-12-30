@@ -69,6 +69,8 @@ export const PAYWALL_REASONS = [
   'ai.trip_replan',
   'ai.itinerary_generations',
   'ai.assistant_messages',
+  // The travel itinerary (ADR-0043): locked, never deleted, without Premium.
+  'itinerary',
 ] as const;
 export type PaywallReason = (typeof PAYWALL_REASONS)[number];
 

@@ -172,6 +172,7 @@ function entitlementsFor(user: UserRecord, now: number): Entitlements {
       'guides.premium': premium,
       'audio_tours.premium': premium,
       'ai.trip_replan': premium,
+      itinerary: premium,
     },
     quotas: {
       'ai.itinerary_generations': { limit: premium ? 60 : 5, used: 0, resets_at: null },

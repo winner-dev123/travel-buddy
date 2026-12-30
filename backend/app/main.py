@@ -113,6 +113,8 @@ from app.modules.identity.api import auth_router, dev_idp_router, exports_router
 from app.modules.identity.config import IdentitySettings
 from app.modules.identity.schemas import AccountRestriction
 from app.modules.identity.service import IdentityService
+from app.modules.itineraries import service as itineraries_service
+from app.modules.itineraries.api import router as itineraries_router
 from app.modules.location import service as location_service
 from app.modules.location.api import router as location_router
 from app.modules.media import service as media_service
@@ -461,6 +463,12 @@ def create_app(
             base_url=settings.ors_base_url,
         ),
     )
+    app.state.itinerary_service = itineraries_service.ItineraryService(
+        sessionmaker=database.sessionmaker,
+        cursors=cursor_codec,
+        clock=clock,
+        sign=media_service.private_signer(media_storage),
+    )
     app.state.saved_place_service = SavedPlaceService(
         sessionmaker=database.sessionmaker, cursors=cursor_codec, clock=clock
     )
@@ -599,6 +607,7 @@ def create_app(
     app.include_router(wallet_router)
     app.include_router(trips_router)
     app.include_router(saved_places_router)
+    app.include_router(itineraries_router)
     app.include_router(guides_router)
     app.include_router(challenges_router)
     app.include_router(voice_rooms_router)
@@ -740,6 +749,7 @@ DATA_EXPORTERS: tuple[data_exports.Exporter, ...] = (
     guides_service.export_user_data,
     providers_service.export_user_data,
     voice_rooms_service.export_user_data,
+    itineraries_service.export_user_data,
 )
 
 
@@ -1125,6 +1135,7 @@ def build_job_runner(
         "billing": billing_service.purge_expired,
         "groups": groups_service.purge_expired,
         "trips": trips_service.purge_expired,
+        "itineraries": itineraries_service.purge_expired,
         "ai_assistant": ai_service.purge_expired,
         "offline_packages": offline_packages.purge_expired,
         "location": location_service.purge_expired,

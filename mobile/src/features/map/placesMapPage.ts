@@ -12,6 +12,9 @@
  * style come inline from the pack, and the page asks the app for byte ranges of the archive
  * (`read`) and for glyphs (`glyphs`); the app answers through `tbMap.bytes(id, base64)`.
  * A walking route (GUIDE-003) is drawn as a solid gold line, unlike the dashed itinerary order.
+ *
+ * In pick mode (a travel itinerary's "drop a pin", ADR-0043) a tap on the map moves one pin there
+ * and the page says where (`point`); the app rounds it before it leaves the device.
  */
 
 import { PLACE_ICON_PATHS } from './placeIcons';
@@ -69,7 +72,9 @@ export type PlacesMapMessage =
   /** Offline map: bytes of the region archive (answered with `tbMap.bytes`). */
   | { type: 'read'; id: number; offset: number; length: number }
   /** Offline map: one glyph range of a font (answered with `tbMap.bytes`; null: none). */
-  | { type: 'glyphs'; id: number; font: string; range: string };
+  | { type: 'glyphs'; id: number; font: string; range: string }
+  /** Pick mode: the map was tapped here. */
+  | { type: 'point'; lat: number; lng: number };
 
 /** A downloaded map region the page draws instead of the online tiles (ADR-0041). */
 export interface OfflineMapAssets {
@@ -104,6 +109,8 @@ export interface PlacesMapPageOptions {
   bottomInset: number;
   /** Draw a downloaded region instead of the online map (ADR-0041). */
   offline?: OfflineMapAssets | null;
+  /** Pick mode: a tap drops the pin (starting at `initial`, if any) and posts `point`. */
+  pick?: { initial: GeoPoint | null } | null;
 }
 
 export function placesCommandScript(command: PlacesMapCommand): string {
@@ -149,6 +156,20 @@ export function parsePlacesMapMessage(data: string): PlacesMapMessage | null {
         return null;
       }
       return { type: 'glyphs', id, font, range };
+    }
+    case 'point': {
+      const { lat, lng } = message;
+      if (
+        typeof lat !== 'number' ||
+        typeof lng !== 'number' ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lng) > 180
+      ) {
+        return null;
+      }
+      return { type: 'point', lat, lng };
     }
     default:
       return null;
@@ -206,6 +227,13 @@ export function buildPlacesMapPage(options: PlacesMapPageOptions): string {
     bottomInset: Math.max(0, Math.round(options.bottomInset)),
     loadTimeoutMs: LOAD_TIMEOUT_MS,
     icons: PLACE_ICON_PATHS,
+    pick: options.pick
+      ? {
+          initial: options.pick.initial
+            ? [Number(options.pick.initial.lng), Number(options.pick.initial.lat)]
+            : null,
+        }
+      : null,
   };
   const parts = offline ? offlinePageParts(offline) : { head: PAGE_HEAD, scripts: MAPLIBRE_TAG };
   return `<!doctype html>
@@ -338,7 +366,27 @@ ${parts.scripts}
       paint: { 'line-color': CONFIG.gold, 'line-width': 4.5 } });
     post({ type: 'loaded' });
   });
-  if (CONFIG.interactive) map.on('click', function () { select(null, true); });
+  if (CONFIG.interactive && !CONFIG.pick) map.on('click', function () { select(null, true); });
+  // Pick mode: one pin, moved by a tap; the app is told where.
+  var picked = null;
+  function dropPin(lngLat) {
+    if (!picked) {
+      var root = el('div', 'spot-root');
+      var face = el('span', 'spot');
+      var dot = el('span', 'face');
+      face.appendChild(dot);
+      root.appendChild(face);
+      picked = new maplibregl.Marker({ element: root, anchor: 'center' }).setLngLat(lngLat).addTo(map);
+    } else picked.setLngLat(lngLat);
+  }
+  if (CONFIG.pick) {
+    if (CONFIG.pick.initial) { dropPin(CONFIG.pick.initial); map.jumpTo({ center: CONFIG.pick.initial, zoom: 12 }); }
+    if (CONFIG.interactive) map.on('click', function (event) {
+      var lngLat = event.lngLat.wrap();
+      dropPin([lngLat.lng, lngLat.lat]);
+      post({ type: 'point', lat: lngLat.lat, lng: lngLat.lng });
+    });
+  }
 
   function el(tag, cls) { var node = document.createElement(tag); if (cls) node.className = cls; return node; }
   // Category glyphs come from the page's own table (CONFIG.icons), never from the data.

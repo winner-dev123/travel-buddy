@@ -646,6 +646,18 @@ async def connected_ids(
     return {high if low == user_id else low for low, high in rows.all()}
 
 
+async def connection_ids(
+    session: AsyncSession, user_id: uuid.UUID, *, limit: int = 5000
+) -> set[uuid.UUID]:
+    """Everyone connected with ``user_id`` (itineraries shared with connections; ADR-0043)."""
+    rows = await session.execute(
+        select(UserConnection.user_low_id, UserConnection.user_high_id)
+        .where(or_(UserConnection.user_low_id == user_id, UserConnection.user_high_id == user_id))
+        .limit(limit)
+    )
+    return {high if low == user_id else low for low, high in rows.all()}
+
+
 async def export_user_data(
     session: AsyncSession, user_id: uuid.UUID
 ) -> dict[str, list[dict[str, object]]]:

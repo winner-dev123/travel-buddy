@@ -18,6 +18,10 @@ TABLES = Base.metadata.tables
 
 # Catalog data with coordinates; no user-owned table stores coordinates (T-LOC-01).
 CATALOG_WITH_COORDINATES = {"destinations", "places"}
+# The one exception (ADR-0043): places a traveller chose to record in their own travel itinerary
+# (a dropped pin, or "I'm here" pressed on purpose), rounded to ~110 m, shown only to the people
+# the owner shares the itinerary with and never used for discovery, feeds or matching.
+USER_RECORDED_POINTS = {"travel_itinerary_visits"}
 
 
 def _columns(table: str) -> set[str]:
@@ -44,4 +48,4 @@ def test_the_current_device_location_is_never_stored() -> None:
     for name, table in TABLES.items():
         coordinates = {c.name for c in table.columns if c.name in {"lat", "lng", "latitude"}}
         if coordinates:
-            assert name in CATALOG_WITH_COORDINATES, (name, coordinates)
+            assert name in CATALOG_WITH_COORDINATES | USER_RECORDED_POINTS, (name, coordinates)

@@ -75,6 +75,7 @@ What coins buy is runtime configuration (`/v1/admin/coin-prices`): a new group (
 | `guides.premium` | ✗ | ✓ | Access all premium-tier destination guides |
 | `audio_tours.premium` | ✗ | ✓ | Access all premium-tier audio tours |
 | `ai.trip_replan` | ✗ | ✓ | Context-sensitive replanning of existing trips (AI-005) |
+| `itinerary` | ✗ | ✓ | The travel itinerary (ITIN-001, ADR-0043). Without it the itineraries are kept but locked (`entitlement_required`), and come back unchanged with Premium |
 
 Purchased content (`content:*`) grants access to that specific item regardless of plan.
 
@@ -213,7 +214,8 @@ Development adapter: `DevBillingProvider` (provider `dev`) lets tests and local 
     "challenges.create": true,
     "guides.premium": true,
     "audio_tours.premium": true,
-    "ai.trip_replan": true
+    "ai.trip_replan": true,
+    "itinerary": true
   },
   "quotas": {
     "ai.itinerary_generations": { "limit": 60, "used": 4, "resets_at": "2026-12-01T00:00:00Z" },

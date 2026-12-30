@@ -32,6 +32,7 @@ class EntitlementFeatures(_Model):
     guides_premium: bool = Field(alias="guides.premium")
     audio_tours_premium: bool = Field(alias="audio_tours.premium")
     ai_trip_replan: bool = Field(alias="ai.trip_replan")
+    itinerary: bool = Field(alias="itinerary")
 
 
 class EntitlementQuotas(_Model):

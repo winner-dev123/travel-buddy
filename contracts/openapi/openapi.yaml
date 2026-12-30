@@ -80,6 +80,8 @@ tags:
     description: Trips, itineraries and saved places.
   - name: guides
     description: Destination guides, audio tours and offline packages.
+  - name: itineraries
+    description: The travel itinerary (ADR-0043), a Premium record of trips taken and places visited. Behind `itineraries`. Without Premium the owner's itineraries are kept but every route answers `403 entitlement_required` (`entitlement = itinerary`).
   - name: billing
     description: Entitlements, purchase verification and store notifications.
   - name: wallet
@@ -5947,6 +5949,369 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         default: { $ref: '#/components/responses/Problem' }
 
+  # ───────────────────────────── Travel itinerary (ADR-0043) ─────────────────────────────
+  /v1/itineraries:
+    get:
+      tags: [itineraries]
+      operationId: listMyItineraries
+      summary: List my travel itineraries, newest trip first
+      description: |
+        Ordered by the first day (or when the itinerary was recorded), newest first. Each summary carries its
+        visits' points (`stops`) for the overview map.
+      x-phase: 6
+      x-requirements: [ITIN-001, ITIN-002]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Itineraries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerarySummaryPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [itineraries]
+      operationId: createItinerary
+      summary: Record a trip
+      description: |
+        At most 500 itineraries per person (`409 conflict`).
+      x-phase: 6
+      x-requirements: [ITIN-001, ITIN-004]
+      x-rate-limit-class: write
+      x-idempotency: required
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTravelItineraryRequest' }
+      responses:
+        '201':
+          description: Created.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/shared:
+    get:
+      tags: [itineraries]
+      operationId: listSharedItineraries
+      summary: Itineraries others share with me
+      description: |
+        Shared with me as a companion tagged on a visit, or as a connection of an owner who chose `connections`.
+        Itineraries whose owner has no Premium (locked) and owners I blocked or who blocked me are left out,
+        so a page may hold fewer than `limit`.
+      x-phase: 6
+      x-requirements: [ITIN-006]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Itineraries.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerarySummaryPage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`feature_disabled` while `itineraries` is off. Viewers need no Premium.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/from-trip:
+    post:
+      tags: [itineraries]
+      operationId: createItineraryFromTrip
+      summary: Add a planned trip of mine to my itinerary
+      description: |
+        Copies the trip's title and dates, and as visits each day's catalog places in order (a place on
+        following days once, with its first and last day); without places, the trip's destinations.
+        Private. Only the trip's owner (`404` otherwise).
+      x-phase: 6
+      x-requirements: [ITIN-004]
+      x-rate-limit-class: write
+      x-idempotency: required
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelItineraryFromTripRequest' }
+      responses:
+        '201':
+          description: Created from the trip.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/{itineraryId}:
+    get:
+      tags: [itineraries]
+      operationId: getItinerary
+      summary: Get an itinerary with its visits
+      description: |
+        The owner (with Premium), or someone it is shared with while its owner has Premium. Photos carry
+        short-lived signed links. Anyone else, and anyone blocked either way, gets `404`.
+      x-phase: 6
+      x-requirements: [ITIN-002, ITIN-003, ITIN-006]
+      x-rate-limit-class: read
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Itinerary.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [itineraries]
+      operationId: updateItinerary
+      summary: Update title, dates or privacy (owner)
+      x-phase: 6
+      x-requirements: [ITIN-004, ITIN-006]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTravelItineraryRequest' }
+      responses:
+        '200':
+          description: Updated.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [itineraries]
+      operationId: deleteItinerary
+      summary: Delete an itinerary (owner)
+      x-phase: 6
+      x-requirements: [ITIN-004]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+      responses:
+        '204': { description: Deleted (purged with its photos after 30 days). }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/{itineraryId}/visits:
+    post:
+      tags: [itineraries]
+      operationId: addItineraryVisit
+      summary: Add a visit (owner)
+      description: |
+        Where: a catalog place, a destination, or a point (a dropped pin or "I'm here", rounded to 3 decimals).
+        At most 100 visits (`409 conflict`).
+      x-phase: 6
+      x-requirements: [ITIN-003, ITIN-005]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelItineraryVisitInput' }
+      responses:
+        '201':
+          description: The itinerary with the new visit.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/{itineraryId}/visits/order:
+    put:
+      tags: [itineraries]
+      operationId: reorderItineraryVisits
+      summary: Put the visits in a new order (owner)
+      x-phase: 6
+      x-requirements: [ITIN-003]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReorderTravelItineraryVisitsRequest' }
+      responses:
+        '200':
+          description: Reordered.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /v1/itineraries/{itineraryId}/visits/{visitId}:
+    patch:
+      tags: [itineraries]
+      operationId: updateItineraryVisit
+      summary: 'Change a visit (owner): where, days, notes, photos, companions'
+      description: |
+        `photo_ids` replaces the photos (at most 10, uploaded with media purpose `itinerary`; photos taken off are
+        erased). `companions` replaces who was there (at most 20): connections by `user_id` (`403 connection_required`
+        for anyone else) or names of people not on the app.
+      x-phase: 6
+      x-requirements: [ITIN-003, ITIN-005, ITIN-007]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/VisitId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TravelItineraryVisitPatch' }
+      responses:
+        '200':
+          description: Updated.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only), `connection_required` (a companion who is not a connection) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [itineraries]
+      operationId: deleteItineraryVisit
+      summary: Remove a visit and its photos (owner)
+      x-phase: 6
+      x-requirements: [ITIN-003]
+      x-rate-limit-class: write
+      parameters:
+        - $ref: '#/components/parameters/ItineraryId'
+        - $ref: '#/components/parameters/VisitId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The itinerary without the visit.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TravelItinerary' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: '`entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        default: { $ref: '#/components/responses/Problem' }
+
   # ───────────────────────────── Guides, audio tours, offline (Phase 4) ─────────────────────────────
   /v1/destinations/{destinationId}/guides:
     get:
@@ -10138,6 +10503,8 @@ components:
     GenerationId: { name: generationId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     AssistantConversationId: { name: conversationId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     TripId: { name: tripId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    ItineraryId: { name: itineraryId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    VisitId: { name: visitId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     DayId: { name: dayId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
     GuideId: { name: guideId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
@@ -10667,8 +11034,8 @@ components:
       enum: [terms, privacy_policy, location, traveler_discovery, marketing, ai_personalization, post_translation, search_indexing, provider_terms]
     MediaPurpose:
       type: string
-      description: '`editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).'
-      enum: [post, avatar, message, group_cover, challenge, editorial, editorial_audio, provider, provider_document]
+      description: '`editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036). `itinerary`: photos of a travel itinerary visit (ADR-0043), images up to 25 MB, kept private and served through short-lived links to the owner and the people the itinerary is shared with.'
+      enum: [post, avatar, message, group_cover, challenge, editorial, editorial_audio, provider, provider_document, itinerary]
     MediaStatus: { type: string, enum: [pending_upload, scanning, ready, rejected, deleted] }
     NotificationType:
       type: string
@@ -13447,6 +13814,164 @@ components:
             - { type: 'null' }
         notes: { type: [string, 'null'] }
         items: { type: array, items: { $ref: '#/components/schemas/ItineraryItem' } }
+    TravelItineraryPrivacy:
+      type: string
+      description: '`private`: the owner only. `companions`: also the connections tagged on any visit. `connections`: also the owner''s connections (and tagged companions). Viewers read only.'
+      enum: [private, companions, connections]
+    VisitPoint:
+      type: object
+      description: Where a visit was, in the owner's own record (ADR-0043). A catalog place's or a destination's coordinates, or a point the traveller chose, rounded to 3 decimals (~110 m). Shown only to the owner and the people the owner shares the itinerary with.
+      additionalProperties: false
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+    TravelItineraryCompanion:
+      type: object
+      description: Who was there, a connection on the app (`user`) or a name typed in (`name`).
+      required: [user, name]
+      properties:
+        user:
+          anyOf:
+            - { $ref: '#/components/schemas/UserSummary' }
+            - { type: 'null' }
+        name: { type: [string, 'null'], maxLength: 20 }
+    TravelItineraryVisit:
+      type: object
+      required: [id, position, name, label, location, place, destination, arrived_on, left_on, nights, notes, photos, companions, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        position: { type: integer, minimum: 0 }
+        name: { type: [string, 'null'], description: The label, else the place's or the destination's name. }
+        label: { type: [string, 'null'], maxLength: 80 }
+        location: { $ref: '#/components/schemas/VisitPoint' }
+        place:
+          anyOf:
+            - { $ref: '#/components/schemas/PlaceSummary' }
+            - { type: 'null' }
+        destination:
+          anyOf:
+            - { $ref: '#/components/schemas/DestinationSummary' }
+            - { type: 'null' }
+        arrived_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        left_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        nights: { type: [integer, 'null'], minimum: 0, description: Nights between arriving and leaving (0 = a day visit). }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+        photos: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/MediaRef' } }
+        companions: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/TravelItineraryCompanion' } }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    TravelItinerary:
+      type: object
+      required: [id, owner, role, title, start_date, end_date, privacy, source_trip_id, visits, version, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        owner: { $ref: '#/components/schemas/UserSummary' }
+        role: { type: string, enum: [owner, viewer] }
+        title: { type: string, maxLength: 100 }
+        start_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        end_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        privacy: { $ref: '#/components/schemas/TravelItineraryPrivacy' }
+        source_trip_id: { type: [string, 'null'], format: uuid }
+        visits: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/TravelItineraryVisit' } }
+        version: { type: integer, minimum: 1 }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    TravelItineraryStop:
+      type: object
+      required: [id, position, name, location]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        position: { type: integer, minimum: 0 }
+        name: { type: [string, 'null'] }
+        location: { $ref: '#/components/schemas/VisitPoint' }
+    TravelItinerarySummary:
+      type: object
+      required: [id, owner, role, title, start_date, end_date, privacy, stops, cover, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        owner: { $ref: '#/components/schemas/UserSummary' }
+        role: { type: string, enum: [owner, viewer] }
+        title: { type: string }
+        start_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        end_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        privacy: { $ref: '#/components/schemas/TravelItineraryPrivacy' }
+        stops: { type: array, items: { $ref: '#/components/schemas/TravelItineraryStop' } }
+        cover:
+          anyOf:
+            - { $ref: '#/components/schemas/MediaRef' }
+            - { type: 'null' }
+        updated_at: { $ref: '#/components/schemas/Timestamp' }
+    TravelItinerarySummaryPage:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/TravelItinerarySummary' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
+    CreateTravelItineraryRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        start_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        end_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        privacy: { allOf: [{ $ref: '#/components/schemas/TravelItineraryPrivacy' }], default: private }
+    UpdateTravelItineraryRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        start_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        end_date: { $ref: '#/components/schemas/NullableLocalDate' }
+        privacy: { $ref: '#/components/schemas/TravelItineraryPrivacy' }
+    TravelItineraryFromTripRequest:
+      type: object
+      additionalProperties: false
+      required: [trip_id]
+      properties:
+        trip_id: { $ref: '#/components/schemas/Uuid' }
+    TravelItineraryVisitInput:
+      type: object
+      additionalProperties: false
+      description: At least one of `place_id`, `destination_id` and `location`. Without `location` the point is the place's, else the destination's centre.
+      properties:
+        place_id: { type: [string, 'null'], format: uuid }
+        destination_id: { type: [string, 'null'], format: uuid }
+        location: { $ref: '#/components/schemas/VisitPoint' }
+        label: { type: [string, 'null'], maxLength: 80 }
+        arrived_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        left_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+        position: { type: integer, minimum: 0, description: 0 = first; absent = after the last visit. }
+    TravelItineraryCompanionInput:
+      type: object
+      additionalProperties: false
+      description: Exactly one of `user_id` (a connection) and `name` (someone not on the app).
+      properties:
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string, minLength: 1, maxLength: 20 }
+    TravelItineraryVisitPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Sending any of `place_id`, `destination_id` and `location` replaces where the visit was as a whole.
+      properties:
+        place_id: { type: [string, 'null'], format: uuid }
+        destination_id: { type: [string, 'null'], format: uuid }
+        location: { $ref: '#/components/schemas/VisitPoint' }
+        label: { type: [string, 'null'], maxLength: 80 }
+        arrived_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        left_on: { $ref: '#/components/schemas/NullableLocalDate' }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+        photo_ids: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/Uuid' } }
+        companions: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/TravelItineraryCompanionInput' } }
+    ReorderTravelItineraryVisitsRequest:
+      type: object
+      additionalProperties: false
+      required: [visit_ids]
+      properties:
+        visit_ids: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Uuid' }, description: Every visit of the itinerary once, in the new order. }
     TripSummary:
       type: object
       required: [id, title, start_date, end_date, status, visibility, origin, destinations, role, updated_at]
@@ -14036,13 +14561,14 @@ components:
         features:
           type: object
           additionalProperties: false
-          required: [groups.create, challenges.create, guides.premium, audio_tours.premium, ai.trip_replan]
+          required: [groups.create, challenges.create, guides.premium, audio_tours.premium, ai.trip_replan, itinerary]
           properties:
             groups.create: { type: boolean }
             challenges.create: { type: boolean }
             guides.premium: { type: boolean }
             audio_tours.premium: { type: boolean }
             ai.trip_replan: { type: boolean }
+            itinerary: { type: boolean, description: 'The travel itinerary (ADR-0043).' }
         quotas:
           type: object
           additionalProperties: false
