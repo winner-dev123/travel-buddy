@@ -21,9 +21,10 @@ Local, contact email, website) and the en-US store listing (icon, feature graphi
 screenshots). The closed test track "Closed testing - Alpha" has all countries, the "Travel
 Buddy testers" email list and release 29 (1.0.28). Its 16 changes were sent to Google for
 review on 2026-12-29 and approved the same day; the closed track is Active. The internal
-testing track has no tester list on purpose. A tester on both tracks gets the internal build,
-the "(Internal Early Access)" name and the "You're an internal tester" banner, and only the
-closed test counts toward the 12 testers / 14 days. Entered differently from the text below:
+testing track is PAUSED and has no tester list, on purpose. While it had the same release (29)
+as the closed track, Play labelled the app "(Internal Early Access)" with "You're an internal
+tester", even after the list was removed. Pausing it fixed that: testers now see "Travel Buddy
+(Early Access)". Only the closed test counts toward the 12 testers / 14 days. Entered differently from the text below:
 
 - Content rating: "Social" app, users can block, report and are moderated in chat; no precise
   location shared with other users; digital purchases yes, no random items. Result: ClassInd 14,
