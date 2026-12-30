@@ -15,6 +15,7 @@ import { useAccountTimeZone } from '@/features/account/timeZone';
 import { useStoreSettlement } from '@/features/billing/useStoreSettlement';
 import { LocationPrimerHost } from '@/features/feed/LocationPrimer';
 import { hydrateChatCache, persistChatCache } from '@/features/messages/chatCache';
+import { InboxWatch } from '@/features/messages/InboxWatch';
 import { hydrateOutbox } from '@/features/messages/outbox';
 import { RealtimeConnection } from '@/features/realtime/RealtimeProvider';
 import { hydrateTripCache, persistTripCache } from '@/features/trips/tripCache';
@@ -150,6 +151,7 @@ export default function RootLayout() {
           </UpdateGate>
         </ThemeProvider>
         <RealtimeConnection />
+        <InboxWatch />
         <InAppBannerHost />
         <ActionSheetHost />
         <LocationPrimerHost />

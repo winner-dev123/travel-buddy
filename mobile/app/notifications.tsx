@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -22,40 +22,12 @@ import {
   markAllRead,
   type AppNotification,
 } from '@/features/account/api';
+import { notificationIcon } from '@/features/account/notificationIcons';
 import { Avatar } from '@/features/feed/PostCard';
 import { timeAgo } from '@/features/feed/time';
 import { PushBanner } from '@/features/push/PushBanner';
 import { notificationRoute } from '@/features/push/push';
 import { useAppTheme } from '@/theme/useAppTheme';
-
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-/** One gold line icon per kind of notification; anything new falls back to the bell. */
-const TYPE_ICONS: Record<string, IoniconName> = {
-  connection_request: 'people-outline',
-  connection_accepted: 'people-outline',
-  new_message: 'chatbubble-ellipses-outline',
-  group_invitation: 'people-circle-outline',
-  group_announcement: 'megaphone-outline',
-  group_join_request: 'person-add-outline',
-  challenge_started: 'trophy-outline',
-  challenge_result: 'trophy-outline',
-  voice_room_started: 'mic-outline',
-  coins_received: 'wallet-outline',
-  post_reaction: 'heart-outline',
-  post_comment: 'chatbubble-outline',
-  new_follower: 'person-add-outline',
-  follow_request: 'person-add-outline',
-  moderation_notice: 'shield-checkmark-outline',
-  subscription_notice: 'diamond-outline',
-  ai_generation_ready: 'sparkles-outline',
-  data_export_ready: 'download-outline',
-  provider_invitation: 'compass-outline',
-  provider_application: 'compass-outline',
-  provider_inquiry: 'mail-outline',
-  provider_inquiry_update: 'mail-outline',
-  provider_review: 'star-outline',
-};
 
 /** SCR-120 Notification center (NOTIF-001). Opening it marks everything as read. */
 export default function NotificationsScreen() {
@@ -104,7 +76,7 @@ export default function NotificationsScreen() {
         renderItem={({ item }) => {
           const unread = item.read_at === null;
           const when = timeAgo(item.created_at, t, i18n.language);
-          const icon = TYPE_ICONS[item.type] ?? 'notifications-outline';
+          const icon = notificationIcon(item.type);
           return (
             <Pressable
               onPress={() => open(item)}

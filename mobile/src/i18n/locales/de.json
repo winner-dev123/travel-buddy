@@ -895,7 +895,15 @@
     "unblockTraveler": "Reisende freigeben",
     "mentionList": "Personen zum Erwähnen",
     "mentionA11y": "{{name}} erwähnen",
-    "mentionedYou": "{{handle}}, erwähnt dich"
+    "mentionedYou": "{{handle}}, erwähnt dich",
+    "inbox": {
+      "accept": "Annehmen",
+      "approve": "Genehmigen",
+      "decline": "Ablehnen",
+      "accepted": "Angenommen",
+      "declined": "Abgelehnt",
+      "gone": "Diese Anfrage wurde bereits beantwortet oder zurückgezogen."
+    }
   },
   "gifts": {
     "coffee": "Kaffee",

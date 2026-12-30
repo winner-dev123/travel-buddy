@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -211,7 +211,7 @@ const BAR_MS = [420, 520, 360, 470];
  * meter while the room is live, and stand still when the system asks for reduced motion. */
 export function Waveform({ color }: { color: string }) {
   const reduceMotion = useReduceMotion();
-  const levels = useRef(BAR_RANGES.map(() => new Animated.Value(0))).current;
+  const [levels] = useState(() => BAR_RANGES.map(() => new Animated.Value(0)));
   useEffect(() => {
     if (reduceMotion) {
       levels.forEach((level) => level.setValue(0));

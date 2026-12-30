@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -20,18 +21,57 @@ import { ServerFeature } from '@/features/flags/serverFlags';
 import { Button, Notice } from '@/components/Form';
 import { OfflineBadge } from '@/components/OnlineOnlyBadge';
 import { ScreenTitle } from '@/components/ScreenTitle';
+import {
+  accountKeys,
+  fetchInboxNotifications,
+  listConnectionRequests,
+  listFollowRequests,
+  markNotificationsRead,
+  type AppNotification,
+} from '@/features/account/api';
 import { Avatar } from '@/features/feed/PostCard';
 import { timeAgo } from '@/features/feed/time';
+import { groupKeys, listMyInvitations } from '@/features/groups/api';
 import {
   listConversations,
   messageKeys,
   POLL_INBOX_MS,
   type Conversation,
 } from '@/features/messages/api';
+import { InboxNotification, requestActionOf } from '@/features/messages/InboxNotification';
+import { notificationRoute } from '@/features/push/push';
 import { useScreenFocused } from '@/query/polling';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-/** SCR-080 Messages: direct messages now; group chats and activities arrive with groups. */
+/** One line of the inbox: a chat, or a notification (NOTIF-001: everything lands here). */
+type InboxRow =
+  | { kind: 'chat'; key: string; at: number; item: Conversation }
+  | { kind: 'note'; key: string; at: number; item: AppNotification };
+
+const timeOf = (value: string | null | undefined) => (value ? Date.parse(value) || 0 : 0);
+
+/** Chats and notifications, newest first. */
+export function inboxRows(
+  conversations: readonly Conversation[],
+  notifications: readonly AppNotification[],
+): InboxRow[] {
+  return [
+    ...conversations.map((item): InboxRow => ({
+      kind: 'chat',
+      key: `chat-${item.id}`,
+      at: timeOf(item.last_message_at ?? item.created_at),
+      item,
+    })),
+    ...notifications.map((item): InboxRow => ({
+      kind: 'note',
+      key: `note-${item.id}`,
+      at: timeOf(item.created_at),
+      item,
+    })),
+  ].sort((a, b) => b.at - a.at);
+}
+
+/** SCR-080 Messages: chats (direct, group, provider) and every notification, newest first. */
 export default function MessagesScreen() {
   const status = useSessionStore((state) => state.status);
   return (
@@ -117,6 +157,70 @@ function Inbox() {
     refetchInterval: focused ? POLL_INBOX_MS : false,
   });
   const conversations = inbox.data?.data ?? [];
+  const queryClient = useQueryClient();
+  const notifications = useQuery({
+    queryKey: accountKeys.inboxNotifications,
+    queryFn: () => fetchInboxNotifications(getApiClient()),
+    refetchInterval: focused ? POLL_INBOX_MS : false,
+  });
+  const notes = notifications.data ?? [];
+  // Requests that still wait for an answer, so answered ones lose their buttons.
+  const has = (type: string) => notes.some((item) => item.type === type);
+  const connectionRequests = useQuery({
+    queryKey: accountKeys.requests('incoming'),
+    queryFn: () => listConnectionRequests(getApiClient(), 'incoming'),
+    enabled: has('connection_request'),
+  });
+  const followRequests = useQuery({
+    queryKey: accountKeys.followRequests,
+    queryFn: () => listFollowRequests(getApiClient()),
+    enabled: has('follow_request'),
+  });
+  const invitations = useQuery({
+    queryKey: groupKeys.invitations,
+    queryFn: () => listMyInvitations(getApiClient()),
+    enabled: has('group_invitation'),
+  });
+  const pending = (item: AppNotification): boolean => {
+    const action = requestActionOf(item);
+    if (!action) return false;
+    // Until a list has loaded (or when it can't), offer the answer: a stale one says so.
+    switch (action.kind) {
+      case 'connection':
+        return connectionRequests.data
+          ? connectionRequests.data.data.some((request) => request.id === action.id)
+          : true;
+      case 'follow':
+        return followRequests.data
+          ? followRequests.data.data.some((person) => person.id === action.userId)
+          : true;
+      case 'invitation':
+        return invitations.data
+          ? invitations.data.data.some((invitation) => invitation.id === action.id)
+          : true;
+      case 'join':
+        return true;
+    }
+  };
+  // Seen here counts as read, like on the notification screen (the badge drops at once).
+  const unreadIds = focused
+    ? notes.filter((item) => item.read_at === null).map((item) => item.id)
+    : [];
+  const unreadKey = unreadIds.join(',');
+  useEffect(() => {
+    if (!unreadKey) return;
+    void markNotificationsRead(getApiClient(), unreadKey.split(','))
+      .then(() => {
+        queryClient.setQueryData(accountKeys.inboxUnread, 0);
+        void queryClient.invalidateQueries({ queryKey: accountKeys.unread });
+      })
+      .catch(() => undefined); // still unread next time
+  }, [unreadKey, queryClient]);
+  const openNote = (item: AppNotification) => {
+    const route = notificationRoute(item.entity_type, item.entity_id, item.type);
+    if (route) router.push(route);
+  };
+  const rows = inboxRows(conversations, notes);
   const nameOf = (item: Conversation) =>
     item.title ?? item.counterpart?.display_name ?? t('messages.deletedUser');
   const faceOf = (item: Conversation) =>
@@ -130,14 +234,17 @@ function Inbox() {
       edges={['top']}
       style={[styles.fill, { backgroundColor: theme.colors.background }]}
     >
-      <FlatList<Conversation>
-        data={conversations}
-        keyExtractor={(item) => item.id}
+      <FlatList<InboxRow>
+        data={rows}
+        keyExtractor={(row) => row.key}
         contentContainerStyle={{ padding: theme.spacing[4], gap: theme.spacing[2] }}
         refreshControl={
           <RefreshControl
             refreshing={inbox.isRefetching}
-            onRefresh={() => void inbox.refetch()}
+            onRefresh={() => {
+              void inbox.refetch();
+              void notifications.refetch();
+            }}
             tintColor={theme.colors.primary}
             colors={[theme.colors.primary]}
             progressBackgroundColor={theme.colors.surfaceRaised}
@@ -189,9 +296,9 @@ function Inbox() {
           </View>
         }
         ListEmptyComponent={
-          inbox.isPending ? (
+          inbox.isPending && notifications.isPending ? (
             <ActivityIndicator color={theme.colors.primary} />
-          ) : inbox.isError ? (
+          ) : inbox.isError && notifications.isError ? (
             <Notice tone="error">{t('messages.loadFailed')}</Notice>
           ) : (
             <Text
@@ -202,7 +309,13 @@ function Inbox() {
             </Text>
           )
         }
-        renderItem={({ item }) => {
+        renderItem={({ item: row }) => {
+          if (row.kind === 'note') {
+            return (
+              <InboxNotification item={row.item} pending={pending(row.item)} onOpen={openNote} />
+            );
+          }
+          const item = row.item;
           const name = nameOf(item);
           const when = item.last_message_at ? timeAgo(item.last_message_at, t, i18n.language) : '';
           return (

@@ -8,14 +8,18 @@ import { useSessionStore } from '@/auth/sessionStore';
 import { notificationRoute, registerForPush } from '@/features/push/push';
 
 // Show pushes that arrive while the app is open as a banner, without sound (NOTIF-003 quiet
-// hours are applied on the server before sending).
+// hours are applied on the server before sending). A new message is the exception: the app's
+// own banner shows it (InboxWatch), and not while that chat is already open.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification.request.content.data as { type?: string } | undefined;
+    return {
+      shouldShowBanner: data?.type !== 'new_message',
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 /** Keeps this session's push token registered (only when permission already exists; the prompt

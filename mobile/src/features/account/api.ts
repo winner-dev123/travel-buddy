@@ -9,6 +9,9 @@ export const accountKeys = {
   blocks: ['me', 'blocks'] as const,
   notifications: ['me', 'notifications'] as const,
   unread: ['me', 'notifications', 'unread'] as const,
+  /** The Messages inbox: every notification except new messages (the chats show those). */
+  inboxNotifications: ['me', 'notifications', 'inbox'] as const,
+  inboxUnread: ['me', 'notifications', 'unread', 'inbox'] as const,
   profile: (id: string) => ['user', id] as const,
   requests: (direction: 'incoming' | 'outgoing') =>
     ['me', 'connection-requests', direction] as const,
@@ -125,6 +128,8 @@ export interface AppNotification {
   entity_id: string | null;
   title: string;
   body: string;
+  /** What the notification is about (request_id, invitation_id, group_id…), by type. */
+  data?: Record<string, unknown>;
   read_at: string | null;
   created_at: string;
 }
@@ -164,6 +169,31 @@ export function settleRequestNotifications(queryClient: QueryClient, requesterId
 
 export async function unreadCount(client: ApiClient): Promise<number> {
   return (await client.get<{ count: number }>('/v1/notifications/unread-count')).count;
+}
+
+/** Kinds the Messages inbox leaves out: a new message already shows as its chat. */
+export const INBOX_EXCLUDED_TYPES = ['new_message'] as const;
+
+export async function fetchInboxNotifications(client: ApiClient): Promise<AppNotification[]> {
+  const page = await client.get<Page<AppNotification>>('/v1/notifications', {
+    query: { limit: 50, exclude_type: INBOX_EXCLUDED_TYPES },
+  });
+  // An API from before `exclude_type` sends everything: filter here too.
+  return page.data.filter(
+    (item) => !(INBOX_EXCLUDED_TYPES as readonly string[]).includes(item.type),
+  );
+}
+
+export async function inboxUnreadCount(client: ApiClient): Promise<number> {
+  return (
+    await client.get<{ count: number }>('/v1/notifications/unread-count', {
+      query: { exclude_type: INBOX_EXCLUDED_TYPES },
+    })
+  ).count;
+}
+
+export function markNotificationsRead(client: ApiClient, ids: string[]): Promise<void> {
+  return client.post('/v1/notifications/read', { body: { ids } });
 }
 
 export function markAllRead(client: ApiClient): Promise<void> {

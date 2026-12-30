@@ -895,7 +895,15 @@
     "unblockTraveler": "Unblock traveler",
     "mentionList": "People to mention",
     "mentionA11y": "Mention {{name}}",
-    "mentionedYou": "{{handle}}, mentions you"
+    "mentionedYou": "{{handle}}, mentions you",
+    "inbox": {
+      "accept": "Accept",
+      "approve": "Approve",
+      "decline": "Decline",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "gone": "This request was already answered or withdrawn."
+    }
   },
   "gifts": {
     "coffee": "Coffee",

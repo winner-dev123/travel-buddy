@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiProblem } from '@/api';
 import { useSessionStore } from '@/auth/sessionStore';
 import type { Me } from '@/auth/types';
+import type { AppNotification } from '@/features/account/api';
 import type { Conversation, Message } from '@/features/messages/api';
 import { useOutboxStore } from '@/features/messages/outbox';
 import { i18n } from '@/i18n';
@@ -131,9 +132,47 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
 });
 
+/** The inbox's reads: conversations, notifications (no new messages), and pending requests. */
+function serveInbox(
+  conversations: { data: Conversation[]; page: unknown },
+  notifications: AppNotification[] = [],
+  pending: { requests?: string[]; follows?: string[]; invitations?: string[] } = {},
+) {
+  mockApi.get.mockImplementation(async (path: string) => {
+    if (path === '/v1/conversations') return conversations;
+    if (path === '/v1/notifications') return { data: notifications, page: { has_more: false } };
+    if (path === '/v1/connections/requests') {
+      return { data: (pending.requests ?? []).map((id) => ({ id })), page: { has_more: false } };
+    }
+    if (path === '/v1/users/me/follow-requests') {
+      return { data: (pending.follows ?? []).map((id) => ({ ...bo, id })), page: {} };
+    }
+    if (path === '/v1/users/me/group-invitations') {
+      return { data: (pending.invitations ?? []).map((id) => ({ id })), page: {} };
+    }
+    throw new Error(`unexpected GET ${path}`);
+  });
+}
+
+function note(id: string, overrides: Partial<AppNotification> = {}): AppNotification {
+  return {
+    id,
+    type: 'post_comment',
+    actor: { ...bo, id: 'u3', display_name: 'Cy' },
+    entity_type: 'post',
+    entity_id: 'p1',
+    title: 'New comment',
+    body: 'Cy commented on your post.',
+    data: {},
+    read_at: null,
+    created_at: '2026-11-09T11:00:00Z',
+    ...overrides,
+  };
+}
+
 describe('inbox', () => {
   it('lists conversations with previews and unread counts and opens a chat', async () => {
-    mockApi.get.mockResolvedValue({
+    serveInbox({
       data: [
         conversation(),
         conversation({
@@ -167,9 +206,114 @@ describe('inbox', () => {
   });
 
   it('explains how to start when there are no conversations', async () => {
-    mockApi.get.mockResolvedValue({ data: [], page: { next_cursor: null, has_more: false } });
+    serveInbox({ data: [], page: { next_cursor: null, has_more: false } });
     await renderUi(<Messages />);
     expect(await screen.findByTestId('messages-empty')).toBeTruthy();
+  });
+
+  it('shows every notification with the chats, newest first, and marks them read', async () => {
+    serveInbox({ data: [conversation()], page: {} }, [
+      note('n1'),
+      note('n0', { type: 'new_follower', created_at: '2026-11-08T08:00:00Z', read_at: 'x' }),
+      // A stray new-message notice (older API): the chat already shows it.
+      note('n9', { type: 'new_message', created_at: '2026-11-10T08:00:00Z' }),
+    ]);
+    mockApi.post.mockResolvedValue(undefined);
+    await renderUi(<Messages />);
+    expect(await screen.findByTestId('inbox-notification-n1')).toBeTruthy();
+    const first = within(screen.getByTestId('inbox-notification-n1'));
+    expect(first.getByText('Cy commented on your post.')).toBeTruthy();
+    expect(screen.queryByTestId('inbox-notification-n9')).toBeNull();
+    const order = screen
+      .getAllByTestId(/^(conversation-c\d|inbox-notification-n\d)$/)
+      .map((element) => element.props.testID);
+    expect(order).toEqual(['inbox-notification-n1', 'conversation-c1', 'inbox-notification-n0']);
+    expect(mockApi.get).toHaveBeenCalledWith('/v1/notifications', {
+      query: { limit: 50, exclude_type: ['new_message'] },
+    });
+    await waitFor(() =>
+      expect(mockApi.post).toHaveBeenCalledWith('/v1/notifications/read', {
+        body: { ids: ['n1'] },
+      }),
+    );
+    await fireEvent.press(first.getByText('New comment'));
+    expect(mockRouter.push).toHaveBeenCalled();
+  });
+
+  it('answers a friend request right in the inbox', async () => {
+    const request = note('n2', {
+      type: 'connection_request',
+      title: 'Friend request',
+      body: 'Cy wants to connect.',
+      entity_type: 'user',
+      entity_id: 'u3',
+      data: { request_id: 'r1' },
+    });
+    serveInbox({ data: [], page: {} }, [request], { requests: ['r1'] });
+    mockApi.post.mockResolvedValue(undefined);
+    await renderUi(<Messages />);
+    await fireEvent.press(await screen.findByTestId('inbox-accept-n2'));
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/connections/requests/r1/accept');
+    expect(await screen.findByTestId('inbox-notification-outcome-n2')).toHaveTextContent(
+      'Accepted',
+    );
+    expect(screen.queryByTestId('inbox-decline-n2')).toBeNull();
+  });
+
+  it('declines follow requests and group invitations, and approves join requests', async () => {
+    serveInbox(
+      { data: [], page: {} },
+      [
+        note('f1', { type: 'follow_request', title: 'Follow request', data: {} }),
+        note('g1', {
+          type: 'group_invitation',
+          title: 'Group invitation',
+          data: { invitation_id: 'i1', group_id: 'g9' },
+        }),
+        note('j1', {
+          type: 'group_join_request',
+          title: 'Join request',
+          data: { group_id: 'g9', request_id: 'q1' },
+        }),
+      ],
+      { follows: ['u3'], invitations: ['i1'] },
+    );
+    mockApi.post.mockResolvedValue(undefined);
+    await renderUi(<Messages />);
+    await fireEvent.press(await screen.findByTestId('inbox-decline-f1'));
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/users/me/follow-requests/u3/decline');
+    await fireEvent.press(await screen.findByTestId('inbox-decline-g1'));
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/group-invitations/i1/decline');
+    expect(screen.getByTestId('inbox-accept-j1')).toHaveTextContent('Approve');
+    await fireEvent.press(screen.getByTestId('inbox-accept-j1'));
+    expect(mockApi.post).toHaveBeenCalledWith('/v1/groups/g9/join-requests/q1/approve');
+    expect(await screen.findByTestId('inbox-notification-outcome-f1')).toHaveTextContent(
+      'Declined',
+    );
+  });
+
+  it('shows no buttons for a request answered elsewhere, and says when one is gone', async () => {
+    serveInbox(
+      { data: [], page: {} },
+      [
+        note('a1', { type: 'connection_request', data: { request_id: 'r-old' } }),
+        note('a2', {
+          type: 'connection_request',
+          data: { request_id: 'r-new' },
+          created_at: '2026-11-09T12:00:00Z',
+        }),
+      ],
+      { requests: ['r-new'] },
+    );
+    mockApi.post.mockRejectedValue(
+      new ApiProblem({ type: 'x', title: 'Gone', status: 404, code: 'not_found' }, 'r'),
+    );
+    await renderUi(<Messages />);
+    await fireEvent.press(await screen.findByTestId('inbox-accept-a2'));
+    expect(screen.queryByTestId('inbox-accept-a1')).toBeNull();
+    expect(await screen.findByTestId('inbox-notification-outcome-a2')).toHaveTextContent(
+      'This request was already answered or withdrawn.',
+    );
   });
 
   it('invites guests to sign in instead of loading an inbox', async () => {

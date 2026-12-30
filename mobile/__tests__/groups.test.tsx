@@ -354,7 +354,11 @@ describe('group conversations', () => {
 
   it('show the group name in the inbox', async () => {
     useSessionStore.getState().setSignedIn(me(false));
-    mockApi.get.mockResolvedValue({ data: [convo], page: { next_cursor: null, has_more: false } });
+    mockApi.get.mockImplementation(async (path: string) =>
+      path === '/v1/conversations'
+        ? { data: [convo], page: { next_cursor: null, has_more: false } }
+        : { data: [], page: { next_cursor: null, has_more: false } },
+    );
     await renderUi(<Messages />);
     expect(await screen.findByText('Alfama supper club')).toBeTruthy();
   });

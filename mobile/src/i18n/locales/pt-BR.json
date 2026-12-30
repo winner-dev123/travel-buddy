@@ -920,7 +920,15 @@
     "unblockTraveler": "Desbloquear o viajante",
     "mentionList": "Pessoas para mencionar",
     "mentionA11y": "Mencionar {{name}}",
-    "mentionedYou": "{{handle}}, menciona você"
+    "mentionedYou": "{{handle}}, menciona você",
+    "inbox": {
+      "accept": "Aceitar",
+      "approve": "Aprovar",
+      "decline": "Recusar",
+      "accepted": "Aceito",
+      "declined": "Recusado",
+      "gone": "Este pedido já foi respondido ou retirado."
+    }
   },
   "gifts": {
     "coffee": "Café",

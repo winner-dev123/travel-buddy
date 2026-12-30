@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, type ColorValue } from 'react-native';
 
+import { useMessagesBadge } from '@/features/messages/InboxWatch';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -56,6 +57,8 @@ function tabLabel({ color, children }: { color: ColorValue; children: string }) 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useAppTheme();
+  // Unread messages plus notifications waiting in the inbox (requests, invitations…).
+  const unread = useMessagesBadge();
 
   return (
     <Tabs
@@ -92,6 +95,17 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.messages'),
           tabBarIcon: tabIcon('chatbubble-ellipses', 'chatbubble-ellipses-outline'),
+          tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: theme.colors.danger,
+            color: theme.colors.onDanger,
+            fontFamily: theme.fonts.semibold,
+            fontSize: 10,
+          },
+          tabBarAccessibilityLabel:
+            unread > 0
+              ? `${t('tabs.messages')}, ${t('messages.unread', { count: unread })}`
+              : undefined,
         }}
       />
       <Tabs.Screen
