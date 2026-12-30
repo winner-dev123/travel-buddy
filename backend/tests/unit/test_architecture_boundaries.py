@@ -39,6 +39,8 @@ LAYERS: dict[str, float] = {
     "trips": 4,
     "guides": 4,
     "messaging": 5,
+    # 5: the travel itinerary tags connections and copies trips (ADR-0043).
+    "itineraries": 5,
     "groups": 5,
     "feed": 5,
     "discovery": 5,

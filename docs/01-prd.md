@@ -13,6 +13,7 @@
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-09 | Initial PRD derived from Master Development Prompt v1.0. Requirement IDs established. |
+| 1.10 | 2026-12-30 | Added §4.25 ITIN-001..008: the travel itinerary, a Premium record of trips taken and places visited with a map, photos and companions (ADR-0043), asked for by the product owner. All additive. |
 | 1.9 | 2026-12-23 | Added §4.24 COIN-001..008: coins, an in-app currency bought in packs and spent by group organisers on new and extra groups, extra seats, member rewards and game prizes (ADR-0042), asked for by the product owner. CHAL-012 gains coin prizes; CHAL-013 now says coins are not a cash equivalent (no cash-out) while paid entry, raffles, draws and wagers stay prohibited. |
 | 1.8 | 2026-12-20 | Added DM-017: voice messages in direct and group chats, asked for by the product owner. Additive. |
 | 1.7 | 2026-12-19 | Added VOICE-007..009: eight seats with a waiting queue, the group chat inside the room, and an animated ring for whoever is talking, asked for by the product owner. VOICE-004 now also checks the voice server directly. All additive. |
@@ -476,6 +477,21 @@ Decision: [ADR-0042](adr/0042-coins-in-app-currency.md). An in-app currency for 
 | COIN-006 | An organiser can put up a coin prize for a game. The coins are held when it is published, split evenly between the winners when results are published, and returned if it is cancelled or nobody wins | S | 6 | Hold, payout and refund each once. Remainder of an uneven split back to the funder |
 | COIN-007 | Staff set coin prices without a release, and can see a person's balance and history and credit or correct it with a note the person sees; a correction can't take a balance below zero | S | 6 | Audited with the justification. Stale `version` → 409 |
 | COIN-008 | The personal data export includes the wallet, its history and the prizes someone funded | M | 6 | Export test |
+
+### 4.25 Travel itinerary: ITIN
+
+Decision: [ADR-0043](adr/0043-travel-itinerary.md). A Premium record of trips taken and places visited, to look back on and revisit. Behind the `itineraries` flag. Mobile app only.
+
+| ID | Requirement | Pri | Phase | Acceptance criteria |
+|---|---|---|---|---|
+| ITIN-001 | Premium travellers keep travel itineraries: a title, optional dates and the places visited in order. Without Premium the itineraries are kept but locked; renewing brings them back unchanged. Nothing is deleted because Premium ended | S | 6 | Free or lapsed → `403 entitlement_required` (`entitlement: itinerary`). Renewed → the same itinerary, unchanged |
+| ITIN-002 | The Itinerary tab opens on a map of every place visited with the itineraries below, newest first. Choosing one draws its route in visit order; with none chosen the map shows the places only, and tapping one opens that visit | S | 6 | Summaries carry each itinerary's stops in order |
+| ITIN-003 | A visit is a catalog place, a destination, a dropped pin or the current position (rounded to about 110 m), with arrive and leave days (length of stay), notes, photos and companions. The owner adds, edits, reorders and removes visits | S | 6 | Leave before arrive → 422. Stale `version` → 412; missing `If-Match` → 428 |
+| ITIN-004 | Owners create, rename, re-date and delete itineraries, and can start one from a trip they planned (its places day by day, or else its destinations) | S | 6 | Someone else's trip → 404. Replay with the same idempotency key → one itinerary |
+| ITIN-005 | A visit keeps up to 10 private photos (own uploads for an itinerary only; removed photos are erased) and up to 20 companions: accepted connections or names of at most 20 characters. Videos come later, paid in coins | S | 6 | 11 photos → 422. A non-connection → `403 connection_required` |
+| ITIN-006 | Each itinerary is private (default), shared with the connections tagged in it, or with all connections. There is no public itinerary. Viewers only read, and only while the owner has Premium; blocking hides it both ways | S | 6 | Anyone else → 404. A viewer editing → 403 |
+| ITIN-007 | Itinerary photos are stored privately and served through short-lived signed links | S | 6 | Photo links expire; never a public object |
+| ITIN-008 | Account deletion erases itineraries, visits, photos and tags of the person; the personal data export includes them, also while locked | M | 6 | Deletion and export tests |
 
 ---
 

@@ -82,6 +82,8 @@ LIMITS: Mapping[str, tuple[frozenset[str], int, int]] = {
     MediaPurpose.EDITORIAL_AUDIO: (NARRATION, 0, 0),
     MediaPurpose.PROVIDER: (STILL_IMAGES, 10 * MB, 0),
     MediaPurpose.PROVIDER_DOCUMENT: (IMAGES, 15 * MB, 0),
+    # Photos of a visit (ADR-0043): images as large as a post's; video comes at a later stage.
+    MediaPurpose.ITINERARY: (IMAGES, 25 * MB, 0),
 }
 # Voice clips: 3 minutes of AAC is about 3 MB at 128 kbit/s (the apps record at 64 kbit/s mono).
 # Narration: 30 minutes of 256 kbit/s MP3 is about 58 MB.
@@ -114,7 +116,12 @@ Signer = Callable[[str], tuple[str, datetime]]
 
 # Purposes whose processed variants are private and served through signed URLs (BL-3.05, DM-002).
 PRIVATE_PURPOSES = frozenset(
-    {MediaPurpose.MESSAGE, MediaPurpose.PROVIDER_DOCUMENT, MediaPurpose.EDITORIAL_AUDIO}
+    {
+        MediaPurpose.MESSAGE,
+        MediaPurpose.PROVIDER_DOCUMENT,
+        MediaPurpose.EDITORIAL_AUDIO,
+        MediaPurpose.ITINERARY,
+    }
 )
 
 
@@ -384,7 +391,7 @@ async def _store_image(
     later failure can delete it. Returns the original size."""
     processed = process_image(data)
     for variant in processed.variants:
-        if private:  # message attachments: never in the public bucket (BL-3.05)
+        if private:  # message attachments, itinerary photos: never in the public bucket (BL-3.05)
             private_key = f"pm/{owner}/{media_id}/{variant.width}.webp"
             await storage.write_private(private_key, variant.data, "image/webp")
             variants.append(

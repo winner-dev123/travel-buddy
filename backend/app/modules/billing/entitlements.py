@@ -25,6 +25,8 @@ class Feature(StrEnum):
     GUIDES_PREMIUM = "guides.premium"
     AUDIO_TOURS_PREMIUM = "audio_tours.premium"
     AI_TRIP_REPLAN = "ai.trip_replan"
+    # Travel itinerary (ADR-0043): kept but locked while Premium is off, back unchanged on renewal.
+    ITINERARY = "itinerary"
 
 
 class Quota(StrEnum):

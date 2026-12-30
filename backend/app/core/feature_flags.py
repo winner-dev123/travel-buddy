@@ -47,6 +47,8 @@ class Flag(StrEnum):
     VOICE_ROOMS = "voice_rooms"
     # Coins: buy packs, reward members, prize pools, group costs (ADR-0042)
     COINS = "coins"
+    # Travel itinerary: a Premium record of past trips and places visited (ADR-0043)
+    ITINERARIES = "itineraries"
 
 
 _DEFAULTS: Mapping[Flag, bool] = dict.fromkeys(Flag, False)

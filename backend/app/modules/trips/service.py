@@ -1223,6 +1223,93 @@ async def replan_snapshot(
 
 
 @dataclass(frozen=True, slots=True)
+class TripStop:
+    """A place or destination of a trip, in the trip's order, with the days it was there."""
+
+    place_id: uuid.UUID | None
+    destination_id: uuid.UUID | None
+    first_day: date | None
+    last_day: date | None
+
+
+@dataclass(frozen=True, slots=True)
+class TripRecord:
+    """A trip as the travel itinerary copies it (ADR-0043): title, dates and stops only."""
+
+    id: uuid.UUID
+    title: str
+    start_date: date
+    end_date: date
+    stops: tuple[TripStop, ...]
+
+
+async def trip_record(
+    session: AsyncSession, trip_id: uuid.UUID, owner_id: uuid.UUID
+) -> TripRecord | None:
+    """The owner's trip with its stops (None when absent, deleted or someone else's): each day's
+    catalog places in order, a place repeated on following days kept once with its first and last
+    day; without any place, the trip's destinations."""
+    trip = await session.get(Trip, trip_id)
+    if trip is None or trip.deleted_at is not None or trip.owner_id != owner_id:
+        return None
+    days = list(
+        await session.scalars(
+            select(ItineraryDay)
+            .where(ItineraryDay.trip_id == trip_id)
+            .order_by(ItineraryDay.day_index)
+        )
+    )
+    items = (
+        list(
+            await session.scalars(
+                select(ItineraryItem)
+                .where(
+                    ItineraryItem.day_id.in_([d.id for d in days]),
+                    ItineraryItem.deleted_at.is_(None),
+                    ItineraryItem.place_id.is_not(None),
+                )
+                .order_by(ItineraryItem.sort_order)
+            )
+        )
+        if days
+        else []
+    )
+    by_day: dict[uuid.UUID, list[ItineraryItem]] = {d.id: [] for d in days}
+    for item in items:
+        by_day[item.day_id].append(item)
+    stops: list[TripStop] = []
+    for day in days:
+        for item in by_day[day.id]:
+            last = stops[-1] if stops else None
+            if last is not None and last.place_id == item.place_id:
+                stops[-1] = TripStop(last.place_id, None, last.first_day, day.date or last.last_day)
+                continue
+            stops.append(TripStop(item.place_id, None, day.date, day.date))
+    if not stops:
+        rows = await session.scalars(
+            select(TripDestination)
+            .where(TripDestination.trip_id == trip_id)
+            .order_by(TripDestination.sort_order)
+        )
+        stops = [
+            TripStop(
+                None,
+                row.destination_id,
+                row.start_date or trip.start_date,
+                row.end_date or trip.end_date,
+            )
+            for row in rows
+        ]
+    return TripRecord(
+        id=trip.id,
+        title=trip.title,
+        start_date=trip.start_date,
+        end_date=trip.end_date,
+        stops=tuple(stops),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class PlaceSignal:
     """An explicit action of a traveller on a catalog place (preference learning, AI-010)."""
 

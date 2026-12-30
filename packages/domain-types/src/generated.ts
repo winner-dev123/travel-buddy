@@ -3481,6 +3481,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/itineraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my travel itineraries, newest trip first
+         * @description Ordered by the first day (or when the itinerary was recorded), newest first. Each summary carries its
+         *     visits' points (`stops`) for the overview map.
+         */
+        get: operations["listMyItineraries"];
+        put?: never;
+        /**
+         * Record a trip
+         * @description At most 500 itineraries per person (`409 conflict`).
+         */
+        post: operations["createItinerary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/itineraries/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itineraries others share with me
+         * @description Shared with me as a companion tagged on a visit, or as a connection of an owner who chose `connections`.
+         *     Itineraries whose owner has no Premium (locked) and owners I blocked or who blocked me are left out,
+         *     so a page may hold fewer than `limit`.
+         */
+        get: operations["listSharedItineraries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/itineraries/from-trip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a planned trip of mine to my itinerary
+         * @description Copies the trip's title and dates, and as visits each day's catalog places in order (a place on
+         *     following days once, with its first and last day); without places, the trip's destinations.
+         *     Private. Only the trip's owner (`404` otherwise).
+         */
+        post: operations["createItineraryFromTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/itineraries/{itineraryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an itinerary with its visits
+         * @description The owner (with Premium), or someone it is shared with while its owner has Premium. Photos carry
+         *     short-lived signed links. Anyone else, and anyone blocked either way, gets `404`.
+         */
+        get: operations["getItinerary"];
+        put?: never;
+        post?: never;
+        /** Delete an itinerary (owner) */
+        delete: operations["deleteItinerary"];
+        options?: never;
+        head?: never;
+        /** Update title, dates or privacy (owner) */
+        patch: operations["updateItinerary"];
+        trace?: never;
+    };
+    "/v1/itineraries/{itineraryId}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a visit (owner)
+         * @description Where: a catalog place, a destination, or a point (a dropped pin or "I'm here", rounded to 3 decimals).
+         *     At most 100 visits (`409 conflict`).
+         */
+        post: operations["addItineraryVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/itineraries/{itineraryId}/visits/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the visits in a new order (owner) */
+        put: operations["reorderItineraryVisits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/itineraries/{itineraryId}/visits/{visitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a visit and its photos (owner) */
+        delete: operations["deleteItineraryVisit"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a visit (owner): where, days, notes, photos, companions
+         * @description `photo_ids` replaces the photos (at most 10, uploaded with media purpose `itinerary`; photos taken off are
+         *     erased). `companions` replaces who was there (at most 20): connections by `user_id` (`403 connection_required`
+         *     for anyone else) or names of people not on the app.
+         */
+        patch: operations["updateItineraryVisit"];
+        trace?: never;
+    };
     "/v1/destinations/{destinationId}/guides": {
         parameters: {
             query?: never;
@@ -5791,10 +5944,10 @@ export interface components {
          */
         ConsentType: "terms" | "privacy_policy" | "location" | "traveler_discovery" | "marketing" | "ai_personalization" | "post_translation" | "search_indexing" | "provider_terms";
         /**
-         * @description `editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036).
+         * @description `editorial` is uploaded by content staff only (DEST-007), and so is `editorial_audio` (audio tour narration, GUIDE-005: MP3 or AAC in MP4/M4A, up to 60 MB and 30 minutes, kept private and served through short-lived links to entitled listeners). `provider` holds public provider pictures; `provider_document` verification documents that only staff open (ADR-0036). `itinerary`: photos of a travel itinerary visit (ADR-0043), images up to 25 MB, kept private and served through short-lived links to the owner and the people the itinerary is shared with.
          * @enum {string}
          */
-        MediaPurpose: "post" | "avatar" | "message" | "group_cover" | "challenge" | "editorial" | "editorial_audio" | "provider" | "provider_document";
+        MediaPurpose: "post" | "avatar" | "message" | "group_cover" | "challenge" | "editorial" | "editorial_audio" | "provider" | "provider_document" | "itinerary";
         /** @enum {string} */
         MediaStatus: "pending_upload" | "scanning" | "ready" | "rejected" | "deleted";
         /** @enum {string} */
@@ -7988,6 +8141,131 @@ export interface components {
             notes: string | null;
             items: components["schemas"]["ItineraryItem"][];
         };
+        /**
+         * @description `private`: the owner only. `companions`: also the connections tagged on any visit. `connections`: also the owner's connections (and tagged companions). Viewers read only.
+         * @enum {string}
+         */
+        TravelItineraryPrivacy: "private" | "companions" | "connections";
+        /** @description Where a visit was, in the owner's own record (ADR-0043). A catalog place's or a destination's coordinates, or a point the traveller chose, rounded to 3 decimals (~110 m). Shown only to the owner and the people the owner shares the itinerary with. */
+        VisitPoint: {
+            lat: number;
+            lng: number;
+        };
+        /** @description Who was there, a connection on the app (`user`) or a name typed in (`name`). */
+        TravelItineraryCompanion: {
+            user: components["schemas"]["UserSummary"] | null;
+            name: string | null;
+        };
+        TravelItineraryVisit: {
+            id: components["schemas"]["Uuid"];
+            position: number;
+            /** @description The label */
+            name: string | null;
+            label: string | null;
+            location: components["schemas"]["VisitPoint"];
+            place: components["schemas"]["PlaceSummary"] | null;
+            destination: components["schemas"]["DestinationSummary"] | null;
+            arrived_on: components["schemas"]["NullableLocalDate"];
+            left_on: components["schemas"]["NullableLocalDate"];
+            /** @description Nights between arriving and leaving (0 = a day visit). */
+            nights: number | null;
+            notes: string | null;
+            photos: components["schemas"]["MediaRef"][];
+            companions: components["schemas"]["TravelItineraryCompanion"][];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        TravelItinerary: {
+            id: components["schemas"]["Uuid"];
+            owner: components["schemas"]["UserSummary"];
+            /** @enum {string} */
+            role: "owner" | "viewer";
+            title: string;
+            start_date: components["schemas"]["NullableLocalDate"];
+            end_date: components["schemas"]["NullableLocalDate"];
+            privacy: components["schemas"]["TravelItineraryPrivacy"];
+            /** Format: uuid */
+            source_trip_id: string | null;
+            visits: components["schemas"]["TravelItineraryVisit"][];
+            version: number;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        TravelItineraryStop: {
+            id: components["schemas"]["Uuid"];
+            position: number;
+            name: string | null;
+            location: components["schemas"]["VisitPoint"];
+        };
+        TravelItinerarySummary: {
+            id: components["schemas"]["Uuid"];
+            owner: components["schemas"]["UserSummary"];
+            /** @enum {string} */
+            role: "owner" | "viewer";
+            title: string;
+            start_date: components["schemas"]["NullableLocalDate"];
+            end_date: components["schemas"]["NullableLocalDate"];
+            privacy: components["schemas"]["TravelItineraryPrivacy"];
+            stops: components["schemas"]["TravelItineraryStop"][];
+            cover: components["schemas"]["MediaRef"] | null;
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        TravelItinerarySummaryPage: {
+            data: components["schemas"]["TravelItinerarySummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CreateTravelItineraryRequest: {
+            title: string;
+            start_date?: components["schemas"]["NullableLocalDate"];
+            end_date?: components["schemas"]["NullableLocalDate"];
+            /** @default private */
+            privacy?: components["schemas"]["TravelItineraryPrivacy"];
+        };
+        UpdateTravelItineraryRequest: {
+            title?: string;
+            start_date?: components["schemas"]["NullableLocalDate"];
+            end_date?: components["schemas"]["NullableLocalDate"];
+            privacy?: components["schemas"]["TravelItineraryPrivacy"];
+        };
+        TravelItineraryFromTripRequest: {
+            trip_id: components["schemas"]["Uuid"];
+        };
+        /** @description At least one of `place_id`, `destination_id` and `location`. Without `location` the point is the place's, else the destination's centre. */
+        TravelItineraryVisitInput: {
+            /** Format: uuid */
+            place_id?: string | null;
+            /** Format: uuid */
+            destination_id?: string | null;
+            location?: components["schemas"]["VisitPoint"];
+            label?: string | null;
+            arrived_on?: components["schemas"]["NullableLocalDate"];
+            left_on?: components["schemas"]["NullableLocalDate"];
+            notes?: string | null;
+            /** @description 0 = first; absent = after the last visit. */
+            position?: number;
+        };
+        /** @description Exactly one of `user_id` (a connection) and `name` (someone not on the app). */
+        TravelItineraryCompanionInput: {
+            user_id?: components["schemas"]["Uuid"];
+            name?: string;
+        };
+        /** @description Sending any of `place_id`, `destination_id` and `location` replaces where the visit was as a whole. */
+        TravelItineraryVisitPatch: {
+            /** Format: uuid */
+            place_id?: string | null;
+            /** Format: uuid */
+            destination_id?: string | null;
+            location?: components["schemas"]["VisitPoint"];
+            label?: string | null;
+            arrived_on?: components["schemas"]["NullableLocalDate"];
+            left_on?: components["schemas"]["NullableLocalDate"];
+            notes?: string | null;
+            photo_ids?: components["schemas"]["Uuid"][];
+            companions?: components["schemas"]["TravelItineraryCompanionInput"][];
+        };
+        ReorderTravelItineraryVisitsRequest: {
+            /** @description Every visit of the itinerary once */
+            visit_ids: components["schemas"]["Uuid"][];
+        };
         TripSummary: {
             id: components["schemas"]["Uuid"];
             title: string;
@@ -8498,6 +8776,8 @@ export interface components {
                 "guides.premium": boolean;
                 "audio_tours.premium": boolean;
                 "ai.trip_replan": boolean;
+                /** @description The travel itinerary (ADR-0043). */
+                itinerary: boolean;
             };
             quotas: {
                 "ai.itinerary_generations": components["schemas"]["QuotaStatus"];
@@ -9803,6 +10083,8 @@ export interface components {
         GenerationId: components["schemas"]["Uuid"];
         AssistantConversationId: components["schemas"]["Uuid"];
         TripId: components["schemas"]["Uuid"];
+        ItineraryId: components["schemas"]["Uuid"];
+        VisitId: components["schemas"]["Uuid"];
         DayId: components["schemas"]["Uuid"];
         ItemId: components["schemas"]["Uuid"];
         GuideId: components["schemas"]["Uuid"];
@@ -16669,6 +16951,471 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthenticated"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyItineraries: {
+        parameters: {
+            query?: {
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Itineraries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerarySummaryPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createItinerary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID. Replays with the same key and body return the original response (header `Idempotent-Replayed` = `true`). The same key with a different body returns `409 idempotency_key_reused`. A concurrent duplicate returns `409 idempotency_key_in_progress`. Retained for 24 h (billing 72 h). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTravelItineraryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            409: components["responses"]["IdempotencyConflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSharedItineraries: {
+        parameters: {
+            query?: {
+                /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Itineraries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerarySummaryPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `feature_disabled` while `itineraries` is off. Viewers need no Premium. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createItineraryFromTrip: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID. Replays with the same key and body return the original response (header `Idempotent-Replayed` = `true`). The same key with a different body returns `409 idempotency_key_reused`. A concurrent duplicate returns `409 idempotency_key_in_progress`. Retained for 24 h (billing 72 h). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravelItineraryFromTripRequest"];
+            };
+        };
+        responses: {
+            /** @description Created from the trip. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyConflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getItinerary: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Itinerary. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`): the owner has no Premium; the itineraries are kept and come back with it. `feature_disabled` while `itineraries` is off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteItinerary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (purged with its photos after 30 days). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateItinerary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The aggregate `version` as a quoted ETag, e.g. `"7"`. A mismatch returns `412 precondition_failed`. A missing header returns `428 precondition_required`. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTravelItineraryRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addItineraryVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The aggregate `version` as a quoted ETag, e.g. `"7"`. A mismatch returns `412 precondition_failed`. A missing header returns `428 precondition_required`. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravelItineraryVisitInput"];
+            };
+        };
+        responses: {
+            /** @description The itinerary with the new visit. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reorderItineraryVisits: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The aggregate `version` as a quoted ETag, e.g. `"7"`. A mismatch returns `412 precondition_failed`. A missing header returns `428 precondition_required`. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderTravelItineraryVisitsRequest"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteItineraryVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The aggregate `version` as a quoted ETag, e.g. `"7"`. A mismatch returns `412 precondition_failed`. A missing header returns `428 precondition_required`. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+                visitId: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The itinerary without the visit. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateItineraryVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The aggregate `version` as a quoted ETag, e.g. `"7"`. A mismatch returns `412 precondition_failed`. A missing header returns `428 precondition_required`. */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path: {
+                itineraryId: components["parameters"]["ItineraryId"];
+                visitId: components["parameters"]["VisitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravelItineraryVisitPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravelItinerary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description `entitlement_required` (`entitlement = itinerary`, the owner has no Premium), `forbidden` (a viewer, read only), `connection_required` (a companion who is not a connection) or `feature_disabled`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
             default: components["responses"]["Problem"];
         };
     };

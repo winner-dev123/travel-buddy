@@ -42,6 +42,9 @@ class MediaPurpose(StrEnum):
     # private verification documents that only staff open through signed links (PROV-004).
     PROVIDER = "provider"
     PROVIDER_DOCUMENT = "provider_document"
+    # Travel itinerary photos (ADR-0043): private storage, signed links only for the owner and
+    # the people the owner shares the itinerary with.
+    ITINERARY = "itinerary"
 
 
 class MediaStatus(StrEnum):

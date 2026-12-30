@@ -14,6 +14,7 @@ from app.modules.feed import models as feed_models
 from app.modules.groups import models as groups_models
 from app.modules.guides import models as guides_models
 from app.modules.identity import models as identity_models
+from app.modules.itineraries import models as itineraries_models
 from app.modules.location import models as location_models
 from app.modules.media import models as media_models
 from app.modules.messaging import models as messaging_models
@@ -39,6 +40,7 @@ __all__ = [
     "groups_models",
     "guides_models",
     "identity_models",
+    "itineraries_models",
     "location_models",
     "media_models",
     "messaging_models",
