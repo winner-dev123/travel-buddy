@@ -2027,6 +2027,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversationId}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether I'm writing in this conversation (for apps that poll)
+         * @description Sent every few seconds while the draft has text (`typing: true`) and once when it is sent, cleared or the chat is left (`typing: false`). Each report lasts 8 seconds. Others see it in `MessageList.typing` on their next poll and, when connected, as a realtime `typing` frame. Ignored (still 204) for someone who can't send in the conversation.
+         */
+        put: operations["setTyping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations/{conversationId}/mute": {
         parameters: {
             query?: never;
@@ -7055,6 +7075,11 @@ export interface components {
         MessageList: {
             data: components["schemas"]["Message"][];
             page: components["schemas"]["SeqPageInfo"];
+            /** @description Other members writing right now (newest page only; empty otherwise). */
+            typing?: components["schemas"]["Uuid"][];
+        };
+        TypingRequest: {
+            typing: boolean;
         };
         SendMessageRequest: {
             client_message_id: components["schemas"]["Uuid"];
@@ -12623,6 +12648,8 @@ export interface operations {
                 /** @description Opaque, HMAC-signed, expiring cursor from `page.next_cursor`. Never construct or modify it. */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                /** @description Leave these notification types out (e.g. `new_message`). */
+                exclude_type?: string[];
             };
             header?: {
                 /** @description Selects UI strings and localized destination/place names. User content is always returned in its original language. */
@@ -12648,7 +12675,10 @@ export interface operations {
     };
     getUnreadNotificationCount: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Leave these notification types out (e.g. `new_message`). */
+                exclude_type?: string[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13431,6 +13461,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReceiptState"];
                 };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setTyping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypingRequest"];
+            };
+        };
+        responses: {
+            /** @description Noted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
